@@ -893,3 +893,10 @@ selects a worker by name needs the per-environment name: `make worker-hosted` ta
 `apps/api/scripts/hosted_worker.py` (it hardcoded `worker` for both until GH-123, so `ENV=prod` ran
 `railway run -s worker -e production` and found no service), and by hand it is `railway cron list -s worker-prod -e production`.
 A production `worker-shell`, if one is ever created, will probably meet the same refusal, since staging holds that name.
+
+## A venue's date typo becomes a past-dated show, and the real night goes missing (C11 burn-in)
+
+On November 30, 2026 the first run after The Terminal Bar's page rolled over to December inserted a show dated November 12. The
+page itself prints "Saturday November 12th" between December 11 and 18 (December 12 is that Saturday; November 12 is a
+Thursday). The extraction was faithful, so look at the venue's page before blaming the model for an odd date. The effect is
+two-sided: a row dated in the past, and nothing listed on December 12.
