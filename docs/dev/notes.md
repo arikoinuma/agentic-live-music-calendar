@@ -900,3 +900,10 @@ On November 30, 2026 the first run after The Terminal Bar's page rolled over to 
 page itself prints "Saturday November 12th" between December 11 and 18 (December 12 is that Saturday; November 12 is a
 Thursday). The extraction was faithful, so look at the venue's page before blaming the model for an odd date. The effect is
 two-sided: a row dated in the past, and nothing listed on December 12.
+
+## Production lineups flip between runs, so an `update` is not always a real change (C11 burn-in)
+
+Between November 26 and 30, 2026, three shows had their lineup rewritten back and forth by successive daily runs: a first act
+dropped and restored ("PV$$¥ CNTRL"), two artists joined into one and split again ("EMMA AND AUGGIE"), and a name shortened
+and restored ("Bobby J’s West Bank"). To tell this from a venue edit, read `previous_value` and `new_value` of the same show's
+`audit_log` rows in order: a value that returns to what it was is the model varying, not the page.
