@@ -1,6 +1,6 @@
 # Agentic Live Music Calendar — Architecture
 
-**Status:** Draft
+**Status:** Living document. The design baseline of August 4, 2026, kept current through the C11 go-live (December 3, 2026)
 **Date:** August 4, 2026
 **Purpose:** Seed document for implementation. This captures the architecture decisions made before writing code, so the reasoning survives the move into an actual repo.
 

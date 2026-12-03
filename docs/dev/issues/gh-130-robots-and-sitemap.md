@@ -122,7 +122,7 @@ bullet) and this record.
   - The first `next build` of each `make e2e` run stopped with a `SecurityFatalError` from the installed Next 16.4.1
     ("affected by a known security vulnerability"; it recommends `next upgrade --agent=security`) and passed on an
     immediate retry of the same command. Not caused by this change; recorded because it reappears on every build.
-  - **Local check pending (C11 Step 9(e)):** the production-with-a-zone behavior is proven by the unit tests only. Nothing
+  - **Local check pending (C11 Step 9(e)); since proven on the live site, December 3, 2026 (`docs/dev/implementations/c11-go-live.md`, Implementation log, row 9(e)):** the production-with-a-zone behavior is proven by the unit tests only. Nothing
     here has run `APP_ENV=prod` with `SITE_ZONE` set against a real API. On the real site after the promotion and Step 9(d):
     `curl -s https://msp.pebblebeats.com/robots.txt` must name `https://msp.pebblebeats.com/sitemap.xml`, and
     `curl -s https://msp.pebblebeats.com/sitemap.xml` must contain `<loc>https://msp.pebblebeats.com/venue/…</loc>` lines.
