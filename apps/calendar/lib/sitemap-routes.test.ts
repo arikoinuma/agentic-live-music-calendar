@@ -27,27 +27,33 @@ const PAGES: Record<string, "listed" | { leftOut: string }> = {
   "/show/[id]": "listed",
   "/day/[date]": { leftOut: "repeats what the home page lists (GH-130-D5)" },
   "/gate": { leftOut: "the non-production password form; production disallows it (GH-130-D4)" },
-  "/health": { leftOut: "the status page, for whoever runs the site, not for search results" },
+  "/health": { leftOut: "diagnostics, so not advertised; still crawlable through the footer link" },
 };
 
 /**
  * The route of every `page.*` file under `app/`, as its folders spell it: `app/venue/[id]/page.tsx` is `/venue/[id]`.
- * A `(group)` folder does not appear in a URL, so it is dropped; a `_private` folder is not routed at all.
+ * A `(group)` folder and an `@slot` folder (a parallel route) do not appear in a URL, so they are dropped; a `_private`
+ * folder is not routed at all.
  */
 function pageRoutes(): string[] {
   const app = fileURLToPath(new URL("../app", import.meta.url));
-  return readdirSync(app, { recursive: true, encoding: "utf8" })
+  const routes = readdirSync(app, { recursive: true, encoding: "utf8" })
     .map((file) => file.split(/[\\/]/))
     .filter((parts) => /^page\.(tsx|ts|jsx|js)$/.test(parts[parts.length - 1]!))
     .map((parts) => parts.slice(0, -1))
     .filter((folders) => !folders.some((folder) => folder.startsWith("_")))
-    .map((folders) => `/${folders.filter((folder) => !/^\(.*\)$/.test(folder)).join("/")}`)
+    .map((folders) => `/${folders.filter((folder) => !/^(\(.*\)$|@)/.test(folder)).join("/")}`)
     .sort();
+  // A slot's page has its parent's URL, so one route can come from two files.
+  return [...new Set(routes)];
 }
 
-/** A pattern for the sitemap paths a route stands for: `/venue/[id]` matches `/venue/12`. */
+/**
+ * A pattern for the sitemap paths a route stands for: a dynamic segment matches any one segment, so `/venue/[id]`
+ * matches `/venue/12` and `/day/[date]` matches `/day/2026-12-03`.
+ */
 function matcher(route: string): RegExp {
-  return new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[0-9]+")}$`);
+  return new RegExp(`^${route.replace(/\[[^\]]+\]/g, "[^/]+")}$`);
 }
 
 /** The paths the sitemap lists in production when the API has one venue, one artist and one show. */
@@ -71,6 +77,15 @@ describe("every page has a sitemap decision", () => {
     // listed. Catches a row marked "listed" whose path was never added to sitemapEntries.
     const matches = listedPaths.filter((path) => matcher(route).test(path));
     expect(matches.length > 0).toBe(decision === "listed");
+  });
+
+  it("matches a dynamic segment whatever it holds, a date as well as an id", () => {
+    // Proves (GH-130-CR2-1): the row tests can see a day page in the sitemap. With a digits-only pattern they could
+    // not, so "left out" went unchecked for /day/[date], and listing day pages correctly would still have failed.
+    expect(matcher("/day/[date]").test("/day/2026-12-03")).toBe(true);
+    expect(matcher("/venue/[id]").test("/venue/12")).toBe(true);
+    expect(matcher("/venue/[id]").test("/venues")).toBe(false);
+    expect(matcher("/venue/[id]").test("/venue/12/shows")).toBe(false);
   });
 
   it("lists nothing that is not a page marked listed", () => {

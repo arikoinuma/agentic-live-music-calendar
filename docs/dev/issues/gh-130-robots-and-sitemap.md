@@ -8,14 +8,14 @@ Step 9, `docs/dev/implementations/c11-go-live.md` (D1, Step 9(a) and 9(e), C11-P
 **Tier:** T1 — a contained behavior change in one area (two new metadata routes and the pure function behind them); no
 change to `app/schemas.py` or the API contract, no migration, no security design choice (a public crawl policy), and no
 repo-wide convention
-**Author model:** Claude Sonnet 5.5 (record, tests, code and docs, December 2, 2026; local session, branch cut from
+**Author model:** Claude Sonnet 5.5 (record, tests, code and docs, December 2, 2026; the page guard and the review fixes, December 3, 2026; local session, branch cut from
 `origin/main` so `c11-go-live` is untouched)
-**Reviewer model:** Claude Opus 5.5 (code review round 1, December 2, 2026)
+**Reviewer model:** Claude Opus 5.5 (code review round 1, December 2, 2026; code review round 2, December 3, 2026)
 **Branch / PR:** `issue-gh-130-robots-and-sitemap` / [PR 131](https://github.com/arikoinuma/agentic-live-music-calendar/pull/131)
 
 **Designations.** Review items here are bare (`CR1-2`). Outside this record they are `GH-130-CR1-2`
-(`docs/dev/issues/README.md`, `docs/dev/conventions.md`). This record's own decisions are bare `D1`–`D6` inside it and
-`GH-130-D1`–`GH-130-D6` everywhere else.
+(`docs/dev/issues/README.md`, `docs/dev/conventions.md`). This record's own decisions are bare `D1`–`D7` inside it and
+`GH-130-D1`–`GH-130-D7` everywhere else.
 
 ## Issues
 
@@ -81,14 +81,17 @@ are thin glue that read the site's context and the API and call them.
   `curl` on the real site. It is marked **local check pending** below.
 
 **Files.** New: `lib/crawl-policy.ts`, `lib/crawl-policy.test.ts`, `app/robots.ts`, `app/sitemap.ts`,
-`e2e/crawl-policy.spec.ts`. Edited: `docs/dev/environments.md` (the C4 "Hosts" section gains what the two routes serve),
-and this record.
+`e2e/crawl-policy.spec.ts`, and, from the review and D7, `app/sitemap.test.ts` and `lib/sitemap-routes.test.ts`. Edited:
+`docs/dev/environments.md` (the C4 "Hosts" section gains what the two routes serve), `apps/calendar/AGENTS.md` (the D7
+bullet) and this record.
 
 **Noticed, not in scope.**
 - On `staging` and `dev`, `/robots.txt` is behind the gate (see D3). Letting it through unauthenticated would change
   `request-plan.ts`'s order of checks (C4-K2), which is C4's design. It is not needed for the issue; suggested as its own
   task only if a crawler ever reaches a gated host.
 - `/gate` is still an indexable page in production (`C4-CR1-2`); D4 only keeps crawlers from being sent to it.
+- `/health` is crawlable in production: the footer links to it, `robots.txt` allows it and it sets no `noindex`. Leaving
+  it out of the sitemap only means it is not advertised. Whether to disallow or `noindex` it has not been decided.
 
 ## Plan review
 
@@ -146,8 +149,8 @@ only), the second stopped at the e2e build on the Next.js `SecurityFatalError` a
 - **Verification:** `pnpm check-types` and `pnpm lint` clean; `make check` exit 0 (1813 pytest, 661 Vitest in 40 files, 113
   Playwright, contract and designation checks); `make designation-check BASE=e1469f3` exit 0. One earlier attempt
   stopped at the e2e build on the Next.js `SecurityFatalError` and passed when rerun.
-- **Not reviewed by a second model.** `AGENTS.md` allows one review round per run, so this addition has not been through
-  `plan-reviewer`; Ari decides whether it should.
+- **Review:** one round per run is the default, so this addition was left unreviewed until Ari asked for the second round
+  (code review Round 2).
 - **Where to look hardest:** the route walk in `pageRoutes` (route groups and `_private` folders are handled but no such
   folder exists today, so those two lines are untested); a catch-all segment (`[...x]`) would not match digits and would
   need `matcher` widened.
@@ -216,3 +219,60 @@ only), the second stopped at the e2e build on the Next.js `SecurityFatalError` a
 designation checks included. `make designation-check BASE=e1469f3`: exit 0. One earlier attempt stopped at the e2e build
 on the Next.js `SecurityFatalError` advisory and passed when rerun. No second review round: the fixes are tests, comments
 and docs, with no change to what either route serves. **Local check still pending:** C11 Step 9(e) on the real site.
+
+### Round 2
+
+**Scope.** Implementation log Round 2: commit `1d240c7` only (`git show 1d240c7`, parent `ce67458`). Files: new
+`apps/calendar/lib/sitemap-routes.test.ts`, one bullet in `apps/calendar/AGENTS.md`, one comment line in
+`apps/calendar/lib/crawl-policy.ts`, and this record (D7, log Round 2). The only uncommitted change when the round began
+was this record's Status line.
+
+**What was checked and how.**
+- Read `AGENTS.md` (Conventions: tests state what they prove; cross-references carry a scope), `docs/dev/issues/README.md`,
+  `apps/calendar/AGENTS.md` (the "Rules that bite most often here" list the bullet joins), `vitest.config.ts` (a
+  `*.test.ts` under `lib/` runs in the node project, so `node:fs` is available), `next.config.js` (no `pageExtensions`, so
+  the test's `page.(tsx|ts|jsx|js)` pattern is Next's default set) and the `app/` tree.
+- **Tier.** T1 still holds. D7 adds an app-scoped rule to `apps/calendar/AGENTS.md`, not a repo-wide convention, and D7
+  records Ari's yes. No contract, schema or migration change.
+- **Test conventions.** Each of the three tests opens with a `Proves (GH-130-D7):` line; the helpers and `listedPaths` say
+  what they are for; the expected values (`PAGES`) are written by hand, not read from `sitemapEntries`. All designations
+  are scoped.
+- `make check` (run from the main tree): lint, typecheck, 1813 pytest, **661 Vitest in 40 files**, contract check all
+  passed. The e2e stage then stopped at `next build` on the Next.js `SecurityFatalError` advisory (no upgrade was run);
+  `make e2e` run again: **113 passed**, exit 0. `make designation-check BASE=e1469f3b56742a79ddb2b79c38a3d238266541fb`:
+  exit 0. CONFIRMED.
+- **Experiments in a throwaway `git worktree`** at `1d240c7` (node_modules symlinked in; the worktree was removed
+  afterwards, and the main tree's `node_modules` checked intact). `vitest run lib/sitemap-routes.test.ts`: 11 passed.
+  Each mutation below was reverted before the next:
+  - A: a new `app/about/page.tsx` fails "has exactly one row per page file" (the log's "failed first", reproduced).
+  - B: `"/venues"` removed from `sitemapEntries` fails the `/venues` row (the log's second "failed first", reproduced).
+  - C: `app/health/page.tsx` deleted fails the one-row-per-page test (a row left behind is caught).
+  - D: a stray `"/about"` added to the sitemap's paths fails "lists nothing that is not a page marked listed".
+  - E: `app/(marketing)/about/page.tsx`, `app/_x/page.tsx`, `app/@modal/page.tsx` and `app/docs/[...slug]/page.tsx`
+    together: the computed routes gain `/about` (the group dropped, correct), nothing for `_x` (correct), **`/@modal`**
+    and `/docs/[...slug]`. So the two lines the log calls untested behave correctly; the parallel-route slot does not
+    (CR2-2).
+  - F: `/day/[date]` marked `"listed"` and `"/day/2026-12-03"` added to the sitemap's paths, which is the correct change
+    if D5 were ever reversed: **2 failed** (the `/day/[date]` row and the "lists nothing" test) (CR2-1).
+
+  All CONFIRMED.
+- **On the log's "where to look hardest":** route groups and `_private` folders work (E). A catch-all would show up as a
+  route and need `matcher` widened, as the log says, but the same narrow matcher already affects an existing page,
+  `/day/[date]` (CR2-1).
+
+**Counts:** 0 blocker, 1 should-fix, 4 nit. **Verdict: proceed after fixes.**
+
+| # | Sev | Finding | Evidence | What goes wrong | Resolution |
+|---|---|---|---|---|---|
+| CR2-1 | should-fix | `matcher` turns every dynamic segment into `[0-9]+`, but `/day/[date]` takes a date. So the `/day/[date]` row test cannot see a day path in the sitemap: its "a left-out page really is not listed" claim holds for that row only because the third test happens to catch it. And if day pages were ever listed correctly (D5 reversed), the guard fails a correct change. Fix: match one segment with `[^/]+` (and `.+` for `[...x]` / `[[...x]]`, if the log's catch-all note is to be covered), and update the `matcher` docstring's example. | `lib/sitemap-routes.test.ts:48-51` (`matcher`), `:28` (the `/day/[date]` row), `:70-71` (the row test's `Proves` line). Experiment F above: a correctly listed day page gives 2 failures. CONFIRMED | The row test's `Proves` line is untrue for one of today's nine rows, and the guard's first false failure would land on exactly the page D5 most plausibly revisits. Someone fixing it in a hurry is likely to mark the row "left out" again to get green. || **Fixed.** `matcher` matches any one segment (`[^/]+`); new test for a date, an id and two non-matches, which failed before the change. No catch-all handling: the app has no catch-all route, and one would show up as a missing row. |
+| CR2-2 | nit | `pageRoutes` drops `(group)` folders but not parallel-route slots: `app/@modal/page.tsx` comes out as the route `/@modal`, a URL that does not exist. It fails loudly (a missing row), not silently, so it is a nit. Fix: drop `@`-prefixed folders the same way as `(group)` ones, and say so in the docstring. | `lib/sitemap-routes.test.ts:41-44`. Experiment E above: the received list contains `"/@modal"`. CONFIRMED | The first parallel route added to the app forces a `PAGES` row for a path no visitor can reach, and the row's reason would have to explain a route that isn't one. || **Fixed.** `@slot` folders are dropped like `(group)` ones, duplicates removed (a slot's page has its parent's URL), docstring says so. |
+| CR2-3 | nit | The `/health` row's reason, "the status page, for whoever runs the site, not for search results", reads as if the page is kept out of search. It isn't: every page links to it from the footer, the production policy allows it (`Allow: /`, only `/gate` disallowed, D4), and the page sets no `robots` metadata. Leaving it out of the sitemap only means it isn't advertised. Fix: reword the reason ("not advertised: a diagnostics page, still reachable from the footer"), and add it to "Noticed, not in scope" so that whether to `Disallow: /health` is a decision someone makes, not one the row's wording implies was made. | `lib/sitemap-routes.test.ts:30`; `app/layout.tsx:107` (`<Link href="/health">` in the footer); `app/health/page.tsx:8` (metadata is only a title); production `robots.txt` body in Round 1's experiment. CONFIRMED for the link and the policy. PLAUSIBLE that a crawler indexes it (it follows the link). | In a codebase that teaches its reasons, a reader would believe the status page is kept out of search results when it is one footer link away from being indexed. || **Fixed.** The row now reads "diagnostics, so not advertised; still crawlable through the footer link", and "Noticed, not in scope" records that disallowing it is undecided. |
+| CR2-4 | nit | The new `AGENTS.md` bullet says "Venue, artist and show *records* are listed automatically". Shows are listed only from the API's default window (D5, as rewritten after CR1-3), not every show. Fix: "every venue and artist, and the shows in the API's default window, are listed automatically". | `apps/calendar/AGENTS.md:170`; D5 above. CONFIRMED by reading | Repeats the over-claim CR1-3 removed from `sitemap.ts`, in the file agents read first. || **Fixed.** The `AGENTS.md` bullet says every venue and artist, and the shows in the API's default window. |
+| CR2-5 | nit | Record bookkeeping that Round 2 left behind: the header's **Designations** line still says this record's decisions are `D1`–`D6` / `GH-130-D1`–`GH-130-D6` though D7 exists; the **Author model** line still describes only the December 2 work; the Approach's "Tests first" and "Files" lists don't name `lib/sitemap-routes.test.ts` or `apps/calendar/AGENTS.md` (only D7's row does); and log Round 2's "Not reviewed by a second model" bullet is now out of date. | Record lines 11-12, 16-18, 73-85 and the log Round 2 bullet. CONFIRMED | Someone looking up `GH-130-D7` from the `AGENTS.md` bullet finds a header that says the record stops at D6, and the record's file list misses one of the files the PR changes. || **Fixed.** Header (D1 to D7, author line), the Approach's file list and the Round 2 log bullet updated. |
+
+**Rejected:** none.
+
+**After the fixes:** `make check` exit 0 (1813 pytest, 662 Vitest in 40 files, 113 Playwright, contract and designation
+checks); `make designation-check BASE=e1469f3` exit 0. One attempt stopped at the e2e build on the Next.js
+`SecurityFatalError` and passed when rerun. CR2-2 was checked with a temporary `app/@modal/page.tsx` (12 passed, then
+removed). No third round. **Local check still pending:** C11 Step 9(e) on the real site.

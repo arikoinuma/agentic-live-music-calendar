@@ -167,7 +167,8 @@ table `lib/flag-cases.json`. Details: `docs/dev/environments.md` "Feature flags"
 - **`proxy.ts`, not `middleware.ts`** — renamed in 16.
 - **A new page needs a sitemap decision (GH-130-D7).** Add its row to `PAGES` in `lib/sitemap-routes.test.ts`: `"listed"`
   (and add its path in `sitemapEntries`, `lib/crawl-policy.ts`) or the reason it is left out. The test fails until you do.
-  Venue, artist and show *records* are listed automatically; `robots.txt` changes only to keep crawlers off a page.
+  Every venue and artist, and the shows in the API's default window, are listed automatically; `robots.txt` changes only
+  to keep crawlers off a page.
 - **Generate shadcn components** with `pnpm dlx shadcn@latest add <name>`; don't hand-roll
   something that has to match the CVA setup `components.json` expects. Shared primitives go
   in `packages/ui` and import as `@repo/ui/components/<name>`.
