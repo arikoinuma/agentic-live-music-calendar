@@ -60,6 +60,7 @@ export function sitemapEntries(
 ): MetadataRoute.Sitemap {
   const { origin } = input;
   if (sitemapIsEmpty(input) || origin === null) return [];
+  // A new page is not picked up from here by itself: `sitemap-routes.test.ts` fails until it has a decision.
   const paths = [
     "/",
     "/venues",

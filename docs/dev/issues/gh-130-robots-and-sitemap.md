@@ -58,6 +58,8 @@ are thin glue that read the site's context and the API and call them.
 | **D4** | **Production allows everything except `/gate`.** The gate page is a "Password required" form that posts to a 404 in production (`C4-CR1-2`), so there is nothing a crawler should list. | One line of crawl policy that belongs in the file that is the crawl policy. The page itself is `C4-CR1-2`, left as it is. |
 | **D5** | **The sitemap lists the three index pages (`/`, `/venues`, `/artists`), each venue (`/venue/<id>`), each artist (`/artist/<id>`) and each show in the API's default window (`/show/<id>`).** Day pages (`/day/<date>`) and past shows are left out. | Venue, artist and show pages are the ones with their own content and the `schema.org` Event JSON-LD (`arch-initial.md` §4); a day page repeats what the home page already lists. The default window is the weeks the home page opens on. It is **not** every reachable show: later months and each artist's upcoming list link further, and a crawler finds those by following links. Asking for every upcoming show is refused by the API (`upcoming` needs a venue or artist, 422; api-contract.md §2), and one call per venue is more work than the gain justifies today. (Reason rewritten after code review CR1-3.) |
 | **D6** | **An API failure makes the sitemap answer 500; it does not return a shrunken list.** | A crawler retries a 5xx. A sitemap that silently dropped every venue and show during an outage would look like a deliberate change. (`robots.txt` needs no API call, so it is always up.) |
+| **D7** | **A test makes every page under `app/` carry a sitemap decision** (`lib/sitemap-routes.test.ts`: listed, or the reason it is left out), with a pointer in `apps/calendar/AGENTS.md`. Added on December 3, 2026, after the first review, when Ari asked how a later page (an About page) would be remembered and chose "both". | The sitemap's path list is written by hand, so a new page would be silently missing with every check green. A written instruction alone depends on being read; the test does not. It goes slightly past the issue's text, with Ari's yes. |
+
 
 **The code.**
 - `lib/crawl-policy.ts`: `robotsPolicy({ env, origin })` returns Next's `MetadataRoute.Robots` shape;
@@ -132,6 +134,23 @@ and this record.
 Playwright, designation check included). `make designation-check BASE=e1469f3`: exit 0. It took three runs: the first
 failed only at the designation check (26 bare `D<n>` and one `CR1-2` in the new code comments, since scoped; comments
 only), the second stopped at the e2e build on the Next.js `SecurityFatalError` above, the third passed.
+
+### Round 2
+
+- **Scope:** the commit that adds this round, on top of `6ad2f7a` and the record's PR-link commit. Files: new
+  `apps/calendar/lib/sitemap-routes.test.ts`; edited `apps/calendar/AGENTS.md` (one bullet), one comment line in
+  `apps/calendar/lib/crawl-policy.ts`, this record. No change to what either route serves.
+- **Per issue (GH-130):** D7, the guard. **Failed first:** with a throwaway `app/about/page.tsx` the one-row-per-page test
+  failed; with `/venues` removed from `sitemapEntries` the `/venues` row failed. Both changes were then undone; 11 pass.
+- **Departures from the approach:** D7 itself is an addition to it, made on Ari's request.
+- **Verification:** `pnpm check-types` and `pnpm lint` clean; `make check` exit 0 (1813 pytest, 661 Vitest in 40 files, 113
+  Playwright, contract and designation checks); `make designation-check BASE=e1469f3` exit 0. One earlier attempt
+  stopped at the e2e build on the Next.js `SecurityFatalError` and passed when rerun.
+- **Not reviewed by a second model.** `AGENTS.md` allows one review round per run, so this addition has not been through
+  `plan-reviewer`; Ari decides whether it should.
+- **Where to look hardest:** the route walk in `pageRoutes` (route groups and `_private` folders are handled but no such
+  folder exists today, so those two lines are untested); a catch-all segment (`[...x]`) would not match digits and would
+  need `matcher` widened.
 
 ## Code review
 
