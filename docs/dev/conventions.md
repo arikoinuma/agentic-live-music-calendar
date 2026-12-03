@@ -18,6 +18,7 @@ carries that defining document's scope.
 |---|---|
 | `v0.1` | `docs/dev/alpha-build-plan.md` (v0.1 is the alpha; the plan's header says so) |
 | `Dep` | `docs/dev/alpha-deployment-plan.md` (its plan-level decisions, `Dep-D1`; each C milestone in it gets its own scope when planned) |
+| `Beta` | `docs/dev/beta-build-plan.md` (its plan-level decisions, `Beta-D1`; each BT milestone in it gets its own scope when planned) |
 | `A1` | `docs/dev/implementations/a1-data-layer.md` |
 | `A2` | `docs/dev/implementations/a2-extraction-schema.md` |
 | `A2.1` | `docs/dev/implementations/a2.1-extraction-reliability.md` |
@@ -48,6 +49,8 @@ carries that defining document's scope.
 | `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-1`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
 | `GH-<n>` | GitHub issue `<n>` in this repository (the number is GitHub's own); its resolution record is `docs/dev/issues/gh-<n>-<slug>.md` |
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
+
+Beta milestones are numbered `BT1`, `BT2`, … Not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
 
 Future milestones use their own IDs (`B6`, `C2`, …) the same way. A code quality review in `docs/dev/review/` takes
 `PQR<round>` as its scope, and numbers its findings `PQR<round>-<n>` with no letter (`PQR1-4`), so a later review

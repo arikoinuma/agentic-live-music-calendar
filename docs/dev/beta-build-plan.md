@@ -8,6 +8,8 @@
 
 **Version:** v0.2 (Beta). The alpha was v0.1 (`alpha-build-plan.md`, `alpha-deployment-plan.md`).
 
+**Designations:** the plan's own IDs (decisions, deferred items) use the scope `Beta` (`Beta-D1`, `Beta-DF1`), as `Dep` does for the deployment plan. Each milestone, when planned, gets its own scope `BT<n>` (`BT1-D2`). Bare IDs appear only inside the document that defines them. See `conventions.md`.
+
 **Purpose:** The alpha is live at `msp.pebblebeats.com` and its worker runs daily. Beta adds the functionality that makes the application ready to start production usage.
 
 Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha left open, and `deferred.md` for the register this scope was chosen from.
@@ -27,7 +29,9 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 | DEF-9 | Richer listings: ticket link, doors time, description, room, pricing detail (one milestone, after C6's gate settled) | `arch-initial.md` §11; `data-model-initial.md` §5 (the same text, duplicated; arch §11 is the owner) | After C6's gate passed or was accepted (Dep-D13: accepted November 6), when planned |
 | DEF-10 | Showing cancelled and postponed shows with their status (C2-D11) | `arch-initial.md` §11; `api-contract.md`; `c2-api-reads-database.md` | Ari's call; needs a stored reason, an API field, a badge and labels |
 | DEF-11 | Public edit and flag endpoints, with Turnstile and Resend; the `contributor`, `flag` and `venue_submission` tables | `alpha-deployment-plan.md` §8; `arch-initial.md` §11; `alpha-build-plan.md` §8; `env-setup.md` | The app accommodates an anonymous public user |
+| DEF-14 | Per-record protection tiers and a contributor trust tier | `arch-initial.md` §11; `data-model-initial.md` §5 | Once verification and edits exist |
 | DEF-16 | `show.display_artists`, the listing's verbatim artist text shown as written (A2.1-E14) | `requirements-initial.md`; `a2.1-extraction-reliability.md` | Ari: "good enough to move forward"; no trigger recorded |
+| DEF-21 | Production run-health monitoring in the admin app (label-free signals: escalations, churn, withheld removals, `needs_review`) | `arch-initial.md` §11 | The hosted alpha has run on a schedule for about a week |
 | DEF-22 | A review flag and surface for uncertain act splits ("Flange August Back to Back") | `arch-initial.md` §11; `c6-hosted-inference.md`; `c7-pipeline-eval.md` | With the run-health work (DEF-21) |
 | DEF-23 | A `needs_review` queue for reconcile's flagged decisions | `a5-reconcile.md`, `a6-commit.md` "Not doing" | With DEF-21 |
 
@@ -49,9 +53,11 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 
 | ID | Item | Where | Why it was deferred |
 |---|---|---|---|
+| DEF-5 | C10-DF2: rate limiting (`slowapi`), and the PQR1-8 decision on the unused `slowapi` and `resend` dependencies | `c10-wiring-and-guard-rails.md` "Deferred" | The first anonymous endpoint |
 | DEF-7 | C11-DF2: resetting staging's data from production (kept deferred by Ari at C11 Step 12, December 3, 2026) | `c11-go-live.md` "Deferred" | After the burn-in, if staging has drifted enough to matter for a rehearsal |
 | DEF-8 | C11-DF3: automating the promotion and its proofs (five parts) (kept deferred by Ari at C11 Step 12, December 3, 2026) | `c11-go-live.md` "Deferred" | After the first promotion, from the log of which steps were slow or manual |
 | DEF-46 | Run B6's end-to-end suite against a deployed staging | `alpha-deployment-plan.md` §8; `b6-accessibility-and-e2e.md` | The hosted phase wants it; the harness is built for the local stack only |
+| DEF-48 | Authenticating `/docs`; per-user identity, sessions and CSRF protection | `c10-wiring-and-guard-rails.md` "Not doing" | The community edit and flag endpoints (DEF-11) |
 
 ### Quality & process
 
@@ -61,12 +67,13 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 | DEF-52 | PQR1-5's id-list length cap (deliberately not done) | Review tracker; `issues/pqr1-5-id-bounds-and-error-shape.md` | Ari decided: deferred |
 | DEF-54 | American spelling `labeled` across the codebase: step B (prose and comments) and step C (everything, with a re-baseline) | `arch-initial.md` §11 | A re-baseline is happening anyway, or the remaining `labelled` bothers a reader |
 
-## 3. Open points for Ari
+## 3. Open points
+
+Decided December 3, 2026 (Ari): **DEF-21** (run-health monitoring) joins Beta because DEF-22 and DEF-23 build on it, and **DEF-5, DEF-14 and DEF-48** join because the public edit and flag endpoints (DEF-11) trigger them.
 
 Seen while collecting the scope; none is decided.
 
-- **DEF-22 and DEF-23 are tied to DEF-21.** Their register entries say "with the run-health work (DEF-21)", which is not in Beta. Either DEF-21 comes in, or they stand alone.
-- **DEF-11 (public edit and flag endpoints) fires other deferred rows.** DEF-5 (rate limiting) waits on "the first anonymous endpoint", DEF-48 (authenticating `/docs`, sessions, CSRF) on "the community edit and flag endpoints", and DEF-14 (protection tiers) on "verification and edits exist". DEF-51 (the PQR1-21 fetch hardening) must land **before** venues become community-editable.
+- **Ordering around DEF-11.** DEF-5 (rate limiting) waits on "the first anonymous endpoint", DEF-48 (`/docs` authentication, sessions, CSRF) on the community edit and flag endpoints, and DEF-14 (protection tiers) on verification and edits. DEF-51 (the PQR1-21 fetch hardening) must land **before** venues become community-editable.
 - **DEF-9, DEF-30 and DEF-39 overlap.** DEF-9 is the richer listing fields, DEF-39 is the detail-page fetch that feeds it, and DEF-30 is the per-venue sources that overlap that fetch.
 - **DEF-61 and DEF-67 are both about accuracy.** DEF-67 is the standard the alpha missed (GitHub issue #129); DEF-61 is the labeled sample that measures it.
 

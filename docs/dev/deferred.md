@@ -53,12 +53,15 @@ Chosen for the Beta scope on December 3, 2026 (the goal: what the app needs befo
 
 | ID | Area | Item | Where | Reopens when |
 |---|---|---|---|---|
+| DEF-5 | Infrastructure | C10-DF2: rate limiting (`slowapi`), and the PQR1-8 decision on the unused `slowapi` and `resend` dependencies | `c10-wiring-and-guard-rails.md` "Deferred" | The first anonymous endpoint  |
 | DEF-7 | Infrastructure | C11-DF2: resetting staging's data from production (kept deferred by Ari at C11 Step 12, December 3, 2026) | `c11-go-live.md` "Deferred" | After the burn-in, if staging has drifted enough to matter for a rehearsal  |
 | DEF-8 | Infrastructure | C11-DF3: automating the promotion and its proofs (five parts) (kept deferred by Ari at C11 Step 12, December 3, 2026) | `c11-go-live.md` "Deferred" | After the first promotion, from the log of which steps were slow or manual  |
 | DEF-9 | Product | Richer listings: ticket link, doors time, description, room, pricing detail (one milestone, after C6's gate settled) | `arch-initial.md` §11; `data-model-initial.md` §5 (the same text, duplicated; arch §11 is the owner) | After C6's gate passed or was accepted (Dep-D13: accepted November 6), when planned  |
 | DEF-10 | Product | Showing cancelled and postponed shows with their status (C2-D11) | `arch-initial.md` §11; `api-contract.md`; `c2-api-reads-database.md` | Ari's call; needs a stored reason, an API field, a badge and labels  |
 | DEF-11 | Product | Public edit and flag endpoints, with Turnstile and Resend; the `contributor`, `flag` and `venue_submission` tables | `alpha-deployment-plan.md` §8; `arch-initial.md` §11; `alpha-build-plan.md` §8; `env-setup.md` | The app accommodates an anonymous public user  |
+| DEF-14 | Product | Per-record protection tiers and a contributor trust tier | `arch-initial.md` §11; `data-model-initial.md` §5 | Once verification and edits exist  |
 | DEF-16 | Product | `show.display_artists`, the listing's verbatim artist text shown as written (A2.1-E14) | `requirements-initial.md`; `a2.1-extraction-reliability.md` | Ari: "good enough to move forward"; no trigger recorded  |
+| DEF-21 | Product | Production run-health monitoring in the admin app (label-free signals: escalations, churn, withheld removals, `needs_review`) | `arch-initial.md` §11 | The hosted alpha has run on a schedule for about a week  |
 | DEF-22 | Product | A review flag and surface for uncertain act splits ("Flange August Back to Back") | `arch-initial.md` §11; `c6-hosted-inference.md`; `c7-pipeline-eval.md` | With the run-health work (DEF-21)  |
 | DEF-23 | Product | A `needs_review` queue for reconcile's flagged decisions | `a5-reconcile.md`, `a6-commit.md` "Not doing" | With DEF-21  |
 | DEF-29 | Pipeline | Image-based show listings, a third route (find and fetch posters, one vision call each, merge, validate) | `arch-initial.md` §11; `alpha-deployment-plan.md` §8; `alpha-build-plan.md` §8 | More venues turn out to need it (Ari, October 11)  |
@@ -69,6 +72,7 @@ Chosen for the Beta scope on December 3, 2026 (the goal: what the app needs befo
 | DEF-38 | Pipeline | Revisit confidence-based routing (Ari accepted C7's R1 readings and will revisit later) | `c7-pipeline-eval.md` status; `alpha-deployment-plan.md` C7 | No trigger recorded  |
 | DEF-39 | Pipeline | Following each listing's detail page lazily for richer fields (the fetch half of DEF-9) | `arch-initial.md` §11 | With DEF-9  |
 | DEF-46 | Infrastructure | Run B6's end-to-end suite against a deployed staging | `alpha-deployment-plan.md` §8; `b6-accessibility-and-e2e.md` | The hosted phase wants it; the harness is built for the local stack only  |
+| DEF-48 | Infrastructure | Authenticating `/docs`; per-user identity, sessions and CSRF protection | `c10-wiring-and-guard-rails.md` "Not doing" | The community edit and flag endpoints (DEF-11)  |
 | DEF-51 | Quality & process | Python code review findings still open: PQR1-6, 8, 9, 10, 13, 14, 16, 18, 19, 20, 21, 22 | `review/2026-11-06-python-code-quality-review.md` §8 (the tracker) | PQR1-21 (fetch hardening) must land **before** venues become community-editable; PQR1-10 is Ari's decision  |
 | DEF-52 | Quality & process | PQR1-5's id-list length cap (deliberately not done) | Review tracker; `issues/pqr1-5-id-bounds-and-error-shape.md` | Ari decided: deferred  |
 | DEF-54 | Quality & process | American spelling `labeled` across the codebase: step B (prose and comments) and step C (everything, with a re-baseline) | `arch-initial.md` §11 | A re-baseline is happening anyway, or the remaining `labelled` bothers a reader  |
@@ -93,17 +97,14 @@ Every other open item, in ID order. Nothing here has been judged yet.
 | DEF-2 | Pipeline | C9-DF2: a circuit breaker for R2 failures | `c9-r2-snapshots.md` "Deferred" | Venue count well past a dozen, or run time starting to matter  |
 | DEF-3 | Pipeline | C9-DF3: a staging outbox for pages R2 refused | `c9-r2-snapshots.md` "Deferred" | R2 outages costing more than one stale day, or a missed day mattering to a visitor  |
 | DEF-4 | Infrastructure | C10-DF1: a two-value overlap for rotating `API_SHARED_SECRET` | `c10-wiring-and-guard-rails.md` "Deferred" | The first rotation after production is live  |
-| DEF-5 | Infrastructure | C10-DF2: rate limiting (`slowapi`), and the PQR1-8 decision on the unused `slowapi` and `resend` dependencies | `c10-wiring-and-guard-rails.md` "Deferred" | The first anonymous endpoint  |
 | DEF-6 | Infrastructure | C11-DF1: a production `worker-shell` (kept deferred by Ari at C11 Step 12, December 3, 2026) | `c11-go-live.md` "Deferred" | A run that needs Railway's network and cannot be reproduced from the laptop  |
 | DEF-12 | Product | The genre, instrument and member vocabularies and join tables; `socials` on venues and artists | `alpha-build-plan.md` §8; `api-contract.md` §6 | No UI edits them yet  |
 | DEF-13 | Product | Artist "stub" state, and artist merge or de-duplication (a decision memory for ambiguous artists) | `requirements-initial.md`; `data-model-initial.md` §5; `a5-reconcile.md` "Not doing" | Possible v2; no trigger recorded  |
-| DEF-14 | Product | Per-record protection tiers and a contributor trust tier | `arch-initial.md` §11; `data-model-initial.md` §5 | Once verification and edits exist  |
 | DEF-15 | Product | Event (festival) pages and `event` rows | `requirements-initial.md` ("perhaps v2"); `a6-commit.md` | No trigger recorded  |
 | DEF-17 | Product | Revert as a user-facing action (the snapshots exist) | `alpha-build-plan.md` §8; `a6-commit.md` | No trigger recorded  |
 | DEF-18 | Product | Past-dates toggle, genre filter and text search on the calendar | `b3-the-calendar.md` "Not doing"; `requirements-initial.md` ("later") | No trigger recorded  |
 | DEF-19 | Product | Chat search, vector storage (Upstash Vector) | `alpha-deployment-plan.md` §8; `arch-initial.md` §11 | Chat search is built  |
 | DEF-20 | Product | The MCP admin server; the purpose of `apps/admin` | `alpha-deployment-plan.md` §8; `alpha-build-plan.md` §8 | The pipeline is finished and an operational interface is wanted  |
-| DEF-21 | Product | Production run-health monitoring in the admin app (label-free signals: escalations, churn, withheld removals, `needs_review`) | `arch-initial.md` §11 | The hosted alpha has run on a schedule for about a week  |
 | DEF-24 | Product | What a visitor sees at a URL with no metro slug: a metro chooser and `GET /metros` | `arch-initial.md` §11; `c4-metro-hosts.md` (C4-D5) | A second metro goes live  |
 | DEF-25 | Product | Scoping every query by metro; metro aliases (`chicago`); multi-region | `alpha-deployment-plan.md` §8; `arch-initial.md` §11; `data-model-initial.md` §5 | A second metro area  |
 | DEF-26 | Product | Metro-aware fetch scheduling | `arch-initial.md` §11; `c8-worker-on-railway.md` (C8-D5) | A second metro in a different timezone  |
@@ -120,7 +121,6 @@ Every other open item, in ID order. Nothing here has been judged yet.
 | DEF-44 | Infrastructure | Automating the steps of adding a feature flag (generated inventory, `make flags-new`) | `alpha-deployment-plan.md` §8 | Needs a milestone number or an issue record when picked up  |
 | DEF-45 | Infrastructure | Check Vercel's treatment of the `FLAG_*` wildcard in `turbo.json` | `environments.md`; `c3.1-feature-flags.md` log | The first web-readable feature flag is added and its variable set on Vercel  |
 | DEF-47 | Infrastructure | A CI job for the evaluation harness; CodeQL as a required check; a check on the `production` ruleset | `c10-wiring-and-guard-rails.md` "Not doing" (C10-D4) | The harness stops needing Ollama and gitignored fixtures; no trigger recorded for the other two  |
-| DEF-48 | Infrastructure | Authenticating `/docs`; per-user identity, sessions and CSRF protection | `c10-wiring-and-guard-rails.md` "Not doing" | The community edit and flag endpoints (DEF-11)  |
 | DEF-49 | Infrastructure | Dedicated log aggregation; true micro-frontend federation | `arch-initial.md` §11 | Platform dashboards stop being enough; a second frontend surface  |
 | DEF-50 | Infrastructure | A Neon archive and wake-cost measurement (C3 Step 3 note) | `c3-environments-and-deploy.md` | No trigger recorded  |
 | DEF-55 | Quality & process | Committing sanitized venue fixtures so CI can run the 14 real-page tests that skip in the cloud | `a7-testing.md` "Not doing" ("A8 or the hosted phase") | Neither the evaluation nor the hosted phase picked it up; a copyright and maintenance call  |
