@@ -225,6 +225,8 @@ The cloud sandbox has no route to venue sites, no Ollama and no MongoDB, so thes
 Appended after the review, November 6, 2026. The findings above stay as written; this table records what happened to
 each one. `/resolve-issue` updates a row when its PR opens (`docs/dev/issues/README.md`). Merge state lives on GitHub.
 
+**Reconciled December 3, 2026** (from the merge commits on `main` and the C10 record): pull requests 92, 94, 95, 96 and 97 are merged, so every "In PR" row below is merged; PQR1-12 was built by C10 (PR 120). Every row still `Open` is also a row in `docs/dev/deferred.md` (DEF-90), and the unused-dependency and rate-limit decision (PQR1-8) is DEF-25.
+
 | Finding | Criticality | Effort | Finding (short) | Status | PR | Record |
 |---|---|---|---|---|---|---|
 | PQR1-1 | High | S | Code is not auto-formatted, and CI doesn't check it | In PR | [PR 95](https://github.com/arikoinuma/agentic-live-music-calendar/pull/95) | `docs/dev/issues/pqr1-1-format-and-lint.md` |
@@ -234,12 +236,12 @@ each one. `/resolve-issue` updates a row when its PR opens (`docs/dev/issues/REA
 | PQR1-5 | Medium | S | An out-of-range id is a 500, not a 404 or 422 | In PR (int32 bounds done; the id-list length cap deferred by Ari's decision) | [PR 96](https://github.com/arikoinuma/agentic-live-music-calendar/pull/96) | `docs/dev/issues/pqr1-5-id-bounds-and-error-shape.md` |
 | PQR1-6 | Medium | S | Four modules break the repo's own "every module opens with a docstring" rule | Open | | |
 | PQR1-7 | Medium | S | Only ruff's default rules are on | In PR | [PR 95](https://github.com/arikoinuma/agentic-live-music-calendar/pull/95) | `docs/dev/issues/pqr1-1-format-and-lint.md` |
-| PQR1-8 | Medium | S | Declared but unused runtime dependencies | Open | | |
+| PQR1-8 | Medium | S | Declared but unused runtime dependencies | Open (C10 left it open: the `slowapi` and `resend` decision waits for the first anonymous endpoint, C10-DF2) | | `docs/dev/implementations/c10-wiring-and-guard-rails.md` |
 | PQR1-9 | Medium | S | Small duplications of one concept | Open | | |
 | PQR1-10 | Medium | L | Comment density, and internal plan IDs, make the code hard to read for someone outside the project | Open | | |
 | PQR1-11 | Low | M | Two error-body shapes for a 422 | In PR | [PR 96](https://github.com/arikoinuma/agentic-live-music-calendar/pull/96) | `docs/dev/issues/pqr1-5-id-bounds-and-error-shape.md` |
-| PQR1-12 | Low | S | `/docs`, `/redoc` and `/openapi.json` are served in every environment | Open | | `docs/dev/implementations/c10-wiring-and-guard-rails.md` (C10-D2: `openapi_url_for`, served on `local` and `dev` only; built on branch `c10-wiring-and-guard-rails`, becomes "In PR" when that PR opens) |
-| PQR1-13 | Low | S | No lifespan hook, and import-time side effects | Open | | |
+| PQR1-12 | Low | S | `/docs`, `/redoc` and `/openapi.json` are served in every environment | Merged (PR 120, built by C10-D2) | | `docs/dev/implementations/c10-wiring-and-guard-rails.md` (C10-D2: `openapi_url_for`, served on `local` and `dev` only; merged as PR 120) |
+| PQR1-13 | Low | S | No lifespan hook, and import-time side effects | Open (C10 added a lifespan holding only the start-up check and left engine disposal for its own change, C10-PR1-11) | | `docs/dev/implementations/c10-wiring-and-guard-rails.md` |
 | PQR1-14 | Medium | S | Model-call timeout and retries are implicit | Open | | |
 | PQR1-15 | Low | S | The health routes are the least polished code in the app | In PR | [PR 97](https://github.com/arikoinuma/agentic-live-music-calendar/pull/97) | `docs/dev/issues/pqr1-15-health-routes-and-exception-names.md` |
 | PQR1-16 | Low | S | The first migration's filename has no date prefix | Open | | |

@@ -793,7 +793,7 @@ while planning it: a timestamp is not a start time merely because it is one (a f
 move to the previous evening if converted, so a midnight in its own offset is read as a date, C6.1-D3); the `under reported`
 check compares the extraction with the visible dates and so fires on exactly this page (C6.1-D10); and the island's `title`
 omits the "with …" line the page prints, which carries the support acts (C6.1-D8). A browser fetch in the metro timezone is
-the general fix and is deferred (`arch-initial.md` Section 10).
+the general fix and is deferred (`arch-initial.md` Section 11).
 
 ## The act splitter's empty list is both the exclusion rule and the miss (C6.1)
 

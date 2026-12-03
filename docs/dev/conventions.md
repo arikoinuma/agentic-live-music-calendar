@@ -37,13 +37,15 @@ carries that defining document's scope.
 | `C4` | `docs/dev/implementations/c4-metro-hosts.md` |
 | `C5` | `docs/dev/implementations/c5-pipeline-eval-harness.md` |
 | `C5.1` | `docs/dev/implementations/c5.1-model-eval-layout.md` |
+| `C6` | `docs/dev/implementations/c6-hosted-inference.md` |
+| `C6.1` | `docs/dev/implementations/c6.1-embedded-events-reader.md` |
 | `C7` | `docs/dev/implementations/c7-pipeline-eval.md` |
 | `C8` | `docs/dev/implementations/c8-worker-on-railway.md` |
 | `C9` | `docs/dev/implementations/c9-r2-snapshots.md` |
 | `C10` | `docs/dev/implementations/c10-wiring-and-guard-rails.md` |
 | `C11` | `docs/dev/implementations/c11-go-live.md` |
 | `PQR1` | `docs/dev/review/2026-11-06-python-code-quality-review.md` (Python Quality Review, round 1) |
-
+| `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-15`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
 | `GH-<n>` | GitHub issue `<n>` in this repository (the number is GitHub's own); its resolution record is `docs/dev/issues/gh-<n>-<slug>.md` |
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
 
