@@ -1,7 +1,7 @@
 # Read API contract
 
-**Status:** Draft — shapes settled, endpoints not implemented yet
-**Date:** September 28, 2026
+**Status:** Implemented — the read API is built (`apps/api/app/routers/`); `apps/api/app/schemas.py` is the source of truth where the two differ
+**Date:** September 28, 2026 (drafted); Status updated December 3, 2026
 **Purpose:** The interface between FastAPI and Next.js, fixed up front so the Python track and the frontend track can move independently. This is Track 0 of `alpha-build-plan.md`.
 
 **Source of truth:** `apps/api/app/schemas.py`. This document explains the shapes and the reasoning; the Pydantic models *are* the shapes. Where the two disagree, the code is right and this file is stale.
