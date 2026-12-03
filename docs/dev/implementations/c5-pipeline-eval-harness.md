@@ -1,6 +1,6 @@
 # C5 — pipeline evaluation harness
 
-**Status:** Awaiting sign-off (code review round 2, separation of concerns: all 10 rows resolved; Ari's sign-off of November 5 stands for the milestone, this is a restructuring after it), November 5, 2026
+**Status:** Done (signed off by Ari, November 5, 2026; the restructuring from code review round 2, all 10 rows resolved, merged the same day in pull request 78; this header was closed on December 3, 2026 with the alpha)
 **Date:** October 29, 2026
 **Author model:** Claude Sonnet 5.5 (plan, October 29, 2026; written in a cloud session)
 **Approval:** Ari, October 29, 2026: accepted the recommendations on D1 to D7 and invoked `/build-milestone` (so Status went from `Awaiting approval` to `Approved` to `Code review` in one session; recorded here at code review, C5-CR1-10).

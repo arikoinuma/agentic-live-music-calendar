@@ -1,7 +1,7 @@
 # Agentic Live Music Calendar
 
 An agentic live music calendar for Minneapolis/St. Paul: scheduled agents read venue
-calendar pages, extract show listings with a local open-weight model, validate and
+calendar pages, extract show listings with an open-weight model, validate and
 reconcile them, and a Next.js frontend renders the result. Also a deliberate learning
 project — agent orchestration, validation of agentic output, auditability, Python, and
 React/Next.js.
@@ -32,7 +32,7 @@ approach — most "what should we do about X" questions have an answer with reas
 | How is it built, and why? | `docs/arch/arch-initial.md` |
 | What's the database schema? | `docs/arch/data-model-initial.md` |
 | What's the API's shape? | `docs/dev/api-contract.md` |
-| What are we building next? (the hosted alpha, C1–C11) | `docs/dev/alpha-deployment-plan.md` |
+| What did the hosted alpha (C1–C11) build, and what did it leave open? | `docs/dev/alpha-deployment-plan.md` |
 | What did the local alpha build (A1–A7, B1–B6) cover? | `docs/dev/alpha-build-plan.md` |
 | How was the environment set up? | `docs/dev/env-setup.md` |
 | How do I add, read, set or remove a feature flag? (and what is a "feature flag", versus a user flagging a listing) | `docs/dev/environments.md` "Feature flags" |
@@ -120,21 +120,24 @@ mypy, pytest) and is not in the pipeline.
 
 ## Current phase
 
-`docs/dev/alpha-deployment-plan.md` is the active plan: the hosted alpha, milestones C1–C11
-(C1 is the preflight checklist, recorded in `docs/dev/implementations/c1-env-revalidation.md`). The local build
-(`docs/dev/alpha-build-plan.md`, A1–A7 and B1–B6) is finished apart from its §7 learning
-deliverables, so that plan is now history and the reference for what the local system does.
-Hosted work is in scope, including the extraction accuracy work that needs a larger hosted
-model (A2.1's open gap, C6). The old H1–H4 names still appear in a few older plans;
+**The alpha is done** (signed off December 3, 2026) and live at `msp.pebblebeats.com`. There is no active
+milestone plan: Beta has not been planned yet. `docs/dev/alpha-deployment-plan.md` (the hosted alpha, C1–C11) and
+`docs/dev/alpha-build-plan.md` (the local build, A1–A7 and B1–B6, finished apart from its §7 learning
+deliverables) are history and the reference for what the system does. What the alpha left open is in the deployment
+plan's §2 ("Outcome at sign-off") and §8. The old H1–H4 names still appear in a few older plans;
 `alpha-deployment-plan.md` §7 maps them to C-numbers.
 
+Production is public and its worker runs daily at 10:00 UTC. Merging to `main` deploys staging; production moves
+only when Ari fast-forwards the `production` branch ("Later promotions" in
+`docs/dev/implementations/c11-go-live.md`).
+
 Hosted services (Vercel, Railway, Neon, Atlas) hold real state that the local suite never
-sees, so check `docs/dev/implementations/c1-env-revalidation.md` for what a service actually looks like before
+sees, so check `docs/dev/environments.md` ("Current state") for what a service actually looks like before
 assuming it. Reach a hosted database only with a one-command environment override
 (`DATABASE_URL=… uv run …`), never by editing `apps/api/.env`, and never paste a connection
 string or password into a doc, a commit or a chat.
 
-Tasks in that plan are marked **[fill-in]** or **[written]** (write it complete, then walk
+Tasks in a build plan are marked **[fill-in]** or **[written]** (write it complete, then walk
 through it). Respect the marking — the next section is what [fill-in] means in practice.
 
 ## [fill-in] tasks — Ari copies and pastes the lines at the key points of interest
