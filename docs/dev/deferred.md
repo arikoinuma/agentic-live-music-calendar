@@ -18,47 +18,49 @@ December 3, 2026 from an audit of every document in `docs/`.
   which is itself a prompt to decide one.
 
 **Status values:** `Open` (deferred, not built), `Carried` (owned by a later milestone that has not run yet),
-`Pending` (a record or step that does not exist yet), `Decide` (a decision is due, then the row closes or reopens).
+`Pending` (a record or step that does not exist yet or a dated read), `Decide` (a decision is due, then the row closes or reopens),
+`Closed (<date>, <how>)` (done or decided; the row stays and the ID is never reused).
 
-**Held for C11:** `c11-go-live.md` and the C11 section of `alpha-deployment-plan.md` were not edited when this
-register was written (Ari, December 3, 2026). Section A rows only point at them; the notes marked "after C11" are
-changes to make once C11 is done.
+**Updated December 3, 2026, after C11's sign-off.** Section A now records outcomes, section G holds what C11 and the alpha's close deferred, and
+rows touched by the C11 runbook point at its `DF` numbers (`C11-DF1` to `C11-DF7`).
 
-## A. Carried into C11 (tracked in the C11 runbook)
+## A. Carried into C11 (outcomes recorded at C11's sign-off, December 3, 2026)
+
+C11 is Done. Closed rows stay for the record; what C11 deferred is in section G.
 
 | ID | Item | Status | Where | Reopens when |
 |---|---|---|---|---|
-| DEF-1 | Production `API_SHARED_SECRET` pair on Railway and Vercel, and its proof (C10) | Carried | `alpha-deployment-plan.md` C10 and C11; `c11-go-live.md` Step 2 | C11 |
-| DEF-2 | Promote `production` (carried from C8), after a migration rehearsal | Carried | Same; `c11-go-live.md` Steps 3 and 4 | C11 |
-| DEF-3 | Production worker `worker-prod` and its skip proof (C8 Step 11) | Carried | `c11-go-live.md`; GH-123 record | C11 |
-| DEF-4 | Railway hard usage limit (C8-D14), and DeepInfra's own limit | Carried | `c11-go-live.md` Step 1 | C11, before the first scheduled run |
-| DEF-5 | C8-U3's other half (the staging API's latest build log) and `worker-shell`'s idle cost | Carried | `alpha-deployment-plan.md` C8 status; `c11-go-live.md` Step 11 | C11 |
-| DEF-6 | Production's R2 bucket and token (C9-D3) | Carried | `c9-r2-snapshots.md`; `c11-go-live.md` | C11, before the production worker's skip proof |
-| DEF-7 | C9-U4's write half (a write from inside Railway's container) and bucket size against the meter | Carried | `alpha-deployment-plan.md` C9 status; `c11-go-live.md` Steps 7 and 11 | The first scheduled run with the flag on |
-| DEF-8 | C3.1-D20's production proof that the scheduled-run feature flag is off | Carried | `c3.1-feature-flags.md`; `c8-worker-on-railway.md` Step 11; `c11-go-live.md` | C11 production worker |
-| DEF-9 | Attach `msp.pebblebeats.com`, the wildcard and `SITE_ZONE`; turn on the apex chooser | Carried | `c11-go-live.md` Step 9; `c4-metro-hosts.md` | C11 |
-| DEF-10 | Production `robots` and `sitemap` (its own `/resolve-issue` record, C11-D1) | Pending | `c11-go-live.md` (C11-D1); `alpha-deployment-plan.md` C11 | Before C11's domain step |
-| DEF-11 | A way to pull stored snapshots into `captured_pages/` for burn-in labeling (C9-D10; C11-D1) | Pending | `c9-r2-snapshots.md`; `c11-go-live.md` | Before the burn-in labeling |
-| DEF-12 | Burn-in labeling of a snapshot sample; cost and duration measurement against `arch-initial.md` §10 | Carried | `c11-go-live.md` Steps 10 and 11 | C11 burn-in |
-| DEF-13 | Decide C9-DF1 (end-of-run retry) and C9-DF4 (retention) from burn-in data | Decide | `c9-r2-snapshots.md` "Deferred"; `c11-go-live.md` Step 12 | End of the burn-in |
-| DEF-14 | Neon plan decision (compute hours shared by production, staging and dev) | Decide | `c11-go-live.md` (C11-D4), Step 1 | C11, before the promotion |
-| DEF-15 | **C10-DF3**: hide `app_env` and feature flag values from callers without the secret | Pending | `c10-wiring-and-guard-rails.md` "Deferred" names C11 as the decider; **`c11-go-live.md` does not mention it** | C11. *After C11: add a step or a line to the runbook.* |
-| DEF-16 | **C10-U3**: what a lifespan startup failure does to a Railway deploy (optional check, not run) | Open | `c10-wiring-and-guard-rails.md`; `alpha-deployment-plan.md` C10 status ("carried to a later change") | No owner or trigger recorded. *After C11: give it one or close it.* |
-| DEF-17 | After C11: update `arch-initial.md` §11's "Custom domain — deferred" bullet, the multi-metro line, and the stale `env-setup.md` notes | Pending | `c11-go-live.md` Step 13 | C11's docs step |
+| DEF-1 | Production `API_SHARED_SECRET` pair on Railway and Vercel, and its proof (C10) | Closed (C11, Steps 2 and 4) | `alpha-deployment-plan.md` C10 and C11; `c11-go-live.md` | |
+| DEF-2 | Promote `production` (carried from C8), after a migration rehearsal | Closed (C11, Steps 3 and 4; later promotions 9(a)) | `c11-go-live.md` | |
+| DEF-3 | Production worker `worker-prod` and its skip proof (C8 Step 11) | Closed (C11, Step 5, November 24, 2026) | `c11-go-live.md`; GH-123 record | |
+| DEF-4 | Railway hard usage limit (C8-D14), and DeepInfra's own limit | Closed (C11, Step 1, November 24, 2026): Railway alert $5, hard $10; DeepInfra alert $5, hard $10. **What reaching Railway's hard limit does is untested: DEF-105** | `c11-go-live.md` | |
+| DEF-5 | C8-U3's other half (the staging API's latest build log) and `worker-shell`'s idle cost | Closed (C11): C8-U3 resolved (row 0(g), the API still builds with Railpack); the idle cost is not available, since Railway shows only a project total | `c11-go-live.md` rows 0(g), 11(b) | |
+| DEF-6 | Production's R2 bucket and token (C9-D3) | Closed (C11, Step 2, bucket `r2-pebble-prod`, November 24, 2026) | `c9-r2-snapshots.md`; `c11-go-live.md` | |
+| DEF-7 | C9-U4's write half (a write from inside Railway's container) and bucket size against the meter | Closed (C11): the first scheduled run wrote snapshots from the container; 37 ledger rows matched 37 production objects by count and bytes on December 2 (not key by key) | `alpha-deployment-plan.md` C9 status; `c11-go-live.md` rows 7(c), 11(a) | |
+| DEF-8 | C3.1-D20's production proof that the scheduled-run feature flag is off | Closed (C11, Step 5(c), November 24, 2026) | `c3.1-feature-flags.md`; `c11-go-live.md` | |
+| DEF-9 | Attach `msp.pebblebeats.com`, the wildcard and `SITE_ZONE`; turn on the apex chooser | Closed (C11, Step 9, December 3, 2026) | `c11-go-live.md` row 9(e) | |
+| DEF-10 | Production `robots` and `sitemap` | Closed (GH-130, PR 131, promoted December 3, 2026) | `issues/gh-130-robots-and-sitemap.md`; `c11-go-live.md` | |
+| DEF-11 | A way to pull stored snapshots into `captured_pages/` for burn-in labeling (C9-D10; C11-D1) | Moved to DEF-101 (C11-DF4; not built) | `c11-go-live.md` (C11-DF4) | See DEF-101 |
+| DEF-12 | Burn-in labeling of a snapshot sample; cost and duration measurement against `arch-initial.md` §10 | Cost and duration closed (`arch-initial.md` §10 holds the figures). The labeled sample moved to DEF-101 | `c11-go-live.md` rows 10, 11(a), 11(b) | See DEF-101 |
+| DEF-13 | Decide C9-DF1 (end-of-run retry) and C9-DF4 (retention) from burn-in data | Closed (C11, Step 12, December 3, 2026): see DEF-20 and DEF-23 | `c11-go-live.md` row 12 | |
+| DEF-14 | Neon plan decision (compute hours shared by production, staging and dev) | Closed (November 24, 2026): the $5 add-on was taken. The hours are re-read in mid-December: DEF-104 | `c11-go-live.md` (C11-D4), rows 1(a), 12 | |
+| DEF-15 | C10-DF3: hide `app_env` and feature flag values from callers without the secret | Closed (C11, Step 12, December 3, 2026): no change, production already hides the flag values | `c10-wiring-and-guard-rails.md`; `c11-go-live.md` row 12 | |
+| DEF-16 | C10-U3: what a lifespan startup failure does to a Railway deploy (optional check, not run) | Open: the local half is confirmed; the Railway half stays unverified | `c10-wiring-and-guard-rails.md`; `environments.md` ("Checks recorded", C10) | "Until someone does it": delete the secret on staging and watch the redeploy fail while the old deploy keeps serving. No owner |
+| DEF-17 | After C11: update `arch-initial.md` §11's "Custom domain" bullet, the multi-metro line, and the stale `env-setup.md` notes | Closed (C11 Step 13, December 3, 2026; arch §3, §9, §10, §11 and `env-setup.md` updated) | `c11-go-live.md` | |
 
 ## B. Deferred with a recorded "what reopens it" (plan `DF` tables)
 
 | ID | Item | Status | Where | Reopens when |
 |---|---|---|---|---|
-| DEF-20 | C9-DF1: an end-of-run retry for transient R2 failures | Decide | `c9-r2-snapshots.md` "Deferred" | A transient `snapshot_error` on more than one day in the first burn-in week |
+| DEF-20 | C9-DF1: an end-of-run retry for transient R2 failures | Closed (C11, December 3, 2026): not built, since the burn-in produced no `snapshot_error` row | `c9-r2-snapshots.md` "Deferred"; `c11-go-live.md` rows 12 | Reopens if a transient `snapshot_error` appears in production (the original trigger stands) |
 | DEF-21 | C9-DF2: a circuit breaker for R2 failures | Open | Same | Venue count well past a dozen, or run time starting to matter |
 | DEF-22 | C9-DF3: a staging outbox for pages R2 refused | Open | Same | R2 outages costing more than one stale day, or a missed day mattering to a visitor |
-| DEF-23 | C9-DF4: a snapshot retention rule | Decide | Same | The burn-in projecting more than half of the free 10 GB a year |
+| DEF-23 | C9-DF4: a snapshot retention rule | Decided (C11, December 3, 2026): no rule now; an automated purge is wanted later: DEF-103 | `c9-r2-snapshots.md`; `c11-go-live.md` (C11-DF6) | See DEF-103 |
 | DEF-24 | C10-DF1: a two-value overlap for rotating `API_SHARED_SECRET` | Open | `c10-wiring-and-guard-rails.md` "Deferred" | The first rotation after production is live |
 | DEF-25 | C10-DF2: rate limiting (`slowapi`), and the PQR1-8 decision on the unused `slowapi` and `resend` dependencies | Open | Same | The first anonymous endpoint |
-| DEF-26 | C11-DF1: a production `worker-shell` | Open | `c11-go-live.md` "Deferred" | A run that needs Railway's network and cannot be reproduced from the laptop |
-| DEF-27 | C11-DF2: resetting staging's data from production | Open | Same | After the burn-in, if staging has drifted enough to matter for a rehearsal |
-| DEF-28 | C11-DF3: automating the promotion and its proofs (five parts) | Open | Same | After the first promotion, from the log of which steps were slow or manual |
+| DEF-26 | C11-DF1: a production `worker-shell` | Open (kept deferred by Ari at C11 Step 12, December 3, 2026) | `c11-go-live.md` "Deferred" | A run that needs Railway's network and cannot be reproduced from the laptop |
+| DEF-27 | C11-DF2: resetting staging's data from production | Open (kept deferred by Ari at C11 Step 12, December 3, 2026) | Same | After the burn-in, if staging has drifted enough to matter for a rehearsal |
+| DEF-28 | C11-DF3: automating the promotion and its proofs (five parts) | Open (kept deferred by Ari at C11 Step 12, December 3, 2026) | Same | After the first promotion, from the log of which steps were slow or manual |
 
 ## C. Product features
 
@@ -131,9 +133,26 @@ changes to make once C11 is done.
 | DEF-97 | A5 and A6 mechanics: `pg_trgm` or `rapidfuzz` for artist similarity, pagination-aware coverage, concurrency control between workers, stale-plan detection | Open | `a5-reconcile.md`, `a6-commit.md` "Not doing" | The artist table grows; fetch paginates; human edits exist |
 | DEF-98 | The three learning write-ups: agent orchestration, validating agentic output, auditability | Open | `alpha-build-plan.md` §7; `AGENTS.md` ("Current phase") | Written "as the work lands": two are overdue by their own markers. "Validating agentic output" waited on C7, which is signed off |
 
+## G. Deferred at C11 and the alpha's close (December 3, 2026)
+
+| ID | Item | Status | Where | Reopens when |
+|---|---|---|---|---|
+| DEF-100 | **C11-DF7**: read the December 4, 10:00 UTC cron run, the first scheduled fetch on the libraries promoted on December 3 | Pending (due December 4, 2026, after 10:00 UTC) | `c11-go-live.md` (C11-DF7) | `worker-prod`'s log should end `failed=0` with `run_history` rows for four venues and a `snapshot_key` on each fetch. If it fails or does not start, roll the worker back to row 9(a)'s target (C11-D8) and open an issue |
+| DEF-101 | **C11-DF4**: the labeled accuracy sample from production's stored pages, and the snapshot sampler (C11-D1) it needed | Open | `c11-go-live.md` (C11-DF4); `alpha-deployment-plan.md` §2 point 4 | Beta's venue additions or accuracy work, or a discrepancy that the source page and audit trail cannot explain. One page can be read without the sampler: download the object named by the fetch row's `snapshot_key` from R2's dashboard |
+| DEF-102 | **C11-DF5**: move the frontend off Vercel's Hobby plan before PebbleBeats earns money (Hobby is non-commercial) | Open | `c11-go-live.md` (C11-DF5); `arch-initial.md` §3; `notes.md` | **Before** the first commercial feature (ads, sponsorship, payments, affiliate links): re-read the terms, then compare Pro (about $20 a month) with other hosts. A move has to carry the wildcard metro subdomains, `production` branch deploys, gated staging hosts and per-environment variables |
+| DEF-103 | **C11-DF6**: an automated purge of old page snapshots (C9-DF4 decided: no rule now) | Open | `c11-go-live.md` (C11-DF6); `c9-r2-snapshots.md` "Deferred" | Beta, or sooner if venue count makes storage grow quickly (about 50 venues is about 6 GB a year). The design must say how long a page is kept and what a purged page means for its audit row |
+| DEF-104 | Re-read Neon's compute hours in mid-December: the 10.19 CU-hours of 250 reading is **not understood** (an earlier reading was higher) | Pending (mid-December 2026) | `c11-go-live.md` row 11(c), (C11-D4); `arch-initial.md` §10 | About 5 hours a day times the days elapsed confirms or refutes the inference; decides whether the $5 add-on stays |
+| DEF-105 | What reaching Railway's hard usage limit does (expected: the workspace's services, production's API included, go offline) | Open | `environments.md` "Not done or not verified"; `c11-go-live.md` (C11-D10) | Untested by choice; the limit is $10 against about $3 a month used |
+| DEF-106 | A failed migration on production: what happens to a deploy, and the rollback | Open | `environments.md` "Not done or not verified" | Not verified; reopens with the next migration promotion |
+| DEF-107 | **The accuracy standard is not met** (definition of done §2 point 4; Ari accepted the miss, Dep-D13): production faults in GitHub issue #129 (date typos becoming past-dated shows, lineups flipping between runs so an `update` is not always a real change, a show removed while still upcoming) | Open | GitHub issue #129; `alpha-deployment-plan.md` C11 status and §2; `notes.md` (three C11 burn-in entries) | Beta accuracy work (also DEF-101). Dep-D13 made the result not a gate |
+| DEF-108 | `/gate` answers 200 with a password form on production, which has no password, and is an indexable page (C4-CR1-2; only crawlers are not sent to it) | Open | `c11-go-live.md` row 9(e); `issues/gh-130-robots-and-sitemap.md` "Noticed, not in scope" | No trigger recorded; unlinked and disallowed in `robots.txt` |
+| DEF-109 | `/robots.txt` on staging and dev is behind the gate; letting it through would change `request-plan.ts`'s order of checks (C4-K2) | Open | `issues/gh-130-robots-and-sitemap.md` "Noticed, not in scope" | Only if a crawler ever reaches a gated host |
+
 ## Maintenance
 
 - **Done = remove the row's status, not the row.** Change the status to `Closed (<date>, <how>)` and keep the ID.
 - **A row with "no trigger recorded"** is a gap in its owner document. Add the trigger there, then here.
-- **Section A and rows with a C11 note** are to be revised once C11 is done: close what C11 closed, move what it
-  deferred again into sections B to F, and add C10-DF3 and C10-U3's resolution to the runbook.
+- **Section A is history.** Anything C11 left open lives in section G (or kept its row, as DEF-16).
+- **The alpha closed December 3, 2026.** The deployment plan lists as also open at the close: the accuracy standard
+  (DEF-107), per-act start times (DEF-54), the hosted `dev` environment (DEF-71), the three write-ups (DEF-98) and
+  `C11-DF1` to `C11-DF7` (DEF-26 to DEF-28 and DEF-100 to DEF-103).
