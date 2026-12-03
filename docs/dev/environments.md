@@ -297,6 +297,17 @@ a non-production environment carries `X-Robots-Tag: noindex, nofollow`.
 * **Adding a metro** is a database row (the seed) plus its DNS; the slug must be 3 to 32 characters, start with a
   letter, use lowercase letters, digits and hyphens, and not be in `apps/calendar/lib/reserved-slugs.json`.
 
+**`robots.txt` and `sitemap.xml` (GH-130).** `app/robots.ts` and `app/sitemap.ts` serve the crawl policy
+(`apps/calendar/lib/crawl-policy.ts`, `docs/dev/issues/gh-130-robots-and-sitemap.md`). Production allows everything except `/gate`
+and, **once `SITE_ZONE` is set**, names `https://msp.<zone>/sitemap.xml`, which lists, as absolute URLs on that origin,
+the three index pages, every venue and artist page, and the show pages in the API's default window (later shows are
+found by following links; day pages and past shows are left out). With **no zone** (production until
+C11 Step 9(d)) the same rules are served with no `Sitemap:` line and the sitemap is an empty `<urlset>`: no zone means no
+origin, so nothing is emitted rather than something wrong (C4-D8). Every other environment serves `Disallow: /`, names no
+sitemap and lists no URL. On `staging` and `dev` the proxy sends `/robots.txt` to the gate like any other path, so a
+crawler never reads that `Disallow`; the header and the layout's `noindex` do the work there. The sitemap asks the API for
+its lists and answers 500 when the API is down (a crawler retries), whereas `robots.txt` makes no API call.
+
 ### As built (verified November 2, 2026)
 
 **Vercel project domains.** `staging.pebblebeats.com`, `msp.staging.pebblebeats.com` and `*.staging.pebblebeats.com`,
