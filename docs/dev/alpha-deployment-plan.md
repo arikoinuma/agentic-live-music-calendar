@@ -1,6 +1,6 @@
 # Alpha Deployment Plan — from a working local app to a hosted alpha
 
-**Status:** Approved
+**Status:** Done (signed off by Ari, December 3, 2026). The alpha is live at `msp.pebblebeats.com`; what was not met or was deferred is in §2, "Outcome at sign-off".
 
 **Date:** Revised October 21, 2026 (first drafted October 12, 2026); updated October 22, 2026 for B6 landing.
 
@@ -8,7 +8,7 @@
 
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, October 22, 2026)
 
-**State of the plan:** approved by Ari on October 22, 2026: the sequence and milestones (C1–C11, plus C3.1 for feature flags), with the decisions in §3 answered. Two things stay open: the cost finding that decides how many hosted environments there are (Dep-D9, answered by C1) and the choice of a domain name (Dep-D7). Plan review round 1 (Claude Opus 5.5, October 22, 2026) is resolved at the end of this file, and Ari accepted the text added afterward (Dep-D16, C6's parts and exit, the feature-flag additions) without a further review round. No milestone has an implementation plan yet.
+**State of the plan:** approved by Ari on October 22, 2026: the sequence and milestones (C1–C11, plus C3.1 for feature flags), with the decisions in §3 answered. The two things then open were closed later: how many hosted environments there are (Dep-D9, answered by C1's cost finding) and the domain name (Dep-D7, `pebblebeats.com`, in C4). Plan review round 1 (Claude Opus 5.5, October 22, 2026) is resolved at the end of this file, and Ari accepted the text added afterward (Dep-D16, C6's parts and exit, the feature-flag additions) without a further review round. The milestones were then planned, built and signed off one by one, and the last (C11) on December 3, 2026.
 
 **Purpose:** The plan for the phase after `alpha-build-plan.md`. That plan builds a working app on the local machine and deliberately leaves everything hosted alone. This one moves it onto hosted services in three environments (hosted dev, staging, production) under one domain with a subdomain per metro, and **validates the extraction on hosted inference**: the accuracy work the development laptop can't finish. It also takes over two items from the build plan that only make sense next to the hosted work: A1b (the API reading from the database) and A8 (evaluating the pipeline).
 
@@ -67,6 +67,21 @@ A2 and A2.1 were signed off by Ari on October 12, 2026 with this open: the extra
 7. The cost and duration of a daily run are measured and recorded against `arch-initial.md` §10's estimate (C11).
 8. Behaviour that differs by environment, or has to be switched off without a code change, is a registered feature flag with its own value in each environment, not an ad-hoc variable; production's scheduled run is the first (C3.1, C8, C11).
 
+### Outcome at sign-off (December 3, 2026)
+
+"Dev" was kept on demand (Dep-D9 allowed fewer hosted environments): it has its Neon branch and Atlas database, and no Railway service, worker, bucket or host (C3-D1, C4-D10, C8-D1).
+
+| # | Outcome |
+|---|---|
+| 1 | **Met for staging and production; dev is partial** (above). The configuration is recorded in `docs/dev/environments.md`; most of it still lives in dashboards, since Railway's config-as-code was not available (C3). |
+| 2 | **Met for staging and production.** |
+| 3 | **Met.** |
+| 4 | **Not met.** Ari accepted the miss under Dep-D13 (C6); the faults seen in production are GitHub issue #129. A labeled sample of production's pages is deferred (C11-DF4). |
+| 5 | **Met.** On December 2 the 37 snapshot ledger rows matched 37 production objects by count and bytes. |
+| 6 | **Met for staging and production;** `msp.dev` is not set up (C4-D10). |
+| 7 | **Met:** `arch-initial.md` §10, "Measured at go-live". |
+| 8 | **Met:** `worker.scheduled_runs`, on in production. |
+
 ---
 
 ## 3. Decisions
@@ -85,7 +100,7 @@ A2 and A2.1 were signed off by Ari on October 12, 2026 with this open: the extra
 
 ### 3.2 Answered October 22, 2026 (were open)
 
-Ari answered these on October 22, 2026. "Accepted as recommended" means the default stood; the other rows say what changed and where it landed. **Still open:** the cost finding behind Dep-D9, and the choice of a domain name behind Dep-D7.
+Ari answered these on October 22, 2026. "Accepted as recommended" means the default stood; the other rows say what changed and where it landed. The two left open then, the cost finding behind Dep-D9 and the domain name behind Dep-D7, were closed in C1 and C4.
 
 | ID | Question | Ari's answer |
 |---|---|---|
@@ -218,16 +233,18 @@ The added items are unmarked: their marking is set in C2's plan (Dep-D15).
 
 **Done when:** the routers query the database; `make check` is green; Neon is migrated and seeded; the local verification passes. That closes the alpha's definition of done.
 
+**Status: done, signed off by Ari October 28, 2026** (`docs/dev/implementations/c2-api-reads-database.md`).
+
 ### C3. Environments and deploy-as-code
 
 **Why:** Dep-D1 asks for three environments in every layer, and today none of the hosted configuration is in the repo (§1.1). This milestone builds §4.1 as far as Dep-D9's cost finding allows, and is where the previews get fixed.
 
-- [ ] Record the environment decisions in `arch-initial.md` §9 and §10 (Dep-D1, the cost note under Dep-D9) and fix the stale `env-setup.md` notes (branch protection, the repo's visibility). *(Open: the `arch-initial.md` half is recorded; the stale `env-setup.md` notes remain and are on C11's last bullet.)*
+- [x] Record the environment decisions in `arch-initial.md` §9 and §10 (Dep-D1, the cost note under Dep-D9) and fix the stale `env-setup.md` notes (branch protection, the repo's visibility). *(The `env-setup.md` notes were finished in C11.)*
 - [x] **Neon:** branches `dev` and `staging` off the production branch. Their data is a copy of production's (Dep-D16): each is refreshed by resetting it from the production branch, on demand and whenever the dev lane moves (below). A reset copies Postgres only, so a copied run's audit rows point at MongoDB staging documents that exist only in production's database; the plan says how that is handled.
-- [x] **Railway:** `dev`, `staging` and `production` environments, each with its own API service and variables (`DATABASE_URL` without the `sslmode` and `channel_binding` parameters, `notes.md`). *(`dev` has no Railway service by decision, C3-D1: DEF-71 in `deferred.md`.)*
+- [x] **Railway:** `dev`, `staging` and `production` environments, each with its own API service and variables (`DATABASE_URL` without the `sslmode` and `channel_binding` parameters, `notes.md`). *(`dev` has no Railway service, by decision: C3-D1; DEF-71 in `deferred.md`.)*
 - [x] **Atlas:** per-environment databases and database users (`MONGODB_DATABASE` already exists in `Settings`); confirm the cluster is running.
-- [x] **Vercel:** Production Branch and branch-scoped Preview variables for dev and staging (`API_BASE_URL`, `APP_ENV`), per Dep-D8. *(The `dev` Preview override waits for a `dev` branch: DEF-71.)*
-- [x] **The `production` branch** (Dep-D8) gets its own rule: fast-forward only, no deletion, pushes limited to Ari. Nothing else gates what deploys production.
+- [x] **Vercel:** Production Branch and branch-scoped Preview variables for dev and staging (`API_BASE_URL`, `APP_ENV`), per Dep-D8. *(The `dev` Preview override waits for a `dev` branch; DEF-71.)*
+- [x] **The `production` branch** (Dep-D8) gets its own rule: fast-forward only, no deletion, pushes limited to Ari. Nothing else gates what deploys production. *(Built as no deletion and no force push; "pushes limited to Ari" is not a rule, since Ari is the only one who can push: `c3-environments-and-deploy.md`.)*
 - [x] **Configuration in the repo:** ~~a `railway.toml` per service~~ (dropped in C3 Step 6: Railway deprecated Config as Code and a service that never used it cannot opt in; the settings are in each service's dashboard, `environments.md`), the worker's Dockerfile arrives in C8, a `vercel.json` only if something needs it.
 - [x] **Migrations on deploy:** the API's pre-deploy step runs `alembic upgrade head`, with expand-contract changes because the API and worker don't redeploy together (`arch-initial.md` §5). Because the `dev` lane (Dep-D8) can point at an unmerged branch, a migration from that branch must not outlive it: reset Neon `dev` from its parent branch whenever the lane moves to a branch with a different migration set, and never apply an unmerged branch's migration to staging or production.
 - [x] **`APP_ENV`** (`dev`, `staging`, `prod`) in `Settings`, shown by `/health`, written on `agent_run`, and checked against the database host so a wrong connection string is visible.
@@ -239,7 +256,7 @@ The added items are unmarked: their marking is set in C2's plan (Dep-D15).
 
 **Done when:** a PR preview builds; dev and staging deploy from their branches; each environment has its own database and secrets; `APP_ENV` is visible; the configuration is in the repo.
 
-**Status (boxes reconciled December 3, 2026): done, signed off by Ari October 28, 2026** (`docs/dev/implementations/c3-environments-and-deploy.md`). Two boxes stay open on purpose: the `env-setup.md` half of the first one (C11's last bullet) and the optional first-hosted-data step (skipped; `dev` is on demand, DEF-71 in `docs/dev/deferred.md`).
+**Status (boxes reconciled December 3, 2026): done, signed off by Ari October 28, 2026** (`docs/dev/implementations/c3-environments-and-deploy.md`). The one box left open is the optional first-hosted-data step, skipped.
 
 ### C3.1. Feature flags (typed, per environment)
 
@@ -277,11 +294,11 @@ The items are unmarked; their marking is set in C3.1's plan (Dep-D15): one `[fil
 - [x] **Host to metro:** one small module plus `proxy.ts`, with the reserved-slug list. `metadataBase`, canonical URLs and the JSON-LD URLs come from the host.
 - [x] **The apex chooser**, which redirects to `msp.` while one metro is live.
 - [x] **The non-production gate and `noindex`**, keyed on `APP_ENV` (Dep-D4). The gate is a courtesy, not security (`docs/references/nextjs-style-guide.md`: the proxy is not an auth boundary, and the Railway API stays public until C10). Give `proxy.ts` a `config.matcher` that skips `_next/static` and other assets but covers every page, `/health` included.
-- [x] **DNS and hosts:** add `msp.staging.<domain>` and `msp.dev.<domain>` to the Vercel project, bound to their branches, with the DNS records. Confirm what the plan allows (wildcards, branch-bound domains; Dep-D7). **Do not attach `msp.<domain>` to Production yet** (C11).
+- [x] **DNS and hosts:** add `msp.staging.<domain>` and `msp.dev.<domain>` to the Vercel project, bound to their branches, with the DNS records. Confirm what the plan allows (wildcards, branch-bound domains; Dep-D7). **Do not attach `msp.<domain>` to Production yet** (C11). *(Staging only: dev was left out, C4-D10. `msp.<domain>` was attached in C11.)*
 
 **Done when:** the dev and staging hosts serve their environments behind the gate, send `noindex`, and resolve `msp`; an unknown slug lands on the chooser.
 
-**Status (boxes reconciled December 3, 2026): done, signed off by Ari November 2, 2026** after the hosted steps (`docs/dev/implementations/c4-metro-hosts.md`). Attaching `msp.<domain>` to Production is C11's.
+**Status (boxes reconciled December 3, 2026): done for staging, signed off by Ari November 2, 2026** after the hosted steps (`docs/dev/implementations/c4-metro-hosts.md`); dev's host is not set up (C4-D10).
 
 ### C5. Pipeline evaluation harness (was A8, first half)
 
@@ -310,13 +327,13 @@ Plan and review: `docs/dev/implementations/c5-pipeline-eval-harness.md` (plan ap
 
 - [x] **A larger model for the act splitter only (A2.1-E1).** *(`gemma-4-26B-A4B-it` for every role; larger candidates measured and not kept, C6 plan Rounds 5 to 7.)* The splitter is one short call per page, so a bigger model costs little there. Re-try A2.1-E2 ("a title that is just a name is a performer") and add A2.1-E3 (a code check that every returned act appears in its title) with it. Target: the four known misses (Mortimer's "Flange August Back to Back"; 7th St Entry's "The Bright Light Social Hour" and the INTERNET KIDS night; White Squirrel's "Cole Diamond’s Whiskey Wednesdays").
 - [x] **A held-out test set.** *(Ginkgo, Hook & Ladder, Dakota and Icehouse; Hook & Ladder and Ginkgo are no longer held out.)* The gated pages aren't held out: A2.1-D5's conventions were drawn from them, and the prompt was tuned against them (A2.1 code review round 2, #2). Capture fresh pages, from new venues or a later month, with `model_eval/capture.py`, and have Ari label them (`model_eval/labels.py`) *before* any run is scored against them. **[fill-in]** for the labeling, as in A2.1-D11; shared with C5.
-- [ ] **Per-act start times on the title-split route.** That route returns each listing's verbatim title and no act objects, so per-act start times are lost. Ari accepted this for the alpha on October 12, 2026 (A2.1 code review round 2, #9); it departs from A2-D8. Decide whether a larger page model can return acts directly again (dropping title split), or add an optional verbatim set-times text to the listing. *(Deferred again with C6-D7; DEF-54 in `deferred.md`.)*
+- [ ] **Per-act start times on the title-split route.** That route returns each listing's verbatim title and no act objects, so per-act start times are lost. Ari accepted this for the alpha on October 12, 2026 (A2.1 code review round 2, #9); it departs from A2-D8. Decide whether a larger page model can return acts directly again (dropping title split), or add an optional verbatim set-times text to the listing. *(Not done: deferred past the alpha, C6-D7.)* *(Deferred again with C6-D7; DEF-54 in `deferred.md`.)*
 - [x] **Throughput and cost (A2.1-E15, A2.1-E4).** *(C6 plan Rounds 8 and 10; thinking on and off was not compared, and that comparison is still open: DEF-55 in `deferred.md`.)* Measure a page's duration and cost on hosted inference, with parallel requests, and with thinking on and off. `alpha-build-plan.md` §8 had the laptop at 1.5–7 minutes a page.
 - [x] *(carried from A7)* Tighten `status_check._on_page`'s short-name substring fallback to whole words (`agent_worker/status_check.py` records it as a follow-up for the evaluation or the hosted-inference work).
 
 **Done when:** the A2.1-D1 gate passes on every run of a 5-run confirmation (as `a21-confirm` in A2.1), on both the gated pages and the held-out capture; the chosen models and their configuration are recorded in `arch-initial.md` §7; duration and cost per page are recorded. **Exit:** if the gate has not passed after the larger-model work (A2.1-E1 to A2.1-E3), C6's plan sets the point at which Ari is asked to continue or to accept the miss under Dep-D13; C11 does not wait on a gate nobody can close.
 
-**Status (November 5, 2026):** the work is built and measured; the **Done-when gate is not met.** On a 5-run confirmation the gated set passes in 4 of 5 runs (Turf Club intermittently drops a second act) and the held-out set fails in every run. The models and their configuration are in `arch-initial.md` §7; duration and cost per page are in `arch-initial.md` §10 and the C6 plan, Round 10. The exit applies: **Ari is asked under Dep-D13 to continue or to accept the miss**, with the known remaining misses listed in Round 10. The per-act start times item is still open.
+**Status (November 5, 2026):** the work is built and measured; the **Done-when gate is not met.** On a 5-run confirmation the gated set passes in 4 of 5 runs (Turf Club intermittently drops a second act) and the held-out set fails in every run. The models and their configuration are in `arch-initial.md` §7; duration and cost per page are in `arch-initial.md` §10 and the C6 plan, Round 10. The exit applies: **Ari is asked under Dep-D13 to continue or to accept the miss**, with the known remaining misses listed in Round 10. The per-act start times item is still open. **Closed:** Ari accepted the miss and signed off C6 on November 6, 2026.
 
 **From C5 (November 5, 2026), read before planning this milestone:** the "before" snapshots are in `docs/dev/eval-baselines/`, the sequence of checks is `docs/dev/evaluating-model-performance.md`, the current list of errors replaces the four known misses above, and the harness facts that bear on hosted inference (keep API keys out of `RequestOptions`, which the results files and committed snapshots record; `model_provenance` is Ollama-only; no token cost recorded) are in `docs/dev/implementations/c5-pipeline-eval-harness.md`, Implementation log Round 7.
 
@@ -332,7 +349,7 @@ Plan and review: `docs/dev/implementations/c5-pipeline-eval-harness.md` (plan ap
 
 **Done when:** the threshold, the cap and the tier-3 question are each answered with data, and the policy is changed or confirmed.
 
-**Status (November 6, 2026):** measured and decided; plan and numbers in `docs/dev/implementations/c7-pipeline-eval.md` (Implementation log Rounds 4 and 5). **Threshold kept at 0.8** (inert on the shipped model), **cap lowered from 3 to 2**, **no escalation model** (`google/gemma-4-31B-it` did not pass the pre-registered rule). Confidence did not separate right from wrong rows (no table read "yes"), so it is not used to route. The code review of the cap change and Ari's sign-off are what remain.
+**Status (November 6, 2026):** measured and decided; plan and numbers in `docs/dev/implementations/c7-pipeline-eval.md` (Implementation log Rounds 4 and 5). **Threshold kept at 0.8** (inert on the shipped model), **cap lowered from 3 to 2**, **no escalation model** (`google/gemma-4-31B-it` did not pass the pre-registered rule). Confidence did not separate right from wrong rows (no table read "yes"), so it is not used to route. The cap change was code-reviewed and Ari signed off C7 on November 6, 2026.
 
 ### C8. The agent worker on Railway (was H2, with H3's Mongo half)
 
@@ -349,7 +366,7 @@ Plan and review: `docs/dev/implementations/c5-pipeline-eval-harness.md` (plan ap
 
 **Amended by C8-D1 and Ari (November 18, 2026):** staging only. Dev has no Railway environment, and production's worker, its first manual run and the promotion of `production` happen at C11.
 
-**Status (November 18, 2026): done for staging, signed off by Ari.** Code merged as pull request #101 (plan: `docs/dev/implementations/c8-worker-on-railway.md`); the hosted checks are recorded in `environments.md` (Current state) and the plan's Implementation log, Round 2. A cron service has no console between runs, so staging also has an idle `worker-shell` (`notes.md`). **Carried to C11 by Ari's decision:** Step 11 (production worker, flag unset, and C3.1-D20's production proof of the flag); the staging API's build log for U3's other half; `worker-shell`'s idle cost; and the Railway hard usage limit (C8-D14), which the CLI refused to set.
+**Status (November 18, 2026): done for staging, signed off by Ari.** Code merged as pull request #101 (plan: `docs/dev/implementations/c8-worker-on-railway.md`); the hosted checks are recorded in `environments.md` (Current state) and the plan's Implementation log, Round 2. A cron service has no console between runs, so staging also has an idle `worker-shell` (`notes.md`). **Carried to C11 by Ari's decision:** Step 11 (production worker, flag unset, and C3.1-D20's production proof of the flag); the staging API's build log for U3's other half; `worker-shell`'s idle cost; and the Railway hard usage limit (C8-D14), which the CLI refused to set. *(C11 closed these, except `worker-shell`'s idle cost, which Railway's pages did not show.)*
 
 ### C9. Audit storage: R2 snapshots (was H3's R2 half)
 
@@ -361,7 +378,7 @@ Plan and review: `docs/dev/implementations/c5-pipeline-eval-harness.md` (plan ap
 
 **Done when:** a hosted run's audit rows carry a `snapshot_key` that resolves to the page it fetched.
 
-**Status (November 19, 2026): built, merged (PR 117), proven on staging and signed off by Ari (plan Status `Done`).** Plan and decisions in `docs/dev/implementations/c9-r2-snapshots.md` (C9-D1 accepted by Ari as the floor, with a retry, a circuit breaker, an outbox and a retention rule deferred as C9-DF1 to C9-DF4). A staging fetch row's `snapshot_key` resolves to the page it fetched (the object's SHA-256, read back from Railway's network, equals `detail.snapshot.sha256`); `fetches_without_snapshots` returned no rows. **Carried:** the write from inside Railway's container (C9-U4's write half) to the first scheduled run with the flag on, the bucket's aggregate size against the meter, and production's bucket, all at C11. Details in `environments.md` "Checks recorded (November 19, 2026, C9, staging)".
+**Status (November 19, 2026): built, merged (PR 117), proven on staging and signed off by Ari (plan Status `Done`).** Plan and decisions in `docs/dev/implementations/c9-r2-snapshots.md` (C9-D1 accepted by Ari as the floor, with a retry, a circuit breaker, an outbox and a retention rule deferred as C9-DF1 to C9-DF4). A staging fetch row's `snapshot_key` resolves to the page it fetched (the object's SHA-256, read back from Railway's network, equals `detail.snapshot.sha256`); `fetches_without_snapshots` returned no rows. **Carried:** the write from inside Railway's container (C9-U4's write half) to the first scheduled run with the flag on, the bucket's aggregate size against the meter, and production's bucket, all at C11. Details in `environments.md` "Checks recorded (November 19, 2026, C9, staging)". *(All three were closed in C11.)*
 
 ### C10. Wiring and guard rails (was H4)
 
@@ -373,29 +390,31 @@ Plan and review: `docs/dev/implementations/c5-pipeline-eval-harness.md` (plan ap
 
 **Done when:** a call to the Railway API without the secret is refused, and the calendar still renders. *(Amended by C10-D1: for **staging**; production's half is C11's.)*
 
-**Status (November 23, 2026): built, merged (PR 120), proven on staging and signed off by Ari (plan Status `Done`).** Plan and decisions in `docs/dev/implementations/c10-wiring-and-guard-rails.md`; Ari filled the two `TODO(Ari)` gaps (C10-K1, C10-K2). On staging a call without the secret is refused (401), with it is served (200), a wrong value is refused, and the calendar renders with "API data access: ok". The ruleset requires the Worker image check, and the migration parity is recorded: dev and staging at `d7b3c2a91e45`, production at `829af2c3f26f` by design (two migrations behind until C11). **Carried:** C10-U3 (the lifespan failure's effect on a Railway deploy, optional and not run); production's secret pair and proof, which are C11's. Details in `environments.md` "Checks recorded (November 23, 2026, C10, staging)".
+**Status (November 23, 2026): built, merged (PR 120), proven on staging and signed off by Ari (plan Status `Done`).** Plan and decisions in `docs/dev/implementations/c10-wiring-and-guard-rails.md`; Ari filled the two `TODO(Ari)` gaps (C10-K1, C10-K2). On staging a call without the secret is refused (401), with it is served (200), a wrong value is refused, and the calendar renders with "API data access: ok". The ruleset requires the Worker image check, and the migration parity is recorded: dev and staging at `d7b3c2a91e45`, production at `829af2c3f26f` by design (two migrations behind until C11). **Carried:** C10-U3 (the lifespan failure's effect on a Railway deploy, optional and not run); production's secret pair and proof, which are C11's. Details in `environments.md` "Checks recorded (November 23, 2026, C10, staging)". *(C11 closed production's half and brought its database to head. C10-U3 was never run.)*
 
 ### C11. Go-live and burn-in
 
-**The plan is a runbook, `docs/dev/implementations/c11-go-live.md` (no code: the snapshot sampler and `robots`/`sitemap` below are separate `/resolve-issue` records, C11-D1).** It orders the steps below (C11-D6), adds a Neon plan decision before the promotion (C11-D4: production shares the project's compute hours with staging and dev) and a stop for Dep-D13 before the cron (C11 Step 7). Its Status is `Approved` (plan review round 1 resolved; Ari approved November 24, 2026).
+**The plan is a runbook, `docs/dev/implementations/c11-go-live.md` (no code: the snapshot sampler and `robots`/`sitemap` below are separate `/resolve-issue` records, C11-D1).** It orders the steps below (C11-D6), adds a Neon plan decision before the promotion (C11-D4: production shares the project's compute hours with staging and dev) and a stop for Dep-D13 before the cron (C11 Step 7). Its Status is `Done` (approved November 24 and signed off December 3, 2026).
 
-- [ ] **Create production's `API_SHARED_SECRET` on Railway's production API service and on Vercel Production, BEFORE the promotion (C10-D1)**: the guarded API refuses to start without it, and a production frontend with no secret is refused by it. **The proof that an unauthenticated call to production's API is refused comes AFTER the promotion, not before it** (today's production API is the old, unguarded code, so the call would answer 200; C11-D7): `environments.md` "The shared secret (C10)", the one-command check. It is **C10's production proof**, and C10's Done-when for production.
-- [ ] **Promote `production` (carried from C8), only after the production `API_SHARED_SECRET` pair above exists on both sides:** fast-forward it past C3.1, C8 and C10, API first (the API-first order opens the short error window C10-D1 describes). Rehearse the migrations on a throwaway Neon copy first (`make rehearse-migration ENV=prod`): the production database is at `829af2c3f26f` and the promotion brings it **two** migrations through the API's pre-deploy: `c4a1e5b7d903` (`metro slug`, which changes a populated table) and then `d7b3c2a91e45` (`agent_run.feature_flags`). Production's `metro` has no `slug` column until then.
-- [ ] **Create production's worker (carried from C8 Step 11), named `worker-prod`** (a second service named `worker` was refused because staging holds that name; GH-123) as `environments.md` "The worker on Railway (C8)" describes: `APP_ENV=prod`, `MONGODB_DATABASE=calendar`, its own DeepInfra key and `MODEL_NAME` checked against DeepInfra's list, **`FLAG_WORKER_SCHEDULED_RUNS` unset**, cron `0 10 * * *`. A Run now must log `scheduled run skipped: feature flag worker.scheduled_runs is off` and write nothing: **this skip is C3.1-D20's production proof** that the flag is off there. Check the Atlas cluster is not paused. Decide whether production gets an idle `worker-shell` (C8-D15 left it out: a production shell holds production's secrets with no typed confirmation; it would probably need a name other than `worker-shell`, which staging holds, as `worker` did: `notes.md`) or uses `make worker-hosted ENV=prod` (which asks for `production` to be typed).
-- [ ] **Set the Railway hard usage limit** before the first scheduled run (C8-D14); `railway usage limit set --target workspace --hard <dollars>` did not work for Ari on November 18, so use the dashboard's usage page. Also read the staging API's latest build log for C8-U3's other half, and record `worker-shell`'s idle cost.
-- [ ] **The promotion deploys the guarded API and the Next.js build from one push; expect a short window of errors on the public site** while the two deploy (C10-D1). Check the site renders afterwards, and that production's `/health` page reads "API data access: not checked" (C10-D3).
-- [ ] **Create production's R2 bucket and token and set `R2_*` on the production worker (C9-D3)**, BEFORE its skip proof: with C9's code a hosted worker without the four variables exits 2, even on a skipped run.
-- [ ] **A way to pull a sample of stored snapshots into `captured_pages/` for the burn-in labeling** (not built in C9, C9-D10; a download by key, `snapshot_key` being recomputable from the fetch row).
-- [ ] **At the end of the burn-in, read `snapshot_storage_by_month` and the `snapshot_error` rows grouped by `kind` (`docs/dev/audit-queries.sql`), and decide C9-DF1 (an end-of-run retry for transient failures) and C9-DF4 (a retention rule)** from them (`c9-r2-snapshots.md`, "Deferred").
-- [ ] Populate production with a manual run first (Dep-D12) and check the calendar and the audit trail, before the schedule goes on.
-- [ ] Enable production's cron, once Dep-D13's condition holds: switch the `worker.scheduled_runs` feature flag (C3.1) on in production.
-- [ ] Attach `msp.<domain>` to the Production environment; turn on the apex chooser (Dep-D11). Check Vercel's current plan terms first.
-- [ ] **Burn-in:** let several daily runs complete and check each run's audit trail. To score the accuracy gate on what production fetched, Ari labels a sample of the stored snapshots (C9) as labelling work in the style of A2.1-D11, since labels exist only for captured fixtures; without that it is a spot check of the audit trail, not the gate.
-- [ ] **Measure the cost and duration** of a daily run and record them against `arch-initial.md` §10's estimate.
-- [ ] Production's `robots` and `sitemap` (the SEO reasoning in `arch-initial.md` §4 is why detail pages exist; non-production sends `noindex`).
-- [ ] Update `arch-initial.md` §3 (the cost line), §7 (the chosen models), §9, §10 and §11 (the deferred custom domain and the multi-metro line), and the stale notes in `env-setup.md`.
+- [x] **Create production's `API_SHARED_SECRET` on Railway's production API service and on Vercel Production, BEFORE the promotion (C10-D1)**: the guarded API refuses to start without it, and a production frontend with no secret is refused by it. **The proof that an unauthenticated call to production's API is refused comes AFTER the promotion, not before it** (today's production API is the old, unguarded code, so the call would answer 200; C11-D7): `environments.md` "The shared secret (C10)", the one-command check. It is **C10's production proof**, and C10's Done-when for production.
+- [x] **Promote `production` (carried from C8), only after the production `API_SHARED_SECRET` pair above exists on both sides:** fast-forward it past C3.1, C8 and C10, API first (the API-first order opens the short error window C10-D1 describes). Rehearse the migrations on a throwaway Neon copy first (`make rehearse-migration ENV=prod`): the production database is at `829af2c3f26f` and the promotion brings it **two** migrations through the API's pre-deploy: `c4a1e5b7d903` (`metro slug`, which changes a populated table) and then `d7b3c2a91e45` (`agent_run.feature_flags`). Production's `metro` has no `slug` column until then.
+- [x] **Create production's worker (carried from C8 Step 11), named `worker-prod`** (a second service named `worker` was refused because staging holds that name; GH-123) as `environments.md` "The worker on Railway (C8)" describes: `APP_ENV=prod`, `MONGODB_DATABASE=calendar`, its own DeepInfra key and `MODEL_NAME` checked against DeepInfra's list, **`FLAG_WORKER_SCHEDULED_RUNS` unset**, cron `0 10 * * *`. A Run now must log `scheduled run skipped: feature flag worker.scheduled_runs is off` and write nothing: **this skip is C3.1-D20's production proof** that the flag is off there. Check the Atlas cluster is not paused. Decide whether production gets an idle `worker-shell` (C8-D15 left it out: a production shell holds production's secrets with no typed confirmation; it would probably need a name other than `worker-shell`, which staging holds, as `worker` did: `notes.md`) or uses `make worker-hosted ENV=prod` (which asks for `production` to be typed). *(No shell: C11-D9.)*
+- [x] **Set the Railway hard usage limit** before the first scheduled run (C8-D14); `railway usage limit set --target workspace --hard <dollars>` did not work for Ari on November 18, so use the dashboard's usage page. Also read the staging API's latest build log for C8-U3's other half, and record `worker-shell`'s idle cost. *(`worker-shell`'s idle cost was not available.)*
+- [x] **The promotion deploys the guarded API and the Next.js build from one push; expect a short window of errors on the public site** while the two deploy (C10-D1). Check the site renders afterwards, and that production's `/health` page reads "API data access: not checked" (C10-D3).
+- [x] **Create production's R2 bucket and token and set `R2_*` on the production worker (C9-D3)**, BEFORE its skip proof: with C9's code a hosted worker without the four variables exits 2, even on a skipped run.
+- [ ] **A way to pull a sample of stored snapshots into `captured_pages/` for the burn-in labeling** (not built in C9, C9-D10; a download by key, `snapshot_key` being recomputable from the fetch row). *Deferred (Ari, December 3, 2026): C11-DF4.*
+- [x] **At the end of the burn-in, read `snapshot_storage_by_month` and the `snapshot_error` rows grouped by `kind` (`docs/dev/audit-queries.sql`), and decide C9-DF1 (an end-of-run retry for transient failures) and C9-DF4 (a retention rule)** from them (`c9-r2-snapshots.md`, "Deferred"). *(No snapshot errors: no retry (C9-DF1); no retention rule yet, an automated purge deferred (C11-DF6).)*
+- [x] Populate production with a manual run first (Dep-D12) and check the calendar and the audit trail, before the schedule goes on.
+- [x] Enable production's cron, once Dep-D13's condition holds: switch the `worker.scheduled_runs` feature flag (C3.1) on in production.
+- [x] Attach `msp.<domain>` to the Production environment; turn on the apex chooser (Dep-D11). Check Vercel's current plan terms first.
+- [x] **Burn-in:** let several daily runs complete and check each run's audit trail. To score the accuracy gate on what production fetched, Ari labels a sample of the stored snapshots (C9) as labelling work in the style of A2.1-D11, since labels exist only for captured fixtures; without that it is a spot check of the audit trail, not the gate. *Seven runs, all `failed=0`. The accuracy was spot-checked by eye, not scored against labels (C11-DF4).*
+- [x] **Measure the cost and duration** of a daily run and record them against `arch-initial.md` §10's estimate.
+- [x] Production's `robots` and `sitemap` (the SEO reasoning in `arch-initial.md` §4 is why detail pages exist; non-production sends `noindex`). *(GH-130, PR 131.)*
+- [x] Update `arch-initial.md` §3 (the cost line), §7 (the chosen models), §9, §10 and §11 (the deferred custom domain and the multi-metro line), and the stale notes in `env-setup.md`. *(§7's models were recorded by C6.)*
 
 **Done when:** production answers on its domain, every row is traceable, and the cost and duration are on record (§2).
+
+**Status (December 3, 2026): done, signed off by Ari.** `msp.pebblebeats.com` is public, the production worker runs daily, and the cost and duration are in `arch-initial.md` §10. One item is deferred, the labeled accuracy sample (C11-DF4). **Definition of done (§2), point 4, is not met:** the extraction does not meet the accuracy standard on every run; Ari accepted the miss under Dep-D13 (C6), and the faults seen in production are GitHub issue #129. The December 4 run, the first on the libraries promoted on December 3, had not happened at sign-off; its read is deferred (C11-DF7).
 
 ---
 
@@ -424,6 +443,8 @@ Unchanged from `alpha-build-plan.md` §8, except for what moved here (the hosted
 Also deferred, from this rewrite: **scoping every query by metro** (`arch-initial.md` §11; C4 resolves a host to a metro and stops there); **metro aliases** (`chicago` for `chi`, Dep-D3); **ephemeral PR environments** on Railway and Neon (Dep-D14); a **custom domain for the API**, which the browser never calls; **running B6's end-to-end suite against a deployed staging** (B6's follow-up for the hosted phase; its harness is built for the local stack only); **database-backed, Vercel and vendor feature flags** (Dep-D17; C3.1 lists what would bring them back).
 
 Also deferred, from C3.1 (November 9, 2026): **automating the steps of adding a feature flag**, in two parts and no skill. (1) A generated inventory: `scripts/flags.py --write-doc` writes the `flags-inventory` block in `environments.md` from the registry the way `--write-ts` writes `flag-registry.ts`, and `make contract-check` fails when the block is stale, so adding a flag means editing `FLAGS` and running `make types`. (2) A scaffold command: `make flags-new NAME=… SCOPE=… SURFACE=…` inserts the `Flag(...)` entry (today's date, default off, owner Ari) with the removal condition left as a placeholder that the hygiene check rejects, runs the generators, and prints what is left: where to read the flag, which `FLAG_*` variable to set in which hosted environment (Ari's), and the tests for both states. Read-side code stays hand-written. Ari decided on November 9, 2026 that a guiding `/add-flag` skill is not needed. It is not scheduled; it needs a milestone number or an issue-track record when it is picked up (`docs/dev/issues/README.md`).
+
+Also open at the alpha's close (December 3, 2026): **the accuracy standard** (point 4 above; GitHub issue #129); **per-act start times** (C6-D7); **the hosted `dev` environment** (on demand); **the three write-ups** (`alpha-build-plan.md` §7); and C11's deferred items, C11-DF1 to C11-DF7 (`implementations/c11-go-live.md`, "Deferred"), of which C11-DF7 has a date: December 4, 2026.
 
 ---
 

@@ -1,6 +1,6 @@
 # Agentic Live Music Calendar
 
-A browsable, consolidated live music calendar for Minneapolis/St. Paul. Scheduled AI agents read each venue's own calendar page once a day, extract the listed shows with a local open-weight model, validate and reconcile them against what is already stored, and a Next.js frontend renders the result.
+A browsable, consolidated live music calendar for Minneapolis/St. Paul. Scheduled AI agents read each venue's own calendar page once a day, extract the listed shows with an open-weight model (hosted in production, local in development), validate and reconcile them against what is already stored, and a Next.js frontend renders the result.
 
 It is also a learning project: agent orchestration, validation of agentic output, auditability, plus Python and React/Next.js. It is built with Claude Code under Ari's direction, with Ari writing the core logic at selected key points of interest. Focus is on local and indie acts and smaller venues that national listing sites miss.
 
@@ -16,7 +16,7 @@ PolyForm Noncommercial 1.0.0. You may read, run and learn from this code for non
 
 ## Status
 
-Building Alpha currently, not yet deployed.  Last update: Oct 15, 2026
+The alpha is done and live at <https://msp.pebblebeats.com>, with four venues fetched daily. Extraction is not yet as accurate as the project's standard asks (the known faults are in GitHub issue #129). Next is Beta, not yet planned. Last update: December 3, 2026
 
 
 ## How it fits together

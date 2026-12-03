@@ -96,10 +96,14 @@ measured for the cost finding.
   an idle API, so it **cannot be projected yet**: re-read it after several days
   and take the daily rate. The Hobby plan includes up to 8 GB RAM, 8 vCPU and
   100 GB shared disk.
-- [ ] Re-read usage after a few days, with "Show Breakdown" open, to see which
-      resource (memory, CPU, network) the idle API is spending on
+- [x] Re-read usage after a few days, with "Show Breakdown" open, to see which
+      resource (memory, CPU, network) the idle API is spending on *(done October
+      28, 2026: see "Cost finding" below)*
 - [ ] Whether an idle service can sleep, and what a second environment's service
-      adds (an always-on API per environment; not verified)
+      adds (an always-on API per environment; not verified) *(Closed with the
+      alpha, December 3, 2026, still unchecked for sleeping: the measured cost with
+      staging and production running fits the plan's included usage,
+      `arch-initial.md` §10.)*
 
 ## Vercel
 

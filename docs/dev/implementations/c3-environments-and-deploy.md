@@ -98,7 +98,7 @@ Ordered so that nothing in the dashboards depends on code that is not merged, an
 ### Step 1 — Gate: the cost finding (Ari) [written]
 
 - [x] Re-read Railway usage: done October 28, 2026 ($0.20 so far, memory is $0.19 of it; `c1-env-revalidation.md`). Check whether an idle service can sleep: Railway's serverless setting may let a service with no traffic cost near nothing (not verified on this account); if it does, D1's shape changes to all three present and sleeping.
-- [ ] Read Neon's compute-hours meter (baseline after a week) and confirm the 0.25 CU claim on its usage page (`c1-env-revalidation.md` leaves it unconfirmed).
+- [x] Read Neon's compute-hours meter (baseline after a week) and confirm the 0.25 CU claim on its usage page (`c1-env-revalidation.md` leaves it unconfirmed). *(Closed with the alpha, December 3, 2026: the meter was read in C11 Step 11, and the compute is not a fixed 0.25 CU: the chart showed 0.25 to 1 CU when active, `c11-go-live.md` rows 11(a) to 11(c).)*
 - [x] Cost table written and the shape chosen (D1, all three). The gate is open; the one-week re-read after staging exists is a follow-up, not a gate.
 
 ### Step 2 — Code and docs on the branch [written, one fill-in gap]

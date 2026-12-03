@@ -893,3 +893,42 @@ selects a worker by name needs the per-environment name: `make worker-hosted` ta
 `apps/api/scripts/hosted_worker.py` (it hardcoded `worker` for both until GH-123, so `ENV=prod` ran
 `railway run -s worker -e production` and found no service), and by hand it is `railway cron list -s worker-prod -e production`.
 A production `worker-shell`, if one is ever created, will probably meet the same refusal, since staging holds that name.
+
+## A venue's date typo becomes a past-dated show, and the real night goes missing (C11 burn-in)
+
+On November 30, 2026 the first run after The Terminal Bar's page rolled over to December inserted a show dated November 12. The
+page itself prints "Saturday November 12th" between December 11 and 18 (December 12 is that Saturday; November 12 is a
+Thursday). The extraction was faithful, so look at the venue's page before blaming the model for an odd date. The effect is
+two-sided: a row dated in the past, and nothing listed on December 12.
+
+## Production lineups flip between runs, so an `update` is not always a real change (C11 burn-in)
+
+Between November 26 and 30, 2026, three shows had their lineup rewritten back and forth by successive daily runs: a first act
+dropped and restored ("PV$$¥ CNTRL"), two artists joined into one and split again ("EMMA AND AUGGIE"), and a name shortened
+and restored ("Bobby J’s West Bank"). To tell this from a venue edit, read `previous_value` and `new_value` of the same show's
+`audit_log` rows in order: a value that returns to what it was is the model varying, not the page.
+
+## A host can resolve and still answer `DEPLOYMENT_NOT_FOUND` (C11)
+
+With the domain's nameservers at Vercel, every subdomain resolves. Until a project claims the name, Vercel answers 404 with
+`x-vercel-error: DEPLOYMENT_NOT_FOUND`, as `msp.pebblebeats.com` did before it was added to Production. Check the project's
+domain list before looking for a bug in the proxy.
+
+## Vercel Hobby is for non-commercial use (C11)
+
+Read December 3, 2026. It is a constraint on what the site may do, not only on its size: ads, sponsorship, payments or
+affiliate links need a different plan or host first (C11-DF5). Re-read the terms for what counts; whether donations do was not
+established.
+
+## The Vercel rollback target is the newest deployment from before the push, not the one noted earlier (C11)
+
+At C11's first promotion the deployment id written down during preparation was already stale: Vercel had built a newer one,
+of the same commit, after the `API_SHARED_SECRET` variable was added. Only the newer one held the secret, so rolling back to
+the older id would have broken the site. List the deployments again just before the push.
+
+## A show can be removed while it is still upcoming, because the model stopped reading its listing (C11 burn-in)
+
+Mortimer's December 1 "PENNY" listing was soft-removed on November 28 as absent from the page, and was still on the page on
+November 30. The removal guard protects against mass removals, not against one listing the model skips. A single page can be
+settled by downloading the object named by that fetch row's `snapshot_key` from R2 (do not hash a dashboard download, above).
+
