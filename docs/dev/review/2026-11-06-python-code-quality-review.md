@@ -225,7 +225,7 @@ The cloud sandbox has no route to venue sites, no Ollama and no MongoDB, so thes
 Appended after the review, November 6, 2026. The findings above stay as written; this table records what happened to
 each one. `/resolve-issue` updates a row when its PR opens (`docs/dev/issues/README.md`). Merge state lives on GitHub.
 
-**Reconciled December 3, 2026** (from the merge commits on `main` and the C10 record): pull requests 92, 94, 95, 96 and 97 are merged, so every "In PR" row below is merged; PQR1-12 was built by C10 (PR 120). Every row still `Open` is also a row in `docs/dev/deferred.md` (DEF-90), and the unused-dependency and rate-limit decision (PQR1-8) is DEF-25.
+**Reconciled December 3, 2026** (from the merge commits on `main` and the C10 record): pull requests 92, 94, 95, 96 and 97 are merged, so every "In PR" row below is merged; PQR1-12 was built by C10 (PR 120). Every row still `Open` is also a row in `docs/dev/deferred.md` (DEF-51), and the unused-dependency and rate-limit decision (PQR1-8) is DEF-5.
 
 | Finding | Criticality | Effort | Finding (short) | Status | PR | Record |
 |---|---|---|---|---|---|---|

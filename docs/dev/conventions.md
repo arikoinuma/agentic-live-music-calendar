@@ -45,7 +45,7 @@ carries that defining document's scope.
 | `C10` | `docs/dev/implementations/c10-wiring-and-guard-rails.md` |
 | `C11` | `docs/dev/implementations/c11-go-live.md` |
 | `PQR1` | `docs/dev/review/2026-11-06-python-code-quality-review.md` (Python Quality Review, round 1) |
-| `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-15`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
+| `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-1`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
 | `GH-<n>` | GitHub issue `<n>` in this repository (the number is GitHub's own); its resolution record is `docs/dev/issues/gh-<n>-<slug>.md` |
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
 
