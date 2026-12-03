@@ -299,7 +299,7 @@ a non-production environment carries `X-Robots-Tag: noindex, nofollow`.
 
 **`robots.txt` and `sitemap.xml` (GH-130).** `app/robots.ts` and `app/sitemap.ts` serve the crawl policy
 (`apps/calendar/lib/crawl-policy.ts`, `docs/dev/issues/gh-130-robots-and-sitemap.md`). Production allows everything except `/gate`
-and, **once `SITE_ZONE` is set**, names `https://msp.<zone>/sitemap.xml`, which lists, as absolute URLs on that origin,
+and `/health` and, **once `SITE_ZONE` is set**, names `https://msp.<zone>/sitemap.xml`, which lists, as absolute URLs on that origin,
 the three index pages, every venue and artist page, and the show pages in the API's default window (later shows are
 found by following links; day pages and past shows are left out). With **no zone** (production until
 C11 Step 9(d)) the same rules are served with no `Sitemap:` line and the sitemap is an empty `<urlset>`: no zone means no

@@ -27,7 +27,7 @@ const PAGES: Record<string, "listed" | { leftOut: string }> = {
   "/show/[id]": "listed",
   "/day/[date]": { leftOut: "repeats what the home page lists (GH-130-D5)" },
   "/gate": { leftOut: "the non-production password form; production disallows it (GH-130-D4)" },
-  "/health": { leftOut: "diagnostics, so not advertised; still crawlable through the footer link" },
+  "/health": { leftOut: "diagnostics; production disallows it (GH-130-D8)" },
 };
 
 /**

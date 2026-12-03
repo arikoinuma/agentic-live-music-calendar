@@ -8,7 +8,7 @@
  * Everything here follows one rule that the rest of the app already follows (C4-D7, C4-D8): crawling is welcome in
  * production and nowhere else, and the site's address comes from configuration (`SITE_ZONE`), never from a request.
  *
- *   production, zone set     robots allows everything but the gate page and names `<origin>/sitemap.xml`; the sitemap
+ *   production, zone set     robots allows all but the gate and status pages, and names `<origin>/sitemap.xml`; the sitemap
  *                            lists the index, venue, artist and show pages (shows in the API's default window), as
  *                            absolute URLs on the origin.
  *   production, no zone      the same robots rules with no `Sitemap:` line, and an empty sitemap: with no zone there is
@@ -29,15 +29,17 @@ import { isNoindex } from "./site-url";
 type Where = { env: AppEnv | null; origin: string | null };
 
 /**
- * What `robots.txt` says (GH-130-D2, GH-130-D3, GH-130-D4).
+ * What `robots.txt` says (GH-130-D2, GH-130-D3, GH-130-D4, GH-130-D8).
  *
- * Production allows everything except `/gate`: in production that page is a "Password required" form that posts to a
- * 404, so there is nothing for a crawler to list (the page itself is `C4-CR1-2`). Any other environment disallows
- * everything, beside the `X-Robots-Tag` header the proxy already sends (C4-D7), and never names a sitemap.
+ * Production allows everything except two pages. `/gate`: in production it is a "Password required" form that posts to
+ * a 404, so there is nothing for a crawler to list (the page itself is `C4-CR1-2`). `/health`: the status page is
+ * diagnostics for whoever runs the site (GH-130-D8). `Disallow` stops crawlers fetching a page; a search engine may
+ * still list the bare address of one it finds linked. Any other environment disallows everything, beside the
+ * `X-Robots-Tag` header the proxy already sends (C4-D7), and never names a sitemap.
  */
 export function robotsPolicy({ env, origin }: Where): MetadataRoute.Robots {
   if (isNoindex(env)) return { rules: { userAgent: "*", disallow: "/" } };
-  const rules = { userAgent: "*", allow: "/", disallow: ["/gate"] };
+  const rules = { userAgent: "*", allow: "/", disallow: ["/gate", "/health"] };
   // The Sitemap line is only written when there is an origin to build an absolute URL from (GH-130-D2).
   return origin === null ? { rules } : { rules, sitemap: `${origin}/sitemap.xml` };
 }

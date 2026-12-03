@@ -15,11 +15,11 @@ import { robotsPolicy, sitemapEntries } from "./crawl-policy";
 const ORIGIN = "https://msp.example.com";
 
 describe("robotsPolicy", () => {
-  it("allows production, keeps crawlers off the gate page, and names the sitemap when a zone gives an origin", () => {
-    // Proves (GH-130-D4): production's only exclusion is /gate (a dead form there), and the sitemap line carries the
-    // origin built from configuration, so the file tells a crawler where the list of URLs is.
+  it("allows production, keeps crawlers off the gate and status pages, and names the sitemap with an origin", () => {
+    // Proves (GH-130-D4, GH-130-D8): production's exclusions are /gate (a dead form there) and /health (diagnostics),
+    // and the sitemap line carries the origin built from configuration, so a crawler is told where the URL list is.
     expect(robotsPolicy({ env: "prod", origin: ORIGIN })).toEqual({
-      rules: { userAgent: "*", allow: "/", disallow: ["/gate"] },
+      rules: { userAgent: "*", allow: "/", disallow: ["/gate", "/health"] },
       sitemap: "https://msp.example.com/sitemap.xml",
     });
   });
@@ -28,7 +28,7 @@ describe("robotsPolicy", () => {
     // Proves (GH-130-D2, C4-D8): production runs without SITE_ZONE until C11 Step 9(d). With no zone there is no
     // origin, so the file names no sitemap rather than a wrong address, and the rules themselves do not change.
     const policy = robotsPolicy({ env: "prod", origin: null });
-    expect(policy.rules).toEqual({ userAgent: "*", allow: "/", disallow: ["/gate"] });
+    expect(policy.rules).toEqual({ userAgent: "*", allow: "/", disallow: ["/gate", "/health"] });
     expect("sitemap" in policy).toBe(false);
   });
 

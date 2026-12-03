@@ -14,8 +14,8 @@ repo-wide convention
 **Branch / PR:** `issue-gh-130-robots-and-sitemap` / [PR 131](https://github.com/arikoinuma/agentic-live-music-calendar/pull/131)
 
 **Designations.** Review items here are bare (`CR1-2`). Outside this record they are `GH-130-CR1-2`
-(`docs/dev/issues/README.md`, `docs/dev/conventions.md`). This record's own decisions are bare `D1`–`D7` inside it and
-`GH-130-D1`–`GH-130-D7` everywhere else.
+(`docs/dev/issues/README.md`, `docs/dev/conventions.md`). This record's own decisions are bare `D1`–`D8` inside it and
+`GH-130-D1`–`GH-130-D8` everywhere else.
 
 ## Issues
 
@@ -59,6 +59,7 @@ are thin glue that read the site's context and the API and call them.
 | **D5** | **The sitemap lists the three index pages (`/`, `/venues`, `/artists`), each venue (`/venue/<id>`), each artist (`/artist/<id>`) and each show in the API's default window (`/show/<id>`).** Day pages (`/day/<date>`) and past shows are left out. | Venue, artist and show pages are the ones with their own content and the `schema.org` Event JSON-LD (`arch-initial.md` §4); a day page repeats what the home page already lists. The default window is the weeks the home page opens on. It is **not** every reachable show: later months and each artist's upcoming list link further, and a crawler finds those by following links. Asking for every upcoming show is refused by the API (`upcoming` needs a venue or artist, 422; api-contract.md §2), and one call per venue is more work than the gain justifies today. (Reason rewritten after code review CR1-3.) |
 | **D6** | **An API failure makes the sitemap answer 500; it does not return a shrunken list.** | A crawler retries a 5xx. A sitemap that silently dropped every venue and show during an outage would look like a deliberate change. (`robots.txt` needs no API call, so it is always up.) |
 | **D7** | **A test makes every page under `app/` carry a sitemap decision** (`lib/sitemap-routes.test.ts`: listed, or the reason it is left out), with a pointer in `apps/calendar/AGENTS.md`. Added on December 3, 2026, after the first review, when Ari asked how a later page (an About page) would be remembered and chose "both". | The sitemap's path list is written by hand, so a new page would be silently missing with every check green. A written instruction alone depends on being read; the test does not. It goes slightly past the issue's text, with Ari's yes. |
+| **D8** | **Production also disallows `/health`.** Added on December 3, 2026 at Ari's request, after code review CR2-3 showed the status page was crawlable. It extends D4, which names `/gate` alone. | `/health` is diagnostics, linked from every footer. `Disallow` stops it being fetched. It does not guarantee the bare address never appears in results; that would take `noindex` on the page, which a crawler only sees if it is allowed to fetch it, so the two do not combine. |
 
 
 **The code.**
@@ -90,8 +91,6 @@ bullet) and this record.
   `request-plan.ts`'s order of checks (C4-K2), which is C4's design. It is not needed for the issue; suggested as its own
   task only if a crawler ever reaches a gated host.
 - `/gate` is still an indexable page in production (`C4-CR1-2`); D4 only keeps crawlers from being sent to it.
-- `/health` is crawlable in production: the footer links to it, `robots.txt` allows it and it sets no `noindex`. Leaving
-  it out of the sitemap only means it is not advertised. Whether to disallow or `noindex` it has not been decided.
 
 ## Plan review
 
@@ -154,6 +153,19 @@ only), the second stopped at the e2e build on the Next.js `SecurityFatalError` a
 - **Where to look hardest:** the route walk in `pageRoutes` (route groups and `_private` folders are handled but no such
   folder exists today, so those two lines are untested); a catch-all segment (`[...x]`) would not match digits and would
   need `matcher` widened.
+
+### Round 3
+
+- **Scope:** the commit that adds this round, on top of `3247391`. Files: `lib/crawl-policy.ts` (one more path),
+  `lib/crawl-policy.test.ts`, the `/health` row's reason in `lib/sitemap-routes.test.ts`, `docs/dev/environments.md`,
+  this record.
+- **Per issue (GH-130):** D8. **Failed first:** the two production-policy tests, with `/health` added to the expected
+  list and the code unchanged (2 failed, 11 passed).
+- **Departures from the approach:** D8 is an addition, on Ari's request.
+- **Verification:** `make check` exit 0 (1813 pytest, 662 Vitest in 40 files, 113 Playwright, contract and designation
+  checks); `make designation-check BASE=e1469f3` exit 0. One attempt stopped at the e2e build on the Next.js
+  `SecurityFatalError` and passed when rerun. C11 Step 9(e) should also show `Disallow: /health`.
+- **Not reviewed by a second model:** a one-path change to the list both reviews read. Ari decides whether it should be.
 
 ## Code review
 
