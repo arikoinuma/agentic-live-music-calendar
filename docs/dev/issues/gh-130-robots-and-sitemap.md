@@ -11,7 +11,7 @@ repo-wide convention
 **Author model:** Claude Sonnet 5.5 (record, tests, code and docs, December 2, 2026; local session, branch cut from
 `origin/main` so `c11-go-live` is untouched)
 **Reviewer model:** Claude Opus 5.5 (code review round 1, December 2, 2026)
-**Branch / PR:** `issue-gh-130-robots-and-sitemap` / (not yet opened)
+**Branch / PR:** `issue-gh-130-robots-and-sitemap` / [PR 131](https://github.com/arikoinuma/agentic-live-music-calendar/pull/131)
 
 **Designations.** Review items here are bare (`CR1-2`). Outside this record they are `GH-130-CR1-2`
 (`docs/dev/issues/README.md`, `docs/dev/conventions.md`). This record's own decisions are bare `D1`–`D6` inside it and
