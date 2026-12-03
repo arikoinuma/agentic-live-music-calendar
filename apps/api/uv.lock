@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.13"
 resolution-markers = [
     "python_full_version >= '3.15' and sys_platform == 'win32'",
@@ -2153,15 +2153,15 @@ wheels = [
 
 [[package]]
 name = "resend"
-version = "2.53.2"
+version = "2.56.2"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "requests" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/33/08/e6d56e1f16a0d910e9462007e475985c34eb88b1dc0c41df0f1035b08e01/resend-2.53.2.tar.gz", hash = "sha256:4904f79fe129344edb612beb5653b5755dfe63c73ea5d0c96842d2869da36e28", size = 86840, upload-time = "2026-11-10T15:26:41.169Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ad/eb/e8a531cd90d9eb443bca524767b9ba677470fe4bdc9dbb70c1afb25dd3fe/resend-2.56.2.tar.gz", hash = "sha256:b05a7b500fe3cb0dc3ab2df9d0aa2fdd521964a9c608ae097874da3602865bcc", size = 88760, upload-time = "2026-11-26T20:59:40.628Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/cb/36/8cbf990b7b7a66ad5d8aa7da7f0be1ebab665a55f7de529c6052f152b8a8/resend-2.53.2-py3-none-any.whl", hash = "sha256:e0416b6559b972a5b877acf21e3bbd4b59098f19093a72ecc26e40407d19f452", size = 127104, upload-time = "2026-11-10T15:26:39.857Z" },
+    { url = "https://files.pythonhosted.org/packages/68/91/76a4fe522166a5735f3d40410cf08c7abed7a4c4bb32d260303215f156b6/resend-2.56.2-py3-none-any.whl", hash = "sha256:09a9dbb7bd9e42cbf143d2ba1a6aa54594c8d718d1c2470d671aefa72e8550e5", size = 129618, upload-time = "2026-11-26T20:59:39.265Z" },
 ]
 
 [[package]]
