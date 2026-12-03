@@ -122,10 +122,12 @@ bullet) and this record.
   - The first `next build` of each `make e2e` run stopped with a `SecurityFatalError` from the installed Next 16.4.1
     ("affected by a known security vulnerability"; it recommends `next upgrade --agent=security`) and passed on an
     immediate retry of the same command. Not caused by this change; recorded because it reappears on every build.
-  - **Local check pending (C11 Step 9(e)):** the production-with-a-zone behavior is proven by the unit tests only. Nothing
-    here has run `APP_ENV=prod` with `SITE_ZONE` set against a real API. On the real site after the promotion and Step 9(d):
-    `curl -s https://msp.pebblebeats.com/robots.txt` must name `https://msp.pebblebeats.com/sitemap.xml`, and
-    `curl -s https://msp.pebblebeats.com/sitemap.xml` must contain `<loc>https://msp.pebblebeats.com/venue/…</loc>` lines.
+  - **Local check skipped; proven on the live site instead (C11 Step 9(e), December 3, 2026; `docs/dev/implementations/c11-go-live.md`, Implementation log, row 9(e)).**
+    At the time of this record, the production-with-a-zone behavior was proven by the unit tests only: nothing here had
+    run `APP_ENV=prod` with `SITE_ZONE` set against a real API, and a local run was planned. It was skipped because the
+    real site gave a stronger proof: after the promotion and Step 9(d),
+    `curl -s https://msp.pebblebeats.com/robots.txt` names `https://msp.pebblebeats.com/sitemap.xml`, and
+    `curl -s https://msp.pebblebeats.com/sitemap.xml` lists 285 `msp.` URLs (row 9(e)).
 - **Where to look hardest:** (1) `app/sitemap.ts`, the one piece of glue with no test of its non-empty path: the `.venues`,
   `.artists`, `.shows` property names are checked only by the type checker. (2) D5's choice to list shows from the API's
   default window: is that the right set, or does a crawler want more? (3) D3's decision to leave `request-plan.ts`

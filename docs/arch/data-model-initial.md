@@ -1,6 +1,6 @@
 # Agentic Live Music Calendar — Data Model
 
-**Status:** Draft
+**Status:** Implemented — the schema is built and migrated (A1, `docs/dev/implementations/a1-data-layer.md`); the models in `apps/api/app/db/` win where the two differ
 **Date:** August 14, 2026
 **Purpose:** Canonical Postgres schema for the application, derived from `requirements-initial.md` (screen-by-screen functional requirements), `arch-initial.md` Section 6 (data architecture) and Section 7 (agent workflow and auditability), and `project-overview.md` (problem statement). This document assumes familiarity with all three.
 
