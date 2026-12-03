@@ -1,6 +1,6 @@
 # A1 — the data layer (models, migration, seed)
 
-**Status:** Implemented — `make check` green (61 API tests, DB suite required)
+**Status:** Done (closed with the alpha, December 3, 2026). Implemented — `make check` green (61 API tests, DB suite required)
 **Date:** October 8, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Round 1: Claude Opus (Agent tool, read-only). Round 2: a second reviewer model, run by the user — findings recorded under [Review](#review)

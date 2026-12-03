@@ -1,6 +1,6 @@
 # Alpha Build Plan — from scaffolding to a working local app
 
-**Status:** Plan approved, build in-progress
+**Status:** Done. Every milestone left in this plan was built and signed off (the last, B6, on October 22, 2026), and Ari closed the alpha on December 3, 2026 (`alpha-deployment-plan.md`). The three §7 write-ups are still open.
 
 **Date:** September 28, 2026
 
