@@ -150,19 +150,33 @@ grep -rnE --exclude-dir=.venv --exclude-dir=node_modules --exclude-dir=.mypy_cac
 A hit inside the document that defines the ID is fine. Any other hit is a cross-reference
 that needs its scope. The exceptions below are the only expected hits.
 
-## Glosses: a short description after a designation
+## Glosses: a short label stored with each definition
 
-A bare ID tells a reader nothing about what it is, and following it to the defining document is slow. So a
-citation carries a **gloss**: a short phrase saying what the item is about, in square brackets right after the ID:
+A bare ID tells a reader nothing about what it is, so a citation carries a **gloss**: a short phrase saying what
+the item is about, in brackets right after the ID:
 
 ```
 [A6-D1: audit row for shows that didn't change]
 ```
 
-A gloss paraphrases the defining text (the decision row, key point, mutation or experiment row, or list item) and
-is not a new name. The ID is what anyone searches for, and it stays unchanged. Deciding a gloss is not a design decision.
+**A gloss is stored once, at the definition.** The defining document holds the gloss; every citation copies it
+exactly. A gloss paraphrases the defining text. It is a label, not a new name, and the ID stays the identifier.
+Because citations must match the definition, a reworded gloss shows up as a mismatch instead of drifting silently.
 
-### Where and how often
+### Where a gloss goes in a definition
+
+The gloss comes **before** the description it summarises, because it is the label a reader scans for.
+
+| Definition | Layout | Example |
+|---|---|---|
+| Table row (decision, key point, mutation, experiment, catalogue) | `ID`, then `Gloss` as the second column | `\| D1 \| Gloss \| Question \| … \|` |
+| Review table row | `#`, then `Gloss`, before the finding text | `\| # \| Gloss \| Sev \| Finding \| … \|` |
+| Heading or bold lead (`### D1 — …`, `**D7. …**`) | The heading or lead keeps its own text, with no length limit. A `**Gloss:**` line sits directly under it, before the body | `**Gloss:** single price goes to admission advance` |
+| Bullet lead (`- **K1 — …**`) | A `**Gloss:**` line directly under the lead, before the rest of the bullet | as for headings |
+
+The heading or lead and the gloss are separate. The gloss is short; the heading is not restricted.
+
+### Where and how often a citation carries a gloss
 
 | Where | Gloss at |
 |---|---|
@@ -175,26 +189,26 @@ Backticked citations are glossed too (`` `A4-D2` `` becomes `[A4-D2: …]`, with
 
 ### Rules
 
-- **Length:** a short noun phrase, about 3 to 7 words, not a question. It says what the item is about.
-- **Source:** the gloss comes from the defining text, so a reader can check it. The ID keeps the scope rules above:
-  a gloss never changes the ID, so a bare ID inside its defining document stays bare.
-- **Code comments are edited under the comment-only rule** (see `AGENTS.md`, "Comment-only passes must not change code"):
-  the syntax tree, ignoring comments and docstrings, must be unchanged before and after, and `make check` must pass.
-- **Drift:** a gloss can go stale when its defining text is reworded. Reword the gloss in the same change. A check that
-  compares every gloss with its defining text is not built yet.
+- **Length of a gloss:** a short noun phrase, about 3 to 7 words, not a question. It says what the item is about.
+- **One source:** the gloss text is written at the definition. A citing document copies it; it never writes its own.
 - **Already scoped tokens are glossed as written.** A token that carries its scope (`C9-DF1`, `A6-K1`) is never scoped
   again. Only a bare token gets a scope, from the rules above. `C9-C9-DF1` is a bug, not a new form.
-- **Review items are glossed too.** A plan-review or code-review item (`A3-PR1-3`, `A3-CR1-3`) gets its gloss from
-  the finding in its review table, in the same short form. A bare review item inside its own plan follows the
-  same first-mention rule as any other bare ID.
-- **Milestone-local forms are glossed from their own rows.** A mutation check (`-M`), a test row (`-T`), an unverified
+- **Review items are glossed too.** A plan-review or code-review item (`A3-PR1-3`, `A3-CR1-3`) gets its gloss in its
+  review table, as described above.
+- **Milestone-local forms are glossed at their own rows.** A mutation check (`-M`), a test row (`-T`), an unverified
   fact (`-U`), a question (`-Q`), a reading (`-R`) or a deferred item (`-DF`) takes its gloss from the table in the plan
   that defines it.
 - **Lint and tool codes are not designations.** `E501`, `F401` and `S105` match the shape of a bare form, but they are
   ruff rule IDs. A bare `F` or `E` with three or more digits is a tool code, so it is never glossed. If a line uses a
   short form that is not a designation, mark it `designation-ok` (or `noqa` in Python) rather than changing the code.
+- **Code comments are edited under the comment-only rule** (see `AGENTS.md`, "Comment-only passes must not change code"):
+  the syntax tree, ignoring comments and docstrings, must be unchanged before and after, and `make check` must pass.
 
-Trial: A6 and A2.1 (docs), and `apps/api/agent_worker/reconcile.py` (code), in the PR that introduced this section.
+### Checking
+
+`scripts/check_glosses.py` compares every citation with its definition. It reports a citation whose definition has no
+gloss, a citation whose gloss differs from the definition's, and a definition that has no gloss where one is expected.
+It is a report until the documentation sweep is complete. It is not yet part of `make check`.
 
 ## Known exceptions
 

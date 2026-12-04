@@ -412,7 +412,11 @@ Order matters: **the baseline must be captured before the schema changes.**
 *Open items that need you before or during implementation. Each has a recommendation.* **All resolved
 as of October 10, 2026** — D1–D5 by Ari on that date (each resolution is under its item), D6 on October 9.
 
-**D1. The time normalizer wasn't seen by the plan reviewer.** Added October 9 at your request, after
+**D1. The time normalizer wasn't seen by the plan reviewer.**
+
+**Gloss:** the time normalizer
+
+Added October 9 at your request, after
    round 1. It is specified (Design › Time normalizer) and tested, but no second model has checked
    it. **Recommendation:** approve without another round and let the code review examine it; its
    behaviour is pinned by a table of accepted/rejected inputs, and the one real judgment call
@@ -422,7 +426,11 @@ as of October 10, 2026** — D1–D5 by Ari on that date (each resolution is und
    normalizer directly (about 25 extra spellings probed against plain Pydantic) and found two real gaps,
    fractional seconds and the bare `"7p"`; both were fixed tests-first (findings #2 and #4). No separate
    plan-review round.
-**D2. Ambiguous `"7:30"` (no AM/PM): reject, or assume PM?** The plan rejects it (one re-ask) rather
+**D2. Ambiguous `"7:30"` (no AM/PM): reject, or assume PM?**
+
+**Gloss:** reject ambiguous times like 7:30
+
+The plan rejects it (one re-ask) rather
    than guess, because a guessed PM is silently wrong for a morning or brunch show. Nightlife
    listings make PM likely, so assuming PM is defensible. **Recommendation:** reject now; revisit
    only if the eval's by-field parse failures show models emit that form often.
@@ -434,7 +442,11 @@ as of October 10, 2026** — D1–D5 by Ari on that date (each resolution is und
    trusted as 24-hour, so every time field's *description* now also says "if the page gives no AM/PM,
    assume PM" (the model does the 12→24 conversion itself). Recorded as a product rule in
    `requirements-initial.md` ("Agent Extraction: Fields", Start Time) and in `arch-initial.md` §7.
-**D3. Tzinfo is dropped, not converted, from `"19:30:00Z"`.** The database column is a naive `time`
+**D3. Tzinfo is dropped, not converted, from `"19:30:00Z"`.**
+
+**Gloss:** timezone dropped, not converted
+
+The database column is a naive `time`
    and a listing means the venue's local clock, so a zone suffix from a model is treated as noise.
    Alternative: reject zoned values. **Recommendation:** drop (as planned).
    — **RESOLVED (Ari, October 10, 2026): drop, as built — on the condition that there is a source of
@@ -689,37 +701,37 @@ this refinement, not on a rubber stamp.)
 
 ### The failure modes, with the evidence for each
 
-| # | Failure | Evidence (label, fixture) | Kind of problem |
-|---|---|---|---|
-| F1 | `free_admission: false` written where the page states no admission at all, against "otherwise null" | `schema-only`: 56 shows (Midway 36, White Squirrel 12, Terminal 8); `after`: 18 (White Squirrel) | model ignores an instruction; **fixable in code** |
-| F2 | A single listed price goes to `admission_advance`, not `admission_day` | Zhora, both new labels: 46 advance vs 24 day of ~70 shows; the page says "Buy now" | model misreads a label; **a deterministic rule** (requirements: single price ⇒ day). *October 10: possibly not a model error* — the text is "Buy now $15.24", the DICE online price with fees (the JSON-LD's `offers.price`), which is arguably an advance price; the requirements' rule fits an unlabelled price. A requirements question for Ari in A2.1, before any code rule (see "S1 look: results") |
-| F3 | Year invented where the page states none | posters: 2023 or 2024 in every run (baseline and new labels) | missing context; **code can supply it** |
-| F4 | Separately timed same-day listings merged into one show with a null show `time` and per-act times; act names left unsplit ("X w. Y") | White Squirrel seed 2: 6 shows, not 12, in `schema-only` and `after` (pre-A2 schema: 12 on all seeds). One repeatable case, not two | **schema invites it** (per-act start time) and flattened text hides listing boundaries |
-| F5 | Layout lost, so entries attach to the wrong date or repeat | Midway: 7–36 shows across runs, "Blues Jam" listed 3–25× (page has 6); Terminal Bar run 0 in the 4096 baseline had dates shifted by one listing; "Dirty 930" read as a 21:30 / 09:30 start time in both new labels | **text preprocessing**: `get_text(separator=" ")` flattens the DOM into one line |
-| F6 | Invented values in fields added to the schema | `after`: one image URL (`"N/A (Source Image Poster)"`), one poster-2 start time written into `end_time` with `time` left null | fields that tempt invention; **verifiable in code** |
-| F7 | Slow | ~120 s per page, most of it the model's reasoning | thinking model; unmeasured lever |
-| F8 | `is_ambiguous` fell to 0 under the new rules | `after`: 0 of 196 shows (9 and 8 in the other labels) | meaning undecided; A3 reads it |
-| F9 | **Acts not split**: a multi-act listing comes back as one act named with the whole title ("Lent w. Gills, Boomdagger") | *Added October 10* (Eval results › Addendum): multi-act shows White Squirrel 9/12 → 0/12, Zhora ~17/23 → 0 in every run, Terminal Bar 3/8 → 0–2/8; same in `schema-only`, so the schema caused it. Reproduced by `local_test` (12 of 12 single-act) | **schema-induced regression**; first suspect is the `acts` description, which lost "name(s)" |
+| ID | Gloss | Failure | Evidence (label, fixture) | Kind of problem |
+|---|---|---|---|---|
+| F1 | false written where no admission is stated | `free_admission: false` written where the page states no admission at all, against "otherwise null" | `schema-only`: 56 shows (Midway 36, White Squirrel 12, Terminal 8); `after`: 18 (White Squirrel) | model ignores an instruction; **fixable in code** |
+| F2 | single price goes to admission advance | A single listed price goes to `admission_advance`, not `admission_day` | Zhora, both new labels: 46 advance vs 24 day of ~70 shows; the page says "Buy now" | model misreads a label; **a deterministic rule** (requirements: single price ⇒ day). *October 10: possibly not a model error* — the text is "Buy now $15.24", the DICE online price with fees (the JSON-LD's `offers.price`), which is arguably an advance price; the requirements' rule fits an unlabelled price. A requirements question for Ari in A2.1, before any code rule (see "S1 look: results") |
+| F3 | invented year | Year invented where the page states none | posters: 2023 or 2024 in every run (baseline and new labels) | missing context; **code can supply it** |
+| F4 | same-day listings merged | Separately timed same-day listings merged into one show with a null show `time` and per-act times; act names left unsplit ("X w. Y") | White Squirrel seed 2: 6 shows, not 12, in `schema-only` and `after` (pre-A2 schema: 12 on all seeds). One repeatable case, not two | **schema invites it** (per-act start time) and flattened text hides listing boundaries |
+| F5 | layout lost, wrong dates | Layout lost, so entries attach to the wrong date or repeat | Midway: 7–36 shows across runs, "Blues Jam" listed 3–25× (page has 6); Terminal Bar run 0 in the 4096 baseline had dates shifted by one listing; "Dirty 930" read as a 21:30 / 09:30 start time in both new labels | **text preprocessing**: `get_text(separator=" ")` flattens the DOM into one line |
+| F6 | invented values in new fields | Invented values in fields added to the schema | `after`: one image URL (`"N/A (Source Image Poster)"`), one poster-2 start time written into `end_time` with `time` left null | fields that tempt invention; **verifiable in code** |
+| F7 | slow extraction | Slow | ~120 s per page, most of it the model's reasoning | thinking model; unmeasured lever |
+| F8 | is_ambiguous fell to zero | `is_ambiguous` fell to 0 under the new rules | `after`: 0 of 196 shows (9 and 8 in the other labels) | meaning undecided; A3 reads it |
+| F9 | acts not split | **Acts not split**: a multi-act listing comes back as one act named with the whole title ("Lent w. Gills, Boomdagger") | *Added October 10* (Eval results › Addendum): multi-act shows White Squirrel 9/12 → 0/12, Zhora ~17/23 → 0 in every run, Terminal Bar 3/8 → 0–2/8; same in `schema-only`, so the schema caused it. Reproduced by `local_test` (12 of 12 single-act) | **schema-induced regression**; first suspect is the `acts` description, which lost "name(s)" |
 
 What *did* improve and should be kept: reliability (v0.1-G8: 16 → 18 completions, failed parses 14 → 1), and the exclusion
 rule (26 → 0 leaks on Midway). The refinements below must not regress those.
 
 ### Strategies considered
 
-| ID | Strategy | Addresses | Expected value | Cost / risk | Status |
-|---|---|---|---|---|---|
-| S1 | **Use structured data where the page already has it** (schema.org JSON-LD, an `.ics` feed, the calendar plugin's JSON/REST endpoint); the model is only the fallback. *Unchecked:* White Squirrel's cleaned text mentions "Export .ics file"; Zhora and Midway look like hosted site builders; Terminal Bar is WordPress. Nobody has searched the saved pages or the live sites for this | F1–F6 wherever it applies (exact data, no model) | Potentially the largest: exact dates, times, prices, images with no inference | Fetch changes (A5/fetch scope); some sites won't have it. *October 10:* one generic JSON-LD reader, not per-venue work | **Look done October 10 (on the saved pages; live sites not yet fetched)** — see "S1 look: results" below: 2 of 4 venues have complete JSON-LD |
-| S2 | **Preserve structure in the cleaned text** instead of stripping it: one line per element/list item/table cell, day cells kept with their numbers, links and `<img src>` kept (this is also v0.1-G25) | F4, F5, F6 (gives the model boundaries and real image URLs) | High on Midway and Terminal Bar. Token savings are small — the cleaned pages are already 0.8–2.7 KB (~500–900 tokens); the schema in the system prompt (~1000 tokens) and the reasoning dominate | New cleaning code per page shape; must not regress White Squirrel/Zhora | Not started |
-| S3 | **Move code-fixable rules out of the model** (validation/coercion between extraction and write): F1 false→null when no price; F2 one price ⇒ `admission_day`; F3 supply the year from the run date or the page's stated month; F6 drop an `image_url` not found verbatim in the page, and treat `end_time` equal to a stated start with `time` null as a misplaced start | F1, F2, F3, F6 | Reliable by construction, cheap, testable without a model; this *is* A3's "validation of agentic output" | Rules can be wrong at the edges; they hide model unreliability rather than reduce it, so keep counting how often they fire | Not started; partly already in the build plan (A3 bullets added Oct 9) |
-| S4 | **Shrink what the model must produce**: drop per-act `start_time` / `sequence_number` from the extraction schema (A5 derives order from list position anyway), keep date, time, act names, price, free flag; possibly drop `confidence` | F4 (removes the merge incentive), F7 (shorter output) | Medium; the per-act times are what made merging look correct to the model. Costs the per-act-time requirement, which would then need another route | Departs from requirements-initial.md's per-artist start time; needs Ari's call | Not started |
-| S5 | **Chunk the page** (e.g. one day or section per call) | F4, F5, F7, and the original context pressure | Medium–high on Midway/Zhora; short answers are easier to get right | More calls; chunk boundaries need S2's structure to find; merges across chunks | Not started |
-| S6 | **Two passes**: first list the entries (date + raw text), then parse each entry with a narrow prompt; code normalizes dates and times between | F4, F5 | Medium; more robust but the most machinery | Most code and the most calls | Not started |
-| S7 | **Test the model's thinking off** (native API `think: false`, or a model that doesn't reason) | F7, possibly runaway outputs | Unknown — could cut latency a lot and could cost accuracy | A one-line experiment on the harness; needs the native API path or a model variant | Not started; cheap to try |
-| S8 | **Bigger / different model on the hard pages** — `arch-initial.md` §7 already plans "larger model second" on retry | accuracy broadly | Unknown; depends on what fits this machine | Hardware; slower | Not started |
-| S9 | **Vision (screenshot of the page).** Possible (Playwright is a dependency; `gemma4:e4b` supports images; posters already go through it). Not recommended as the main path: a tall page needs tiling, images cost more tokens and time (posters took 30–60 s), and a small local model reads text from pixels worse than it reads text we hand it. The poster runs show no reliability edge (invented years; 1, 3 or 4 acts for a 3-act poster). Where it earns a place: pages whose text isn't in the HTML (flyers, canvas/JS-drawn calendars), and perhaps a layout-heavy grid as a check. S2 should capture most of the layout benefit without vision | F5 (partly) | Low as a main path; real as a fallback | Browser dependency; token/time cost | Considered, not planned |
-| S10 | **Repeat and vote** (2–3 extractions, keep what agrees) | noise | Low–medium | Multiplies a ~2-minute run | Last resort |
-| S11 | *Added October 10.* **Set the sampling temperature.** Neither the pipeline nor the eval sets it, so every A2 label ran at the model's defaults: `ollama show gemma4-e4b-32k` gives `temperature 1`, `top_k 64`, `top_p 0.95` (and thinking on by default). 1.0 is unusual for extraction | run-to-run noise behind F4 (one seed), F5 (Midway 7–36), possibly F9 | Unknown; plausibly large for consistency, which the 95% bar needs across runs | One line (top-level `temperature`, like `seed`); near-deterministic runs make extra seeds less informative, so vary pages instead | Not started; cheap — run before S4–S10 |
-| S12 | *Added October 10.* **Constrain the output to the JSON schema.** `instructor`'s `Mode.JSON` only asks for JSON (an OpenAI-style `json_object` response); it does not constrain decoding to the schema. Ollama can (native `format` with a JSON schema; whether its `/v1` honours `response_format: json_schema` in 0.40.2 is unchecked) | parse failures and their re-asks (already rare: 1 in 18 runs) | Low–medium: removes a failure class by construction | Interaction with thinking; Phase 5 found `Mode.TOOLS` unreliable on this model, so test the mode switch rather than assume | Not started |
+| ID | Gloss | Strategy | Addresses | Expected value | Cost / risk | Status |
+|---|---|---|---|---|---|---|
+| S1 | use structured data where the page has it | **Use structured data where the page already has it** (schema.org JSON-LD, an `.ics` feed, the calendar plugin's JSON/REST endpoint); the model is only the fallback. *Unchecked:* White Squirrel's cleaned text mentions "Export .ics file"; Zhora and Midway look like hosted site builders; Terminal Bar is WordPress. Nobody has searched the saved pages or the live sites for this | F1–F6 wherever it applies (exact data, no model) | Potentially the largest: exact dates, times, prices, images with no inference | Fetch changes (A5/fetch scope); some sites won't have it. *October 10:* one generic JSON-LD reader, not per-venue work | **Look done October 10 (on the saved pages; live sites not yet fetched)** — see "S1 look: results" below: 2 of 4 venues have complete JSON-LD |
+| S2 | preserve structure in cleaned text | **Preserve structure in the cleaned text** instead of stripping it: one line per element/list item/table cell, day cells kept with their numbers, links and `<img src>` kept (this is also v0.1-G25) | F4, F5, F6 (gives the model boundaries and real image URLs) | High on Midway and Terminal Bar. Token savings are small — the cleaned pages are already 0.8–2.7 KB (~500–900 tokens); the schema in the system prompt (~1000 tokens) and the reasoning dominate | New cleaning code per page shape; must not regress White Squirrel/Zhora | Not started |
+| S3 | code-fixable rules out of the model | **Move code-fixable rules out of the model** (validation/coercion between extraction and write): F1 false→null when no price; F2 one price ⇒ `admission_day`; F3 supply the year from the run date or the page's stated month; F6 drop an `image_url` not found verbatim in the page, and treat `end_time` equal to a stated start with `time` null as a misplaced start | F1, F2, F3, F6 | Reliable by construction, cheap, testable without a model; this *is* A3's "validation of agentic output" | Rules can be wrong at the edges; they hide model unreliability rather than reduce it, so keep counting how often they fire | Not started; partly already in the build plan (A3 bullets added Oct 9) |
+| S4 | shrink the model's output schema | **Shrink what the model must produce**: drop per-act `start_time` / `sequence_number` from the extraction schema (A5 derives order from list position anyway), keep date, time, act names, price, free flag; possibly drop `confidence` | F4 (removes the merge incentive), F7 (shorter output) | Medium; the per-act times are what made merging look correct to the model. Costs the per-act-time requirement, which would then need another route | Departs from requirements-initial.md's per-artist start time; needs Ari's call | Not started |
+| S5 | chunk the page | **Chunk the page** (e.g. one day or section per call) | F4, F5, F7, and the original context pressure | Medium–high on Midway/Zhora; short answers are easier to get right | More calls; chunk boundaries need S2's structure to find; merges across chunks | Not started |
+| S6 | two passes: list entries, then parse | **Two passes**: first list the entries (date + raw text), then parse each entry with a narrow prompt; code normalizes dates and times between | F4, F5 | Medium; more robust but the most machinery | Most code and the most calls | Not started |
+| S7 | test the model's thinking off | **Test the model's thinking off** (native API `think: false`, or a model that doesn't reason) | F7, possibly runaway outputs | Unknown — could cut latency a lot and could cost accuracy | A one-line experiment on the harness; needs the native API path or a model variant | Not started; cheap to try |
+| S8 | bigger model on the hard pages | **Bigger / different model on the hard pages** — `arch-initial.md` §7 already plans "larger model second" on retry | accuracy broadly | Unknown; depends on what fits this machine | Hardware; slower | Not started |
+| S9 | vision: screenshot of the page | **Vision (screenshot of the page).** Possible (Playwright is a dependency; `gemma4:e4b` supports images; posters already go through it). Not recommended as the main path: a tall page needs tiling, images cost more tokens and time (posters took 30–60 s), and a small local model reads text from pixels worse than it reads text we hand it. The poster runs show no reliability edge (invented years; 1, 3 or 4 acts for a 3-act poster). Where it earns a place: pages whose text isn't in the HTML (flyers, canvas/JS-drawn calendars), and perhaps a layout-heavy grid as a check. S2 should capture most of the layout benefit without vision | F5 (partly) | Low as a main path; real as a fallback | Browser dependency; token/time cost | Considered, not planned |
+| S10 | repeat and vote | **Repeat and vote** (2–3 extractions, keep what agrees) | noise | Low–medium | Multiplies a ~2-minute run | Last resort |
+| S11 | set the sampling temperature | *Added October 10.* **Set the sampling temperature.** Neither the pipeline nor the eval sets it, so every A2 label ran at the model's defaults: `ollama show gemma4-e4b-32k` gives `temperature 1`, `top_k 64`, `top_p 0.95` (and thinking on by default). 1.0 is unusual for extraction | run-to-run noise behind F4 (one seed), F5 (Midway 7–36), possibly F9 | Unknown; plausibly large for consistency, which the 95% bar needs across runs | One line (top-level `temperature`, like `seed`); near-deterministic runs make extra seeds less informative, so vary pages instead | Not started; cheap — run before S4–S10 |
+| S12 | constrain output to the JSON schema | *Added October 10.* **Constrain the output to the JSON schema.** `instructor`'s `Mode.JSON` only asks for JSON (an OpenAI-style `json_object` response); it does not constrain decoding to the schema. Ollama can (native `format` with a JSON schema; whether its `/v1` honours `response_format: json_schema` in 0.40.2 is unchecked) | parse failures and their re-asks (already rare: 1 in 18 runs) | Low–medium: removes a failure class by construction | Interaction with thinking; Phase 5 found `Mode.TOOLS` unreliable on this model, so test the mode switch rather than assume | Not started |
 
 ### S1 look: results (October 10, 2026)
 
@@ -808,14 +820,26 @@ first items. A3 keeps the validation half (see D7).
 
 ### Decisions for Ari (October 10) — resolved
 
-**D7. New milestone or fold into A3? — DECIDED: a new milestone, named A2.1** (Ari, October 10). It gets its own plan file
+**D7. New milestone or fold into A3? — DECIDED: a new milestone, named A2.1**
+
+**Gloss:** a new milestone, A2.1
+
+(Ari, October 10). It gets its own plan file
    (`docs/dev/implementations/a2.1-<slug>.md`, e.g. `a2.1-extraction-reliability.md`) and runs the plan → review →
    approval cycle in `AGENTS.md`. A3 keeps the validation half; where S3 overlaps A3's bullets, A2.1's plan decides
    which milestone owns which rule. (This file's earlier text calls it "A2b"; it is A2.1.)
-**D8. Keep per-act start time in the extraction schema (S4)? — DECIDED: keep it for now** (Ari). It is in
+**D8. Keep per-act start time in the extraction schema (S4)? — DECIDED: keep it for now**
+
+**Gloss:** per-act start time kept in schema
+
+(Ari). It is in
    `requirements-initial.md`. Revisit only if the merge problem (F4) proves catastrophic and too costly to solve another
    way (S2 structure-preserving text, S5 chunking); in that case bring the trade-off to Ari before dropping it.
-**D9. What is "reliable enough"? — DECIDED: 95%** (Ari). Wording to carry into A2.1's plan: *at least 95% of shows on the
+**D9. What is "reliable enough"? — DECIDED: 95%**
+
+**Gloss:** the 95% reliable-enough bar
+
+(Ari). Wording to carry into A2.1's plan: *at least 95% of shows on the
    labelled pages are extracted with the correct date, time and acts.* Ari's reasoning: the information is simple, so
    the extraction has to be reliable; a calendar that is often wrong is of no use. **Left for A2.1's plan to define
    precisely and for Ari to confirm** (not yet decided): whether the 95% is measured as recall (real shows found and

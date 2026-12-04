@@ -521,7 +521,7 @@ def lineup_for(listing: Listing, resolutions: dict[str, ArtistResolution]) -> tu
 
 
 def merge_lineup(lineup: tuple[LineupEntry, ...], stored: StoredShow) -> tuple[LineupEntry, ...]:
-    """[A5-D4: blank fields keep the stored value] for a lineup: an act whose own set time is unstated now keeps the time stored for the same artist."""
+    """[A5-D4: keep stored value when a field is blank] for a lineup: an act whose own set time is unstated now keeps the time stored for the same artist."""
     stored_times = {e.artist_id: e.start_time for e in stored.lineup}
     return tuple(
         replace(entry, start_time=stored_times.get(entry.artist_id))
@@ -577,7 +577,7 @@ def show_changes(
 def plan_for_listing(
     listing: Listing, stored: StoredShow | None, lineup: tuple[LineupEntry, ...], original_url: str
 ) -> ShowDecision:
-    """What one listing means, given its stored twin (or none) ([A5-D6: cancelled or postponed shows stored as removed], [A5-D7: a re-listed removed show returns its row], [A2.1-D12: cancelled and postponed listings])."""
+    """What one listing means, given its stored twin (or none) ([A5-D6: cancelled or postponed shows stored as removed], [A5-D7: re-listed removed show returns its row], [A2.1-D12: cancelled and postponed listings])."""
 
     def decide(action: Action, reason: str, *, start_time: datetime.time | None, **fields: Any) -> ShowDecision:
         return ShowDecision(action, listing.date, start_time, reason, listing=listing, **fields)
