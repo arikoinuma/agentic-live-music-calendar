@@ -344,7 +344,7 @@ Ari approved fixing the prompt and the Flange case on the 26B model before any f
 | `c6-prompt-v4` | **0** | A bare name that could be a band is one act; a title has no acts only when clearly not music (karaoke, trivia, comedy, open mic) |
 
 - **Where the empties came from:** the splitter. Called alone, it returned no acts for `Flange August Back to Back`, `The Dan's` and `The Suburbs`; after v4 it returns them as acts, and `Karaoke Night`, `Comedy Open Mic (Early)` and `Trivia Tuesday` still return none.
-- **Flange August:** Ari corrected the label: Flange and August are two different EDM artists performing "back to back", so two acts. That cannot be written as a rule (the phrase is rare; many shows have acts playing in turn), so the label accepts the forms a model can return (the full title, `Flange August`, `Flange`, `August`) and the real answer is a low-confidence flag for human review, deferred in `arch-initial.md` §10 ("Review flag for uncertain act splits"), with a web-search identity check noted there as a project in itself.
+- **Flange August:** Ari corrected the label: Flange and August are two different EDM artists performing "back to back", so two acts. That cannot be written as a rule (the phrase is rare; many shows have acts playing in turn), so the label accepts the forms a model can return (the full title, `Flange August`, `Flange`, `August`) and the real answer is a low-confidence flag for human review, deferred in `arch-initial.md` §11 ("Review flag for uncertain act splits"), with a web-search identity check noted there as a project in itself.
 - **Prompt rules changed** (`prompts._act_conventions`, shared by both routes; invented examples only). `splitter_instruction` and `image_instruction` are re-pinned in `test_retry_plumbing.py` (`CURRENT`); the historical 56/60 pins stay as the record.
 - **Rungs on hold:** the 31B and Qwen splitter candidates were measured under the old prompt rules, so their numbers are not comparable. With the gate passing on the 26B model, no further rung is run (D3's exit rule (a) now needs only the 5-run confirmation on both sets).
 
@@ -395,7 +395,7 @@ Ari approved fixing the prompt and the Flange case on the 26B model before any f
 
 **Decision (Ari, November 5): build a reader for the embedded events, as its own milestone, C6.1** (`docs/dev/implementations/c6.1-embedded-events-reader.md`), reusing `jsonld.local_wall_clock`, with a cross-check between a show's slug date and its extracted date. The held-out pages are not scored again until C6.1 is built.
 
-**Deferred, same day** (`arch-initial.md` §10): the browser-based fetch in the metro timezone, the comparison with the rendered page, and a screenshot audit.
+**Deferred, same day** (`arch-initial.md` §11): the browser-based fetch in the metro timezone, the comparison with the rendered page, and a screenshot audit.
 
 ### Review of PR 80 — Ari's three comments, Claude Sonnet 5.5, November 5, 2026
 

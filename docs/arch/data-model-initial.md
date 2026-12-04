@@ -376,7 +376,7 @@ the two review rounds are in `docs/dev/implementations/a1-data-layer.md`.
 
 ## 5. Open questions / deferred
 
-Carried forward from `requirements-initial.md` and `arch-initial.md` — not modeled above, on purpose:
+Carried forward from `requirements-initial.md` and `arch-initial.md` — not modeled above, on purpose (all deferred items are indexed in `docs/dev/deferred.md`; where this list and `arch-initial.md` Section 11 repeat each other, Section 11 is the owner):
 
 - **Richer show listings: ticket link, door time, description, room, pricing detail** (added November 4, 2026, Ari, while labelling new venues for C5; extended the same day after Hook & Ladder). The first three are fields venues state that we don't carry; the last two are shapes the current columns can't hold. All three would be shown to visitors, and none is modeled: the `show` table has no column for them, and the extraction schema has no field. Deferred, not rejected: changing the schema or the extraction prompt before C6's accuracy numbers settle would make C5's baseline and C6's gate incomparable with A2.1's 56 of 60, and every new extracted field needs labels too (`arch-initial.md` Section 11 has the consequences). The candidates:
   - **`show.ticket_url`** (Text, nullable). The page where a ticket can be bought, distinct from `original_url`, which is the calendar page the show was found on. Likely the cheapest to add, because calendar plugins publish it as structured data (schema.org `offers.url`), which the JSON-LD route can read in code with no model (A2.1-D4). It also bears on show identity: `requirements-initial.md` says listings under one time or ticket link are a single multi-artist show, a rule the extraction can't apply by link today.

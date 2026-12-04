@@ -398,7 +398,7 @@ Three short documents, written as the corresponding work lands rather than at th
 
 ## 8. Still deferred after this phase
 
-Unchanged from `arch-initial.md` Section 11 unless noted:
+Unchanged from `arch-initial.md` Section 11 unless noted. (December 3, 2026: `docs/dev/deferred.md` now indexes every deferred item, this list included.)
 
 - Everything hosted — Railway agent worker, DeepInfra, R2, Neon–Vercel integration, branch protection, the dev and staging environments and the production domain: **planned in `alpha-deployment-plan.md`** as milestones C1–C11, replacing its earlier H1 (now C6)–H4 (Resend and Turnstile stay deferred beyond it)
 - Public edit and flag endpoints, and with them the `contributor`, `flag`, and `venue_submission` tables
