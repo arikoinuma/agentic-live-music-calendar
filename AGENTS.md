@@ -120,8 +120,11 @@ mypy, pytest) and is not in the pipeline.
 
 ## Current phase
 
-**The alpha is done** (signed off December 3, 2026) and live at `msp.pebblebeats.com`. There is no active
-milestone plan: Beta has not been planned yet. `docs/dev/alpha-deployment-plan.md` (the hosted alpha, C1–C11) and
+**The alpha is done** (signed off December 3, 2026) and live at `msp.pebblebeats.com`. **Beta is now being built:**
+its plan is `docs/dev/beta-build-plan.md` (a draft so far: the scope, milestones Beta1 to Beta8 and their
+dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
+`docs/dev/implementations/` before any code), and its scope came from the deferred register, `docs/dev/deferred.md`.
+`docs/dev/alpha-deployment-plan.md` (the hosted alpha, C1–C11) and
 `docs/dev/alpha-build-plan.md` (the local build, A1–A7 and B1–B6, finished apart from its §7 learning
 deliverables) are history and the reference for what the system does. What the alpha left open is in the deployment
 plan's §2 ("Outcome at sign-off") and §8. The old H1–H4 names still appear in a few older plans;

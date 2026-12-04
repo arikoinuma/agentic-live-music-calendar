@@ -16,7 +16,7 @@ PolyForm Noncommercial 1.0.0. You may read, run and learn from this code for non
 
 ## Status
 
-The alpha is done and live at <https://msp.pebblebeats.com>, with four venues fetched daily. Extraction is not yet as accurate as the project's standard asks (the known faults are in GitHub issue #129). Next is Beta, not yet planned. Last update: December 3, 2026
+The alpha is done and live at <https://msp.pebblebeats.com>, with four venues fetched daily. Extraction is not yet as accurate as the project's standard asks (the known faults are in GitHub issue #129). We are now building Beta, which adds what the app needs before real production use; its scope and milestones are drafted in `docs/dev/beta-build-plan.md`. Last update: December 4, 2026
 
 
 ## How it fits together
