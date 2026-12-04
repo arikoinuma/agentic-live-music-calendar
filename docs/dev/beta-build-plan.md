@@ -10,7 +10,7 @@
 
 **Designations:** the plan's own IDs (decisions, deferred items) use the scope `Beta` (`Beta-D1`, `Beta-DF1`), as `Dep` does for the deployment plan. Each milestone, when planned, gets its own scope `Beta<n>` (`Beta1-D2`, `Beta3-K1`); the hyphen tells the two apart. Bare IDs appear only inside the document that defines them. See `conventions.md`.
 
-**Requirements:** Beta's requirement changes are recorded in `docs/arch/requirements.md` (the one current requirements document, with `Req-` IDs and a change log), not in this plan. A milestone here cites the requirement it builds as `Req-<AREA>-<n>` with a gloss, and does not restate it. `requirements-initial.md` is frozen.
+**Requirements:** Beta's requirement changes are recorded in `docs/arch/requirements-master.md` (the one current requirements document, with `Req-` IDs and a change log), not in this plan. A milestone here cites the requirement it builds as `Req-<AREA>-<n>` with a gloss, and does not restate it. `requirements-initial.md` is frozen.
 
 **Purpose:** The alpha is live at `msp.pebblebeats.com` and its worker runs daily. Beta adds the functionality that makes the application ready to start production usage.
 
@@ -398,7 +398,7 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 - Richer listings is **not** split.
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
-- Requirements live in one current document, `docs/arch/requirements.md`, with the alpha's frozen in `requirements-initial.md` and every change logged with the old wording quoted.
+- Requirements live in one current document, `docs/arch/requirements-master.md`, with the alpha's frozen in `requirements-initial.md` and every change logged with the old wording quoted.
 
 **Decided December 3, 2026:** DEF-21 joins Beta (DEF-22 and DEF-23 build on it); DEF-5, DEF-14 and DEF-48 join Beta (the public edit and flag endpoints trigger them).
 

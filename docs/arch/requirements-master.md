@@ -1,7 +1,7 @@
 # Agentic Live Music Calendar — Requirements (current)
 
-**Status:** Skeleton. The structure, ID scheme and change rules are set. The requirement tables are empty until the
-backfill from `requirements-initial.md` runs (a trial on a small slice first; see §5).
+**Status:** Trial backfill done for three slices (§5); the rest of the alpha requirements are still read from
+`requirements-initial.md`. The structure, ID scheme and change rules are set, pending Ari's review of the trial.
 
 **Date:** December 4, 2026
 
@@ -24,6 +24,8 @@ that made it. A requirement here is one statement a reader could test, plus a on
   gloss, like `[Req-CAL-3: month list shows only months with shows]` (conventions.md, "Glosses").
 - **Granularity:** one ID per feature-level requirement, not per sentence. A requirement that grows a second testable
   rule keeps its ID and gets a new row in the change log.
+- **Numbers are given in the order requirements are backfilled or added**, not in the order of the alpha document, so a
+  gap in an area's numbers is normal until the backfill finishes.
 - **IDs are never reused or renumbered.** A retired requirement keeps its ID and shows as `Superseded` or `Dropped`.
 - **Areas** follow the sections of `requirements-initial.md`:
 
@@ -69,7 +71,28 @@ something the app doesn't do yet.
 
 ## 3. Requirements
 
-*(Empty until the backfill runs. One table per area, in the order of the table in §1, each with the columns in §2.)*
+One table per area, in the order of the table in §1, each with the columns in §2. Areas with no backfilled rows yet
+are omitted; their requirements are in `requirements-initial.md`. Plan citations in the tables are written scoped, with
+a gloss, as `conventions.md` asks.
+
+### GLB: Global
+
+| ID | Requirement | Since | State | Built by | Source |
+|---|---|---|---|---|---|
+| GLB-1 | The UI is responsive and works across phone, tablet and desktop browsers. | v0.1 | Built | B3 | `requirements-initial.md`, Global Requirements |
+| GLB-2 | Every screen meets WCAG 2.2 Level AA: keyboard use, screen-reader names and structure, text and non-text color contrast, visible focus (not covered by sticky headers), and reflow at phone width. | v0.1 | Built | B6 | Ari, October 17, 2026, added after the initial requirements were written (`requirements-initial.md`, Global Requirements) |
+
+### AGT: The agent
+
+| ID | Requirement | Since | State | Built by | Source |
+|---|---|---|---|---|---|
+| AGT-1 | A listing with no identifiable performing artist (for example "Karaoke night", "Party", "Open mic") is ignored and not entered as a show. "Hosted by" alone is not an artist performance. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Handling of Entries that don't have performing artists |
+| AGT-2 | In a live music show or series, its named hosts are acts: an "acoustic night" hosted by musicians is a show with those musicians on it. Being hosted by someone does not make an open mic or comedy night a show. (Qualifies AGT-1.) | v0.1 | Built | A5 | Ari, October 11, 2026, an amendment inside the same alpha section |
+| AGT-3 | A listing the page marks cancelled or postponed is not a show to display, but it is still extracted with its status, so the agent can match it to the stored record from an earlier scan and update it. Only on a venue's very first scan can a cancelled listing simply be ignored. | v0.1 | Built, until AGT-4 is built | A5 | Ari, October 10, 2026 (`requirements-initial.md`, same section). Stored by reusing `removed` [A5-D6: how a cancelled show is stored] |
+| AGT-4 | Cancelled and postponed shows are displayed, with their status. **Wording: Ari** (stub). | v0.2 | Planned | Beta1 | [LOG-1: cancelled shows move from hidden to shown]; `beta-build-plan.md`, DEF-10 |
+
+**Reading AGT-3 and AGT-4.** They are the supersession pattern (§2): AGT-3 stays `Built` at its old wording until AGT-4 is
+built, and then becomes `Superseded`. The wording of AGT-4 is a stub because it is Ari's to set.
 
 ## 4. Change log
 
@@ -78,7 +101,7 @@ meaning don't. Old wording is quoted, so history is readable without git.
 
 | ID | Date | Decided by | Requirement | Was | Now | Why |
 |---|---|---|---|---|---|---|
-| | | | | | | |
+| LOG-1 | December 4, 2026 | Ari put DEF-10 in Beta (December 3, 2026); the new wording is not set | AGT-3, AGT-4 | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown with their status. **Wording: Ari** (stub) | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
 
 **ID form:** `Req-LOG-<n>`, numbered in order. **When a requirement is overwritten:** (1) add a row here with the old
 wording quoted; (2) either edit the requirement in place (same ID, `Since` unchanged, the row's `Source` cites the
@@ -92,8 +115,20 @@ sections has an ID, a state and a source, and `requirements-initial.md` is not e
 
 | Slice | Alpha sections | State |
 |---|---|---|
-| Trial | To be agreed with Ari | Not started |
+| Trial | Global Requirements; the "no performing artists" section (the "hosted by" amendment and the cancelled-listings paragraph) | Done December 4, 2026, awaiting Ari's review |
 | Rest | Everything else, in the order of §1 | Not started |
+
+**What the trial found** (to settle before the rest runs):
+
+- **An inline dated amendment became its own row** (AGT-2), because it qualifies another requirement and has its own
+  source. A date inside a row's `Source` was enough for GLB-2.
+- **A paragraph with several clauses** (cancelled listings) fit one row, because the clauses are one rule. The "first scan
+  only" exception stayed in the row, since splitting it would give an ID to something nobody tests alone.
+- **A Beta change** needed the pair AGT-3 and AGT-4 and one log row, as designed. Without the stub row the doc would
+  claim cancelled shows are displayed.
+- **Built-by** is only as reliable as the plan it names. GLB-1 cites B3 because B3's responsive-layout item built the
+  date-row scroller. Nobody has checked every viewport claim, so treat it as "where to look", not a test.
+- **The `Req-LOG-<n>` form** is written `LOG-1` inside the doc, as `Req-LOG-1` elsewhere.
 
 Until a section is backfilled, its requirements are still in force and are read from `requirements-initial.md`. The
 change log (§4) applies to them already: a change made before its section is backfilled gets a `Req-LOG-<n>` row that

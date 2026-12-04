@@ -28,7 +28,7 @@ approach — most "what should we do about X" questions have an answer with reas
 | Question | Document |
 |---|---|
 | What is this and what must it do? | `docs/arch/project-overview.md` |
-| What must the app do **now**? (the latest requirements, with `Req-` IDs and a change log) | `docs/arch/requirements.md` |
+| What must the app do **now**? (the latest requirements, with `Req-` IDs and a change log) | `docs/arch/requirements-master.md` |
 | What did the alpha ship against? (frozen; code and tests cite it by section) | `docs/arch/requirements-initial.md` |
 | How is it built, and why? | `docs/arch/arch-initial.md` |
 | What's the database schema? | `docs/arch/data-model-initial.md` |

@@ -9,7 +9,7 @@ My idea is to have an agentic central live music calendar, where AI agents will 
 ### Functional Requirements
 
 *This is the high-level vision. The detailed, current requirements (with IDs, state and a change log) are in
-[`requirements.md`](requirements.md); the alpha's are frozen in [`requirements-initial.md`](requirements-initial.md).*
+[`requirements-master.md`](requirements-master.md); the alpha's are frozen in [`requirements-initial.md`](requirements-initial.md).*
 
 Calendar Views:
 
