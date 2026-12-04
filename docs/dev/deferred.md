@@ -44,7 +44,6 @@ sorted by when they matter, and a closed list at the bottom.
 
 | ID | Area | Item | Due | Where | What to check |
 |---|---|---|---|---|---|
-| DEF-60 | Infrastructure | **C11-DF7**: read the December 4, 10:00 UTC cron run, the first scheduled fetch on the libraries promoted on December 3 | December 4, 2026, after 10:00 UTC | `c11-go-live.md` (C11-DF7) | `worker-prod`'s log should end `failed=0` with `run_history` rows for four venues and a `snapshot_key` on each fetch. If it fails or does not start, roll the worker back to row 9(a)'s target (C11-D8) and open an issue  |
 | DEF-64 | Infrastructure | Re-read Neon's compute hours in mid-December: the 10.19 CU-hours of 250 reading is **not understood** (an earlier reading was higher) | Mid-December 2026 | `c11-go-live.md` row 11(c), (C11-D4); `arch-initial.md` §10 | About 5 hours a day times the days elapsed confirms or refutes the inference; decides whether the $5 add-on stays  |
 
 ### Beta
@@ -142,4 +141,5 @@ written were left out, because they were never deferred items.
 
 | ID | Item | Closed (date, how) | Where |
 |---|---|---|---|
+| DEF-60 | **C11-DF7**: read the December 4, 10:00 UTC cron run, the first scheduled fetch on the libraries promoted on December 3 | Done (December 4, 2026): the run ended `failed=0`, and each of the four venues has a finished `scheduled` run row with a snapshot key on its fetch. No rollback | `c11-go-live.md` (C11-DF7, log row "DF7 read") |
 | DEF-53 | Triage the open Dependabot alerts (23 on November 6) | Done (December 3, 2026, Ari): the `/dependabot-triage` skill is the standing process. The November 6 alert list itself was not re-read | `review/2026-11-06-python-code-quality-review.md` §6; `.claude/skills/dependabot-triage/` |

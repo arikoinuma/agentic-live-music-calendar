@@ -414,7 +414,7 @@ Plan and review: `docs/dev/implementations/c5-pipeline-eval-harness.md` (plan ap
 
 **Done when:** production answers on its domain, every row is traceable, and the cost and duration are on record (§2).
 
-**Status (December 3, 2026): done, signed off by Ari.** `msp.pebblebeats.com` is public, the production worker runs daily, and the cost and duration are in `arch-initial.md` §10. One item is deferred, the labeled accuracy sample (C11-DF4). **Definition of done (§2), point 4, is not met:** the extraction does not meet the accuracy standard on every run; Ari accepted the miss under Dep-D13 (C6), and the faults seen in production are GitHub issue #129. The December 4 run, the first on the libraries promoted on December 3, had not happened at sign-off; its read is deferred (C11-DF7).
+**Status (December 3, 2026): done, signed off by Ari.** `msp.pebblebeats.com` is public, the production worker runs daily, and the cost and duration are in `arch-initial.md` §10. One item is deferred, the labeled accuracy sample (C11-DF4). **Definition of done (§2), point 4, is not met:** the extraction does not meet the accuracy standard on every run; Ari accepted the miss under Dep-D13 (C6), and the faults seen in production are GitHub issue #129. The December 4 run, the first on the libraries promoted on December 3, had not happened at sign-off; its read was deferred (C11-DF7) and done on December 4: clean.
 
 ---
 
@@ -444,7 +444,7 @@ Also deferred, from this rewrite: **scoping every query by metro** (`arch-initia
 
 Also deferred, from C3.1 (November 9, 2026): **automating the steps of adding a feature flag**, in two parts and no skill. (1) A generated inventory: `scripts/flags.py --write-doc` writes the `flags-inventory` block in `environments.md` from the registry the way `--write-ts` writes `flag-registry.ts`, and `make contract-check` fails when the block is stale, so adding a flag means editing `FLAGS` and running `make types`. (2) A scaffold command: `make flags-new NAME=… SCOPE=… SURFACE=…` inserts the `Flag(...)` entry (today's date, default off, owner Ari) with the removal condition left as a placeholder that the hygiene check rejects, runs the generators, and prints what is left: where to read the flag, which `FLAG_*` variable to set in which hosted environment (Ari's), and the tests for both states. Read-side code stays hand-written. Ari decided on November 9, 2026 that a guiding `/add-flag` skill is not needed. It is not scheduled; it needs a milestone number or an issue-track record when it is picked up (`docs/dev/issues/README.md`).
 
-Also open at the alpha's close (December 3, 2026): **the accuracy standard** (point 4 above; GitHub issue #129); **per-act start times** (C6-D7); **the hosted `dev` environment** (on demand); **the three write-ups** (`alpha-build-plan.md` §7); and C11's deferred items, C11-DF1 to C11-DF7 (`implementations/c11-go-live.md`, "Deferred"), of which C11-DF7 has a date: December 4, 2026.
+Also open at the alpha's close (December 3, 2026): **the accuracy standard** (point 4 above; GitHub issue #129); **per-act start times** (C6-D7); **the hosted `dev` environment** (on demand); **the three write-ups** (`alpha-build-plan.md` §7); and C11's deferred items, C11-DF1 to C11-DF7 (`implementations/c11-go-live.md`, "Deferred"), of which C11-DF7 was closed on December 4, 2026 (the run was clean).
 
 ---
 
