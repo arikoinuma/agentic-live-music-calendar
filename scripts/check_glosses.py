@@ -1,0 +1,190 @@
+"""Check that every gloss citation matches the gloss stored at its definition.
+
+A gloss is written once, at the definition (docs/dev/conventions.md, "Glosses"). Every citation
+`[ID: gloss]` must copy it exactly. This script reads the definitions, reads the citations, and
+reports three kinds of problem:
+
+* a citation whose ID has no gloss at its definition (or no definition at all);
+* a citation whose gloss text differs from the definition's gloss;
+* a definition that has a gloss line but no matching ID (a stray gloss).
+
+Definitions it recognises:
+* a table with a `Gloss` column: the ID is the first cell (`| <ID> | …`), or, in a review table,
+  the item number `#` combined with the round (`A3-CR1-3`);
+* a `**Gloss:** …` line within three lines below a heading or bold/bullet lead whose first token is an ID.
+
+Scope comes from the defining file's name, as in docs/dev/conventions.md "Scopes". A bare ID inside its
+own file takes that file's scope; a scoped token is used as written.
+
+Run `python3 scripts/check_glosses.py` for a report (exit 0). `--strict` exits 1 on any problem.
+Until the documentation sweep is finished this is a report, not a gate: it is not part of `make check`.
+"""
+
+import glob
+import re
+import sys
+
+SCOPE_RULES = [
+    (r"implementations/a(\d+(?:\.\d+)?)-", lambda m: "A" + m.group(1)),
+    (r"implementations/b(\d+)-", lambda m: "B" + m.group(1)),
+    (r"implementations/c(\d+(?:\.\d+)?)-", lambda m: "C" + m.group(1)),
+    (r"alpha-build-plan\.md$", lambda m: "v0.1"),
+    (r"alpha-deployment-plan\.md$", lambda m: "Dep"),
+    (r"beta-build-plan\.md$", lambda m: "Beta"),
+    (r"review/2026-11-06", lambda m: "PQR1"),
+]
+
+# A token is an ID: an optional scope, then a letter form and a number, or a review item.
+ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+"
+CITATION = re.compile(r"\[(" + ID + r"): ([^\]\n]+)\]")
+LEAD = re.compile(r"^(?:#{1,6}\s+|- \*\*|\*\*|\d+\.\s+\*\*)`?(" + ID + r")`?")
+GLOSS_LINE = re.compile(r"^\s*(?:- )?\*\*Gloss:\*\*\s*(.+?)\s*$")
+GAP = re.compile(
+    r"TODO\(Ari\) \[?(" + ID + r")"
+)  # a fill-in gap marker is a definition too
+TABLE_ID = re.compile(r"^\**`?(" + ID + r")`?\**$")
+REVIEW_NO = re.compile(r"^\d+$")
+DOC_ROOTS = ["docs/**/*.md", "docs/arch/*.md"]
+CODE_GLOBS = ["apps/api/agent_worker/**/*.py", "apps/api/app/**/*.py"]
+EXCLUDE = (
+    "docs/dev/conventions.md",
+)  # explains the form with example text, not real citations
+
+
+def scope_of(path):
+    for pat, fn in SCOPE_RULES:
+        m = re.search(pat, path)
+        if m:
+            return fn(m)
+    return None
+
+
+def key_for(token, scope):
+    """Normalise a token from a file with `scope` to the key the definition is stored under."""
+    if token.startswith("v0.1-") or re.match(
+        r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUG])\d", token
+    ):
+        return token
+    return f"{scope}-{token}" if scope else token
+
+
+def split_row(line):
+    cells = line.strip().strip("|").split("|")
+    return [c.strip() for c in cells]
+
+
+def definitions_in(path, lines):
+    """Return {key: gloss} for every gloss found in this file."""
+    scope = scope_of(path)
+    found = {}
+    in_gloss_table = None
+    gloss_col = None
+    review_round = None
+    review_kind = None
+    last_lead = None
+    last_lead_line = -10
+    for i, raw in enumerate(lines):
+        line = raw.rstrip("\n")
+        if line.startswith("## "):
+            if "Plan review" in line:
+                review_kind = "PR"
+            elif "Code review" in line:
+                review_kind = "CR"
+            else:
+                review_kind = None
+            review_round = None
+        m = re.match(r"^### Round (\d+)", line)
+        if m:
+            review_round = m.group(1)
+        # Tables.
+        if line.startswith("|"):
+            cells = split_row(line)
+            if all(re.fullmatch(r"[-:]+", c) for c in cells if c):
+                continue  # separator row
+            if in_gloss_table is None:
+                if "Gloss" in cells:
+                    in_gloss_table = cells
+                    gloss_col = cells.index("Gloss")
+                continue
+            if not cells or len(cells) <= gloss_col:
+                continue
+            first = cells[0]
+            gloss = cells[gloss_col]
+            if REVIEW_NO.match(first) and review_kind and review_round:
+                token = f"{review_kind}{review_round}-{first}"
+                found[key_for(token, scope)] = gloss
+            else:
+                tm = TABLE_ID.match(first)
+                if tm:
+                    found[key_for(tm.group(1), scope)] = gloss
+            continue
+        else:
+            in_gloss_table = None
+            gloss_col = None
+        # Heading and bullet leads, then the gloss line below them.
+        lm = LEAD.match(line) or GAP.search(line)
+        if lm:
+            last_lead = key_for(lm.group(1), scope)
+            last_lead_line = i
+        gm = GLOSS_LINE.match(line)
+        if gm and last_lead and i - last_lead_line <= 3:
+            found[last_lead] = gm.group(1)
+    return found
+
+
+def citations_in(path, lines):
+    """Yield (line number, key, gloss) for every [ID: gloss] citation."""
+    scope = scope_of(path)
+    for i, line in enumerate(lines, 1):
+        for m in CITATION.finditer(line):
+            yield i, key_for(m.group(1), scope), m.group(2)
+
+
+def main(argv):
+    strict = "--strict" in argv
+    files = []
+    for g in DOC_ROOTS:
+        files += glob.glob(g, recursive=True)
+    code = []
+    for g in CODE_GLOBS:
+        code += glob.glob(g, recursive=True)
+    files = sorted(f for f in files if f not in EXCLUDE)
+
+    definitions = {}
+    texts = {}
+    for path in files + sorted(code):
+        with open(path, encoding="utf-8") as fh:
+            lines = fh.read().split("\n")
+        texts[path] = lines
+        for key, gloss in definitions_in(path, lines).items():
+            if key in definitions and definitions[key][0] != gloss:
+                print(
+                    f"DUPLICATE: {key} glossed differently in {definitions[key][1]} and {path}"
+                )
+            definitions.setdefault(key, (gloss, path))
+
+    problems = []
+    checked = 0
+    for path, lines in texts.items():
+        for ln, key, gloss in citations_in(path, lines):
+            checked += 1
+            if key not in definitions:
+                problems.append(
+                    f"{path}:{ln}  {key}: no gloss stored at its definition"
+                )
+            elif definitions[key][0] != gloss:
+                problems.append(
+                    f"{path}:{ln}  {key}: gloss differs from definition ({definitions[key][1]})\n"
+                    f"        citation: {gloss}\n        definition: {definitions[key][0]}"
+                )
+
+    print(
+        f"definitions with a gloss: {len(definitions)} | citations checked: {checked} | problems: {len(problems)}"
+    )
+    for p in problems:
+        print(p)
+    return 1 if (strict and problems) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -107,11 +107,11 @@ recommended option (A). **★ = it changes how the calendar or the audit trail b
 **Words used here.** *A decision* is one `ShowDecision` in the plan. *A write* is an insert, update or remove that goes
 to Postgres. *A snapshot* is a copy of a show as a JSON object, stored in `audit_log.previous_value` / `new_value`.
 
-| # | Question | Kind | Recommendation | Status |
-|---|---|---|---|---|
-| D1 | Does a show that didn't change get an audit row? | ★ | A: no, count it in the summary | **Decided A** (Ari, Oct 20) |
-| D2 | If one show's write fails, do the other shows still get written? | ★ | A: yes, past a data error; stop on a connection error | **Decided A** (Ari, Oct 20) |
-| D3 | What does a snapshot hold? | technical | A: the whole `show` row (minus timestamps) plus its lineup | **Decided A** (Ari, Oct 20) |
+| ID | Gloss | Question | Kind | Recommendation | Status |
+|---|---|---|---|---|---|
+| D1 | audit row for shows that didn't change | Does a show that didn't change get an audit row? | ★ | A: no, count it in the summary | **Decided A** (Ari, Oct 20) |
+| D2 | other shows still written after one fails | If one show's write fails, do the other shows still get written? | ★ | A: yes, past a data error; stop on a connection error | **Decided A** (Ari, Oct 20) |
+| D3 | what a snapshot holds | What does a snapshot hold? | technical | A: the whole `show` row (minus timestamps) plus its lineup | **Decided A** (Ari, Oct 20) |
 
 ---
 
@@ -517,14 +517,14 @@ not write ("a real database round trip is A6's test").
 
 Run by the build step on a scratch copy (a throwaway `git worktree`, removed afterwards), each recorded in the Implementation log.
 
-| # | Break | The test that must go red |
-|---|---|---|
-| A6-M1 | read `previous` after the write instead of before | `test_previous_value_is_the_row_before_the_change` |
-| A6-M2 | write the show's audit row through `AuditWriter.record` (its own session), or `commit()` before the rows are added | `test_audit_rows_roll_back_with_the_write` |
-| A6-M3 | make `_create_artists` record created ids in a writer-level cache that outlives the transaction | `test_a_rolled_back_artist_is_not_remembered` |
-| A6-M4 | write prices with `Decimal(float)` instead of `to_price` | `test_the_second_run_is_all_no_ops` |
-| A6-M5 | count every `commit` row as "reached commit" in `unfinished_runs` | `test_a_run_that_crashed_mid_commit_is_unfinished` |
-| A6-M6 | treat a connection-class failure as per-show (catch `Exception`, `SQLAlchemyError` or any `DBAPIError`) | `test_a_connection_error_stops_the_run` (with `08006` and `InterfaceError`) |
+| ID | Gloss | Break | The test that must go red |
+|---|---|---|---|
+| A6-M1 | read previous value before the write | read `previous` after the write instead of before | `test_previous_value_is_the_row_before_the_change` |
+| A6-M2 | audit rows roll back with the write | write the show's audit row through `AuditWriter.record` (its own session), or `commit()` before the rows are added | `test_audit_rows_roll_back_with_the_write` |
+| A6-M3 | rolled-back artists not remembered | make `_create_artists` record created ids in a writer-level cache that outlives the transaction | `test_a_rolled_back_artist_is_not_remembered` |
+| A6-M4 | prices written via to_price | write prices with `Decimal(float)` instead of `to_price` | `test_the_second_run_is_all_no_ops` |
+| A6-M5 | crashed commit counts as unfinished | count every `commit` row as "reached commit" in `unfinished_runs` | `test_a_run_that_crashed_mid_commit_is_unfinished` |
+| A6-M6 | connection errors stop the run | treat a connection-class failure as per-show (catch `Exception`, `SQLAlchemyError` or any `DBAPIError`) | `test_a_connection_error_stops_the_run` (with `08006` and `InterfaceError`) |
 
 ### Existing tests that change
 
@@ -603,7 +603,11 @@ is filled **every test that reaches `write_plan` with a non-empty plan is red, f
 graph tests listed under "Existing tests that change"): `write_plan` is real code on that path whatever writer it is handed.
 The Implementation log lists the red tests by file with the reason, as A4 and A5's did (A6-PR1-4).
 
-- **K1 — one show, one transaction, in `calendar_writer.py` (`PostgresCalendarWriter.write_show`).** *(Build plan A6, first
+- **K1 — one show, one transaction, in `calendar_writer.py` (`PostgresCalendarWriter.write_show`).**
+
+  **Gloss:** one show, one transaction
+
+  *(Build plan A6, first
   item; [D3: what a snapshot holds]; `arch-initial.md` §7.)*
   - *Lesson:* a write and its record are **one unit**. The `audit_log` row goes in the *same* session and transaction as
     the change, so they commit or roll back together: a rolled-back show leaves no audit row, and a committed one can't lose
@@ -632,7 +636,11 @@ The Implementation log lists the red tests by file with the reason, as A4 and A5
     it cannot see this); the third is keeping created ids anywhere but the return value (the "rolled-back artist is not
     remembered" test goes red).
 
-- **K2 — what survives a failed show, in `calendar_writer.py` (`write_plan`).** *(Build plan A6; D2.)*
+- **K2 — what survives a failed show, in `calendar_writer.py` (`write_plan`).**
+
+  **Gloss:** what survives a failed show
+
+  *(Build plan A6; D2.)*
   - *Lesson:* a failure about **one show** is not a reason to stop, and a failure about the **run** is, and the line between
     them is **what the database says about this row**, not which Python class the driver happened to raise. SQLSTATE class
     `22` (a data exception: the overflow) and `23` (an integrity violation) are about the row; a lost connection, or a bug

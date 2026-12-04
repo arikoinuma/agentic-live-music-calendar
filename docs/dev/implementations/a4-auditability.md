@@ -73,7 +73,11 @@ debugged by querying it, not by reading `print()` output.
 Each decision has a recommendation, and the plan below is written to that recommendation. **Bold** marks
 the ones that change what gets built if you choose differently.
 
-- **D1 — Sync or async nodes: async graph, sync node bodies.** Each node becomes `async` from LangGraph's
+- **D1 — Sync or async nodes: async graph, sync node bodies.**
+
+  **Gloss:** async graph, sync node bodies
+
+  Each node becomes `async` from LangGraph's
   point of view, wrapped by `trace.audited(step, node)`. The existing node bodies stay plain, synchronous
   `state -> state` functions and run in a worker thread (`asyncio.to_thread`). The wrapper then awaits the
   audit write (and, on extract, the staging write) on the one event loop. The worker runs one
@@ -102,7 +106,11 @@ the ones that change what gets built if you choose differently.
     runs, and `invoke()` on a graph with an async node raises `TypeError` (so nothing can call it the old way
     by accident).
   - *Alternative:* convert every node body to `async def` now.
-- **D2 — Add `audit_log.detail` (JSONB, nullable).** §3's columns hold *who* and *what kind*
+- **D2 — Add `audit_log.detail` (JSONB, nullable).**
+
+  **Gloss:** audit_log.detail JSONB column
+
+  §3's columns hold *who* and *what kind*
   (step, attempt, model, confidence, outcome, entity, before/after snapshots). They have no place for *why*:
   validate's verdict and failure reasons, fetch's error, extract's route and tier, escalate's reason, the
   staging document's id. Without one, point 3 of the definition of done ("what validation decided") can't
@@ -134,7 +142,11 @@ the ones that change what gets built if you choose differently.
   the two stores join.
   - *Alternative:* a JSONB copy in `audit_log.detail` as well. That duplicates up to tens of KB of page
     text per attempt in Postgres.
-- **D5 — Placeholder rows for the stubs; a real row for escalate.** `reconcile_node` and `commit_node` are
+- **D5 — Placeholder rows for the stubs; a real row for escalate.**
+
+  **Gloss:** placeholder rows for stubs
+
+  `reconcile_node` and `commit_node` are
   still stubs (A5, A6). They write a row now, with `detail = {"stub": true, ...}` and no `outcome`, so the
   trail's shape (six steps) is complete and A5/A6 only change what the row says. `escalate_node`'s row is
   real: `outcome = 'escalated'`, entity = the venue, `detail.reason` = `state.escalation_reason`. A6's
