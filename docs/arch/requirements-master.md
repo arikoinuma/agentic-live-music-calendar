@@ -21,7 +21,11 @@ that made it. A requirement here is one statement a reader could test, plus a on
 - **Scope:** `Req` (this document), registered in `docs/dev/conventions.md`.
 - **Form:** `Req-<AREA>-<n>`, for example `Req-CAL-3`. Inside this document the scope is dropped (`CAL-3`), as with every
   other designation. Everywhere else (plans, code, tests, comments, other docs) write the whole token. Cite it with a
-  gloss, like `[Req-CAL-3: month list shows only months with shows]` (conventions.md, "Glosses").
+  gloss, like `[Req-GLB-2: WCAG 2.2 AA on every screen]`.
+- **The gloss is stored here, once.** Every requirement row and every change-log row has a `Gloss` column, the second
+  column, before the text it summarises. A citation anywhere copies the gloss exactly, and `scripts/check_glosses.py`
+  compares them (conventions.md, "Glosses"). Reword a gloss here and the citations that no longer match show up as
+  mismatches, so fix them in the same change.
 - **Granularity:** one ID per feature-level requirement, not per sentence. A requirement that grows a second testable
   rule keeps its ID and gets a new row in the change log.
 - **Numbers are given in the order requirements are backfilled or added**, not in the order of the alpha document, so a
@@ -49,6 +53,7 @@ A new area is added to this table in the same change that first uses it.
 | Column | Meaning |
 |---|---|
 | **ID** | `<AREA>-<n>` |
+| **Gloss** | A short noun phrase, about 3 to 7 words, saying what the requirement is about. Written here only; citations copy it. |
 | **Requirement** | One testable statement, in the product's words. |
 | **Since** | The version that first required it: `v0.1` (alpha), `v0.2` (Beta), `v1`. |
 | **State** | One of the words below. |
@@ -72,38 +77,38 @@ something the app doesn't do yet.
 ## 3. Requirements
 
 One table per area, in the order of the table in §1, each with the columns in §2. Areas with no backfilled rows yet
-are omitted; their requirements are in `requirements-initial.md`. Plan citations in the tables are written scoped, with
-a gloss, as `conventions.md` asks.
+are omitted; their requirements are in `requirements-initial.md`. Citations of plan items in the tables are written
+scoped, with the gloss the plan stores, as `conventions.md` asks.
 
 ### GLB: Global
 
-| ID | Requirement | Since | State | Built by | Source |
-|---|---|---|---|---|---|
-| GLB-1 | The UI is responsive and works across phone, tablet and desktop browsers. | v0.1 | Built | B3 | `requirements-initial.md`, Global Requirements |
-| GLB-2 | Every screen meets WCAG 2.2 Level AA: keyboard use, screen-reader names and structure, text and non-text color contrast, visible focus (not covered by sticky headers), and reflow at phone width. | v0.1 | Built | B6 | Ari, October 17, 2026, added after the initial requirements were written (`requirements-initial.md`, Global Requirements) |
+| ID | Gloss | Requirement | Since | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| GLB-1 | responsive layout across devices | The UI is responsive and works across phone, tablet and desktop browsers. | v0.1 | Built | B3 | `requirements-initial.md`, Global Requirements |
+| GLB-2 | WCAG 2.2 AA on every screen | Every screen meets WCAG 2.2 Level AA: keyboard use, screen-reader names and structure, text and non-text color contrast, visible focus (not covered by sticky headers), and reflow at phone width. | v0.1 | Built | B6 | Ari, October 17, 2026, added after the initial requirements were written (`requirements-initial.md`, Global Requirements) |
 
 ### AGT: The agent
 
-| ID | Requirement | Since | State | Built by | Source |
-|---|---|---|---|---|---|
-| AGT-1 | A listing with no identifiable performing artist (for example "Karaoke night", "Party", "Open mic") is ignored and not entered as a show. "Hosted by" alone is not an artist performance. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Handling of Entries that don't have performing artists |
-| AGT-2 | In a live music show or series, its named hosts are acts: an "acoustic night" hosted by musicians is a show with those musicians on it. Being hosted by someone does not make an open mic or comedy night a show. (Qualifies AGT-1.) | v0.1 | Built | A5 | Ari, October 11, 2026, an amendment inside the same alpha section |
-| AGT-3 | A listing the page marks cancelled or postponed is not a show to display, but it is still extracted with its status, so the agent can match it to the stored record from an earlier scan and update it. Only on a venue's very first scan can a cancelled listing simply be ignored. | v0.1 | Built, until AGT-4 is built | A5 | Ari, October 10, 2026 (`requirements-initial.md`, same section). Stored by reusing `removed` [A5-D6: how a cancelled show is stored] |
-| AGT-4 | Cancelled and postponed shows are displayed, with their status. **Wording: Ari** (stub). | v0.2 | Planned | Beta1 | [LOG-1: cancelled shows move from hidden to shown]; `beta-build-plan.md`, DEF-10 |
+| ID | Gloss | Requirement | Since | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| AGT-1 | ignore listings with no artist | A listing with no identifiable performing artist (for example "Karaoke night", "Party", "Open mic") is ignored and not entered as a show. "Hosted by" alone is not an artist performance. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Handling of Entries that don't have performing artists |
+| AGT-2 | named hosts count as acts | In a live music show or series, its named hosts are acts: an "acoustic night" hosted by musicians is a show with those musicians on it. Being hosted by someone does not make an open mic or comedy night a show. (Qualifies [AGT-1: ignore listings with no artist].) | v0.1 | Built | A5 | Ari, October 11, 2026, an amendment inside the same alpha section |
+| AGT-3 | cancelled listings extracted, not displayed | A listing the page marks cancelled or postponed is not a show to display, but it is still extracted with its status, so the agent can match it to the stored record from an earlier scan and update it. Only on a venue's very first scan can a cancelled listing simply be ignored. | v0.1 | Built, until [AGT-4: cancelled shows displayed with status] is built | A5 | Ari, October 10, 2026 (`requirements-initial.md`, same section). Stored by reusing `removed` [A5-D6: cancelled or postponed shows stored as removed] |
+| AGT-4 | cancelled shows displayed with status | Cancelled and postponed shows are displayed, with their status. **Wording: Ari** (stub). | v0.2 | Planned | Beta1 | [LOG-1: cancelled shows move from hidden to shown]; `beta-build-plan.md`, DEF-10 |
 
-**Reading AGT-3 and AGT-4.** They are the supersession pattern (§2): AGT-3 stays `Built` at its old wording until AGT-4 is
-built, and then becomes `Superseded`. The wording of AGT-4 is a stub because it is Ari's to set.
+**Reading AGT-3 and AGT-4.** They are the supersession pattern (§2): [AGT-3: cancelled listings extracted, not displayed]
+stays `Built` at its old wording until AGT-4 is built, and then becomes `Superseded`. The wording of AGT-4 is a stub because it is Ari's to set.
 
 ## 4. Change log
 
 Every change to a requirement's meaning gets a row here, newest at the bottom. Wording fixes that don't change
 meaning don't. Old wording is quoted, so history is readable without git.
 
-| ID | Date | Decided by | Requirement | Was | Now | Why |
-|---|---|---|---|---|---|---|
-| LOG-1 | December 4, 2026 | Ari put DEF-10 in Beta (December 3, 2026); the new wording is not set | AGT-3, AGT-4 | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown with their status. **Wording: Ari** (stub) | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
+| ID | Gloss | Date | Decided by | Requirement | Was | Now | Why |
+|---|---|---|---|---|---|---|---|
+| LOG-1 | cancelled shows move from hidden to shown | December 4, 2026 | Ari put DEF-10 in Beta (December 3, 2026); the new wording is not set | [AGT-3: cancelled listings extracted, not displayed], [AGT-4: cancelled shows displayed with status] | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown with their status. **Wording: Ari** (stub) | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
 
-**ID form:** `Req-LOG-<n>`, numbered in order. **When a requirement is overwritten:** (1) add a row here with the old
+**ID form:** `Req-LOG-<n>`, numbered in order, with a gloss like any requirement. **When a requirement is overwritten:** (1) add a row here with the old
 wording quoted; (2) either edit the requirement in place (same ID, `Since` unchanged, the row's `Source` cites the
 `Req-LOG-<n>`), or, when the meaning is different enough that the old ID would mislead, add a new ID and mark the old
 one `Superseded`; (3) follow the ripple checklist in §6.
@@ -120,15 +125,17 @@ sections has an ID, a state and a source, and `requirements-initial.md` is not e
 
 **What the trial found** (to settle before the rest runs):
 
-- **An inline dated amendment became its own row** (AGT-2), because it qualifies another requirement and has its own
-  source. A date inside a row's `Source` was enough for GLB-2.
+- **An inline dated amendment became its own row** ([AGT-2: named hosts count as acts]), because it qualifies another requirement and has its own
+  source. A date inside a row's `Source` was enough for [GLB-2: WCAG 2.2 AA on every screen].
 - **A paragraph with several clauses** (cancelled listings) fit one row, because the clauses are one rule. The "first scan
   only" exception stayed in the row, since splitting it would give an ID to something nobody tests alone.
-- **A Beta change** needed the pair AGT-3 and AGT-4 and one log row, as designed. Without the stub row the doc would
+- **A Beta change** needed the pair [AGT-3: cancelled listings extracted, not displayed] and [AGT-4: cancelled shows displayed with status] and one log row, as designed. Without the stub row the doc would
   claim cancelled shows are displayed.
-- **Built-by** is only as reliable as the plan it names. GLB-1 cites B3 because B3's responsive-layout item built the
+- **Built-by** is only as reliable as the plan it names. [GLB-1: responsive layout across devices] cites B3 because B3's responsive-layout item built the
   date-row scroller. Nobody has checked every viewport claim, so treat it as "where to look", not a test.
 - **The `Req-LOG-<n>` form** is written `LOG-1` inside the doc, as `Req-LOG-1` elsewhere.
+- **Gloss column:** writing 7 short labels was quick, and the checker caught the one paraphrase of a plan's gloss
+  (A5-D6's). The labels for the other alpha sections should be written as each slice runs, not afterwards.
 
 Until a section is backfilled, its requirements are still in force and are read from `requirements-initial.md`. The
 change log (§4) applies to them already: a change made before its section is backfilled gets a `Req-LOG-<n>` row that

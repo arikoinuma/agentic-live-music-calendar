@@ -32,10 +32,11 @@ SCOPE_RULES = [
     (r"alpha-deployment-plan\.md$", lambda m: "Dep"),
     (r"beta-build-plan\.md$", lambda m: "Beta"),
     (r"review/2026-11-06", lambda m: "PQR1"),
+    (r"requirements-master\.md$", lambda m: "Req"),
 ]
 
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.
-ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+"
+ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+|(?:Req-)?(?:GLB|NAV|CAL|VEN|ART|SHW|EVT|MET|AGT|NEW|LOG)-\d+"
 CITATION = re.compile(r"\[(" + ID + r"): ([^\]\n]+)\]")
 LEAD = re.compile(r"^(?:#{1,6}\s+|- \*\*|\*\*|\d+\.\s+\*\*)`?(" + ID + r")`?")
 GLOSS_LINE = re.compile(r"^\s*(?:- )?\*\*Gloss:\*\*\s*(.+?)\s*$")
@@ -61,7 +62,7 @@ def scope_of(path):
 
 def key_for(token, scope):
     """Normalise a token from a file with `scope` to the key the definition is stored under."""
-    if token.startswith("v0.1-") or re.match(
+    if token.startswith(("v0.1-", "Req-")) or re.match(
         r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUG])\d", token
     ):
         return token
