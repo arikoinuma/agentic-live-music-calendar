@@ -49,6 +49,7 @@ carries that defining document's scope.
 | `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-1`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
 | `GH-<n>` | GitHub issue `<n>` in this repository (the number is GitHub's own); its resolution record is `docs/dev/issues/gh-<n>-<slug>.md` |
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
+| `Req` | `docs/arch/requirements.md`, the current requirements (`Req-CAL-3`); its change-log rows are `Req-LOG-<n>`. `requirements-initial.md` is frozen and defines no IDs |
 
 Beta milestones are numbered `Beta1`, `Beta2`, … so `Beta-D1` is a plan-level decision and `Beta1-D1` is milestone 1's. They are not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
 
@@ -80,6 +81,8 @@ scope: `PQR1-4-CR1-2`, `GH-17-CR1-1`, `ISS-3-PR1-2`. `docs/dev/issues/README.md`
 | `<scope>-PR<round>-<n>` | a plan-review item | `A3-PR1-3` | that plan's Plan review rounds |
 | `<scope>-CR<round>-<n>` | a code-review item | `A3-CR1-3` | that plan's Code review rounds |
 | `v0.1-G<n>` | a known gap in the catalogue | `v0.1-G6` | `alpha-build-plan.md` §1.3 |
+| `Req-<AREA>-<n>` | a feature-level requirement; the area is a short code from the requirements doc (`CAL`, `SHW`, `AGT`) | `Req-SHW-4` | `requirements.md` §3 |
+| `Req-LOG-<n>` | a change to a requirement's meaning, with the old wording quoted | `Req-LOG-2` | `requirements.md` §4 |
 
 ### Why `K` and `v0.1-G`
 

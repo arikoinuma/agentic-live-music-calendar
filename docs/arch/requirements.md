@@ -1,0 +1,113 @@
+# Agentic Live Music Calendar — Requirements (current)
+
+**Status:** Skeleton. The structure, ID scheme and change rules are set. The requirement tables are empty until the
+backfill from `requirements-initial.md` runs (a trial on a small slice first; see §5).
+
+**Date:** December 4, 2026
+
+**Author model:** Claude Sonnet 5.5
+
+**What this document is:** the one place that says what the app **must do now**. When this document and any other
+disagree about a requirement, this one wins and the other is corrected. The alpha's requirements are frozen in
+`requirements-initial.md`, which is the record of what v0.1 was built against. This document starts from it and carries
+every change after it, with the old wording kept in the change log (§4).
+
+**What it is not:** the vision and the problem statement live in `project-overview.md`. The *how* lives in
+`arch-initial.md`, `data-model-initial.md` and `api-contract.md`. The reasoning behind a decision lives in the plan
+that made it. A requirement here is one statement a reader could test, plus a one-line why where the reason isn't obvious.
+
+## 1. How requirements are identified
+
+- **Scope:** `Req` (this document), registered in `docs/dev/conventions.md`.
+- **Form:** `Req-<AREA>-<n>`, for example `Req-CAL-3`. Inside this document the scope is dropped (`CAL-3`), as with every
+  other designation. Everywhere else (plans, code, tests, comments, other docs) write the whole token. Cite it with a
+  gloss, like `[Req-CAL-3: month list shows only months with shows]` (conventions.md, "Glosses").
+- **Granularity:** one ID per feature-level requirement, not per sentence. A requirement that grows a second testable
+  rule keeps its ID and gets a new row in the change log.
+- **IDs are never reused or renumbered.** A retired requirement keeps its ID and shows as `Superseded` or `Dropped`.
+- **Areas** follow the sections of `requirements-initial.md`:
+
+| Area | Covers | Alpha source section |
+|---|---|---|
+| `GLB` | Global: responsive layout, accessibility | Global Requirements |
+| `NAV` | Views and URL scheme | Main Views & URL Scheme |
+| `CAL` | Calendar, filters, day view | Calendar; /Day view |
+| `VEN` | Venue pages and venue data | Venue; Venues |
+| `ART` | Artist pages and artist data | Artist; Artists |
+| `SHW` | Show fields and rules | Show |
+| `EVT` | Events (festivals) | Event |
+| `MET` | Metro | Metro |
+| `AGT` | The agent: starting data, fetch, extraction, matching, validation, reconciliation, recurring listings, reprocessing | Agentic Workflow Requirements (v1) and the sections under it |
+| `NEW` | New requirements first made after the alpha that fit no area above (rare; prefer an existing area) | — |
+
+A new area is added to this table in the same change that first uses it.
+
+## 2. What each requirement row carries
+
+| Column | Meaning |
+|---|---|
+| **ID** | `<AREA>-<n>` |
+| **Requirement** | One testable statement, in the product's words. |
+| **Since** | The version that first required it: `v0.1` (alpha), `v0.2` (Beta), `v1`. |
+| **State** | One of the words below. |
+| **Built by** | The milestone or plan that built it, or the one that will (`Beta1`, `C6.1`). Empty if not planned. |
+| **Source** | Where the wording came from: an alpha section (`requirements-initial.md`, "Show"), or a dated decision (Ari, date) and the change-log ID. |
+
+**State words**
+
+| State | Means |
+|---|---|
+| `Built` | In production or staging today, and the requirement matches what is built. |
+| `Planned` | Required for a named version, not built. The row names the milestone. |
+| `Deferred` | Wanted, decided to wait. The row cites its `DEF-<n>` in `deferred.md`. |
+| `Superseded` | Replaced by another requirement. The row names it, and the old wording is in the change log. |
+| `Dropped` | No longer wanted, with no replacement. The reason is in the change log. |
+
+A requirement the alpha built but that Beta changes stays `Built` at its old wording until the change is built. The
+new wording goes in as a new row (state `Planned`) and the change-log entry links the two, so the doc never claims
+something the app doesn't do yet.
+
+## 3. Requirements
+
+*(Empty until the backfill runs. One table per area, in the order of the table in §1, each with the columns in §2.)*
+
+## 4. Change log
+
+Every change to a requirement's meaning gets a row here, newest at the bottom. Wording fixes that don't change
+meaning don't. Old wording is quoted, so history is readable without git.
+
+| ID | Date | Decided by | Requirement | Was | Now | Why |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+**ID form:** `Req-LOG-<n>`, numbered in order. **When a requirement is overwritten:** (1) add a row here with the old
+wording quoted; (2) either edit the requirement in place (same ID, `Since` unchanged, the row's `Source` cites the
+`Req-LOG-<n>`), or, when the meaning is different enough that the old ID would mislead, add a new ID and mark the old
+one `Superseded`; (3) follow the ripple checklist in §6.
+
+## 5. Backfill status
+
+The alpha requirements move in from `requirements-initial.md` in slices. A slice is done when every requirement in its
+sections has an ID, a state and a source, and `requirements-initial.md` is not edited to match.
+
+| Slice | Alpha sections | State |
+|---|---|---|
+| Trial | To be agreed with Ari | Not started |
+| Rest | Everything else, in the order of §1 | Not started |
+
+Until a section is backfilled, its requirements are still in force and are read from `requirements-initial.md`. The
+change log (§4) applies to them already: a change made before its section is backfilled gets a `Req-LOG-<n>` row that
+cites the alpha section, and the requirement gets its ID when the slice runs.
+
+## 6. Ripple checklist: when a requirement changes
+
+A changed requirement usually has consequences in other documents. Check each and write down the ones that apply
+(in the change-log row, or the plan that carries the work):
+
+- [ ] `arch-initial.md`: does the design still deliver it?
+- [ ] `data-model-initial.md`: a new field, constraint or table?
+- [ ] `api-contract.md` and `app/schemas.py`: a changed response shape (then `make types`)?
+- [ ] `deferred.md`: does it close or reopen a `DEF-<n>`?
+- [ ] The build plan or milestone plan that builds it: does it cite the `Req-` ID with a gloss?
+- [ ] The evaluation labels and accuracy standard, if it changes what counts as a correct extraction.
+- [ ] `project-overview.md`: only if the vision itself moved.

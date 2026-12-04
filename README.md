@@ -32,7 +32,8 @@ The alpha is done and live at <https://msp.pebblebeats.com>, with four venues fe
 The architecture is documented in `docs/arch/`:
 
 - [project-overview.md](docs/arch/project-overview.md): the problem, and what the system must do
-- [requirements-initial.md](docs/arch/requirements-initial.md): each screen, and the agent's rules for extraction, validation and reconciliation
+- [requirements.md](docs/arch/requirements.md): the current requirements, with IDs and a change log
+- [requirements-initial.md](docs/arch/requirements-initial.md): the alpha's requirements, frozen: each screen, and the agent's rules for extraction, validation and reconciliation
 - [arch-initial.md](docs/arch/arch-initial.md): how it is built and why, including hosting, the agent pipeline and the audit trail
 - [data-model-initial.md](docs/arch/data-model-initial.md): the Postgres schema
 
