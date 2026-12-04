@@ -122,18 +122,12 @@ mypy, pytest) and is not in the pipeline.
 
 ## Current phase
 
-**The alpha is done** (signed off December 3, 2026) and live at `msp.pebblebeats.com`. **Beta is now being built:**
-its plan is `docs/dev/beta-build-plan.md` (a draft so far: the scope, milestones Beta1 to Beta8 and their
-dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
+**Beta is being built.** Its plan is `docs/dev/beta-build-plan.md` (a draft so far: the scope, milestones Beta1 to
+Beta8 and their dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
 `docs/dev/implementations/` before any code), and its scope came from the deferred register, `docs/dev/deferred.md`.
-`docs/dev/alpha-deployment-plan.md` (the hosted alpha, C1–C11) and
-`docs/dev/alpha-build-plan.md` (the local build, A1–A7 and B1–B6, finished apart from its §7 learning
-deliverables) are history and the reference for what the system does. What the alpha left open is in the deployment
-plan's §2 ("Outcome at sign-off") and §8. The old H1–H4 names still appear in a few older plans;
-`alpha-deployment-plan.md` §7 maps them to C-numbers.
 
-Production is public and its worker runs daily at 10:00 UTC. Merging to `main` deploys staging; production moves
-only when Ari fast-forwards the `production` branch ("Later promotions" in
+Production is public at `msp.pebblebeats.com` and its worker runs daily at 10:00 UTC. Merging to `main` deploys
+staging; production moves only when Ari fast-forwards the `production` branch ("Later promotions" in
 `docs/dev/implementations/c11-go-live.md`).
 
 Hosted services (Vercel, Railway, Neon, Atlas) hold real state that the local suite never
@@ -143,7 +137,20 @@ assuming it. Reach a hosted database only with a one-command environment overrid
 string or password into a doc, a commit or a chat.
 
 Tasks in a build plan are marked **[fill-in]** or **[written]** (write it complete, then walk
-through it). Respect the marking — the next section is what [fill-in] means in practice.
+through it). Respect the marking: the "[fill-in] tasks" section below is what [fill-in] means in practice.
+
+## Phase history
+
+Finished phases stay here so that an agent who meets an old designation (`A5-D7`, `C9-DF1`, `v0.1-G6`) or an old
+plan name knows which phase it belongs to and where that phase's plan lives. Those plans are history, and the
+reference for what the system does.
+
+| Phase | Finished | Plans |
+|---|---|---|
+| Local alpha, v0.1 (milestones A1–A7, B1–B6) | October 22, 2026, when B6 was signed off. Its §7 learning write-ups are still open. | `docs/dev/alpha-build-plan.md` |
+| Hosted alpha (milestones C1–C11) | December 3, 2026, signed off by Ari. What it left open is in the plan's §2 ("Outcome at sign-off") and §8, and in `docs/dev/deferred.md`. | `docs/dev/alpha-deployment-plan.md` |
+
+The old H1–H4 names still appear in a few older plans; `alpha-deployment-plan.md` §7 maps them to C-numbers.
 
 ## [fill-in] tasks — Ari copies and pastes the lines at the key points of interest
 
