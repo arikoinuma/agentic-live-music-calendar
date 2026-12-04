@@ -32,6 +32,8 @@ approach — most "what should we do about X" questions have an answer with reas
 | How is it built, and why? | `docs/arch/arch-initial.md` |
 | What's the database schema? | `docs/arch/data-model-initial.md` |
 | What's the API's shape? | `docs/dev/api-contract.md` |
+| What is Beta building, in which milestones, and what depends on what? | `docs/dev/beta-build-plan.md` |
+| What has been decided to come back to, and what reopens each item? (the register of every deferred item) | `docs/dev/deferred.md` |
 | What did the hosted alpha (C1–C11) build, and what did it leave open? | `docs/dev/alpha-deployment-plan.md` |
 | What did the local alpha build (A1–A7, B1–B6) cover? | `docs/dev/alpha-build-plan.md` |
 | How was the environment set up? | `docs/dev/env-setup.md` |
