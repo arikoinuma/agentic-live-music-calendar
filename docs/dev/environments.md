@@ -117,7 +117,8 @@ matching 37 objects in the bucket by count and bytes on December 2. Extraction f
 redeploy; `msp.` answers 200, `www`, the apex and `foo.` answer 307 to it, `robots.txt` names the sitemap (285 URLs), no `X-Robots-Tag`.
 **Not done or not verified:** the labeled accuracy sample (C11-DF4); what reaching Railway's hard limit does; a failed migration on
 production; production's share of Neon's compute hours (re-read in mid-December); the December 4 run, the first on the libraries promoted
-on December 3, had not happened when Ari signed off C11 and the alpha (December 3); its read is deferred as C11-DF7.
+on December 3, had not happened when Ari signed off C11 and the alpha (December 3); its read was deferred as C11-DF7.
+*Read on December 4:* that run was clean (`failed=0`, runs 42 to 45, a snapshot key on each venue's fetch).
 
 ## How a process knows where it is (C3-D3, C3-D4)
 
