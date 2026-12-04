@@ -150,6 +150,41 @@ grep -rnE --exclude-dir=.venv --exclude-dir=node_modules --exclude-dir=.mypy_cac
 A hit inside the document that defines the ID is fine. Any other hit is a cross-reference
 that needs its scope. The exceptions below are the only expected hits.
 
+## Glosses: a short description after a designation
+
+A bare ID tells a reader nothing about what it is, and following it to the defining document is slow. So a
+citation carries a **gloss**: a short phrase saying what the item is about, in square brackets right after the ID:
+
+```
+[A6-D1: audit row for shows that didn't change]
+```
+
+A gloss paraphrases the defining text (the decision row, key point, mutation or experiment row, or list item) and
+is not a new name. The ID is what anyone searches for, and it stays unchanged. Deciding a gloss is not a design decision.
+
+### Where and how often
+
+| Where | Gloss at |
+|---|---|
+| Docs (`docs/`) | The first mention of each ID in each section. A section starts at every Markdown heading, at any level. |
+| Code comments and docstrings | The first mention of each ID in each comment block: a run of consecutive full-line `#` comments, a trailing `#` comment, or one docstring. |
+
+Later mentions in the same section or block stay bare. A block that opens with its own label (`# A5-K1: pairing
+listings …`, or a docstring starting `A5-D1: …`) is a heading for that block, not a citation, so it is not glossed.
+Backticked citations are glossed too (`` `A4-D2` `` becomes `[A4-D2: …]`, without the code span). Other code spans are not touched.
+
+### Rules
+
+- **Length:** a short noun phrase, about 3 to 7 words, not a question. It says what the item is about.
+- **Source:** the gloss comes from the defining text, so a reader can check it. The ID keeps the scope rules above:
+  a gloss never changes the ID, so a bare ID inside its defining document stays bare.
+- **Code comments are edited under the comment-only rule** (see `AGENTS.md`, "Comment-only passes must not change code"):
+  the syntax tree, ignoring comments and docstrings, must be unchanged before and after, and `make check` must pass.
+- **Drift:** a gloss can go stale when its defining text is reworded. Reword the gloss in the same change. A check that
+  compares every gloss with its defining text is not built yet.
+
+Trial: A6 and A2.1 (docs), and `apps/api/agent_worker/reconcile.py` (code), in the PR that introduced this section.
+
 ## Known exceptions
 
 - **Code not yet converted.** The docs use the new forms. Most code and tests still use the

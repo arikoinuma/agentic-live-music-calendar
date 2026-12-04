@@ -23,14 +23,14 @@ HOW TO READ THIS
      `Coverage` (how far the page reached), `ShowDecision` and `ReconcilePlan` (the answer).
   2. `night_sort_key`, `prepare_inputs`, `covered_window`, `load_request`: turn the validated extraction into
      the inputs, and say which stored shows to read.
-  3. `match_shows` (**A5-K1**): pair each listing with its stored twin. `plan_for_listing` (**A5-K3**): what a pair,
+  3. `match_shows` (**[A5-K1: composite-key match of listings to stored shows]**): pair each listing with its stored twin. `plan_for_listing` (**[A5-K3: what a cancelled or postponed listing means]**): what a pair,
      or a lone listing, means. `show_changes`: has anything changed.
-  4. `removed_by_absence` (**A5-K2**) and `withhold_if_mass_removal`: the soft delete and its guard.
+  4. `removed_by_absence` (**[A5-K2: the soft delete and its guard]**) and `withhold_if_mass_removal`: the soft delete and its guard.
   5. `build_plan`: runs the steps in order.
 
 WHY IT'S SHAPED THIS WAY
   Every rule that decides what the calendar looks like is a decision Ari made in a5-reconcile.md, cited where
-  it applies (A5-D1 to A5-D12 and "Settled details"). The ones that are easy to get wrong silently are covered by tests
+  it applies ([A5-D1: how far the page reaches] to [A5-D12: how similar artist names are measured] and "Settled details"). The ones that are easy to get wrong silently are covered by tests
   that state their expected values from the requirements, not from this code: the window (a show past the page's
   last date is out of sight, not gone), the null time (blank is not equal to blank, in SQL or in a sensible
   match), and the idempotency property (feeding a plan's own result back in must give all no-ops, or a show
@@ -120,7 +120,7 @@ class Listing:
     time: datetime.time | None = None
     end_time: datetime.time | None = None
     acts: tuple[ListedAct, ...] = ()
-    status: str = "scheduled"  # "scheduled" | "cancelled" | "postponed" (A2.1-D12)
+    status: str = "scheduled"  # "scheduled" | "cancelled" | "postponed" ([A2.1-D12: cancelled and postponed listings])
     admission_advance: float | None = None
     admission_day: float | None = None
     free_admission: bool | None = None
@@ -137,7 +137,7 @@ class Listing:
 
 @dataclass(frozen=True)
 class Coverage:
-    """The dates a fetch reached, both ends inclusive (A5-D1): the only dates where "not on the page" can mean "gone"."""
+    """The dates a fetch reached, both ends inclusive ([A5-D1: how far the page reaches]): the only dates where "not on the page" can mean "gone"."""
 
     start: datetime.date
     end: datetime.date
@@ -148,7 +148,7 @@ class Coverage:
 
 @dataclass(frozen=True)
 class ReconcilePolicy:
-    """The removal guard's numbers (A5-D10), named in one place the way `RetryPolicy` names the retry settings."""
+    """The removal guard's numbers ([A5-D10: guard against removing most shows]), named in one place the way `RetryPolicy` names the retry settings."""
 
     min_removals_to_guard: int = 3
     max_removal_share: float = 0.5
@@ -210,7 +210,7 @@ class ShowDecision:
 
 @dataclass(frozen=True)
 class ReconcilePlan:
-    """Everything reconcile decided for one venue run. `withheld` are removals the guard held back (A5-D10)."""
+    """Everything reconcile decided for one venue run. `withheld` are removals the guard held back ([A5-D10: guard against removing most shows])."""
 
     coverage: Coverage | None
     shows: tuple[ShowDecision, ...]
@@ -276,14 +276,14 @@ def excluded_listing_dates(
     extraction: VenuePageExtraction | None, validation: ValidationResult | None, fetched_on: datetime.date
 ) -> frozenset[datetime.date]:
     """Dates of listings validation left out because they named no act, on a plausible date. They are still on the page
-    (A5-D1), and may be a real show the splitter missed, so they protect a stored show on their date from the soft delete,
+    ([A5-D1: how far the page reaches]), and may be a real show the splitter missed, so they protect a stored show on their date from the soft delete,
     and they count as evidence the page reached that date.
 
     Two traps. `Finding.show_index` is a position in `extraction.shows`, the RAW list, not in the validated list (which
     has the excluded shows removed): reading the wrong list protects the wrong dates. And validation leaves a show out
     for naming no act BEFORE it checks the date, so a placeholder entry ("Private event") with a date years away arrives
     here too; its date is not evidence the page reached that far, and would stretch the window over every stored show in
-    between. So a date outside the plausible window is dropped (A5-CR1-1).
+    between. So a date outside the plausible window is dropped ([A5-CR1-1: drop dates outside the plausible window]).
     """
     if extraction is None or validation is None:
         return frozenset()
@@ -301,7 +301,7 @@ def covered_window(
     listings: Sequence[Listing], excluded_dates: Iterable[datetime.date], fetched_on: datetime.date
 ) -> Coverage | None:
     """A5-D1: from `fetched_on` to the latest date the page evidences (a kept listing, cancelled ones included, or a
-    listing we left out). None when there is no evidence of reach: a confirmed-empty page (A5-D2), or a page whose
+    listing we left out). None when there is no evidence of reach: a confirmed-empty page ([A5-D2: an empty page removes nothing]), or a page whose
     listings are all before `fetched_on`, which would give `end < start`."""
     dates = [listing.date for listing in listings] + list(excluded_dates)
     if not dates:
@@ -403,7 +403,7 @@ def _assign_by_acts(
 
 
 def _null_time_pairs(listings: list[Listing], stored: list[StoredShow]) -> list[tuple[Listing, StoredShow, bool]]:
-    """A5-K1: pair what the timed pass left over on one date, where a missing time is involved (A5-D3).
+    """A5-K1: pair what the timed pass left over on one date, where a missing time is involved ([A5-D3: an untimed show matches its stored twin]).
 
     Two different times never pair (that is a time change: a cancelled show plus a new one). A missing time on
     EITHER side is the only thing that can pair across times. With exactly one listing and one stored show left it is
@@ -412,7 +412,7 @@ def _null_time_pairs(listings: list[Listing], stored: list[StoredShow]) -> list[
     """
     # The key is (venue, date, time), exact, with no fuzzy matching on shows (arch-initial.md §7), and the subtlety is
     # what a NULL does. In SQL `NULL = NULL` is not true, so a naive key never finds an untimed show: every night would
-    # insert a duplicate and remove yesterday's (A5-D3). Python's `None == None` is True, which is the opposite trap:
+    # insert a duplicate and remove yesterday's ([A5-D3: an untimed show matches its stored twin]). Python's `None == None` is True, which is the opposite trap:
     # comparing the two times directly would pair two different untimed shows but not an untimed one with a timed one,
     # so the test is "either side is missing", not "the times are equal". A tie among several candidates is broken the
     # same way every run (`_assign_by_acts`), so nothing churns.
@@ -423,7 +423,7 @@ def _null_time_pairs(listings: list[Listing], stored: list[StoredShow]) -> list[
 
 
 def match_shows(listings: Sequence[Listing], stored: Sequence[StoredShow]) -> MatchResult:
-    """Pair each listing with its stored twin (A5-D3): per date, **active stored shows first**, then removed ones for
+    """Pair each listing with its stored twin ([A5-D3: an untimed show matches its stored twin]): per date, **active stored shows first**, then removed ones for
     the listings still unpaired (so a returning show is found, but a removed twin never outranks an active one).
     Each round runs a timed pass (same time) then a null-time pass (`_null_time_pairs`).
 
@@ -502,7 +502,7 @@ def lineup_for(listing: Listing, resolutions: dict[str, ArtistResolution]) -> tu
       listed"), because a mix of stated and derived numbers can collide, and so can a number stated twice.
     * The lineup is returned in performance order (by sequence number), because that is the order a stored lineup is read
       back in; a page that lists "Zhora" first but states Zhora is second would otherwise look changed against itself on
-      every run (A5-CR1-2).
+      every run ([A5-CR1-2: lineup returned in performance order]).
     """
     entries: list[LineupEntry] = []
     seen: set[tuple[str, Any]] = set()
@@ -521,7 +521,7 @@ def lineup_for(listing: Listing, resolutions: dict[str, ArtistResolution]) -> tu
 
 
 def merge_lineup(lineup: tuple[LineupEntry, ...], stored: StoredShow) -> tuple[LineupEntry, ...]:
-    """A5-D4 for a lineup: an act whose own set time is unstated now keeps the time stored for the same artist."""
+    """[A5-D4: blank fields keep the stored value] for a lineup: an act whose own set time is unstated now keeps the time stored for the same artist."""
     stored_times = {e.artist_id: e.start_time for e in stored.lineup}
     return tuple(
         replace(entry, start_time=stored_times.get(entry.artist_id))
@@ -577,14 +577,14 @@ def show_changes(
 def plan_for_listing(
     listing: Listing, stored: StoredShow | None, lineup: tuple[LineupEntry, ...], original_url: str
 ) -> ShowDecision:
-    """What one listing means, given its stored twin (or none) (A5-D6, A5-D7, A2.1-D12)."""
+    """What one listing means, given its stored twin (or none) ([A5-D6: cancelled or postponed shows stored as removed], [A5-D7: a re-listed removed show returns its row], [A2.1-D12: cancelled and postponed listings])."""
 
     def decide(action: Action, reason: str, *, start_time: datetime.time | None, **fields: Any) -> ShowDecision:
         return ShowDecision(action, listing.date, start_time, reason, listing=listing, **fields)
 
     if listing.status != "scheduled":  # cancelled / postponed
         # A cancelled or postponed listing is evidence about a stored show, not a show (requirements-initial.md: "the
-        # agent has to match it to that stored record and update it"; A5-D6). It is never inserted: the status decides
+        # agent has to match it to that stored record and update it"; [A5-D6: cancelled or postponed shows stored as removed]). It is never inserted: the status decides
         # what the match means, so the answer depends on both the listing and the stored show.
         if stored is None:
             return decide(Action.SKIP, f"{listing.status} listing, no stored show", start_time=listing.time)
@@ -623,12 +623,13 @@ def removed_by_absence(
     coverage: Coverage | None,
     excluded_dates: Iterable[datetime.date],
 ) -> list[StoredShow]:
-    """The stored shows the page no longer lists, inside the dates it reached (A5-D1, A5-D2)."""
+    """The stored shows the page no longer lists, inside the dates it reached ([A5-D1: how far the page reaches], [A5-D2: an empty page removes nothing])."""
     # A show is removed because the page no longer lists it, and only if the fetch reached its date
     # (data-model-initial.md, `show.status`; requirements-initial.md: "falling within the date range that fetch
     # actually covered"). "Absent from the validated list" is not "absent from the page": a listing the splitter left
     # out is still on the page. And a show beyond the last listed date is not absent, it is out of sight.
-    if coverage is None:  # a confirmed-empty page: no evidence of reach, so nothing is removed (A5-D2)
+    # A confirmed-empty page: no evidence of reach, so nothing is removed ([A5-D2: an empty page removes nothing]).
+    if coverage is None:
         return []
     skipped = set(excluded_dates)
     return [
@@ -672,11 +673,11 @@ def build_plan(
 ) -> ReconcilePlan:
     """Decide everything for one venue run, in the order each step needs the last:
 
-    1. Pair listings with stored shows (A5-K1). This compares act NAMES, so it needs no artist resolution.
+    1. Pair listings with stored shows ([A5-K1: composite-key match of listings to stored shows]). This compares act NAMES, so it needs no artist resolution.
     2. Resolve artists, once per distinct name, **only for scheduled listings**: a cancelled listing never inserts or
        updates a lineup, so its acts cost no model call and create no artist.
-    3. Decide each listing's action (A5-K3) and its changes.
-    4. Remove stored shows absent from the page, inside the window (A5-K2), then apply the guard.
+    3. Decide each listing's action ([A5-K3: what a cancelled or postponed listing means]) and its changes.
+    4. Remove stored shows absent from the page, inside the window ([A5-K2: the soft delete and its guard]), then apply the guard.
     5. Sort in calendar order. `plan.artists` holds only resolutions some decision uses.
     """
     matched = match_shows(inputs.listings, stored)
