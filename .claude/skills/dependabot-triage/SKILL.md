@@ -144,9 +144,14 @@ Anything not listed here still needs Ari's say-so.
 **Pre-authorized, no need to ask:**
 
 - Comment `@dependabot rebase` on a Dependabot PR whose base is behind `main`. Type a plain ASCII `@`:
-  a fullwidth `＠` or a defanged mention never reaches Dependabot. **Space the rebase comments out:** Dependabot
-  doesn't pick up a rebase request that arrives too soon after one on another PR. With several PRs to rebase,
-  comment on one, wait a minute or two (check its head commit moved), then comment on the next.
+  a fullwidth `＠` or a defanged mention never reaches Dependabot. **Space the rebase comments out:** wait
+  **5 minutes** between rebase comments, on any PR (Dependabot doesn't pick up a request that arrives too soon
+  after one on another PR), and check the PR's head commit moved before commenting on the next.
+- **Limit: two rebase requests per PR.** If Dependabot hasn't moved the head after **two** `@dependabot rebase`
+  comments (each given its 5 minutes), stop asking. Do not post a third. For a **minor or patch** bump, switch to
+  creating our own PR: a branch from current `main` with `uv lock --upgrade-package <name>` (or the `pnpm`
+  equivalent), `make check`, and a draft PR that names the Dependabot PR it replaces. Majors and hold-list
+  packages stay Ari's call; for those, report that Dependabot ignored the request and stop.
 - Close a Dependabot PR that is a duplicate or already superseded (`@dependabot close`), for example a
   `package.json`-only PR next to the lockfile PR that covers the same bump.
 - **Merge** a Dependabot PR (`gh pr merge <n> --merge --match-head-commit <sha>`, the repo's merge-commit style)
