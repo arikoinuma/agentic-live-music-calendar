@@ -182,6 +182,17 @@ Backticked citations are glossed too (`` `A4-D2` `` becomes `[A4-D2: …]`, with
   the syntax tree, ignoring comments and docstrings, must be unchanged before and after, and `make check` must pass.
 - **Drift:** a gloss can go stale when its defining text is reworded. Reword the gloss in the same change. A check that
   compares every gloss with its defining text is not built yet.
+- **Already scoped tokens are glossed as written.** A token that carries its scope (`C9-DF1`, `A6-K1`) is never scoped
+  again. Only a bare token gets a scope, from the rules above. `C9-C9-DF1` is a bug, not a new form.
+- **Review items are glossed too.** A plan-review or code-review item (`A3-PR1-3`, `A3-CR1-3`) gets its gloss from
+  the finding in its review table, in the same short form. A bare review item inside its own plan follows the
+  same first-mention rule as any other bare ID.
+- **Milestone-local forms are glossed from their own rows.** A mutation check (`-M`), a test row (`-T`), an unverified
+  fact (`-U`), a question (`-Q`), a reading (`-R`) or a deferred item (`-DF`) takes its gloss from the table in the plan
+  that defines it.
+- **Lint and tool codes are not designations.** `E501`, `F401` and `S105` match the shape of a bare form, but they are
+  ruff rule IDs. A bare `F` or `E` with three or more digits is a tool code, so it is never glossed. If a line uses a
+  short form that is not a designation, mark it `designation-ok` (or `noqa` in Python) rather than changing the code.
 
 Trial: A6 and A2.1 (docs), and `apps/api/agent_worker/reconcile.py` (code), in the PR that introduced this section.
 
