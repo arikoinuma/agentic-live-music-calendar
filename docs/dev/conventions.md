@@ -228,9 +228,10 @@ It is a report until the documentation sweep is complete. It is not yet part of 
 - **Capability** is something the app can do or guarantee (show a calendar, keep stored shows current, limit abuse).
   Requirements are grouped by capability, each with a three-letter code in `requirements-master.md`, and the grouping
   does not depend on whether an agent does the work. **Workstream** is where work is done (Pipeline, Product, and so on;
-  `beta-build-plan.md` §2) and is a planning construct for one phase. They slice the app differently on purpose: a
-  capability is permanent and says *what*, a workstream says *where*, and one requirement can span workstreams. **Never
-  store a workstream on a requirement.** Find it through the requirement's `Built by` milestone.
+  `beta-build-plan.md` §2: an area of the code and the services around it). Both are meant to last. They slice the app
+  differently on purpose: a capability says *what*, a workstream says *where*, and one requirement can span
+  workstreams. **Never store a workstream on a requirement**: its ID is permanent, but which code builds it changes when
+  the code is reorganized. Find the workstream through the requirement's `Built by` milestone.
 - **Feature flag** is a named on/off switch for a behavior that must differ by environment or be switchable without a
   code change (`app/flags.py`, `docs/dev/environments.md` "Feature flags"; C3.1). **"Flag" alone** is a user flagging a
   wrong listing (`arch-initial.md` §7), and `RunTrigger.FLAG_THRESHOLD` means that. Write "feature flag" for the toggle.

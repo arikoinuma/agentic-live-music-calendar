@@ -41,10 +41,12 @@ A **capability** is something the app can do or guarantee: show a calendar, keep
 Requirements are grouped by capability, whether or not an agent or a model does the work, because a requirement
 should survive a change in how it is built.
 
-- **A capability is not a workstream.** A capability says *what* the app must do and is permanent. A workstream
-  (`beta-build-plan.md` §2) says *where* the work happens and is a planning construct for one phase. They slice the app
-  differently, so one requirement can span workstreams, and a requirement never records its workstream. To find it,
-  follow the row's `Built by` milestone to that milestone's workstream.
+- **A capability is not a workstream.** A capability says *what* the app must do. A workstream
+  (`beta-build-plan.md` §2) says *where* the work happens: an area of the code and the services around it. Both are
+  meant to last past Beta. They slice the app differently, so one requirement can span workstreams, and a requirement
+  never records its workstream. The reason is that a requirement's ID is permanent, while the mapping from a
+  requirement to the code that builds it changes whenever the code or its services are reorganized. To find a
+  requirement's workstream, follow the row's `Built by` milestone to that milestone's workstream.
 - **A requirement lives under the capability where its observable behavior is.** A rule about what the extractor
   returns is `EXT`; the same feature's rule about what a visitor sees is `SHW`.
 - **Capabilities are grouped when one has no use without the other.** Fetching a page is only useful for extracting
