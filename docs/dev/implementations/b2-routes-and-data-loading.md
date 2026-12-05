@@ -52,16 +52,19 @@ to add "in B2 along with the API client".
    `apps/calendar/AGENTS.md` says "prefer real HTTP … for anything else". The client calls the
    API; fixtures are used **only in tests**.
 2. **The v0.1-G24 item I wrote ("cache the fetch with `force-cache` and a long `revalidate`") is wrong
-   for this phase** — see Decision D1. Revise that wording.
+   for this phase** — see Decision [D1: no persistent caching in B2]. Revise that wording.
 3. B2's route list names six routes. `/show/[id]` is in the contract (`GET /shows/{id}`) and in the
-   requirements' view list but is **not** in B2's list; see D3.
+   requirements' view list but is **not** in B2's list; see [D3: show page stays out of B2].
 
 ## Decisions (settled by Ari, October 9, 2026)
 
-These changed what gets built. Ari accepted the recommendation on D1–D4 and chose the alternative
-on D5.
+These changed what gets built. Ari accepted the recommendation on [D1: no persistent caching in B2]–[D4: no loading.tsx for navigation] and chose the alternative
+on [D5: steps 4 and 6 stay fill-in].
 
-- **D1 — Caching policy: no persistent caching in B2.** **Decided: approved.** Ari does want a caching
+- **D1 — Caching policy: no persistent caching in B2.**
+  **Gloss:** no persistent caching in B2
+
+  **Decided: approved.** Ari does want a caching
   layer eventually — as architectural discipline and a learning exercise as much as for measured
   need — but not in B2. It's recorded as a deferred decision in `arch-initial.md` §11
   ("Calendar data loading, caching, and where filter/search runs"), including Ari's idea of loading
@@ -80,7 +83,10 @@ on D5.
   no cached fetch in the root layout, *every* route is dynamic (`ƒ`), including `/` and
   `/_not-found`; each request pays one extra, cheap `/metro` call. Alternative: cache reference
   data (metro, venue and artist lists) with `revalidate` and accept the build-time dependency.
-- **D2 — Include `month` in the URL scheme now, without its dropdown.** **Decided: approved,** including the whole-month semantics below. The dropdown is B3, but the
+- **D2 — Include `month` in the URL scheme now, without its dropdown.**
+  **Gloss:** month in URL, dropdown later
+
+  **Decided: approved,** including the whole-month semantics below. The dropdown is B3, but the
   parameter scheme is "the decision with the most downstream consequences"; defining
   `venue`, `artist` and `month` together means B3 doesn't reopen it. `month=YYYY-MM` means **the whole calendar
   month, literally**: first to last day inclusive, past days included, no clock consulted on the
@@ -89,9 +95,15 @@ on D5.
   shows what it says. The later "show past dates" toggle will interact with this and can add a
   clamp then. Alternative: venue and artist only; `month` joins in B3. (Not
   included either way: `getCalendarMonths()` — its only consumer is the B3 dropdown.)
-- **D3 — `/show/[id]` stays out of B2.** **Decided: approved.** Nothing links to it until B3 makes show blocks
+- **D3 — `/show/[id]` stays out of B2.**
+  **Gloss:** show page stays out of B2
+
+  **Decided: approved.** Nothing links to it until B3 makes show blocks
   clickable. It is a small addition then (`GET /shows/{id}` already exists).
-- **D4 — `loading.tsx`: omit.** **Decided: approved.** Dynamic pages would show nothing during navigation until the
+- **D4 — `loading.tsx`: omit.**
+  **Gloss:** no loading.tsx for navigation
+
+  **Decided: approved.** Dynamic pages would show nothing during navigation until the
   fetch resolves; `loading.tsx` fixes that. But the pages are fast against sample data and B3
   decides skeleton design. Add it with B3 unless you want the primer coverage now. **Note for B3:** once
   `loading.tsx` exists, responses stream, and `notFound()` can then return HTTP 200 (Next docs,
@@ -99,11 +111,14 @@ on D5.
   `loading.tsx`; re-check them when it lands (review #11). **Also (code review #2):** `loading.tsx`
   (or a `<Suspense>` around the page content) is what would let the shell and `error.tsx` render
   during an API outage; without it a failed fetch returns a bare 500 document — see Verification 6.
-- **D5 — Steps 4 and 6 stay [fill-in]. Decided: keep the marking as it is.** The review (#2) noted
+- **D5 — Steps 4 and 6 stay [fill-in]. Decided: keep the marking as it is.**
+  **Gloss:** steps 4 and 6 stay fill-in
+
+  The review (#2) noted
   these two steps have no unit-testable line and suggested re-marking them [written]. Ari rejected
   that: the testability requirement in `AGENTS.md` is overstated for them. The point of a [fill-in]
   is that Ari types the few lines that teach something, not that a test turns green. So both steps
-  get `TODO(Ari)` gaps (K4 and K5 under [TODO(Ari) gaps](#todoari-gaps)) whose **Check** is a command
+  get `TODO(Ari)` gaps ([K4: awaiting route params in venue page] and [K5: fetch-and-404 flow in venue page] under [TODO(Ari) gaps](#todoari-gaps)) whose **Check** is a command
   or an HTTP response (`pnpm check-types`, `curl`) rather than a test. This is a deliberate
   departure from the "test that goes green" wording in `AGENTS.md`'s [fill-in] section, approved by
   Ari for these two gaps; `AGENTS.md` itself is unchanged.
@@ -160,7 +175,7 @@ All new frontend tests run under the Vitest setup from B1 (node environment).
 - Unrelated keys ignored.
 
 `toShowsQuery(filters)` → `{ start?, end?, venueIds, artistIds }`:
-- month → inclusive first and last day (whole-month semantics, D2), including **leap February**
+- month → inclusive first and last day (whole-month semantics, [D2: month in URL, dropdown later]), including **leap February**
   (`2028-02` ends the 29th, `2026-02` the 28th) and 31-/30-day months; no month → no
   `start`/`end` (the server picks its default window). Both bounds are always sent together, so
   the API's default window and `MAX_RANGE` never apply to a month request.
@@ -203,7 +218,7 @@ widen enum fields to `string`; review #6). The guarantee that fixtures match the
   no other test can see it because Vitest has no patched `fetch`. (Checked in plain Node:
   `unstable_rethrow` rethrows such an error and ignores an ordinary `TypeError`; confirming it
   also holds under Vitest is part of the stubs-first step.)
-- Every request passes `cache: "no-store"` (D1) and a timeout signal — asserted with
+- Every request passes `cache: "no-store"` ([D1: no persistent caching in B2]) and a timeout signal — asserted with
   `objectContaining`, not `expect.anything()` (the lesson from B1's review).
 - Missing base URL → throws an error naming `API_BASE_URL`.
 - `getMetro`, `getVenues`, `getArtists` return their fixtures (one test each; `metro.json` is new, see below).
@@ -257,14 +272,17 @@ red until Ari fills the gaps, so nothing is committed or pushed in that state an
 [written] steps are written complete.
 
 ### TODO(Ari) gaps
-Five blocks (review #2, D5). **Fill order (code review #4): K3 first** — while K3 is open the root
-layout throws and every route 500s, so K4's and K5's curl checks can't pass until K3 *and* K5 are filled
+Five blocks (review #2, [D5: steps 4 and 6 stay fill-in]). **Fill order (code review #4): [K3: getMetroOrNull in metro.ts] first** — while K3 is open the root
+layout throws and every route 500s, so [K4: awaiting route params in venue page]'s and [K5: fetch-and-404 flow in venue page]'s curl checks can't pass until K3 *and* K5 are filled
 (K4's own check is `pnpm check-types`). Each lesson was chosen for where the concept lives, not where the
 typing is; `AGENTS.md`'s own example of a good gap is the `searchParams` → API-query mapping, which
-is K1, K2. K1–K3 sit in unit-tested code, so their Check is a test. K4 and K5 sit in pages, which
+is [K1: parseCalendarFilters in params.ts], [K2: month range in toShowsQuery]. K1–K3 sit in unit-tested code, so their Check is a test. K4 and K5 sit in pages, which
 Vitest can't render, so their Check is a command or an HTTP response (D5).
 
-- **K1 — `parseCalendarFilters` in `lib/params.ts`** (step 7).
+- **K1 — `parseCalendarFilters` in `lib/params.ts`**
+  **Gloss:** parseCalendarFilters in params.ts
+
+  (step 7).
   *Lesson:* Next hands search params over as `string | string[] | undefined` — one `venue=1` is a
   string, a repeated key is an array — and the API contract also uses repeated keys
   (`api-contract.md` §2). The URL is the state (`arch-initial.md` §4), so parsing must be total
@@ -274,13 +292,19 @@ Vitest can't render, so their Check is a command or an HTTP response (D5).
   `[...new Set(asList(v).map(parseIdParam).filter((n): n is number => n !== null))].sort((a, b) => a - b)`.
   *Check:* `params.test.ts` repeated-key, drop-invalid and numeric-sort cases. Likeliest mistake:
   `.sort()` without a comparator (`[10, 9]`).
-- **K2 — `toShowsQuery` month range in `lib/params.ts`** (step 7).
+- **K2 — `toShowsQuery` month range in `lib/params.ts`**
+  **Gloss:** month range in toShowsQuery
+
+  (step 7).
   *Lesson:* `month=2026-10` becomes the API's inclusive `start`/`end`; the client computes
-  calendar arithmetic but consults no clock (D2, `api-contract.md` §3). Use Temporal, not `Date`.
+  calendar arithmetic but consults no clock ([D2: month in URL, dropdown later], `api-contract.md` §3). Use Temporal, not `Date`.
   *Code:* `const ym = Temporal.PlainYearMonth.from(month); start = ym.toPlainDate({ day: 1 }).toString(); end = ym.toPlainDate({ day: ym.daysInMonth }).toString();`
   *Check:* leap-February, 28-, 30- and 31-day cases. Likeliest mistakes: end = first of the *next*
   month (exclusive — the API's `end` is inclusive), or a hard-coded 31.
-- **K3 — `getMetroOrNull` in `lib/metro.ts`** (step 8, the v0.1-G24 item).
+- **K3 — `getMetroOrNull` in `lib/metro.ts`**
+  **Gloss:** getMetroOrNull in metro.ts
+
+  (step 8, the v0.1-G24 item).
   *Lesson:* every page renders the root layout, so a failed metro call must not fail the shell —
   but a blanket `catch` also swallows Next's internal control-flow errors (the dynamic-usage signal
   `fetch` throws during prerender), which turns a working build into a failing one. `unstable_rethrow`
@@ -289,7 +313,10 @@ Vitest can't render, so their Check is a command or an HTTP response (D5).
   *Check:* `metro.test.ts` — the digest-error case. Likeliest mistake: `catch { return null }`,
   which passes the other two cases.
 
-- **K4 — `await props.params` in `app/venue/[id]/page.tsx`** (step 4).
+- **K4 — `await props.params` in `app/venue/[id]/page.tsx`**
+  **Gloss:** awaiting route params in venue page
+
+  (step 4).
   *Lesson:* in Next 16 `params` and `searchParams` are Promises with no synchronous fallback
   (`nextjs-style-guide.md`, Routing conventions and the Anti-patterns table). The route's whole
   filesystem-routing story — folder `[id]` becomes a parameter — only becomes real when the value
@@ -299,7 +326,10 @@ Vitest can't render, so their Check is a command or an HTTP response (D5).
   *Check:* `pnpm check-types` (it runs `next typegen` first): using `props.params` without `await` is
   a type error. Then `curl localhost:3000/venue/7` shows `7`. Likeliest mistake: destructuring
   without `await`.
-- **K5 — the fetch-and-404 flow in the same page** (step 6).
+- **K5 — the fetch-and-404 flow in the same page**
+  **Gloss:** fetch-and-404 flow in venue page
+
+  (step 6).
   *Lesson:* the RSC idea. `await getVenue(id)` sits directly in the component and runs on the
   server before any HTML is sent — no `useEffect`, no loading state, no client data library. And a
   miss is signalled with `notFound()`, which *throws*, producing a real HTTP 404; returning
@@ -321,7 +351,7 @@ Vitest can't render, so their Check is a command or an HTTP response (D5).
 - Implement `parseIdParam`, `parseDateParam` and `apiUrl` to the tests in §2 and §3. Dense comments
   on the non-obvious decisions: int4 cap, strict date regex before Temporal, year ≥ 1.
 - `parseCalendarFilters`, `toShowsQuery` and `buildCalendarHref` are **not** written here: they
-  belong to the filters task and are scaffolded in step 7 with K1, K2.
+  belong to the filters task and are scaffolded in step 7 with [K1: parseCalendarFilters in params.ts], [K2: month range in toShowsQuery].
 - Refactor `lib/health.ts` to call `apiUrl`; the 11 existing tests stay green and unmodified.
 - Dependencies: none new (`@js-temporal/polyfill` is installed). Import
   `{ Temporal } from "@js-temporal/polyfill"` explicitly — Node 24 has no native Temporal.
@@ -347,7 +377,7 @@ Create the six routes as **static placeholders first** (heading + the param echo
 build plan: `app/day/[date]/page.tsx`, `app/venue/[id]/page.tsx`, `app/venues/page.tsx`,
 `app/artist/[id]/page.tsx`, `app/artists/page.tsx` (and `/` already exists). Seeing the URLs
 resolve before any render data makes the model concrete.
-- Dynamic params are a **Promise** — **K4** (`TODO(Ari)` in `app/venue/[id]/page.tsx`); the other
+- Dynamic params are a **Promise** — **[K4: awaiting route params in venue page]** (`TODO(Ari)` in `app/venue/[id]/page.tsx`); the other
   dynamic pages are written complete with the same `await`. Typed with the generated
   `PageProps<"/venue/[id]">` (run `pnpm check-types` — it runs `next typegen` — after adding each
   dynamic segment).
@@ -364,7 +394,7 @@ resolve before any render data makes the model concrete.
 ### 6. Load data in Server Components (fill-in) — the RSC lesson
 Replace each placeholder with real loading, one at a time, keeping pages **plain**:
 - `/venues`, `/artists`: `await getVenues()` / `getArtists()`; render a `<ul>` of `<Link>`s.
-- `/venue/[id]`, `/artist/[id]`: `parseIdParam` → `notFound()` if null — **K5** is this flow in
+- `/venue/[id]`, `/artist/[id]`: `parseIdParam` → `notFound()` if null — **[K5: fetch-and-404 flow in venue page]** is this flow in
   `/venue/[id]` (the `/artist/[id]` page is written complete to match); `await getVenue(id)` →
   `notFound()` if the client returns `null`; render the metadata fields that exist in the contract
   (and nothing for the absent ones — `api-contract.md` §6).
@@ -376,7 +406,7 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
 
 ### 7. Filters as URL search params (fill-in) — the downstream-consequences decision
 - `lib/params.ts` gains `parseCalendarFilters`, `toShowsQuery`, `buildCalendarHref`, scaffolded
-  with **K1** and **K2** as `TODO(Ari)` blocks (tests red until filled). `buildCalendarHref`
+  with **[K1: parseCalendarFilters in params.ts]** and **[K2: month range in toShowsQuery]** as `TODO(Ari)` blocks (tests red until filled). `buildCalendarHref`
   (fixed key order, `/` when empty) is mechanical and written complete.
 - `/` becomes `async function Home({ searchParams }: PageProps<"/">)`:
   `parseCalendarFilters(await searchParams)` → `toShowsQuery` → `getShows` (+ `getVenues` for
@@ -395,7 +425,7 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
   (the real empty state is B3).
 
 ### 8. Metro in the layout (fill-in) — closes v0.1-G24
-- New `lib/metro.ts` with `getMetroOrNull(fetcher = getMetro)`, scaffolded with **K3**.
+- New `lib/metro.ts` with `getMetroOrNull(fetcher = getMetro)`, scaffolded with **[K3: getMetroOrNull in metro.ts]**.
 - `layout.tsx`: `generateMetadata()` builds the `description` from the metro name (keeping
   `title.template`) and falls back to an exported generic-description constant when the metro is
   `null`; the footer's metro name becomes a small **async child inside `<Suspense>`** with a
@@ -414,7 +444,7 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
 - **Correct the B1 comments that become false** (review #4): `layout.tsx` ("lets Next.js prerender
   it once and reuse it") and `app/page.tsx` ("Next.js prerenders it to static HTML at build")
   both assume a static root layout. After B2 every route is dynamic, and the comments should say
-  why that is the accepted cost of D1.
+  why that is the accepted cost of [D1: no persistent caching in B2].
 - `apps/calendar/AGENTS.md`: the `server-only` note, Tailwind `@source` note stays, add the
   search-params conventions and the `lib/params.ts` / `lib/api.ts` split.
 - `docs/dev/notes.md`: only if a real surprise turns up (candidates: the `server-only`/Vitest
@@ -446,7 +476,7 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
    metro fetch accidentally at the default cache setting, the build also passes with the API down
    while baking the fallback into a static `/_not-found` (review #7). So also
    `grep -rl "<the generic-description constant's text>" .next/server/app --include='*.html'`
-   must find nothing. This is the acceptance test for D1 — no build-time API dependency — and, with
+   must find nothing. This is the acceptance test for [D1: no persistent caching in B2] — no build-time API dependency — and, with
    the pass-through test, for review #1.
 4. **HTTP matrix** against `next start` with the API up (expected status in brackets):
    `/` [200], `/?venue=1&venue=2` [200, fewer shows], `/?venue=abc` [200, ignored], `/venues` [200],
@@ -466,7 +496,7 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
    the server log). `/health` (200) and unknown URLs (404) are unaffected; after restarting FastAPI,
    pages recover without restarting Next. *Revised after code review #2:* the original expectation
    ("shell and footer still render") isn't achievable without `loading.tsx`/`<Suspense>`, which
-   would make `notFound()` a 200 (D4). Accepting the bare 500 for B2 is **Ari's decision to confirm**.
+   would make `notFound()` a 200 ([D4: no loading.tsx for navigation]). Accepting the bare 500 for B2 is **Ari's decision to confirm**.
 7. **Visual check by Ari** in the browser: nav, each route, the filter links on `/`, a 404, and the
    metro name in the footer and tab description. `/` will show 2026-09-28 – 2026-10-25, not today's
    window — expected until the real endpoint exists (step 7).
@@ -475,8 +505,8 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
 
 The filter header UI, show block component, responsive layout, Temporal-based date/time
 formatting and grouping (B3); venue and artist embedded calendars, JSON-LD, day-view sort modes
-(B4); `/show/[id]` and `getShow` (D3); `getCalendarMonths` and the month dropdown (B3); persistent
-caching (D1; recorded as a deferred decision in `arch-initial.md` §11); `loading.tsx` (D4); `images.remotePatterns` (no images are rendered yet); component
+(B4); `/show/[id]` and `getShow` ([D3: show page stays out of B2]); `getCalendarMonths` and the month dropdown (B3); persistent
+caching ([D1: no persistent caching in B2]; recorded as a deferred decision in `arch-initial.md` §11); `loading.tsx` ([D4: no loading.tsx for navigation]); `images.remotePatterns` (no images are rendered yet); component
 tests and Playwright (B5); CI running `next build` (Vercel builds it; the manual build check in
 Verification step 3 stands in).
 
@@ -495,27 +525,27 @@ rejected. I re-checked #3 (the `signal` opt-out in `dedupe-fetch.js:88`), #5, #8
 0 → 422), #9 (`Mapped[int]`), #16 (committed `api-contract.md` says "after A1b") and the
 `unstable_rethrow` behaviour myself; the rest are accepted on the reviewer's measurements. The two
 fixes that needed Ari's decision were settled on October 9, 2026: whole-month semantics for `month`
-(#10, D2: approved) and whether steps 4 and 6 are re-marked [written] (#2, D5: no, they stay
+(#10, [D2: month in URL, dropdown later]: approved) and whether steps 4 and 6 are re-marked [written] (#2, [D5: steps 4 and 6 stay fill-in]: no, they stay
 [fill-in]).
 
-| # | Sev | Status | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|---|
-| 1 | blocker | CONFIRMED | Rethrowing fetch errors as `ApiError` also catches Next's internal `DynamicServerError`, so `next build` fails | §4 "Network failure … throw `ApiError` (cause attached)"; step 3 `request<T>()`. Build: `Error occurred prerendering page "/venues"` … `[cause]: Dynamic server usage … no-store fetch` | During prerender a `no-store` fetch throws on purpose, before any network call, to mark the route dynamic. The `catch` converts that, so the build fails whether or not the API is up. Vitest can't see it (no patched `fetch`). Fix: `unstable_rethrow(err)` first in every `catch` around a fetch, including the layout's metro `try/catch`; with it the build passed with the API down | **Fixed.** `request()` and `getMetroOrNull` both start their `catch` with `unstable_rethrow(err)`; new pass-through tests in `api.test.ts` and `metro.test.ts` (an error with `digest: "DYNAMIC_SERVER_USAGE"` must come out unchanged). I confirmed in plain Node that `unstable_rethrow` rethrows such an error and ignores an ordinary one; the Vitest equivalent is checked in the stubs-first step. This is also K3. Verification 3 is the build-level check |
-| 2 | blocker | CONFIRMED | The plan doesn't name its `TODO(Ari)` gaps, and marks [written] the code `AGENTS.md` gives as the example of a good gap | `AGENTS.md` "[fill-in] tasks": plans "name each [fill-in] step's `TODO(Ari)` blocks and their lessons"; its example good gap is "the `searchParams` → API-query mapping". Step 2 marks `lib/params.ts` [written] | Nobody can check the gaps are the right ones. Step 7's lesson (`parseCalendarFilters` / `toShowsQuery`) gets written in full, leaving page wiring. Gaps placed in pages (steps 4, 6, 8) have no test to turn green, so the required "Check" can't be written. Move the gaps into `params.ts` and list each | **Fixed; D5 decided by Ari.** New [TODO(Ari) gaps](#todoari-gaps) section names five blocks with Lesson/Code/Check: K1 and K2 (`parseCalendarFilters`, `toShowsQuery` — the `AGENTS.md` example gap, moved out of step 2 into step 7) and K3 (`getMetroOrNull`), all in unit-tested code; and K4 and K5 (`await props.params`; the fetch-and-`notFound()` flow) in steps 4 and 6. I had proposed re-marking those two steps [written] because they have no unit-testable line; Ari rejected that (the testability requirement is overstated for them), so they stay [fill-in] with command/HTTP Checks. Working protocol rewritten to match `AGENTS.md` (handoff, don't fill unasked) |
-| 3 | should-fix | CONFIRMED | The timeout `signal` turns off fetch memoization: `getMetro()` costs 2 requests per page, not 1 | `next/dist/server/lib/dedupe-fetch.js:88` ("If we're passed a signal … opts out of caching"). Measured per page load: 2× `/metro` with the signal, 1× without | D1's claim and Verification 5 fail as designed. Fix: wrap the getters in React `cache()`, which keys on arguments, so the signal doesn't matter | **Fixed.** `getMetro` wrapped in React `cache()` (no arguments, so it keys correctly); other getters aren't (object args never hit; one call per page). D1 text and Verification 5 corrected — Next's `fetch` memoization is off whenever a `signal` is passed. Checked `dedupe-fetch.js:88` myself |
-| 4 | should-fix | CONFIRMED | "Keep the shell prerenderable" is not a real reason for the Suspense-wrapped footer without `cacheComponents` | Build with a `no-store` metro fetch in a Suspense child: every route `ƒ`, including `/` and `/_not-found`. Step 8; B1 `layout.tsx` "lets Next.js prerender it once"; `page.tsx` "prerenders it to static HTML" | One dynamic fetch in the root layout makes the whole site dynamic. Suspense's real benefit here is streaming the footer late. Teaching point in a learning repo: correct the B1 comments in step 9 | **Fixed.** D1 now states the accepted consequence (every route `ƒ`, including `/` and `/_not-found`). Step 8 gives Suspense's real benefit as streaming. Step 9 adds correcting the now-false B1 comments in `layout.tsx` and `page.tsx` |
-| 5 | should-fix | CONFIRMED | The planned `/metro` OpenAPI test would pass before the route exists | `MetroSummary` is already in `components.schemas`, nested in `VenueDetail` (`api-types.ts:309`, `:438`). Plan lines 95–97: "only a route puts it in `components.schemas`" | Adding `"MetroSummary"` to the checked tuple gives no red state. Assert `"/metro" in app.openapi()["paths"]` and that its 200 response references `MetroSummary` | **Fixed.** The Python test asserts `"/metro"` is in `openapi()["paths"]` and its 200 response references `MetroSummary`, with a note on why the schema-name check would pass before the route exists. Confirmed `MetroSummary` is already nested in `VenueDetail` (`api-types.ts:309`, `:438`) |
-| 6 | should-fix | CONFIRMED | "Fixtures imported as typed JSON make the compiler check the generated types" doesn't hold | Assigning each fixture to its type: `ShowListResponse` passes; `VenueDetail`, `ArtistDetail`, `ShowDetail` fail TS2322 (JSON imports widen enum fields to `string`) | Typed assignment turns `check-types` red; going through `JSON.stringify` checks nothing. `contract-check` is the real guarantee: drop the claim, or cast with a comment | **Fixed (claim dropped).** §4 no longer says the typed-JSON import checks the types. Tests serve fixtures as `JSON.stringify` bodies and assert they come back unchanged; the real guarantee is `make contract-check` plus `generate_fixtures.py` dumping from the models. Reason recorded in §4 |
-| 7 | should-fix | CONFIRMED | Verification 3 ("build succeeds with the API unreachable") passes even if the metro fetch loses `no-store` | Metro fetch at the default cache setting, API down: build succeeds, `/_not-found` is `○`, "FALLBACK" baked into `_not-found.html` | A regression ships a permanent fallback with a green build. Require `/_not-found` to be `ƒ` by name, and grep `.next/server/app/*.html` for the fallback text | **Fixed.** Verification 3 now requires `/_not-found` and every data route to be `ƒ` by name, and a `grep` of `.next/server/app/*.html` for the generic-description constant to find nothing. `getMetroOrNull` falls back to an exported constant so the grep has something to look for |
-| 8 | should-fix | CONFIRMED | `/day/0000-01-01` passes the regex and Temporal; the API returns 422, so the page shows the error boundary, not a 404 | `TestClient`: `start=0000-01-01` → 422 "year 0 is out of range". Plan: 422 → throws `ApiError` | A bad URL produces an error page. Require year ≥ 1 in `parseDateParam` and add the test case | **Fixed.** `parseDateParam` requires year ≥ 1; test case `"0000-01-01"` → `null`. Confirmed with `TestClient`: year 0 → 422, year 1 → 200 |
-| 9 | should-fix | PLAUSIBLE | `parseIdParam` accepts ids up to 2⁵³, but database ids are `int4` | `app/db/models/calendar.py:69` (`Mapped[int]` → `Integer`) | After A1b, `/venue/3000000000` → asyncpg out-of-range → 500, not 404. Cap at 2147483647 | **Fixed.** `parseIdParam` capped at 2147483647 (`int4`); tests at 2147483647 and 2147483648. Confirmed `Mapped[int]` on the primary keys |
-| 10 | should-fix | PLAUSIBLE | Mapping `month` to a range on the client puts a "now" policy in the client, against D2's aim of settling the scheme now | Requirements: months list "only future facing"; `api-contract.md` §3 "the server owns now"; `/shows` accepts any `start` | The current month shows past days; past months are accepted; the client can't clamp to today. Decide: server owns the clamp (pass `month` through, or clamp `start`), or document whole-month semantics. `MAX_RANGE` / default window aren't traps, since both `start` and `end` are always sent | **Fixed; approved by Ari (D2).** `month` means the whole calendar month literally, past days included, with no client clock; "future only" belongs to which months the B3 dropdown offers (the server's `GET /calendar/months`). The later past-dates toggle can add a clamp. `MAX_RANGE` and the default window never apply because both bounds are always sent. Recorded in D2 and K2. Alternative if Ari prefers: server-side clamp |
-| 11 | nit | CONFIRMED | Adding `loading.tsx` later (D4) turns the 404s into soft 404s that return 200 | Next docs `not-found.md:13` ("200 … for streamed responses"). Measured now: `/venue/abc` and an unmatched URL return 404 with the Suspense footer | B3 adds `loading.tsx` and the HTTP matrix's 404 rows silently become 200. Note it under D4 | **Fixed.** Noted under D4 as a B3 follow-up: once `loading.tsx` exists the 404 rows in Verification 4 must be re-checked |
-| 12 | nit | CONFIRMED | The sample-data clock: `/` shows 2026-09-28 – 2026-10-25 while today is 2026-10-08 | The API's default window echoes `2026-09-28`/`2026-10-25` | Correct per the contract, but Verification 7 could mistake it for a bug; say so. No planned test depends on today's date | **Fixed.** Step 7 and Verification 7 state that `/` shows 2026-09-28 – 2026-10-25 until the real endpoint exists, and that this is not a bug. No test depends on today's date |
-| 13 | nit | CONFIRMED | The round-trip property only proves `parse(build(f)) == f` for already-clean filters | §2 | Messy URLs (unsorted, duplicate, invalid) → canonical href is untested, and the test needs a hand-written URLSearchParams → `searchParams` converter that may not match Next. Add `build(parse(url))` cases | **Fixed.** Added `build(parse(messy))` canonicalization cases (e.g. `venue=3&venue=1&venue=3&venue=x` → `/?venue=1&venue=3`). The test helper's match to Next's real `searchParams` shape is verified by the HTTP matrix (`/?venue=1&venue=2`), not assumed |
-| 14 | nit | CONFIRMED | `overflow: "reject"` does nothing for string input | `Temporal.PlainDate.from("2026-02-30")` throws with the default setting too | Harmless, but the comment shouldn't credit `overflow` with rejecting bad dates | **Fixed.** Dropped the `overflow: "reject"` option and its credit from the plan; the comment says Temporal rejects impossible string dates regardless |
-| 15 | nit | — | "One demo link per venue" on `/` needs venue names the route table doesn't fetch | Step 7; table lists only `GET /shows` for `/` | Add `getVenues()` to `/` or take venues from the shows, and say which. The demo links are a made-up consumer for `buildCalendarHref`; acceptable, but say so | **Fixed.** `/` also calls `getVenues()` (table row and step 7 updated); the demo links are called out as scaffolding that B3 deletes |
-| 16 | nit | CONFIRMED | Stale wording, and no plan for red tests at handoff | Step 1: "Do not touch the 'A-track, after A1' cells — A1's plan repoints those"; committed `api-contract.md` already says "after A1b" | Remove the sentence. Red tests at a [fill-in] handoff keep `make check` / CI red until the gaps are filled: say whether handoff happens on an uncommitted tree | **Fixed.** Removed the stale sentence; the handoff policy is now explicit — [fill-in] handoff happens on an uncommitted tree, red tests keep `make check` red until Ari fills the gaps, and nothing is committed in that state |
+| # | Gloss | Sev | Status | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | fetch errors rethrown catch Next internals | blocker | CONFIRMED | Rethrowing fetch errors as `ApiError` also catches Next's internal `DynamicServerError`, so `next build` fails | §4 "Network failure … throw `ApiError` (cause attached)"; step 3 `request<T>()`. Build: `Error occurred prerendering page "/venues"` … `[cause]: Dynamic server usage … no-store fetch` | During prerender a `no-store` fetch throws on purpose, before any network call, to mark the route dynamic. The `catch` converts that, so the build fails whether or not the API is up. Vitest can't see it (no patched `fetch`). Fix: `unstable_rethrow(err)` first in every `catch` around a fetch, including the layout's metro `try/catch`; with it the build passed with the API down | **Fixed.** `request()` and `getMetroOrNull` both start their `catch` with `unstable_rethrow(err)`; new pass-through tests in `api.test.ts` and `metro.test.ts` (an error with `digest: "DYNAMIC_SERVER_USAGE"` must come out unchanged). I confirmed in plain Node that `unstable_rethrow` rethrows such an error and ignores an ordinary one; the Vitest equivalent is checked in the stubs-first step. This is also [K3: getMetroOrNull in metro.ts]. Verification 3 is the build-level check |
+| 2 | gaps unnamed, code marked written | blocker | CONFIRMED | The plan doesn't name its `TODO(Ari)` gaps, and marks [written] the code `AGENTS.md` gives as the example of a good gap | `AGENTS.md` "[fill-in] tasks": plans "name each [fill-in] step's `TODO(Ari)` blocks and their lessons"; its example good gap is "the `searchParams` → API-query mapping". Step 2 marks `lib/params.ts` [written] | Nobody can check the gaps are the right ones. Step 7's lesson (`parseCalendarFilters` / `toShowsQuery`) gets written in full, leaving page wiring. Gaps placed in pages (steps 4, 6, 8) have no test to turn green, so the required "Check" can't be written. Move the gaps into `params.ts` and list each | **Fixed; D5 decided by Ari.** New [TODO(Ari) gaps](#todoari-gaps) section names five blocks with Lesson/Code/Check: [K1: parseCalendarFilters in params.ts] and [K2: month range in toShowsQuery] (`parseCalendarFilters`, `toShowsQuery` — the `AGENTS.md` example gap, moved out of step 2 into step 7) and K3 (`getMetroOrNull`), all in unit-tested code; and [K4: awaiting route params in venue page] and [K5: fetch-and-404 flow in venue page] (`await props.params`; the fetch-and-`notFound()` flow) in steps 4 and 6. I had proposed re-marking those two steps [written] because they have no unit-testable line; Ari rejected that (the testability requirement is overstated for them), so they stay [fill-in] with command/HTTP Checks. Working protocol rewritten to match `AGENTS.md` (handoff, don't fill unasked) |
+| 3 | timeout signal disables fetch memoization | should-fix | CONFIRMED | The timeout `signal` turns off fetch memoization: `getMetro()` costs 2 requests per page, not 1 | `next/dist/server/lib/dedupe-fetch.js:88` ("If we're passed a signal … opts out of caching"). Measured per page load: 2× `/metro` with the signal, 1× without | [D1: no persistent caching in B2]'s claim and Verification 5 fail as designed. Fix: wrap the getters in React `cache()`, which keys on arguments, so the signal doesn't matter | **Fixed.** `getMetro` wrapped in React `cache()` (no arguments, so it keys correctly); other getters aren't (object args never hit; one call per page). D1 text and Verification 5 corrected — Next's `fetch` memoization is off whenever a `signal` is passed. Checked `dedupe-fetch.js:88` myself |
+| 4 | Suspense footer reason is unsound | should-fix | CONFIRMED | "Keep the shell prerenderable" is not a real reason for the Suspense-wrapped footer without `cacheComponents` | Build with a `no-store` metro fetch in a Suspense child: every route `ƒ`, including `/` and `/_not-found`. Step 8; B1 `layout.tsx` "lets Next.js prerender it once"; `page.tsx` "prerenders it to static HTML" | One dynamic fetch in the root layout makes the whole site dynamic. Suspense's real benefit here is streaming the footer late. Teaching point in a learning repo: correct the B1 comments in step 9 | **Fixed.** D1 now states the accepted consequence (every route `ƒ`, including `/` and `/_not-found`). Step 8 gives Suspense's real benefit as streaming. Step 9 adds correcting the now-false B1 comments in `layout.tsx` and `page.tsx` |
+| 5 | planned metro test passes too early | should-fix | CONFIRMED | The planned `/metro` OpenAPI test would pass before the route exists | `MetroSummary` is already in `components.schemas`, nested in `VenueDetail` (`api-types.ts:309`, `:438`). Plan lines 95–97: "only a route puts it in `components.schemas`" | Adding `"MetroSummary"` to the checked tuple gives no red state. Assert `"/metro" in app.openapi()["paths"]` and that its 200 response references `MetroSummary` | **Fixed.** The Python test asserts `"/metro"` is in `openapi()["paths"]` and its 200 response references `MetroSummary`, with a note on why the schema-name check would pass before the route exists. Confirmed `MetroSummary` is already nested in `VenueDetail` (`api-types.ts:309`, `:438`) |
+| 6 | typed JSON fixtures do not check types | should-fix | CONFIRMED | "Fixtures imported as typed JSON make the compiler check the generated types" doesn't hold | Assigning each fixture to its type: `ShowListResponse` passes; `VenueDetail`, `ArtistDetail`, `ShowDetail` fail TS2322 (JSON imports widen enum fields to `string`) | Typed assignment turns `check-types` red; going through `JSON.stringify` checks nothing. `contract-check` is the real guarantee: drop the claim, or cast with a comment | **Fixed (claim dropped).** §4 no longer says the typed-JSON import checks the types. Tests serve fixtures as `JSON.stringify` bodies and assert they come back unchanged; the real guarantee is `make contract-check` plus `generate_fixtures.py` dumping from the models. Reason recorded in §4 |
+| 7 | build check passes with API down | should-fix | CONFIRMED | Verification 3 ("build succeeds with the API unreachable") passes even if the metro fetch loses `no-store` | Metro fetch at the default cache setting, API down: build succeeds, `/_not-found` is `○`, "FALLBACK" baked into `_not-found.html` | A regression ships a permanent fallback with a green build. Require `/_not-found` to be `ƒ` by name, and grep `.next/server/app/*.html` for the fallback text | **Fixed.** Verification 3 now requires `/_not-found` and every data route to be `ƒ` by name, and a `grep` of `.next/server/app/*.html` for the generic-description constant to find nothing. `getMetroOrNull` falls back to an exported constant so the grep has something to look for |
+| 8 | day route accepts a date the API rejects | should-fix | CONFIRMED | `/day/0000-01-01` passes the regex and Temporal; the API returns 422, so the page shows the error boundary, not a 404 | `TestClient`: `start=0000-01-01` → 422 "year 0 is out of range". Plan: 422 → throws `ApiError` | A bad URL produces an error page. Require year ≥ 1 in `parseDateParam` and add the test case | **Fixed.** `parseDateParam` requires year ≥ 1; test case `"0000-01-01"` → `null`. Confirmed with `TestClient`: year 0 → 422, year 1 → 200 |
+| 9 | parseIdParam accepts ids beyond int4 | should-fix | PLAUSIBLE | `parseIdParam` accepts ids up to 2⁵³, but database ids are `int4` | `app/db/models/calendar.py:69` (`Mapped[int]` → `Integer`) | After A1b, `/venue/3000000000` → asyncpg out-of-range → 500, not 404. Cap at 2147483647 | **Fixed.** `parseIdParam` capped at 2147483647 (`int4`); tests at 2147483647 and 2147483648. Confirmed `Mapped[int]` on the primary keys |
+| 10 | month-to-range mapping puts policy on client | should-fix | PLAUSIBLE | Mapping `month` to a range on the client puts a "now" policy in the client, against D2's aim of settling the scheme now | Requirements: months list "only future facing"; `api-contract.md` §3 "the server owns now"; `/shows` accepts any `start` | The current month shows past days; past months are accepted; the client can't clamp to today. Decide: server owns the clamp (pass `month` through, or clamp `start`), or document whole-month semantics. `MAX_RANGE` / default window aren't traps, since both `start` and `end` are always sent | **Fixed; approved by Ari (D2).** `month` means the whole calendar month literally, past days included, with no client clock; "future only" belongs to which months the B3 dropdown offers (the server's `GET /calendar/months`). The later past-dates toggle can add a clamp. `MAX_RANGE` and the default window never apply because both bounds are always sent. Recorded in D2 and K2. Alternative if Ari prefers: server-side clamp |
+| 11 | loading.tsx later makes soft 404s | nit | CONFIRMED | Adding `loading.tsx` later ([D4: no loading.tsx for navigation]) turns the 404s into soft 404s that return 200 | Next docs `not-found.md:13` ("200 … for streamed responses"). Measured now: `/venue/abc` and an unmatched URL return 404 with the Suspense footer | B3 adds `loading.tsx` and the HTTP matrix's 404 rows silently become 200. Note it under D4 | **Fixed.** Noted under D4 as a B3 follow-up: once `loading.tsx` exists the 404 rows in Verification 4 must be re-checked |
+| 12 | sample clock makes home page stale | nit | CONFIRMED | The sample-data clock: `/` shows 2026-09-28 – 2026-10-25 while today is 2026-10-08 | The API's default window echoes `2026-09-28`/`2026-10-25` | Correct per the contract, but Verification 7 could mistake it for a bug; say so. No planned test depends on today's date | **Fixed.** Step 7 and Verification 7 state that `/` shows 2026-09-28 – 2026-10-25 until the real endpoint exists, and that this is not a bug. No test depends on today's date |
+| 13 | round-trip test proves less than claimed | nit | CONFIRMED | The round-trip property only proves `parse(build(f)) == f` for already-clean filters | §2 | Messy URLs (unsorted, duplicate, invalid) → canonical href is untested, and the test needs a hand-written URLSearchParams → `searchParams` converter that may not match Next. Add `build(parse(url))` cases | **Fixed.** Added `build(parse(messy))` canonicalization cases (e.g. `venue=3&venue=1&venue=3&venue=x` → `/?venue=1&venue=3`). The test helper's match to Next's real `searchParams` shape is verified by the HTTP matrix (`/?venue=1&venue=2`), not assumed |
+| 14 | overflow reject does nothing for strings | nit | CONFIRMED | `overflow: "reject"` does nothing for string input | `Temporal.PlainDate.from("2026-02-30")` throws with the default setting too | Harmless, but the comment shouldn't credit `overflow` with rejecting bad dates | **Fixed.** Dropped the `overflow: "reject"` option and its credit from the plan; the comment says Temporal rejects impossible string dates regardless |
+| 15 | demo links need venue names not fetched | nit | — | "One demo link per venue" on `/` needs venue names the route table doesn't fetch | Step 7; table lists only `GET /shows` for `/` | Add `getVenues()` to `/` or take venues from the shows, and say which. The demo links are a made-up consumer for `buildCalendarHref`; acceptable, but say so | **Fixed.** `/` also calls `getVenues()` (table row and step 7 updated); the demo links are called out as scaffolding that B3 deletes |
+| 16 | stale wording, no plan for red tests | nit | CONFIRMED | Stale wording, and no plan for red tests at handoff | Step 1: "Do not touch the 'A-track, after A1' cells — A1's plan repoints those"; committed `api-contract.md` already says "after A1b" | Remove the sentence. Red tests at a [fill-in] handoff keep `make check` / CI red until the gaps are filled: say whether handoff happens on an uncommitted tree | **Fixed.** Removed the stale sentence; the handoff policy is now explicit — [fill-in] handoff happens on an uncommitted tree, red tests keep `make check` red until Ari fills the gaps, and nothing is committed in that state |
 
 **Claims checked.** D1 / `no-store`: verified with conditions (#1, #7; `force-cache` prerenders `/`
 and `/_not-found` at build and bakes in the fallback, and a fetch with no cache option also runs at
@@ -525,7 +555,7 @@ verified; Node 24.19 has no global `Temporal` (#14). `PageProps<"/">` / `PagePro
 verified with `next typegen` + `tsc`. `error.tsx` must be a Client Component, and `notFound()` /
 unmatched URLs both 404: verified (Suspense rationale is #4). `/metro` needs only a route: partly
 wrong (#5). `health.ts` refactor keeps its 11 tests: verified by reading. Route table vs docs:
-mostly matches; the gaps are `/show` (D3) and `month` (#10).
+mostly matches; the gaps are `/show` ([D3: show page stays out of B2]) and `month` (#10).
 
 **On D1–D4.** D1: agree, with `unstable_rethrow` (#1), `cache()` (#3), and `/_not-found` as `ƒ` as
 the acceptance check (#7). D2: agree once #10 is decided. D3: agree. D4: agree, recording #11.
@@ -554,16 +584,21 @@ because it wasn't in the offline pnpm store.
 3. **`parseMonthParam` is exported and tested directly**, and `parseIdParam` also rejects leading zeros (`"012"`): both additions beyond the plan's list, for the same one-URL-per-state reason. `parseMonthParam` also requires year ≥ 1 (the API rejects year 0).
 4. **`siteDescription(metro)` added to `lib/metro.ts`** (with a test) so the fallback/`FALLBACK_DESCRIPTION` logic is unit tested rather than living inline in `layout.tsx`.
 5. **`PlainShowList` (`app/_components/`)** is a small shared throwaway used by `/` and `/day/[date]` rather than two copies; B3 deletes it.
-6. **K4/E scaffold uses a `todo<T>()` helper** at the bottom of `app/venue/[id]/page.tsx` so the rest of the page (the markup) stays complete and type-checks; the TODO blocks say to delete it when filled.
+6. **[K4: awaiting route params in venue page]/E scaffold uses a `todo<T>()` helper** at the bottom of `app/venue/[id]/page.tsx` so the rest of the page (the markup) stays complete and type-checks; the TODO blocks say to delete it when filled.
 7. `error.tsx` shows `error.digest` ("Reference: …") when present — a safe opaque id, not `error.message`.
 8. Page `metadata` titles on detail pages are static ("Venue", "Artist", "Day"), not name-bearing; making them name-bearing needs a second fetch or sharing one, which is B4.
 
 **`TODO(Ari)` gaps (all five open — none filled by anyone).** Review the code as it stands; open gaps aren't findings.
 - K1 — `parseIdList` in `lib/params.ts`
+  **Gloss:** parseCalendarFilters in params.ts
 - K2 — `monthRange` in `lib/params.ts`
+  **Gloss:** month range in toShowsQuery
 - K3 — `getMetroOrNull` in `lib/metro.ts`
+  **Gloss:** getMetroOrNull in metro.ts
 - K4 — `await props.params` in `app/venue/[id]/page.tsx`
+  **Gloss:** awaiting route params in venue page
 - K5 — fetch-and-`notFound()` flow in `app/venue/[id]/page.tsx`
+  **Gloss:** fetch-and-404 flow in venue page
 
 **Verification.**
 - Tests first: Python `test_metro_returns_the_live_metro` and `test_openapi_exposes_the_metro_route` watched fail (404 / path missing) then pass. Frontend: stubs first, so the red state was assertion failures (83 failed / 11 passed), then implemented.
@@ -572,14 +607,14 @@ because it wasn't in the offline pnpm store.
 - **Gap snippets validated.** I temporarily applied the five `Code:` snippets exactly as written in the TODO blocks, ran everything, then restored the scaffold byte-for-byte (SHA-checked): Vitest 94/94, lint and tsc clean. So each snippet is correct, and the open-gap state is the only reason `make check` is red.
 - With the snippets applied (not in the delivered tree): **V3** `API_BASE_URL=http://127.0.0.1:9 pnpm build` succeeded; route table: `/`, `/_not-found`, `/artist/[id]`, `/artists`, `/day/[date]`, `/health`, `/venue/[id]`, `/venues` all `ƒ`; grep of `.next/server/app/*.html` for the fallback text found nothing (only `_global-error.html` exists). **V4** the 16-row HTTP matrix against `next start`: all as planned, and `/?venue=1&venue=2` shows 11 shows = 6 (venue 1) + 5 (venue 2), `/?venue=abc` shows all 21 (so the test helper's `string | string[]` shape matches what Next passes). **V5** exactly one `GET /metro` per page load (`/venues` and `/`). **V6** with FastAPI stopped: data routes 500 with no `ApiError`, URL, or env-var text in the body (detail only in the server log), `/health` 200, `/nope` 404, the `<meta description>` fell back to the generic text; after restarting FastAPI, pages recovered with no Next restart.
 - **Python full suite:** `REQUIRE_DB=1 uv run pytest` was **66 passed** earlier in the session. At the end of the session Docker's daemon stopped responding (`docker info` 500s/hangs), so the 18 DB tests error with "Postgres not reachable"; the 48 non-DB tests pass. No B2 change touches the DB. **`make check` was therefore not run to completion** (red on the open gaps by design, and the DB suite unavailable at the end).
-- **Not verified:** V6's "shell and footer still render, error boundary visible" and V7 (visual check) need a browser; I have none. Observed instead: when the page's fetch fails, the **server response is Next's bare `__next_error__` document with HTTP 500** (title and description present, no header/footer in the HTML), because no `<Suspense>`/`loading.tsx` wraps the page; `error.tsx` can only take over after hydration. That's Next's behaviour for an error before the first flush, and it relates to D4 (a `loading.tsx` would stream the shell first). Ari should look at this in the browser.
+- **Not verified:** V6's "shell and footer still render, error boundary visible" and V7 (visual check) need a browser; I have none. Observed instead: when the page's fetch fails, the **server response is Next's bare `__next_error__` document with HTTP 500** (title and description present, no header/footer in the HTML), because no `<Suspense>`/`loading.tsx` wraps the page; `error.tsx` can only take over after hydration. That's Next's behaviour for an error before the first flush, and it relates to [D4: no loading.tsx for navigation] (a `loading.tsx` would stream the shell first). Ari should look at this in the browser.
 
 **Where to look hardest.**
 1. `lib/api.ts` `send()` / `readJson()`: that every `catch` around a fetch or body read starts with `unstable_rethrow`, and that `AbortSignal.timeout` also covers the body read.
 2. `lib/params.ts` `parseDateParam` / `parseIdParam` / `parseMonthParam` edge cases (the three-layer date check; regex vs Temporal).
-3. `app/layout.tsx`: `generateMetadata` + `<MetroName>` sharing one request via React `cache()` on `getMetro` (verified once per load), and that the comments about Suspense and D1 are now true.
+3. `app/layout.tsx`: `generateMetadata` + `<MetroName>` sharing one request via React `cache()` on `getMetro` (verified once per load), and that the comments about Suspense and [D1: no persistent caching in B2] are now true.
 4. The V6 behaviour above: is a bare 500 document, with `error.tsx` only after hydration, acceptable until B3's `loading.tsx`?
-5. The scaffold: are K1–K5 the right lines, and do the TODO blocks' `Code:` snippets fit the surrounding code?
+5. The scaffold: are [K1: parseCalendarFilters in params.ts]–[K5: fetch-and-404 flow in venue page] the right lines, and do the TODO blocks' `Code:` snippets fit the surrounding code?
 
 ## Code review
 
@@ -596,7 +631,7 @@ conventions, and the bundled Next 16.3.0 docs and source in `node_modules/next`.
 **What was run.**
 - `make check` in the real tree stops at pytest: 48 passed and 18 errors, all "Postgres not reachable"
   (Docker was down, as the log says). `make lint` 0, `make typecheck` 0, `make contract-check`
-  "current". Vitest: **16 failed / 78 passed**, and every failure is a gap test (K1, K2 or K3). Matches the log.
+  "current". Vitest: **16 failed / 78 passed**, and every failure is a gap test ([K1: parseCalendarFilters in params.ts], [K2: month range in toShowsQuery] or [K3: getMetroOrNull in metro.ts]). Matches the log.
 - I made a throwaway `git worktree` holding a copy of the working tree, installed with
   `pnpm install --offline`, and removed the worktree afterwards. There I applied the five `Code:` snippets
   exactly as written. Results: Vitest 94/94, `pnpm check-types` and `pnpm lint` clean, so the snippets fit
@@ -614,21 +649,24 @@ conventions, and the bundled Next 16.3.0 docs and source in `node_modules/next`.
 **Answers to "where to look hardest".**
 1. Every `catch` around a fetch or a body read starts with `unstable_rethrow`. The timeout covers the body read.
 2. The edge cases in `params.ts` hold, and the tests cover them.
-3. `cache()` sharing works on pages that render (one `/metro` per load), but not on 404 pages (#5). The Suspense and D1 comments are accurate.
+3. `cache()` sharing works on pages that render (one `/metro` per load), but not on 404 pages (#5). The Suspense and [D1: no persistent caching in B2] comments are accurate.
 4. The bare 500 document is real; see #2.
-5. K1–K5 sit where the concept lives, and their snippets fit. The one gap problem is the ordering between gaps (#4).
+5. K1–K5 sit where the concept lives, and their snippets fit.
+**Gloss:** parseCalendarFilters in params.ts
+
+The one gap problem is the ordering between gaps (#4).
 
 **Counts:** 0 blocker, 3 should-fix, 4 nit. **Verdict: proceed after fixes.**
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| 1 | should-fix | `error.tsx`'s "Try again" calls `reset()`, which in Next 16.3 re-renders the segment **without re-fetching**. Every error B2 can produce comes from a server fetch, so the button can never recover. The Next 16.3 prop for this is `retry`. The style guide's stale wording is probably the source | CONFIRMED (docs + source; button not clicked in a browser): `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/error.md` §`reset`: "In most cases, you should use `retry()` instead … re-render … without re-fetching". Version history: "`v16.3.0` `retry` prop became stable". `next/dist/client/components/error-boundary.js:39-48`: `reset` is `setState({error:null})`, while `retry` is `context.refresh()` then `reset()`. `app/error.tsx:21,39`. `nextjs-style-guide.md:491` says "(a Client Component receiving `error`/`reset`)" | After the API comes back, clicking "Try again" renders the cached failed payload again and shows the same error. The user has to reload the page. This repo's whole point is teaching current Next, and the style guide would keep handing out the stale prop. Fix: take `retry` and call `retry()`, and update the comment. Also correct `nextjs-style-guide.md:491` to `error`/`retry` and note `reset`'s narrower meaning (a style-guide change, so tell Ari) | **Fixed.** Re-checked `error.md` (`retry` stable in 16.3.0) and `error-boundary.js`. `app/error.tsx` now takes `retry` and calls `retry()`; the comment explains why `reset()` can't recover from a failed server fetch. `nextjs-style-guide.md:491` corrected to `error`/`retry` — **a style-guide edit, flagged to Ari**. Not click-tested in a browser. Also recorded in `notes.md` |
-| 2 | should-fix | Verification 6 isn't met as the plan wrote it. With the API down, `/`, `/venues` and `/venue/1` return HTTP 500 with Next's bare `<html id="__next_error__">` document: no header, nav, footer or `error.tsx` markup in the HTML. The log reports this. It needs a recorded decision, not just "Ari should look in the browser" | CONFIRMED (curl against `next start`, API stopped): `500 /`, `500 /venues`, `500 /venue/1`, `404 /venue/abc`, `200 /health`, `404 /nope`. The `/venues` body contains `__next_error__`, `<meta name="robots" content="noindex">` and the fallback description, and none of "Venues</a>", "Status</a>" or "Something went wrong". Plan V6 expected "data routes show the error boundary … `/` shell … still render". React's server renderer doesn't run error boundaries, and with no `<Suspense>` above the page the shell itself errors | Without JS, or until hydration, a visitor (or crawler) gets a blank page during an outage, and `/` is down as well (its `getVenues()` call exists only for the demo links). The obvious fix, `loading.tsx` or `<Suspense>` around `{children}`, turns `notFound()` into a soft 404 that returns 200 (review #11, D4). That trade-off is **Ari's call**. Recommendation: accept it for B2 and write it down where it lives: update V6's expected result, add a sentence to D4's B3 note that `loading.tsx` also fixes this, and add a `notes.md` entry, since it's exactly the kind of non-obvious behaviour that file is for | **Fixed (documented); decision is Ari's.** No code change: I applied the reviewer's recommendation to accept the bare 500 for B2. Verification 6 rewritten to the actual behaviour (bare `__next_error__` 500, `error.tsx` after hydration, no leaks, `/health` and 404s unaffected, recovery without restart); D4's B3 note now says `loading.tsx`/`<Suspense>` would also fix it, at the cost of soft 404s; new `notes.md` entry. **Ari should confirm accepting this (or choose `loading.tsx` now)** |
-| 3 | should-fix | About 16 tests have no `Proves:` comment, against the `AGENTS.md` rule "Every test opens with a comment beginning `Proves:`" | CONFIRMED (read): `api.test.ts:57, 86, 117, 129`; `metro.test.ts:11, 46`; `params.test.ts:109, 122, 166, 209, 224`; `api-url.test.ts:7, 29, 42, 48`. Others (e.g. `params.test.ts:130`, `api.test.ts:138`) follow the rule, and the Python tests do too | A reader can't tell what some tests pin. One example: `api.test.ts:86` is what proves "the server owns now" for the no-filter case, and it doesn't say so. Add a one-line `Proves:` to each test. Comment-only, so snapshot the files and compare syntax trees as `AGENTS.md` asks | **Fixed.** Added `Proves:` comments to the 16 listed tests (`api.test.ts` ×4, `api-url.test.ts` ×4, `metro.test.ts` ×2, `params.test.ts` ×5, plus rewording `Proves (with…` to `Proves:` on the round-trip test). Comment-only: snapshotted the four files, compiled before/after with comments removed (TypeScript `transpileModule`, `removeComments`), output identical for all four. `health.test.ts` (B1) was out of scope and left alone |
-| 4 | nit | The gaps depend on each other's order, and nothing says so. While K3 is open, every route returns 500 (including `/health` and `/nope`, because the root layout's `generateMetadata` throws), and `next build` fails. So K4's Check ("`curl localhost:3000/venue/1` shows the venue") and K5's curl checks can't pass until K3 *and* K5 are filled | CONFIRMED: build with K3 at its scaffold → `Error occurred prerendering page "/_not-found"` … `Error: TODO(Ari)` … `lib/metro.ts:62`. `app/venue/[id]/page.tsx:25-27` (K4's Check depends on K5) | Ari fills K4, runs its curl Check, gets a 500 for every URL, and looks for a bug in his own line. Fix: in the handoff and the K4/K5 Check text, say to fill K3 first, and that K4's curl check needs K5 too. As a stand-alone check for K4, `pnpm check-types` is enough | **Fixed.** The plan's gap section now says to fill **K3 first**, and that K4's own check is `pnpm check-types` while its curl check needs K3 and K5; the K4 and K5 `Check:` text in `app/venue/[id]/page.tsx` says the same (comment-only edit; the scaffold's code is unchanged). Repeated in the handoff |
-| 5 | nit | `getMetro`'s `cache()` de-duplication holds for pages that render and for unmatched URLs, but a page that calls `notFound()` makes **two** `/metro` requests. The code comments and Verification 5 claim one per page load | CONFIRMED (uvicorn access-log deltas): `/`, `/venues`, `/venue/1`, `/nope` → 1 each; `/venue/abc`, `/venue/9999`, `/day/garbage` → 2 each. PLAUSIBLE cause: Next renders the not-found tree in a second render, and React `cache()` is scoped to one render. `layout.tsx:33-34` ("one API request per render") and `lib/api.ts:207-209` | Harmless, since the call is cheap. But it's the measured number this plan is about, and the next person to count requests will think `cache()` broke. Add a sentence to the `api.ts` comment and V5 rather than changing code | **Fixed (comments, no code).** Added the two-requests-on-`notFound()` caveat to the `getMetro` comment in `lib/api.ts`, the `generateMetadata` comment in `layout.tsx`, and Verification 5. I did not re-measure; the cause is the reviewer's PLAUSIBLE reading (second render), the counts are theirs |
-| 6 | nit | The new `/metro` row in `api-contract.md` §2 gives its milestone as "B2". The route serves sample data until A1b, like every other row ("A-track, after A1b") | CONFIRMED (read): `api-contract.md:40`; `app/routers/metro.py` docstring ("TEMPORARY IMPLEMENTATION … A1b swaps the body"). The section's lead-in, "Not implemented yet", is stale for all rows | Someone reading the contract to plan A1b may skip `/metro` as already finished. Fix: "B2 (sample data); DB-backed in A1b". Optionally also correct the "Not implemented yet" lead-in | **Fixed.** `/metro` row now reads "B2 (serves sample data; DB-backed in A1b)"; the stale "Not implemented yet" lead-in is replaced with a sentence saying all routes exist over sample data and `A-track, after A1b` means the body becomes a query then |
-| 7 | nit | Two comment slips | CONFIRMED (read): `app/page.tsx` header says "Before B1's placeholder this page was static; it is not any more", but it was B1's placeholder itself that was static. `app/_components/plain-show-list.tsx:23-24`: a reflow merged two sentences onto one overlong line ("…on /day/[date]), so it isn't repeated per row. `start_time` is …") | Small, but this is a learning repo and both comments explain *why*. Reword the first to "B1's placeholder was static; this page is not". Reflow the second | **Fixed.** `app/page.tsx` comment reworded ("B1's placeholder was static; this page is not"); the merged sentences in `plain-show-list.tsx` split onto separate paragraphs |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Try again does not refetch data | should-fix | `error.tsx`'s "Try again" calls `reset()`, which in Next 16.3 re-renders the segment **without re-fetching**. Every error B2 can produce comes from a server fetch, so the button can never recover. The Next 16.3 prop for this is `retry`. The style guide's stale wording is probably the source | CONFIRMED (docs + source; button not clicked in a browser): `node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/error.md` §`reset`: "In most cases, you should use `retry()` instead … re-render … without re-fetching". Version history: "`v16.3.0` `retry` prop became stable". `next/dist/client/components/error-boundary.js:39-48`: `reset` is `setState({error:null})`, while `retry` is `context.refresh()` then `reset()`. `app/error.tsx:21,39`. `nextjs-style-guide.md:491` says "(a Client Component receiving `error`/`reset`)" | After the API comes back, clicking "Try again" renders the cached failed payload again and shows the same error. The user has to reload the page. This repo's whole point is teaching current Next, and the style guide would keep handing out the stale prop. Fix: take `retry` and call `retry()`, and update the comment. Also correct `nextjs-style-guide.md:491` to `error`/`retry` and note `reset`'s narrower meaning (a style-guide change, so tell Ari) | **Fixed.** Re-checked `error.md` (`retry` stable in 16.3.0) and `error-boundary.js`. `app/error.tsx` now takes `retry` and calls `retry()`; the comment explains why `reset()` can't recover from a failed server fetch. `nextjs-style-guide.md:491` corrected to `error`/`retry` — **a style-guide edit, flagged to Ari**. Not click-tested in a browser. Also recorded in `notes.md` |
+| 2 | verification 6 not met as written | should-fix | Verification 6 isn't met as the plan wrote it. With the API down, `/`, `/venues` and `/venue/1` return HTTP 500 with Next's bare `<html id="__next_error__">` document: no header, nav, footer or `error.tsx` markup in the HTML. The log reports this. It needs a recorded decision, not just "Ari should look in the browser" | CONFIRMED (curl against `next start`, API stopped): `500 /`, `500 /venues`, `500 /venue/1`, `404 /venue/abc`, `200 /health`, `404 /nope`. The `/venues` body contains `__next_error__`, `<meta name="robots" content="noindex">` and the fallback description, and none of "Venues</a>", "Status</a>" or "Something went wrong". Plan V6 expected "data routes show the error boundary … `/` shell … still render". React's server renderer doesn't run error boundaries, and with no `<Suspense>` above the page the shell itself errors | Without JS, or until hydration, a visitor (or crawler) gets a blank page during an outage, and `/` is down as well (its `getVenues()` call exists only for the demo links). The obvious fix, `loading.tsx` or `<Suspense>` around `{children}`, turns `notFound()` into a soft 404 that returns 200 (review #11, [D4: no loading.tsx for navigation]). That trade-off is **Ari's call**. Recommendation: accept it for B2 and write it down where it lives: update V6's expected result, add a sentence to D4's B3 note that `loading.tsx` also fixes this, and add a `notes.md` entry, since it's exactly the kind of non-obvious behaviour that file is for | **Fixed (documented); decision is Ari's.** No code change: I applied the reviewer's recommendation to accept the bare 500 for B2. Verification 6 rewritten to the actual behaviour (bare `__next_error__` 500, `error.tsx` after hydration, no leaks, `/health` and 404s unaffected, recovery without restart); D4's B3 note now says `loading.tsx`/`<Suspense>` would also fix it, at the cost of soft 404s; new `notes.md` entry. **Ari should confirm accepting this (or choose `loading.tsx` now)** |
+| 3 | about 16 tests lack Proves comments | should-fix | About 16 tests have no `Proves:` comment, against the `AGENTS.md` rule "Every test opens with a comment beginning `Proves:`" | CONFIRMED (read): `api.test.ts:57, 86, 117, 129`; `metro.test.ts:11, 46`; `params.test.ts:109, 122, 166, 209, 224`; `api-url.test.ts:7, 29, 42, 48`. Others (e.g. `params.test.ts:130`, `api.test.ts:138`) follow the rule, and the Python tests do too | A reader can't tell what some tests pin. One example: `api.test.ts:86` is what proves "the server owns now" for the no-filter case, and it doesn't say so. Add a one-line `Proves:` to each test. Comment-only, so snapshot the files and compare syntax trees as `AGENTS.md` asks | **Fixed.** Added `Proves:` comments to the 16 listed tests (`api.test.ts` ×4, `api-url.test.ts` ×4, `metro.test.ts` ×2, `params.test.ts` ×5, plus rewording `Proves (with…` to `Proves:` on the round-trip test). Comment-only: snapshotted the four files, compiled before/after with comments removed (TypeScript `transpileModule`, `removeComments`), output identical for all four. `health.test.ts` (B1) was out of scope and left alone |
+| 4 | gap order dependency unstated | nit | The gaps depend on each other's order, and nothing says so. While K3 is open, every route returns 500 (including `/health` and `/nope`, because the root layout's `generateMetadata` throws), and `next build` fails. So [K4: awaiting route params in venue page]'s Check ("`curl localhost:3000/venue/1` shows the venue") and [K5: fetch-and-404 flow in venue page]'s curl checks can't pass until K3 *and* K5 are filled | CONFIRMED: build with K3 at its scaffold → `Error occurred prerendering page "/_not-found"` … `Error: TODO(Ari)` … `lib/metro.ts:62`. `app/venue/[id]/page.tsx:25-27` (K4's Check depends on K5) | Ari fills K4, runs its curl Check, gets a 500 for every URL, and looks for a bug in his own line. Fix: in the handoff and the K4/K5 Check text, say to fill K3 first, and that K4's curl check needs K5 too. As a stand-alone check for K4, `pnpm check-types` is enough | **Fixed.** The plan's gap section now says to fill **K3 first**, and that K4's own check is `pnpm check-types` while its curl check needs K3 and K5; the K4 and K5 `Check:` text in `app/venue/[id]/page.tsx` says the same (comment-only edit; the scaffold's code is unchanged). Repeated in the handoff |
+| 5 | getMetro cache covers pages only | nit | `getMetro`'s `cache()` de-duplication holds for pages that render and for unmatched URLs, but a page that calls `notFound()` makes **two** `/metro` requests. The code comments and Verification 5 claim one per page load | CONFIRMED (uvicorn access-log deltas): `/`, `/venues`, `/venue/1`, `/nope` → 1 each; `/venue/abc`, `/venue/9999`, `/day/garbage` → 2 each. PLAUSIBLE cause: Next renders the not-found tree in a second render, and React `cache()` is scoped to one render. `layout.tsx:33-34` ("one API request per render") and `lib/api.ts:207-209` | Harmless, since the call is cheap. But it's the measured number this plan is about, and the next person to count requests will think `cache()` broke. Add a sentence to the `api.ts` comment and V5 rather than changing code | **Fixed (comments, no code).** Added the two-requests-on-`notFound()` caveat to the `getMetro` comment in `lib/api.ts`, the `generateMetadata` comment in `layout.tsx`, and Verification 5. I did not re-measure; the cause is the reviewer's PLAUSIBLE reading (second render), the counts are theirs |
+| 6 | metro row gives wrong milestone | nit | The new `/metro` row in `api-contract.md` §2 gives its milestone as "B2". The route serves sample data until A1b, like every other row ("A-track, after A1b") | CONFIRMED (read): `api-contract.md:40`; `app/routers/metro.py` docstring ("TEMPORARY IMPLEMENTATION … A1b swaps the body"). The section's lead-in, "Not implemented yet", is stale for all rows | Someone reading the contract to plan A1b may skip `/metro` as already finished. Fix: "B2 (sample data); DB-backed in A1b". Optionally also correct the "Not implemented yet" lead-in | **Fixed.** `/metro` row now reads "B2 (serves sample data; DB-backed in A1b)"; the stale "Not implemented yet" lead-in is replaced with a sentence saying all routes exist over sample data and `A-track, after A1b` means the body becomes a query then |
+| 7 | two comment slips in app pages | nit | Two comment slips | CONFIRMED (read): `app/page.tsx` header says "Before B1's placeholder this page was static; it is not any more", but it was B1's placeholder itself that was static. `app/_components/plain-show-list.tsx:23-24`: a reflow merged two sentences onto one overlong line ("…on /day/[date]), so it isn't repeated per row. `start_time` is …") | Small, but this is a learning repo and both comments explain *why*. Reword the first to "B1's placeholder was static; this page is not". Reflow the second | **Fixed.** `app/page.tsx` comment reworded ("B1's placeholder was static; this page is not"); the merged sentences in `plain-show-list.tsx` split onto separate paragraphs |
 
 **Resolutions** (Claude Sonnet 5.5, October 9, 2026): all 7 findings fixed (#2 by documenting the behaviour, pending Ari's confirmation).
 

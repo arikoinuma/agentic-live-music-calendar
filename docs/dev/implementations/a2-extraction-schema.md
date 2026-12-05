@@ -151,7 +151,7 @@ is unchanged** by the validator (field schema compared with a plain `time | None
 model is still told "24-hour HH:MM" and nothing about our leniency.
 
 **Rule: normalize only what is unambiguous; never guess.** *(Changed October 10, 2026 by Ari — Decisions
-for Ari D2: a 12-hour time with no AM/PM is now read as **PM**, not rejected. The two rows below marked
+for Ari [D2: reject ambiguous times like 7:30]: a 12-hour time with no AM/PM is now read as **PM**, not rejected. The two rows below marked
 "changed" record the new behaviour; the rest of the table stands.)*
 
 | Input | Result | Why |
@@ -236,7 +236,7 @@ clients, which makes no network call). The tests never read `agent_worker/eval/f
 | **normalizer, accepted** (parametrized, run through `ShowExtraction(date=…, time=value, …)`): `"19:30"`, `"19:30:00"`, `"07:30"` → as given; `"7pm"`, `"7 PM"`, `"7:30pm"`, `"7:30 PM"`, `"7:30 p.m."`, `"8:00pm"`, `" 7pm "` → 19:00 / 19:30 / 20:00; `"12am"` → 00:00, `"12pm"` → 12:00, `"12:15am"` → 00:15 | the sloppy formats a model actually emits are converted, not rejected — the behaviour this table section exists to pin |
 | **normalizer, null-ish → `None`**: `""`, `"null"`, `"None"`, `"N/A"`, `"na"`, `"TBD"`, `"tba"`, `"Unknown"` | the model writing the *word* for "not stated" means not stated |
 | **normalizer, tzinfo dropped**: `"19:30:00Z"`, `"19:30-05:00"` → naive `19:30` (`tzinfo is None`) | a timezone-aware time would later fail to compare with the database's naive times (A5) |
-| **normalizer, rejected** (`ValidationError`, `type == "value_error"`) — *October 10: `"7:30"` and `"7"` moved to accepted (→ PM, Decisions for Ari D2); `"0:30"` and `"13"` added here*: `"7:30"`, `"7"`, `"24:00"`, `"25:00"`, `"13pm"`, `"0pm"`, `"after dark"`, `68400`, `19.5`, `True` | ambiguity and non-times are refused, never guessed; integers specifically (Pydantic alone would accept `68400` as an aware time) |
+| **normalizer, rejected** (`ValidationError`, `type == "value_error"`) — *October 10: `"7:30"` and `"7"` moved to accepted (→ PM, Decisions for Ari [D2: reject ambiguous times like 7:30]); `"0:30"` and `"13"` added here*: `"7:30"`, `"7"`, `"24:00"`, `"25:00"`, `"13pm"`, `"0pm"`, `"after dark"`, `68400`, `19.5`, `True` | ambiguity and non-times are refused, never guessed; integers specifically (Pydantic alone would accept `68400` as an aware time) |
 | the normalizer applies to **all three** time fields: the accepted/rejected cases are run against `ShowExtraction.time`, `ShowExtraction.end_time` and `ActExtraction.start_time` | a lenient field next to a strict one is the bug this would otherwise hide |
 | `ShowExtraction.model_json_schema()` properties for `time`, `end_time` and (via `$defs`) `start_time` are `anyOf [{format: time, type: string}, {type: null}]` | leniency is invisible to the model: the schema it receives is unchanged |
 | a realistic multi-act payload (advance + day price, per-act times) round-trips through `model_validate_json`; so does a minimal one (date + one act, everything else null) | the schema accepts what a model would plausibly emit |
@@ -282,7 +282,7 @@ what Ari wants to type, and a `NotImplementedError` inside a Pydantic class body
 import, so the red tests are the placeholder.
 
 **Re-marking proposals** (per the rule "if no line meets the bar, say so"). *Closed October 10, 2026 —
-Decisions for Ari D5: moot once Ari filled the gaps; the build-plan item stays as it is.*
+Decisions for Ari [D5: re-mark A2 item as written]: moot once Ari filled the gaps; the build-plan item stays as it is.*
 
 - Build-plan A2 item 1 is largely Pydantic field declarations — explicitly a *bad gap* by
   `AGENTS.md`. Only the `acts` shape change carries a lesson (TODO #2). The remaining new fields
@@ -410,9 +410,10 @@ Order matters: **the baseline must be captured before the schema changes.**
 ## Decisions for Ari
 
 *Open items that need you before or during implementation. Each has a recommendation.* **All resolved
-as of October 10, 2026** — D1–D5 by Ari on that date (each resolution is under its item), D6 on October 9.
+as of October 10, 2026** — [D1: the time normalizer]–[D5: re-mark A2 item as written] by Ari on that date (each resolution is under its item), [D6: Ollama context window for A2 eval] on October 9.
 
 **D1. The time normalizer wasn't seen by the plan reviewer.**
+**Gloss:** the time normalizer
 
 **Gloss:** the time normalizer
 
@@ -427,6 +428,7 @@ Added October 9 at your request, after
    fractional seconds and the bare `"7p"`; both were fixed tests-first (findings #2 and #4). No separate
    plan-review round.
 **D2. Ambiguous `"7:30"` (no AM/PM): reject, or assume PM?**
+**Gloss:** reject ambiguous times like 7:30
 
 **Gloss:** reject ambiguous times like 7:30
 
@@ -443,6 +445,7 @@ The plan rejects it (one re-ask) rather
    assume PM" (the model does the 12→24 conversion itself). Recorded as a product rule in
    `requirements-initial.md` ("Agent Extraction: Fields", Start Time) and in `arch-initial.md` §7.
 **D3. Tzinfo is dropped, not converted, from `"19:30:00Z"`.**
+**Gloss:** timezone dropped, not converted
 
 **Gloss:** timezone dropped, not converted
 
@@ -458,18 +461,27 @@ The database column is a naive `time`
    **Carried to A2.1:** "drop" is right for *model* output only. A structured source that states an
    offset (Zhora's JSON-LD gives `2026-08-17T23:00:00Z`, which is 18:00 in Minneapolis) must be
    **converted** into `metro.timezone`, never passed through `normalize_time`, which would keep 23:00.
-**D4. Should the normalizer be a fifth `TODO(Ari)` gap?** It is mechanical string handling, so the
+**D4. Should the normalizer be a fifth `TODO(Ari)` gap?**
+**Gloss:** normalizer as fifth gap
+
+It is mechanical string handling, so the
    plan marks it [written]. It does teach something real (validate-before-parse; refuse rather
    than guess). **Recommendation:** keep it [written]; add it as a gap only if you want to type
    it.
    — **RESOLVED (Ari, October 10, 2026): moot — it stays [written]**, as built and reviewed.
-**D5. Re-marking build-plan A2 item 1 as [written]** (the field declarations are the "bad gap" kind
+**D5. Re-marking build-plan A2 item 1 as [written]**
+**Gloss:** re-mark A2 item as written
+
+(the field declarations are the "bad gap" kind
    `AGENTS.md` warns about). You kept all four TODOs, which doesn't settle this. **Recommendation:**
    re-mark the item, keep the four TODOs.
    — **RESOLVED (Ari, October 10, 2026): moot.** Ari kept and filled all four gaps and the item is ticked;
    relabelling a finished item changes nothing. The build plan is left as it is.
 
-**D6. Which Ollama context window should the A2 eval run under?** — **RESOLVED (Ari, October 9, 2026):
+**D6. Which Ollama context window should the A2 eval run under?**
+**Gloss:** Ollama context window for A2 eval
+
+— **RESOLVED (Ari, October 9, 2026):
    option (b), via a derived model.** The pipeline's `num_ctx` override doesn't work on Ollama 0.35.0's
    `/v1` endpoint, so every call ran at 4096 and 9 of 9 runs on the three big pages failed. Confirmed the
    cause for White Squirrel (see Eval results and `notes.md`). Fix applied: `ollama create gemma4-e4b-32k`
@@ -561,12 +573,12 @@ times, 13 rejected nulls) and that the baseline schema already fails or comes ba
 third of runs. It *cannot* say much about the three largest pages, where it fails 9/9 for what is
 a context-window reason (confirmed for White Squirrel by replaying `instructor`'s exact messages through native `/api/chat`: truncated at `num_ctx` 4096, complete with 12 shows at 32768): any label run under the same 4096-token window will
 mostly fail there too, and the richer schema (a bigger JSON schema in the prompt) will have less
-room still. **Decision for Ari before Step 5** — see "Decisions for Ari" D6 (resolved: derived 32768-context model; the labels below are to be re-run under it).
+room still. **Decision for Ari before Step 5** — see "Decisions for Ari" [D6: Ollama context window for A2 eval] (resolved: derived 32768-context model; the labels below are to be re-run under it).
 
 
 ### Labels `baseline-32k`, `schema-only`, `after` — 32768-token window, 6 fixtures × 3 runs each (October 9–10, 2026)
 
-Run after D6 was resolved: model `gemma4-e4b-32k` (digest `08aefbf02b7c`, same weights as
+Run after [D6: Ollama context window for A2 eval] was resolved: model `gemma4-e4b-32k` (digest `08aefbf02b7c`, same weights as
 `gemma4:e4b`), `loaded_context_length` 32768 in every file, Ollama 0.35.0, seed = run index (top-level, so each
 run is repeatable; **the same three seeds are used in every label**, so the labels are not independent samples).
 Raw: `eval/results/{baseline-32k,schema-only,after}.json`; reproduce with `--legacy`, `--old-rules`, and no flag.
@@ -685,8 +697,8 @@ description alone before anything structural, since it is a one-line change.
 
 **Amended verdict: mixed — better on reliability and exclusion, clearly worse on acts.** v0.1-G8 (completions,
 failed parses, invented start times) and v0.1-G9 (non-music leaks) improved as stated above. But **acts**, one
-of the three fields in the 95% bar (D9), regressed from mostly split to almost never split on every
-multi-act text page. This is recorded as failure **F9** below and is the first thing A2.1 should fix or
+of the three fields in the 95% bar ([D9: the 95% reliable-enough bar]), regressed from mostly split to almost never split on every
+multi-act text page. This is recorded as failure **[F9: acts not split]** below and is the first thing A2.1 should fix or
 explain.
 
 ## Refinement strategies — after the A2 eval (October 10, 2026)
@@ -702,9 +714,9 @@ this refinement, not on a rubber stamp.)
 ### The failure modes, with the evidence for each
 
 | ID | Gloss | Failure | Evidence (label, fixture) | Kind of problem |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | F1 | false written where no admission is stated | `free_admission: false` written where the page states no admission at all, against "otherwise null" | `schema-only`: 56 shows (Midway 36, White Squirrel 12, Terminal 8); `after`: 18 (White Squirrel) | model ignores an instruction; **fixable in code** |
-| F2 | single price goes to admission advance | A single listed price goes to `admission_advance`, not `admission_day` | Zhora, both new labels: 46 advance vs 24 day of ~70 shows; the page says "Buy now" | model misreads a label; **a deterministic rule** (requirements: single price ⇒ day). *October 10: possibly not a model error* — the text is "Buy now $15.24", the DICE online price with fees (the JSON-LD's `offers.price`), which is arguably an advance price; the requirements' rule fits an unlabelled price. A requirements question for Ari in A2.1, before any code rule (see "S1 look: results") |
+| F2 | single price goes to admission advance | A single listed price goes to `admission_advance`, not `admission_day` | Zhora, both new labels: 46 advance vs 24 day of ~70 shows; the page says "Buy now" | model misreads a label; **a deterministic rule** (requirements: single price ⇒ day). *October 10: possibly not a model error* — the text is "Buy now $15.24", the DICE online price with fees (the JSON-LD's `offers.price`), which is arguably an advance price; the requirements' rule fits an unlabelled price. A requirements question for Ari in A2.1, before any code rule (see "[S1: use structured data where the page has it] look: results") |
 | F3 | invented year | Year invented where the page states none | posters: 2023 or 2024 in every run (baseline and new labels) | missing context; **code can supply it** |
 | F4 | same-day listings merged | Separately timed same-day listings merged into one show with a null show `time` and per-act times; act names left unsplit ("X w. Y") | White Squirrel seed 2: 6 shows, not 12, in `schema-only` and `after` (pre-A2 schema: 12 on all seeds). One repeatable case, not two | **schema invites it** (per-act start time) and flattened text hides listing boundaries |
 | F5 | layout lost, wrong dates | Layout lost, so entries attach to the wrong date or repeat | Midway: 7–36 shows across runs, "Blues Jam" listed 3–25× (page has 6); Terminal Bar run 0 in the 4096 baseline had dates shifted by one listing; "Dirty 930" read as a 21:30 / 09:30 start time in both new labels | **text preprocessing**: `get_text(separator=" ")` flattens the DOM into one line |
@@ -719,18 +731,18 @@ rule (26 → 0 leaks on Midway). The refinements below must not regress those.
 ### Strategies considered
 
 | ID | Gloss | Strategy | Addresses | Expected value | Cost / risk | Status |
-|---|---|---|---|---|---|---|
-| S1 | use structured data where the page has it | **Use structured data where the page already has it** (schema.org JSON-LD, an `.ics` feed, the calendar plugin's JSON/REST endpoint); the model is only the fallback. *Unchecked:* White Squirrel's cleaned text mentions "Export .ics file"; Zhora and Midway look like hosted site builders; Terminal Bar is WordPress. Nobody has searched the saved pages or the live sites for this | F1–F6 wherever it applies (exact data, no model) | Potentially the largest: exact dates, times, prices, images with no inference | Fetch changes (A5/fetch scope); some sites won't have it. *October 10:* one generic JSON-LD reader, not per-venue work | **Look done October 10 (on the saved pages; live sites not yet fetched)** — see "S1 look: results" below: 2 of 4 venues have complete JSON-LD |
-| S2 | preserve structure in cleaned text | **Preserve structure in the cleaned text** instead of stripping it: one line per element/list item/table cell, day cells kept with their numbers, links and `<img src>` kept (this is also v0.1-G25) | F4, F5, F6 (gives the model boundaries and real image URLs) | High on Midway and Terminal Bar. Token savings are small — the cleaned pages are already 0.8–2.7 KB (~500–900 tokens); the schema in the system prompt (~1000 tokens) and the reasoning dominate | New cleaning code per page shape; must not regress White Squirrel/Zhora | Not started |
-| S3 | code-fixable rules out of the model | **Move code-fixable rules out of the model** (validation/coercion between extraction and write): F1 false→null when no price; F2 one price ⇒ `admission_day`; F3 supply the year from the run date or the page's stated month; F6 drop an `image_url` not found verbatim in the page, and treat `end_time` equal to a stated start with `time` null as a misplaced start | F1, F2, F3, F6 | Reliable by construction, cheap, testable without a model; this *is* A3's "validation of agentic output" | Rules can be wrong at the edges; they hide model unreliability rather than reduce it, so keep counting how often they fire | Not started; partly already in the build plan (A3 bullets added Oct 9) |
-| S4 | shrink the model's output schema | **Shrink what the model must produce**: drop per-act `start_time` / `sequence_number` from the extraction schema (A5 derives order from list position anyway), keep date, time, act names, price, free flag; possibly drop `confidence` | F4 (removes the merge incentive), F7 (shorter output) | Medium; the per-act times are what made merging look correct to the model. Costs the per-act-time requirement, which would then need another route | Departs from requirements-initial.md's per-artist start time; needs Ari's call | Not started |
-| S5 | chunk the page | **Chunk the page** (e.g. one day or section per call) | F4, F5, F7, and the original context pressure | Medium–high on Midway/Zhora; short answers are easier to get right | More calls; chunk boundaries need S2's structure to find; merges across chunks | Not started |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | use structured data where the page has it | **Use structured data where the page already has it** (schema.org JSON-LD, an `.ics` feed, the calendar plugin's JSON/REST endpoint); the model is only the fallback. *Unchecked:* White Squirrel's cleaned text mentions "Export .ics file"; Zhora and Midway look like hosted site builders; Terminal Bar is WordPress. Nobody has searched the saved pages or the live sites for this | [F1: false written where no admission is stated]–[F6: invented values in new fields] wherever it applies (exact data, no model) | Potentially the largest: exact dates, times, prices, images with no inference | Fetch changes (A5/fetch scope); some sites won't have it. *October 10:* one generic JSON-LD reader, not per-venue work | **Look done October 10 (on the saved pages; live sites not yet fetched)** — see "[S1: use structured data where the page has it] look: results" below: 2 of 4 venues have complete JSON-LD |
+| S2 | preserve structure in cleaned text | **Preserve structure in the cleaned text** instead of stripping it: one line per element/list item/table cell, day cells kept with their numbers, links and `<img src>` kept (this is also v0.1-G25) | [F4: same-day listings merged], [F5: layout lost, wrong dates], F6 (gives the model boundaries and real image URLs) | High on Midway and Terminal Bar. Token savings are small — the cleaned pages are already 0.8–2.7 KB (~500–900 tokens); the schema in the system prompt (~1000 tokens) and the reasoning dominate | New cleaning code per page shape; must not regress White Squirrel/Zhora | Not started |
+| S3 | code-fixable rules out of the model | **Move code-fixable rules out of the model** (validation/coercion between extraction and write): F1 false→null when no price; [F2: single price goes to admission advance] one price ⇒ `admission_day`; [F3: invented year] supply the year from the run date or the page's stated month; F6 drop an `image_url` not found verbatim in the page, and treat `end_time` equal to a stated start with `time` null as a misplaced start | F1, F2, F3, F6 | Reliable by construction, cheap, testable without a model; this *is* A3's "validation of agentic output" | Rules can be wrong at the edges; they hide model unreliability rather than reduce it, so keep counting how often they fire | Not started; partly already in the build plan (A3 bullets added Oct 9) |
+| S4 | shrink the model's output schema | **Shrink what the model must produce**: drop per-act `start_time` / `sequence_number` from the extraction schema (A5 derives order from list position anyway), keep date, time, act names, price, free flag; possibly drop `confidence` | F4 (removes the merge incentive), [F7: slow extraction] (shorter output) | Medium; the per-act times are what made merging look correct to the model. Costs the per-act-time requirement, which would then need another route | Departs from requirements-initial.md's per-artist start time; needs Ari's call | Not started |
+| S5 | chunk the page | **Chunk the page** (e.g. one day or section per call) | F4, F5, F7, and the original context pressure | Medium–high on Midway/Zhora; short answers are easier to get right | More calls; chunk boundaries need [S2: preserve structure in cleaned text]'s structure to find; merges across chunks | Not started |
 | S6 | two passes: list entries, then parse | **Two passes**: first list the entries (date + raw text), then parse each entry with a narrow prompt; code normalizes dates and times between | F4, F5 | Medium; more robust but the most machinery | Most code and the most calls | Not started |
 | S7 | test the model's thinking off | **Test the model's thinking off** (native API `think: false`, or a model that doesn't reason) | F7, possibly runaway outputs | Unknown — could cut latency a lot and could cost accuracy | A one-line experiment on the harness; needs the native API path or a model variant | Not started; cheap to try |
 | S8 | bigger model on the hard pages | **Bigger / different model on the hard pages** — `arch-initial.md` §7 already plans "larger model second" on retry | accuracy broadly | Unknown; depends on what fits this machine | Hardware; slower | Not started |
 | S9 | vision: screenshot of the page | **Vision (screenshot of the page).** Possible (Playwright is a dependency; `gemma4:e4b` supports images; posters already go through it). Not recommended as the main path: a tall page needs tiling, images cost more tokens and time (posters took 30–60 s), and a small local model reads text from pixels worse than it reads text we hand it. The poster runs show no reliability edge (invented years; 1, 3 or 4 acts for a 3-act poster). Where it earns a place: pages whose text isn't in the HTML (flyers, canvas/JS-drawn calendars), and perhaps a layout-heavy grid as a check. S2 should capture most of the layout benefit without vision | F5 (partly) | Low as a main path; real as a fallback | Browser dependency; token/time cost | Considered, not planned |
 | S10 | repeat and vote | **Repeat and vote** (2–3 extractions, keep what agrees) | noise | Low–medium | Multiplies a ~2-minute run | Last resort |
-| S11 | set the sampling temperature | *Added October 10.* **Set the sampling temperature.** Neither the pipeline nor the eval sets it, so every A2 label ran at the model's defaults: `ollama show gemma4-e4b-32k` gives `temperature 1`, `top_k 64`, `top_p 0.95` (and thinking on by default). 1.0 is unusual for extraction | run-to-run noise behind F4 (one seed), F5 (Midway 7–36), possibly F9 | Unknown; plausibly large for consistency, which the 95% bar needs across runs | One line (top-level `temperature`, like `seed`); near-deterministic runs make extra seeds less informative, so vary pages instead | Not started; cheap — run before S4–S10 |
+| S11 | set the sampling temperature | *Added October 10.* **Set the sampling temperature.** Neither the pipeline nor the eval sets it, so every A2 label ran at the model's defaults: `ollama show gemma4-e4b-32k` gives `temperature 1`, `top_k 64`, `top_p 0.95` (and thinking on by default). 1.0 is unusual for extraction | run-to-run noise behind F4 (one seed), F5 (Midway 7–36), possibly [F9: acts not split] | Unknown; plausibly large for consistency, which the 95% bar needs across runs | One line (top-level `temperature`, like `seed`); near-deterministic runs make extra seeds less informative, so vary pages instead | Not started; cheap — run before [S4: shrink the model's output schema]–[S10: repeat and vote] |
 | S12 | constrain output to the JSON schema | *Added October 10.* **Constrain the output to the JSON schema.** `instructor`'s `Mode.JSON` only asks for JSON (an OpenAI-style `json_object` response); it does not constrain decoding to the schema. Ollama can (native `format` with a JSON schema; whether its `/v1` honours `response_format: json_schema` in 0.40.2 is unchecked) | parse failures and their re-asks (already rare: 1 in 18 runs) | Low–medium: removes a failure class by construction | Interaction with thinking; Phase 5 found `Mode.TOOLS` unreliable on this model, so test the mode switch rather than assume | Not started |
 
 ### S1 look: results (October 10, 2026)
@@ -748,9 +760,9 @@ sites were not fetched.*
 
 What this means for A2.1 (recommendations; the A2.1 plan decides):
 
-- **On White Squirrel and Zhora most failures disappear without a model**: F3 (year), F6 (invented image URL), the
-  time half of F4, and prices. What remains for the model is a narrow task — split one title into acts — which is
-  exactly where F9 lives, and can be scored directly.
+- **On White Squirrel and Zhora most failures disappear without a model**: [F3: invented year] (year), [F6: invented values in new fields] (invented image URL), the
+  time half of [F4: same-day listings merged], and prices. What remains for the model is a narrow task — split one title into acts — which is
+  exactly where [F9: acts not split] lives, and can be scored directly.
 - **The JSON-LD is ready-made ground truth** for those two pages: it and the visible text come from the same
   site record, so dates, times and prices can be scored automatically. Hand-labelling shrinks to act splits,
   Terminal Bar, Midway and the posters.
@@ -759,7 +771,7 @@ What this means for A2.1 (recommendations; the A2.1 plan decides):
   events are absent from its server-rendered state, which suggests they load client-side — production may see an
   empty calendar where the eval saw a full grid. Whether the JSON-LD survives a plain fetch on the other two is
   plausible (both platforms render it server-side) but unverified. One `httpx` fetch per live venue settles it.
-- **Time zones.** JSON-LD times carry offsets and must be converted into `metro.timezone` (Decisions for Ari D3),
+- **Time zones.** JSON-LD times carry offsets and must be converted into `metro.timezone` (Decisions for Ari [D3: timezone dropped, not converted]),
   never passed through `normalize_time`. Zhora's `endDate` is always 3–4 hours after the start, which looks like a
   platform default rather than a stated end time (the page text states none) — whether to store it is a decision.
 - **The reader.** A small JSON-LD reader on BeautifulSoup (already a dependency) plus `json` is about 30–50 lines;
@@ -784,18 +796,24 @@ eye. There is **no ground truth**, so a refinement could look better and not be.
 
 ### Proposed order (a recommendation — Ari decides)
 
-1. **S1 look** (read-only; ~30 min): search the four saved pages (`eval/fixtures/*.html`, searching the raw HTML
+1. **[S1: use structured data where the page has it] look** (read-only; ~30 min): search the four saved pages (`eval/fixtures/*.html`, searching the raw HTML
    for JSON-LD, `application/ld+json`, `.ics`/`webcal` links, API endpoints) and then the live venue sites for a
    feed or JSON endpoint. Outcome: for each venue, "structured source exists / does not".
 2. **Label** White Squirrel, Zhora, Terminal Bar html (and the two posters) by hand.
-3. **S3** (rules in code) — cheap, testable, fixes F1/F2/F3/F6 regardless of anything else; each rule gets a
-   test and a "how often did it fire" counter.
-4. **S2** (structure-preserving cleaning) and re-run the labelled pages; this is the main test of the "less to
-   sift through" idea — measured by F4/F5 on the labelled pages, not by token count.
-5. **S4/S5/S7** as needed, one at a time, each against the labels.
-6. S6, S8, S9, S10 only if 1–5 aren't enough.
+3. **S3**
+**Gloss:** code-fixable rules out of the model
 
-*Updated suggestion, October 10 (after the S1 look, F9 and the environment change; the A2.1 plan decides):*
+(rules in code) — cheap, testable, fixes [F1: false written where no admission is stated]/[F2: single price goes to admission advance]/[F3: invented year]/[F6: invented values in new fields] regardless of anything else; each rule gets a
+   test and a "how often did it fire" counter.
+4. **S2**
+**Gloss:** preserve structure in cleaned text
+
+(structure-preserving cleaning) and re-run the labelled pages; this is the main test of the "less to
+   sift through" idea — measured by [F4: same-day listings merged]/[F5: layout lost, wrong dates] on the labelled pages, not by token count.
+5. **[S4: shrink the model's output schema]/[S5: chunk the page]/[S7: test the model's thinking off]** as needed, one at a time, each against the labels.
+6. [S6: two passes: list entries, then parse], [S8: bigger model on the hard pages], [S9: vision: screenshot of the page], [S10: repeat and vote] only if 1–5 aren't enough.
+
+*Updated suggestion, October 10 (after the S1 look, [F9: acts not split] and the environment change; the A2.1 plan decides):*
 
 0. **Re-baseline on the current environment.** Ollama updated itself to 0.40.2 and the derived model was
    re-created (Start here, below); re-run at least the `after` label before comparing anything new against the
@@ -803,39 +821,54 @@ eye. There is **no ground truth**, so a refinement could look better and not be.
 1. **One live `httpx` fetch per venue** — what production actually sees (JSON-LD present? Midway's grid present?).
 2. **F9 first**: restore act splitting, starting with the one-line `acts` description; measure act counts
    against the Eval reference.
-3. **S11** (temperature) as its own label.
-4. **S1**: the JSON-LD reader with the model only splitting titles; JSON-LD as ground truth for White Squirrel and
+3. **S11**
+**Gloss:** set the sampling temperature
+
+(temperature) as its own label.
+4. **S1**
+**Gloss:** use structured data where the page has it
+
+: the JSON-LD reader with the model only splitting titles; JSON-LD as ground truth for White Squirrel and
    Zhora; hand-label Terminal Bar, Midway (after its month-grid decision) and the posters.
-5. **S3** for F1 (a schema-level `False` → `None` coercion is simplest, if `false` carries no meaning downstream),
+5. **S3**
+**Gloss:** code-fixable rules out of the model
+
+for F1 (a schema-level `False` → `None` coercion is simplest, if `false` carries no meaning downstream),
    F3 and F6; F2 only after the requirements question above.
-6. **S2** for the pages still going to the model; S12 and S7 as measured experiments.
+6. **S2**
+**Gloss:** preserve structure in cleaned text
+
+for the pages still going to the model; [S12: constrain output to the JSON schema] and S7 as measured experiments.
 
 ### Scope: where this work lives
 
-This is more than a fix-up. It touches fetch/cleaning (S1, S2), validation (S3, which is A3's territory), and
-possibly the extraction schema (S4), and it needs its own plan, review and approval under `AGENTS.md`'s cycle.
+This is more than a fix-up. It touches fetch/cleaning ([S1: use structured data where the page has it], [S2: preserve structure in cleaned text]), validation ([S3: code-fixable rules out of the model], which is A3's territory), and
+possibly the extraction schema ([S4: shrink the model's output schema]), and it needs its own plan, review and approval under `AGENTS.md`'s cycle.
 **Decided (Ari, October 10): a new milestone, A2.1.** This file stays as the record of A2 as built and measured; the
 refinement gets its own plan (`a2.1-extraction-reliability.md`, via `/plan-milestone`), with S1 and the labelling as its
-first items. A3 keeps the validation half (see D7).
+first items. A3 keeps the validation half (see [D7: a new milestone, A2.1]).
 
 ### Decisions for Ari (October 10) — resolved
 
 **D7. New milestone or fold into A3? — DECIDED: a new milestone, named A2.1**
+**Gloss:** a new milestone, A2.1
 
 **Gloss:** a new milestone, A2.1
 
 (Ari, October 10). It gets its own plan file
    (`docs/dev/implementations/a2.1-<slug>.md`, e.g. `a2.1-extraction-reliability.md`) and runs the plan → review →
-   approval cycle in `AGENTS.md`. A3 keeps the validation half; where S3 overlaps A3's bullets, A2.1's plan decides
+   approval cycle in `AGENTS.md`. A3 keeps the validation half; where [S3: code-fixable rules out of the model] overlaps A3's bullets, A2.1's plan decides
    which milestone owns which rule. (This file's earlier text calls it "A2b"; it is A2.1.)
 **D8. Keep per-act start time in the extraction schema (S4)? — DECIDED: keep it for now**
+**Gloss:** per-act start time kept in schema
 
 **Gloss:** per-act start time kept in schema
 
 (Ari). It is in
-   `requirements-initial.md`. Revisit only if the merge problem (F4) proves catastrophic and too costly to solve another
-   way (S2 structure-preserving text, S5 chunking); in that case bring the trade-off to Ari before dropping it.
+   `requirements-initial.md`. Revisit only if the merge problem ([F4: same-day listings merged]) proves catastrophic and too costly to solve another
+   way ([S2: preserve structure in cleaned text] structure-preserving text, [S5: chunk the page] chunking); in that case bring the trade-off to Ari before dropping it.
 **D9. What is "reliable enough"? — DECIDED: 95%**
+**Gloss:** the 95% reliable-enough bar
 
 **Gloss:** the 95% reliable-enough bar
 
@@ -863,7 +896,7 @@ It also bears on the 95% bar: the notice is a mitigation for the remaining error
 - **State of the code** (updated October 10): A2 is built: `agent_worker/{schemas,prompts,normalize,nodes}.py`, the harness
   in `agent_worker/eval/` (`run_eval.py`, `reference.py`, `legacy.py`), 197 passing tests in `agent_worker/tests/`. The four
   `TODO(Ari)` gaps were filled by Ari and their scaffolding removed. Since the measurement, one behaviour change: a time with
-  no AM/PM is read as PM (normalizer and all three time descriptions — Decisions for Ari D2), so the schema the code now
+  no AM/PM is read as PM (normalizer and all three time descriptions — Decisions for Ari [D2: reject ambiguous times like 7:30]), so the schema the code now
   sends differs from the stored labels' by that phrase. `make check` green on October 10.
 - **Environment you must know about:** run the eval against the derived model `gemma4-e4b-32k`
   (`apps/api/ollama/gemma4-e4b-32k.Modelfile`, `MODEL_NAME` in `apps/api/.env`). Ollama 0.35.0's `/v1` endpoint ignores a
@@ -872,7 +905,7 @@ It also bears on the 95% bar: the notice is a mitigation for the remaining error
   **Changed since the measurement (found October 10):** the Ollama app updated itself to **0.40.2** (the stored labels say
   0.35.0), and `gemma4-e4b-32k` was re-created on October 10 at 07:27 — its digest is now `654af1bf75f4`, not the
   `08aefbf02b7c` in the results files (the base `gemma4:e4b` is unchanged, `c6eb396dbd59`). Whether 0.40.2's `/v1` still
-  ignores `num_ctx` is unchecked. The model's sampling defaults are `temperature 1`, `top_k 64` and thinking on (S11).
+  ignores `num_ctx` is unchecked. The model's sampling defaults are `temperature 1`, `top_k 64` and thinking on ([S11: set the sampling temperature]).
 - **The measurements to beat:** `eval/results/{baseline-32k,schema-only,after}.json` (git-ignored; reproduce with `--legacy`,
   `--old-rules`, no flag; `--compare` prints them side by side). `baseline.json` is the 4096-window run and is not comparable.
   Read the act-splitting Addendum before trusting `after`'s totals: it is better than `baseline-32k` on reliability and
@@ -880,10 +913,10 @@ It also bears on the 95% bar: the notice is a mitigation for the remaining error
 - **Rules of this repo that matter here:** every non-trivial milestone gets a plan file reviewed by a different model;
   `[fill-in]` tasks are scaffolds with `TODO(Ari)` gaps, never filled by the agent unless Ari asks; tests state what they prove;
   comments explain why; `make check` before claiming done.
-- **First items for A2.1's plan:** see "Proposed order" › *Updated suggestion, October 10* (the S1 look on the saved pages
+- **First items for A2.1's plan:** see "Proposed order" › *Updated suggestion, October 10* (the [S1: use structured data where the page has it] look on the saved pages
   is done; its results are in "S1 look: results"). Decisions the plan should put to Ari: the structured-data-first
-  architecture, the F2 single-price wording, whether to store JSON-LD's default-looking end times, Midway's month grid, and
-  the open parts of the 95% bar (D9).
+  architecture, the [F2: single price goes to admission advance] single-price wording, whether to store JSON-LD's default-looking end times, Midway's month grid, and
+  the open parts of the 95% bar ([D9: the 95% reliable-enough bar]).
 
 ## Reviewer brief — Plan review, round 1
 
@@ -1011,25 +1044,25 @@ imports `app.testing.db` and defines fixtures nothing in `agent_worker/tests` re
 (client construction makes no call).
 **Counts:** 0 blocker, 9 should-fix, 8 nit. **Verdict: proceed after fixes.**
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| 1 | should-fix | `ActExtraction.sequence_number` is required with `ge=1`, but it is fully derivable from list position — which is exactly the requirement's fallback ("make an assumption … based on the order in which the artists are listed"). | Plan §Design schema; `requirements-initial.md` "Agent Extraction: Fields". PLAUSIBLE | A model that numbers from 0, repeats a number, or skips one raises a `ValidationError`, and instructor re-asks for the **whole page** — a new, avoidable retry source on every multi-act page, for a value code can compute. | **Fixed.** `sequence_number` is now `int | None = Field(default=None, ge=1)`, "only if the page states a performance order, otherwise null"; A5 derives order from list position when null (Design › Schema; test table: omitted → `None`, `0` rejected, `1` accepted). |
-| 2 | should-fix | A nullable `time` meets reconcile's (venue, date, time) key with no rule for NULL. The plan says only "A5 maps `time` → `show.start_time`". | `requirements-initial.md` "Agent Reconciliation" (date and time are the primary match fields); `reconcile_node` docstring (`nodes.py:243-245`). PLAUSIBLE | In SQL, `NULL = NULL` is not true, so a naive composite match never matches an untimed show: each run inserts a duplicate and soft-deletes the previous one. Two untimed shows on one date collide. A time that appears later (null → 20:00) reads as remove + insert. | **Fixed (recorded; decision at A5).** Design › Consequences states the NULL-matching failure and recommends a rule (match on (venue, date) when exactly one candidate exists, else insert and flag; null → time is an update). Step 6 adds it to build-plan A5. Ari confirms it in A5's plan; A2 only makes the case reachable. |
-| 3 | should-fix | The non-music rule (TODO #3) has no decided scope for entries the fixtures actually contain: DJ nights (is a named DJ an "identifiable artist"?) and comedy (not music; the requirements are silent). | Cleaned-fixture scan: Zhora `karaoke`, `party`, `dj`; Terminal `open mic`, `comedy`, `dj`; Midway `open mic`. `requirements-initial.md` names only karaoke / party / open mic / "hosted by". CONFIRMED | TODO #3's Code block can't be near-exact, and "non-music leakage" can't be scored, until someone decides these. Each judgment the prompt leaves open is the kind Phase 5 found exhausting the token budget. | **Fixed.** Asked Ari, decided October 9: a *named DJ* is an artist (DJ nights are shows); *comedy* is excluded with karaoke, open mic and artist-less parties; "Hosted by" never counts. Recorded in Design › Prompt and in the TODO #3 row, so its Code block can be written near-exactly. |
-| 4 | should-fix | Two of the eval's metrics are undefined without a small hand-written reference: "non-music entries leaked" and "invented end times" both need to know which entries are non-music and which listings state an end time. | Plan Verification 3; Step 1 metric list. PLAUSIBLE | Without a per-fixture list written **before** the baseline (a few lines per fixture — not A8's full labels), both numbers become after-the-fact judgment, and the two runs may be scored differently. | **Fixed.** New Step 1b: a hand-written per-fixture "Eval reference" (non-music entries by name/date, listings stating an end time, priced listings, multi-act listings), written before the baseline and used to score all labels. Verification 3 now names it. Not A8's labels. |
-| 5 | should-fix | Retry counting via `parse:error` is right in mechanism but undefined in meaning. `create()` defaults to `max_retries=3`, i.e. up to **4** attempts per call (`stop_after_attempt(max_retries + 1)`). `parse:error` fires on every failed parse, **including the last** (`is_last_attempt` kwarg). `IncompleteOutputException` (the Phase 5 failure) is re-raised immediately and **never** emits `parse:error`. | `instructor/v2/core/client.py:72-96` (`max_retries … = 3`); `retry.py:155`, `:184-185`, `:236-248`; `hooks.py:136-158` (a handler taking only `error` works). CONFIRMED by inspection | "Parse errors" means *retries* on success but *attempts* on failure, so the Phase 5 mode shows up only as an outcome. The default of 3 is implicit in both call sites: the graph's own 3-attempt cap multiplies to up to 12 model calls per venue, and each re-ask grows the context. | **Fixed.** Step 0 passes `max_retries=3` explicitly at both call sites with a why-comment (behaviour unchanged; A3 revisits). Step 1 defines the metric: `attempts_used = parse_failures + (1 if ok)`, `IncompleteOutputException` recorded as its own outcome class, one handler per client with the counter reset per call, failures classified by field. |
-| 6 | should-fix | The "after" run changes four things at once: schema shape, base-prompt wording, the non-music rule and the one-show rule. The Risks section's response ("drop `end_time` or per-act times") assumes a regression can be traced to schema fields. | Plan Steps 4–5, Risks. PLAUSIBLE | If "after" is worse, nothing says whether the schema or the new rules caused it, so the planned simplification could remove the wrong thing. | **Fixed.** Step 5 now runs two labels, `schema-only` (new schema, `extraction_instruction(include_new_rules=False)`) and `after`; Risks says which to remove depending on where a regression first appears. 6 × 3 × 3 = 54 runs. |
-| 7 | should-fix | The "`nodes` and `run_eval` both reference `prompts.extraction_instruction`" test can be satisfied by an unused import. | Plan Test approach, `test_prompts.py`. PLAUSIBLE | The drift the plan exists to fix (two prompt copies) can come back unnoticed: a module imports the function and still sends its own string. | **Fixed.** `test_prompts.py` is now behavioural: monkeypatch `nodes.instructor_client` with a capturing fake, call `extract_node`, assert the sent content contains `extraction_instruction()`; same for `run_eval.extract` with a temp file. Import-identity check removed. |
-| 8 | should-fix | `Decimal \| None` with `ge=0` doesn't produce the simple JSON schema the plan implies: Pydantic emits `anyOf: [{type: number, minimum: 0}, {type: string, pattern: <regex>}, {type: null}]`, sent twice per show. Nothing at the extraction layer needs Decimal; `Numeric(10, 2)` matters at A6's write. | Snippet: `model_json_schema()` output; `"$15"` and `"15 USD"` → `decimal_parsing`. CONFIRMED | A noisier schema for a 4B model, for no benefit before A6. It also confounds the eval: worse admission fill rates could come from the schema shape rather than the model. | **Fixed.** Prices are `float | None, ge=0` in the extraction schema; A6 converts with `Decimal(str(v))` and quantizes to `Numeric(10, 2)` (Design › Schema; Step 6 adds it to A6). Tests: `"15.00"` and `15` both accepted. |
-| 9 | should-fix | TODO #1 (`time … = None`) and TODO #2 (`acts: list[ActExtraction]`) are each a one-token edit to a Pydantic field declaration, a kind of gap `AGENTS.md` explicitly lists as bad. Leaving the old declarations in place isn't the "fail loudly" placeholder the rule asks for either; it relies on the tests being red. | `AGENTS.md` "Picking the gaps" ("Bad gaps: … Pydantic field declarations"); plan "The `[fill-in]` steps". CONFIRMED (doc text) | Ari types nothing that carries the lesson. The lessons ("`X \| None` without a default is still required"; "a shape change ripples to every reader") already live in the Lesson comments, the tests and `notes.md`. | **Rejected, by Ari.** Asked October 9; Ari chose to keep all four TODOs as planned. The reasoning is recorded in the TODO section so the code reviewer doesn't re-raise it. The build-plan re-marking proposal stays open. |
-| 10 | nit | Pydantic's time parsing is strict: `"7:30"`, `"7pm"`, `"7:00 PM"`, `"8:00pm"` and `"24:00"` are all rejected (`time_parsing`), while an integer `68400` is accepted as a **timezone-aware** `19:00:00+00:00`. A2 triples the time fields per show (`time`, `end_time`, each act's `start_time`). Mitigation: in my one sample the model emitted ISO times (`"19:30:00"`, `"23:00:00"`), so the risk is real but may be small. | Snippets; one `gemma4:e4b` call. CONFIRMED (parsing) / PLAUSIBLE (frequency) | Any one bad time fails the whole page and triggers a re-ask, so a richer schema could look worse for a format reason, not a content one. An aware time would later fail to compare with naive ones in A5. | **Fixed (partly deferred by design).** Every time field's description says 24-hour `HH:MM` (test-enforced); the eval classifies parse failures by field. **Superseded October 9 by Ari:** the lenient conversion is now in A2, not deferred — a `BeforeValidator` normalizer (new Design › Time normalizer: 12-hour with meridiem, null-ish words → `None`, tzinfo dropped, ambiguous `"7:30"` and integers rejected), with its own tests. Not seen by the plan reviewer; Ari decides whether it needs a round. |
-| 11 | nit | The `time` description doesn't say which time counts when a listing gives both doors and music. | Plan §Design; common "Doors 7 / Show 8" listings. PLAUSIBLE | Inconsistent choices across runs change reconcile's key and read as time changes, i.e. remove + insert (requirements, Agent Reconciliation). | **Fixed.** The `time` description defines it as when the music starts, not doors; test asserts it mentions doors (TODO #1 lesson updated). |
-| 12 | nit | `acts` is required but can be `[]`. The requirements say a show has "one or more" artists, and the non-music rule says artist-less entries are not shows. The plan doesn't say whether that is a schema rule (`min_length=1`) or A3's completeness check. | `requirements-initial.md` "Show" ("Artists … One or more"). PLAUSIBLE | Left implicit, A3 may assume the schema enforces it while the schema assumes A3 does. A leaked "Karaoke" with `acts: []` passes both. | **Fixed.** `acts` stays a plain list; `acts=[]` validates, pinned by a test that says A3 owns the check; Step 6 adds the non-empty-`acts` completeness check to A3. Reason in Design › Consequences: a schema rule would turn one leaked entry into a full-page re-ask. |
-| 13 | nit | The "every optional description contains `null`" test is satisfied by words like "nullable" or "not null". | Plan test table. PLAUSIBLE | The convention it guards ("say how to express not-stated") can quietly drop out while the test stays green. | **Fixed.** Descriptions must contain the exact phrase `otherwise null` (test table). |
-| 14 | nit | Both the pipeline and the eval label every image as `image/png`, including `terminal_bar_show_2.webp`. This predates A2 and affects both labels equally, but it adds noise to the two image rows. | `nodes.py:151`; `run_eval.py:124`. CONFIRMED | The poster results for the webp fixture may reflect a mislabelled image rather than the model. | **Rejected.** The `image/png` label is a pre-existing bug on a path the build plan defers (§8, image-embedded shows) and affects every label equally. Not fixed in A2; Step 1 and Risks record it as known noise on the two image rows. |
-| 15 | nit | Adding `agent_worker/tests` to `testpaths` pulls part of A7 (v0.1-G14) forward, but Step 6 doesn't update A7's item. | `alpha-build-plan.md` A7 item 1; plan Step 6. CONFIRMED | A7 later redoes or contradicts the change ("a `tests/` directory and a narrower `python_files`"). | **Fixed.** Step 6 edits A7's v0.1-G14 item to say the `agent_worker/tests` path was added to `testpaths` in A2. |
-| 16 | nit | Reproducibility: the results files don't record the model digest, Ollama version or options. | Plan Step 1. PLAUSIBLE | A later "after" or re-run can't be checked against the same model build, and `ollama pull` silently changes `gemma4:e4b`. | **Fixed.** Results files record the model digest (`/api/show`), Ollama version (`/api/version`) and request options, with `options.seed` = run index; temperature left at the pipeline default (Step 1). |
-| 17 | nit | Only one fixture shows any price (Zhora: `$12`–`$34`); White Squirrel, Midway and Terminal have none. | Cleaned-fixture scan. CONFIRMED | Admission fill rates and the single-price → `admission_day` rule are measured on one page × 3 runs. The verdict should say so rather than generalize. | **Fixed.** Added to Risks: admission fill rates and the single-price rule rest on one page × 3 runs. |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | sequence number required but optional in source | should-fix | `ActExtraction.sequence_number` is required with `ge=1`, but it is fully derivable from list position — which is exactly the requirement's fallback ("make an assumption … based on the order in which the artists are listed"). | Plan §Design schema; `requirements-initial.md` "Agent Extraction: Fields". PLAUSIBLE | A model that numbers from 0, repeats a number, or skips one raises a `ValidationError`, and instructor re-asks for the **whole page** — a new, avoidable retry source on every multi-act page, for a value code can compute. | **Fixed.** `sequence_number` is now `int | None = Field(default=None, ge=1)`, "only if the page states a performance order, otherwise null"; A5 derives order from list position when null (Design › Schema; test table: omitted → `None`, `0` rejected, `1` accepted). |
+| 2 | nullable time breaks reconcile key | should-fix | A nullable `time` meets reconcile's (venue, date, time) key with no rule for NULL. The plan says only "A5 maps `time` → `show.start_time`". | `requirements-initial.md` "Agent Reconciliation" (date and time are the primary match fields); `reconcile_node` docstring (`nodes.py:243-245`). PLAUSIBLE | In SQL, `NULL = NULL` is not true, so a naive composite match never matches an untimed show: each run inserts a duplicate and soft-deletes the previous one. Two untimed shows on one date collide. A time that appears later (null → 20:00) reads as remove + insert. | **Fixed (recorded; decision at A5).** Design › Consequences states the NULL-matching failure and recommends a rule (match on (venue, date) when exactly one candidate exists, else insert and flag; null → time is an update). Step 6 adds it to build-plan A5. Ari confirms it in A5's plan; A2 only makes the case reachable. |
+| 3 | non-music rule scope undecided | should-fix | The non-music rule (TODO #3) has no decided scope for entries the fixtures actually contain: DJ nights (is a named DJ an "identifiable artist"?) and comedy (not music; the requirements are silent). | Cleaned-fixture scan: Zhora `karaoke`, `party`, `dj`; Terminal `open mic`, `comedy`, `dj`; Midway `open mic`. `requirements-initial.md` names only karaoke / party / open mic / "hosted by". CONFIRMED | TODO #3's Code block can't be near-exact, and "non-music leakage" can't be scored, until someone decides these. Each judgment the prompt leaves open is the kind Phase 5 found exhausting the token budget. | **Fixed.** Asked Ari, decided October 9: a *named DJ* is an artist (DJ nights are shows); *comedy* is excluded with karaoke, open mic and artist-less parties; "Hosted by" never counts. Recorded in Design › Prompt and in the TODO #3 row, so its Code block can be written near-exactly. |
+| 4 | eval metrics undefined without labels | should-fix | Two of the eval's metrics are undefined without a small hand-written reference: "non-music entries leaked" and "invented end times" both need to know which entries are non-music and which listings state an end time. | Plan Verification 3; Step 1 metric list. PLAUSIBLE | Without a per-fixture list written **before** the baseline (a few lines per fixture — not A8's full labels), both numbers become after-the-fact judgment, and the two runs may be scored differently. | **Fixed.** New Step 1b: a hand-written per-fixture "Eval reference" (non-music entries by name/date, listings stating an end time, priced listings, multi-act listings), written before the baseline and used to score all labels. Verification 3 now names it. Not A8's labels. |
+| 5 | retry counting undefined | should-fix | Retry counting via `parse:error` is right in mechanism but undefined in meaning. `create()` defaults to `max_retries=3`, i.e. up to **4** attempts per call (`stop_after_attempt(max_retries + 1)`). `parse:error` fires on every failed parse, **including the last** (`is_last_attempt` kwarg). `IncompleteOutputException` (the Phase 5 failure) is re-raised immediately and **never** emits `parse:error`. | `instructor/v2/core/client.py:72-96` (`max_retries … = 3`); `retry.py:155`, `:184-185`, `:236-248`; `hooks.py:136-158` (a handler taking only `error` works). CONFIRMED by inspection | "Parse errors" means *retries* on success but *attempts* on failure, so the Phase 5 mode shows up only as an outcome. The default of 3 is implicit in both call sites: the graph's own 3-attempt cap multiplies to up to 12 model calls per venue, and each re-ask grows the context. | **Fixed.** Step 0 passes `max_retries=3` explicitly at both call sites with a why-comment (behaviour unchanged; A3 revisits). Step 1 defines the metric: `attempts_used = parse_failures + (1 if ok)`, `IncompleteOutputException` recorded as its own outcome class, one handler per client with the counter reset per call, failures classified by field. |
+| 6 | after run changes four things at once | should-fix | The "after" run changes four things at once: schema shape, base-prompt wording, the non-music rule and the one-show rule. The Risks section's response ("drop `end_time` or per-act times") assumes a regression can be traced to schema fields. | Plan Steps 4–5, Risks. PLAUSIBLE | If "after" is worse, nothing says whether the schema or the new rules caused it, so the planned simplification could remove the wrong thing. | **Fixed.** Step 5 now runs two labels, `schema-only` (new schema, `extraction_instruction(include_new_rules=False)`) and `after`; Risks says which to remove depending on where a regression first appears. 6 × 3 × 3 = 54 runs. |
+| 7 | prompts referenced in two places | should-fix | The "`nodes` and `run_eval` both reference `prompts.extraction_instruction`" test can be satisfied by an unused import. | Plan Test approach, `test_prompts.py`. PLAUSIBLE | The drift the plan exists to fix (two prompt copies) can come back unnoticed: a module imports the function and still sends its own string. | **Fixed.** `test_prompts.py` is now behavioural: monkeypatch `nodes.instructor_client` with a capturing fake, call `extract_node`, assert the sent content contains `extraction_instruction()`; same for `run_eval.extract` with a temp file. Import-identity check removed. |
+| 8 | decimal and None schema mismatch | should-fix | `Decimal \ | None` with `ge=0` doesn't produce the simple JSON schema the plan implies: Pydantic emits `anyOf: [{type: number, minimum: 0}, {type: string, pattern: <regex>}, {type: null}]`, sent twice per show. Nothing at the extraction layer needs Decimal; `Numeric(10, 2)` matters at A6's write. | Snippet: `model_json_schema()` output; `"$15"` and `"15 USD"` → `decimal_parsing`. CONFIRMED | A noisier schema for a 4B model, for no benefit before A6. It also confounds the eval: worse admission fill rates could come from the schema shape rather than the model. | **Fixed.** Prices are `float | None, ge=0` in the extraction schema; A6 converts with `Decimal(str(v))` and quantizes to `Numeric(10, 2)` (Design › Schema; Step 6 adds it to A6). Tests: `"15.00"` and `15` both accepted. |
+| 9 | TODO 1 and 2 overlap | should-fix | TODO #1 (`time … = None`) and TODO #2 (`acts: list[ActExtraction]`) are each a one-token edit to a Pydantic field declaration, a kind of gap `AGENTS.md` explicitly lists as bad. Leaving the old declarations in place isn't the "fail loudly" placeholder the rule asks for either; it relies on the tests being red. | `AGENTS.md` "Picking the gaps" ("Bad gaps: … Pydantic field declarations"); plan "The `[fill-in]` steps". CONFIRMED (doc text) | Ari types nothing that carries the lesson. The lessons ("`X \ | None` without a default is still required"; "a shape change ripples to every reader") already live in the Lesson comments, the tests and `notes.md`. | **Rejected, by Ari.** Asked October 9; Ari chose to keep all four TODOs as planned. The reasoning is recorded in the TODO section so the code reviewer doesn't re-raise it. The build-plan re-marking proposal stays open. |
+| 10 | strict time parsing rejects common formats | nit | Pydantic's time parsing is strict: `"7:30"`, `"7pm"`, `"7:00 PM"`, `"8:00pm"` and `"24:00"` are all rejected (`time_parsing`), while an integer `68400` is accepted as a **timezone-aware** `19:00:00+00:00`. A2 triples the time fields per show (`time`, `end_time`, each act's `start_time`). Mitigation: in my one sample the model emitted ISO times (`"19:30:00"`, `"23:00:00"`), so the risk is real but may be small. | Snippets; one `gemma4:e4b` call. CONFIRMED (parsing) / PLAUSIBLE (frequency) | Any one bad time fails the whole page and triggers a re-ask, so a richer schema could look worse for a format reason, not a content one. An aware time would later fail to compare with naive ones in A5. | **Fixed (partly deferred by design).** Every time field's description says 24-hour `HH:MM` (test-enforced); the eval classifies parse failures by field. **Superseded October 9 by Ari:** the lenient conversion is now in A2, not deferred — a `BeforeValidator` normalizer (new Design › Time normalizer: 12-hour with meridiem, null-ish words → `None`, tzinfo dropped, ambiguous `"7:30"` and integers rejected), with its own tests. Not seen by the plan reviewer; Ari decides whether it needs a round. |
+| 11 | time rule for ranges unstated | nit | The `time` description doesn't say which time counts when a listing gives both doors and music. | Plan §Design; common "Doors 7 / Show 8" listings. PLAUSIBLE | Inconsistent choices across runs change reconcile's key and read as time changes, i.e. remove + insert (requirements, Agent Reconciliation). | **Fixed.** The `time` description defines it as when the music starts, not doors; test asserts it mentions doors (TODO #1 lesson updated). |
+| 12 | empty acts list allowed | nit | `acts` is required but can be `[]`. The requirements say a show has "one or more" artists, and the non-music rule says artist-less entries are not shows. The plan doesn't say whether that is a schema rule (`min_length=1`) or A3's completeness check. | `requirements-initial.md` "Show" ("Artists … One or more"). PLAUSIBLE | Left implicit, A3 may assume the schema enforces it while the schema assumes A3 does. A leaked "Karaoke" with `acts: []` passes both. | **Fixed.** `acts` stays a plain list; `acts=[]` validates, pinned by a test that says A3 owns the check; Step 6 adds the non-empty-`acts` completeness check to A3. Reason in Design › Consequences: a schema rule would turn one leaked entry into a full-page re-ask. |
+| 13 | optional-null test proves too little | nit | The "every optional description contains `null`" test is satisfied by words like "nullable" or "not null". | Plan test table. PLAUSIBLE | The convention it guards ("say how to express not-stated") can quietly drop out while the test stays green. | **Fixed.** Descriptions must contain the exact phrase `otherwise null` (test table). |
+| 14 | images all labelled as PNG | nit | Both the pipeline and the eval label every image as `image/png`, including `terminal_bar_show_2.webp`. This predates A2 and affects both labels equally, but it adds noise to the two image rows. | `nodes.py:151`; `run_eval.py:124`. CONFIRMED | The poster results for the webp fixture may reflect a mislabelled image rather than the model. | **Rejected.** The `image/png` label is a pre-existing bug on a path the build plan defers (§8, image-embedded shows) and affects every label equally. Not fixed in A2; Step 1 and Risks record it as known noise on the two image rows. |
+| 15 | testpaths pull A7 forward | nit | Adding `agent_worker/tests` to `testpaths` pulls part of A7 (v0.1-G14) forward, but Step 6 doesn't update A7's item. | `alpha-build-plan.md` A7 item 1; plan Step 6. CONFIRMED | A7 later redoes or contradicts the change ("a `tests/` directory and a narrower `python_files`"). | **Fixed.** Step 6 edits A7's v0.1-G14 item to say the `agent_worker/tests` path was added to `testpaths` in A2. |
+| 16 | results miss model digest | nit | Reproducibility: the results files don't record the model digest, Ollama version or options. | Plan Step 1. PLAUSIBLE | A later "after" or re-run can't be checked against the same model build, and `ollama pull` silently changes `gemma4:e4b`. | **Fixed.** Results files record the model digest (`/api/show`), Ollama version (`/api/version`) and request options, with `options.seed` = run index; temperature left at the pipeline default (Step 1). |
+| 17 | only one fixture shows price | nit | Only one fixture shows any price (Zhora: `$12`–`$34`); White Squirrel, Midway and Terminal have none. | Cleaned-fixture scan. CONFIRMED | Admission fill rates and the single-price → `admission_day` rule are measured on one page × 3 runs. The verdict should say so rather than generalize. | **Fixed.** Added to Risks: admission fill rates and the single-price rule rest on one page × 3 runs. |
 
 **Suggested changes, by number** (the table holds the evidence; these are what I'd change in the plan):
 
@@ -1071,7 +1104,7 @@ the paths below rather than the whole tree. A2's files:
   `agent_worker/tests/{__init__,test_extraction_schema,test_prompts}.py`.
 - *Modified:* `agent_worker/{schemas,nodes}.py`, `agent_worker/eval/run_eval.py`,
   `apps/api/pyproject.toml` (`testpaths`), `apps/api/.gitignore` (`eval/results/`).
-- *Docs:* this file (Eval reference, Eval results, D6); `docs/dev/alpha-build-plan.md` — only
+- *Docs:* this file (Eval reference, Eval results, [D6: Ollama context window for A2 eval]); `docs/dev/alpha-build-plan.md` — only
   the v0.1-G25 row, the A2 status line, and the new A3 / A5 / A6 / A7 bullets (other hunks in that file are
   B2's); `docs/arch/arch-initial.md` — only the italic note at the end of the "Fetch and extract"
   paragraph; `docs/dev/notes.md` — the last two sections (Pydantic `X | None`; Ollama `/v1`).
@@ -1085,7 +1118,10 @@ machine-readable twin in `reference.py`). Step 2: baseline, 18 runs. Step 3: tes
 against the old schema plus a bare `ActExtraction` (127 failed / 17 passed — the failures were the
 missing fields, the old required `time`, the absent normalizer behaviour, the old prompt: no import
 errors). Step 4: scaffold. Step 5 (`schema-only`, `after`) **not run** — it waits for Ari's TODOs and
-D6. Step 6: docs, except ticking A2.
+D6.
+**Gloss:** Ollama context window for A2 eval
+
+Step 6: docs, except ticking A2.
 
 **Departures from the plan, each with its reason.**
 
@@ -1153,7 +1189,7 @@ to a scratch state they take the suite to 145 passed, then restored.
 
 **Where to look hardest.**
 
-1. **`normalize.py`** — it was added after plan review round 1, so no second model has seen it (D1).
+1. **`normalize.py`** — it was added after plan review round 1, so no second model has seen it ([D1: the time normalizer]).
    The two regexes, the `bool | int | float` check (bool is an `int`), `"12am"`/`"12pm"`, and that
    `"19:30-0500"` and `"19:30-05"` are handled.
 2. **`validate_field` in `test_extraction_schema.py`** — it rebuilds `Annotated[annotation, *metadata]`
@@ -1188,18 +1224,18 @@ to a scratch state they take the suite to 145 passed, then restored.
 
 **Counts:** 0 blocker, 4 should-fix, 6 nit. **Verdict: proceed after fixes.** The scaffold matches the plan, and the four TODO blocks are well formed: Lesson, Code and Check are each present, the Code pastes cleanly, and the file:line links are correct. The normalizer, the harness's retry accounting and the test wiring hold up. The should-fixes are concentrated in the measurement, because A2's verdict will rest on it.
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| 1 | should-fix | **The baseline can't be regenerated from the tree, but D6 recommends option (b), "re-run the baseline".** The baseline's schema (`ticket_info`, required `time`, `list[str]` acts) and its verbatim pre-A2 prompt exist nowhere now: `schemas.py` already has the new fields, `prompts._BASE` has the new wording, and the step-0 state was never committed (`prompts.py` is untracked). Results files also don't record the prompt text or the JSON schema each label sent. The Eval results heading says "regenerable with `… --label <label>`", which is not true for `baseline`. | `schemas.py:119-194` (no `ticket_info`); `prompts.py:20-28`; `git status` (`prompts.py` untracked); `baseline.json` keys are `label, started_at, include_new_rules, options, provenance, aggregate, runs`, with no prompt or schema. CONFIRMED | If Ari picks (b), the "re-run baseline" will quietly run something else, either the new schema or a hand reconstruction, and `baseline` vs `schema-only` vs `after` stop being the conditions the plan compares. The 4096-window problem makes this worse: the new schema is 68% larger (2,418 → 4,057 chars), so any label run at 4096 is confounded by size as well. | **Fixed.** New `eval/legacy.py` freezes the pre-A2 schema (verbatim from 283564e) and the step-0 instruction; `--legacy` runs it, so `baseline` is re-runnable independent of git or the live files. Every results file now stores the instruction text, the JSON schema, their hashes and the schema's size (`request`), plus `loaded_context_length`; `baseline.json` got a reconstructed `request` (marked as reconstructed, not captured). A test pins that `legacy=True` sends "any ticket info" and the old schema. The Eval results note now says which flag regenerates each label. The 68% schema growth is a real confound at 4096 and is now visible per label in `--compare`. |
-| 2 | should-fix | **The normalizer rejects valid ISO times that Pydantic accepted before it existed.** It never passes a string through to Pydantic. Any string its two regexes don't match is refused, including fractional seconds. | `normalize.py:39-42,93`. Probe: `"19:30:00.000"`, `"19:30:00.123456"` → `ValueError`. Plain `TypeAdapter(datetime.time \| None)` accepts both (and `"19:30:00,5"`). CONFIRMED | This contradicts the plan's contract that normalization "only turns *recoverable* formats into successes" (Design › Time normalizer). A model emitting ISO-with-milliseconds, a common serializer output, now costs a full-page re-ask where the pre-A2 schema succeeded. That flatters `baseline` against `schema-only` / `after` on the time-failure row, the opposite of the bias the plan notes. Fix: accept an optional `(?:[.,]\d+)?` after seconds in `_TWENTY_FOUR_HOUR` and keep the microseconds, or truncate them. Add `"19:30:00.000"` to the accepted table. | **Fixed.** `_TWENTY_FOUR_HOUR` accepts `[.,]\d+` after the seconds and keeps up to six digits as microseconds. Added `"19:30:00.000"` and `"19:30:00.500"` (→ `time(19,30,0,500000)`) to the accepted table, run against all three fields. Test written first, saw it fail. |
-| 3 | should-fix | **The leak metric can't see a leak that comes back with `acts: []`.** `score_extraction` matches non-music terms against act names only. A show with no acts contributes no names, so it is never counted, yet the plan's own Consequences section predicts that shape ("one leaked 'Karaoke' entry … with `acts: []`"). The baseline already produced two empty-`acts` shows (poster 2, runs 0 and 1), and the harness recorded them nowhere. The numbers in the results text were counted by hand. | `run_eval.py:221-231`; `baseline.json` `terminal_poster_2` runs 0–1: `'acts': []`; `aggregate` has no empty-acts field. CONFIRMED | "Non-music leaks: 0" can be a false zero, precisely for the v0.1-G9 rule (TODO #3) that A2 is measuring. Fix: count `empty_acts` per run and in `aggregate` / `compare`. Consider also matching the terms against the `venue` string, since a model sometimes puts the entry's title there. | **Fixed.** `score_extraction` now counts `empty_acts` per run, aggregate and `--compare` carry it, and leak matching also checks the `venue` string. Tests first: empty acts counted, venue-titled leak counted, aggregate sums over ok runs only. `--rescore` recomputed `baseline.json`: **empty_acts = 2**, leaks still 0 (recorded in Eval results — the false-zero caveat is now stated). |
-| 4 | should-fix | **`"7p"` / `"8:30p"`, the exact format on the Midway fixture, are rejected even though they carry an explicit meridiem.** The plan's rule is that "12-hour with an explicit meridiem is unambiguous". `_TWELVE_HOUR` requires the `m`. | `normalize.py:32-34`. Probe: `"7p"`, `"8:30p"`, `"7P"` → `ValueError`. The cleaned Midway text contains `7p`, `6p`, `8p` (8+ occurrences). CONFIRMED | A model that copies the page's own spelling triggers a re-ask on one of the three fixtures that matter most. The by-field parse-failure row would then report a normalizer gap as model unreliability. Fix: `(?P<meridiem>[ap])\.?(?:m\.?)?`, plus `"7p"` / `"8:30p"` rows in the accepted test table. | **Fixed.** `_TWELVE_HOUR` meridiem is `[ap]\.?(?:m\.?)?`, so `"7p"`, `"8:30p"`, `"7P"`, `"11a"` convert; a bare `"7"` still doesn't (no meridiem). Rows added to the accepted table, test first. |
-| 5 | nit | **TODO #2's Check doesn't go green until #1 is filled too.** `test_acts_must_be_objects` builds a whole `ShowExtraction` from `minimal_show()`, which omits `time`. With only #2 filled it stays red on `time: missing`. Separately, its `pytest.raises(ValidationError)` half passes for *any* error, not specifically the `acts` one. | Worktree: #2's Code block alone → `test_acts_must_be_objects`, `test_an_empty_acts_list_is_deliberately_valid` still fail (missing `time`). `test_extraction_schema.py:167-173`. CONFIRMED | Ari fills #2, runs the named Check, sees red, and goes looking for a mistake that isn't there. A gap should cost minutes. Fix: either say "after #1" in TODO #2's Check, or validate `acts` in isolation (`validate_field(ShowExtraction, "acts", ["Band A"])`) and assert the error `loc` starts with `("acts", 0)`. | **Fixed.** `test_acts_must_be_objects` and `test_an_empty_acts_list_is_deliberately_valid` now validate the `acts` field in isolation (`validate_field`), so TODO #2 alone turns the first green (verified: both pass with only #2 applied; the `ValidationError` is now specifically on the `acts` field). TODO #2's Check comment says the round-trip tests also need #1. |
-| 6 | nit | **Cross-midnight end times are real in the fixtures, and nothing downstream is warned.** White Squirrel lists "Nona … 9:00 pm - 12:00 am", which normalizes correctly to `end_time` 00:00, earlier than its start of 21:00. | Cleaned White Squirrel text. The A3 bullets added to `alpha-build-plan.md` mention non-empty `acts` but not this. CONFIRMED (fixture) / PLAUSIBLE (impact) | A3's consistency check, or A6's write, may flag or reject a correct record as "ends before it starts". Fix: one line under A3: an `end_time` earlier than `time` means the next day. | **Fixed.** New A3 bullet in `alpha-build-plan.md`: consistency/plausibility must allow `end_time` earlier than `time` (next day), citing White Squirrel's "9:00 pm - 12:00 am". |
-| 7 | nit | **The harness's provenance is captured but not surfaced, and two fields mislead.** `compare()` prints no provenance, so a `baseline` at 4096 next to a label at 32768 (D6) would print side by side with nothing to show they differ. `started_at` is stamped when the file is written, after all runs. Each baseline run record carries `"seed": 0/1/2` even though seeds weren't applied (only the top-level `options.seed` note says so). | `run_eval.py:368-390`, `:303`, `:438`; `baseline.json` runs. CONFIRMED | Like-for-like violations are invisible at exactly the moment the labels get compared. Fix: print `loaded_context_length`, `model_digest` and `include_new_rules` per label in `compare()`; take `started_at` before the loop; drop or annotate the per-run `seed` in `baseline.json`. | **Fixed.** `compare()` prints loaded context window, model digest, legacy flag, instruction hash, schema size and `started_at` above the metrics; `started_at` is taken before the loop; baseline's per-run `seed` fields are null and its `options.seed` note says why. |
-| 8 | nit | **Stale "step-0 wording" claims.** Departure 8 records that `include_new_rules=False` returns the *new* base wording, but the test comment and the plan body still call it the step-0 wording. | `test_prompts.py:82-83`; plan Design › Prompt ("returns the step-0 wording (base + `page_readable`, no new rules)"). CONFIRMED | Whoever reads the `schema-only` verdict will assume its prompt equals baseline's minus nothing. It actually differs from baseline in the base sentence as well as the schema, so the attribution `schema-only` exists to provide is slightly muddied. The verdict should say so. | **Fixed.** Plan Design › Prompt, the `test_prompts.py` comment, and the Step 5 text now say `include_new_rules=False` is base + `page_readable` with A2's one base-sentence edit, not the literal pre-A2 text; Step 5's `schema-only` note says its verdict is "schema plus that sentence". |
-| 9 | nit | `fake_client()` has no explanation. `AGENTS.md` asks that each test helper say in plain terms what it is. | `test_prompts.py:50-51`. CONFIRMED | Minor convention gap. Its neighbours (`FakeCompletions`, `sent_text`) both have one. | **Fixed.** `fake_client()` has a docstring. |
-| 10 | nit | The Eval reference says "the pages omit the year", but the Terminal Bar html states **"AUGUST 2026"**. | Cleaned Terminal text: "Music Calendar AUGUST 2026 OPEN MIC …". The plan's Eval reference, last paragraph. CONFIRMED | A free correctness check is left on the table. The posters' "2024" error is real, but on the html page the year *can* be scored. Optional: score the year there, or correct the sentence. | **Fixed.** The Eval reference sentence now says Zhora and the posters omit the year, the other pages state August 2026. Scoring the year on the Terminal Bar page is possible; not added (the baseline's wrong-year finding is on the posters, which have no page text to score against). |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | baseline cannot be regenerated | should-fix | **The baseline can't be regenerated from the tree, but [D6: Ollama context window for A2 eval] recommends option (b), "re-run the baseline".** The baseline's schema (`ticket_info`, required `time`, `list[str]` acts) and its verbatim pre-A2 prompt exist nowhere now: `schemas.py` already has the new fields, `prompts._BASE` has the new wording, and the step-0 state was never committed (`prompts.py` is untracked). Results files also don't record the prompt text or the JSON schema each label sent. The Eval results heading says "regenerable with `… --label <label>`", which is not true for `baseline`. | `schemas.py:119-194` (no `ticket_info`); `prompts.py:20-28`; `git status` (`prompts.py` untracked); `baseline.json` keys are `label, started_at, include_new_rules, options, provenance, aggregate, runs`, with no prompt or schema. CONFIRMED | If Ari picks (b), the "re-run baseline" will quietly run something else, either the new schema or a hand reconstruction, and `baseline` vs `schema-only` vs `after` stop being the conditions the plan compares. The 4096-window problem makes this worse: the new schema is 68% larger (2,418 → 4,057 chars), so any label run at 4096 is confounded by size as well. | **Fixed.** New `eval/legacy.py` freezes the pre-A2 schema (verbatim from 283564e) and the step-0 instruction; `--legacy` runs it, so `baseline` is re-runnable independent of git or the live files. Every results file now stores the instruction text, the JSON schema, their hashes and the schema's size (`request`), plus `loaded_context_length`; `baseline.json` got a reconstructed `request` (marked as reconstructed, not captured). A test pins that `legacy=True` sends "any ticket info" and the old schema. The Eval results note now says which flag regenerates each label. The 68% schema growth is a real confound at 4096 and is now visible per label in `--compare`. |
+| 2 | normalizer rejects valid ISO times | should-fix | **The normalizer rejects valid ISO times that Pydantic accepted before it existed.** It never passes a string through to Pydantic. Any string its two regexes don't match is refused, including fractional seconds. | `normalize.py:39-42,93`. Probe: `"19:30:00.000"`, `"19:30:00.123456"` → `ValueError`. Plain `TypeAdapter(datetime.time \ | None)` accepts both (and `"19:30:00,5"`). CONFIRMED | This contradicts the plan's contract that normalization "only turns *recoverable* formats into successes" (Design › Time normalizer). A model emitting ISO-with-milliseconds, a common serializer output, now costs a full-page re-ask where the pre-A2 schema succeeded. That flatters `baseline` against `schema-only` / `after` on the time-failure row, the opposite of the bias the plan notes. Fix: accept an optional `(?:[.,]\d+)?` after seconds in `_TWENTY_FOUR_HOUR` and keep the microseconds, or truncate them. Add `"19:30:00.000"` to the accepted table. | **Fixed.** `_TWENTY_FOUR_HOUR` accepts `[.,]\d+` after the seconds and keeps up to six digits as microseconds. Added `"19:30:00.000"` and `"19:30:00.500"` (→ `time(19,30,0,500000)`) to the accepted table, run against all three fields. Test written first, saw it fail. |
+| 3 | leak metric misses empty-act leaks | should-fix | **The leak metric can't see a leak that comes back with `acts: []`.** `score_extraction` matches non-music terms against act names only. A show with no acts contributes no names, so it is never counted, yet the plan's own Consequences section predicts that shape ("one leaked 'Karaoke' entry … with `acts: []`"). The baseline already produced two empty-`acts` shows (poster 2, runs 0 and 1), and the harness recorded them nowhere. The numbers in the results text were counted by hand. | `run_eval.py:221-231`; `baseline.json` `terminal_poster_2` runs 0–1: `'acts': []`; `aggregate` has no empty-acts field. CONFIRMED | "Non-music leaks: 0" can be a false zero, precisely for the v0.1-G9 rule (TODO #3) that A2 is measuring. Fix: count `empty_acts` per run and in `aggregate` / `compare`. Consider also matching the terms against the `venue` string, since a model sometimes puts the entry's title there. | **Fixed.** `score_extraction` now counts `empty_acts` per run, aggregate and `--compare` carry it, and leak matching also checks the `venue` string. Tests first: empty acts counted, venue-titled leak counted, aggregate sums over ok runs only. `--rescore` recomputed `baseline.json`: **empty_acts = 2**, leaks still 0 (recorded in Eval results — the false-zero caveat is now stated). |
+| 4 | 7p times rejected by normalizer | should-fix | **`"7p"` / `"8:30p"`, the exact format on the Midway fixture, are rejected even though they carry an explicit meridiem.** The plan's rule is that "12-hour with an explicit meridiem is unambiguous". `_TWELVE_HOUR` requires the `m`. | `normalize.py:32-34`. Probe: `"7p"`, `"8:30p"`, `"7P"` → `ValueError`. The cleaned Midway text contains `7p`, `6p`, `8p` (8+ occurrences). CONFIRMED | A model that copies the page's own spelling triggers a re-ask on one of the three fixtures that matter most. The by-field parse-failure row would then report a normalizer gap as model unreliability. Fix: `(?P<meridiem>[ap])\.?(?:m\.?)?`, plus `"7p"` / `"8:30p"` rows in the accepted test table. | **Fixed.** `_TWELVE_HOUR` meridiem is `[ap]\.?(?:m\.?)?`, so `"7p"`, `"8:30p"`, `"7P"`, `"11a"` convert; a bare `"7"` still doesn't (no meridiem). Rows added to the accepted table, test first. |
+| 5 | TODO 2 check needs TODO 1 | nit | **TODO #2's Check doesn't go green until #1 is filled too.** `test_acts_must_be_objects` builds a whole `ShowExtraction` from `minimal_show()`, which omits `time`. With only #2 filled it stays red on `time: missing`. Separately, its `pytest.raises(ValidationError)` half passes for *any* error, not specifically the `acts` one. | Worktree: #2's Code block alone → `test_acts_must_be_objects`, `test_an_empty_acts_list_is_deliberately_valid` still fail (missing `time`). `test_extraction_schema.py:167-173`. CONFIRMED | Ari fills #2, runs the named Check, sees red, and goes looking for a mistake that isn't there. A gap should cost minutes. Fix: either say "after #1" in TODO #2's Check, or validate `acts` in isolation (`validate_field(ShowExtraction, "acts", ["Band A"])`) and assert the error `loc` starts with `("acts", 0)`. | **Fixed.** `test_acts_must_be_objects` and `test_an_empty_acts_list_is_deliberately_valid` now validate the `acts` field in isolation (`validate_field`), so TODO #2 alone turns the first green (verified: both pass with only #2 applied; the `ValidationError` is now specifically on the `acts` field). TODO #2's Check comment says the round-trip tests also need #1. |
+| 6 | cross-midnight end times unhandled | nit | **Cross-midnight end times are real in the fixtures, and nothing downstream is warned.** White Squirrel lists "Nona … 9:00 pm - 12:00 am", which normalizes correctly to `end_time` 00:00, earlier than its start of 21:00. | Cleaned White Squirrel text. The A3 bullets added to `alpha-build-plan.md` mention non-empty `acts` but not this. CONFIRMED (fixture) / PLAUSIBLE (impact) | A3's consistency check, or A6's write, may flag or reject a correct record as "ends before it starts". Fix: one line under A3: an `end_time` earlier than `time` means the next day. | **Fixed.** New A3 bullet in `alpha-build-plan.md`: consistency/plausibility must allow `end_time` earlier than `time` (next day), citing White Squirrel's "9:00 pm - 12:00 am". |
+| 7 | provenance captured but not surfaced | nit | **The harness's provenance is captured but not surfaced, and two fields mislead.** `compare()` prints no provenance, so a `baseline` at 4096 next to a label at 32768 (D6) would print side by side with nothing to show they differ. `started_at` is stamped when the file is written, after all runs. Each baseline run record carries `"seed": 0/1/2` even though seeds weren't applied (only the top-level `options.seed` note says so). | `run_eval.py:368-390`, `:303`, `:438`; `baseline.json` runs. CONFIRMED | Like-for-like violations are invisible at exactly the moment the labels get compared. Fix: print `loaded_context_length`, `model_digest` and `include_new_rules` per label in `compare()`; take `started_at` before the loop; drop or annotate the per-run `seed` in `baseline.json`. | **Fixed.** `compare()` prints loaded context window, model digest, legacy flag, instruction hash, schema size and `started_at` above the metrics; `started_at` is taken before the loop; baseline's per-run `seed` fields are null and its `options.seed` note says why. |
+| 8 | stale step-0 wording | nit | **Stale "step-0 wording" claims.** Departure 8 records that `include_new_rules=False` returns the *new* base wording, but the test comment and the plan body still call it the step-0 wording. | `test_prompts.py:82-83`; plan Design › Prompt ("returns the step-0 wording (base + `page_readable`, no new rules)"). CONFIRMED | Whoever reads the `schema-only` verdict will assume its prompt equals baseline's minus nothing. It actually differs from baseline in the base sentence as well as the schema, so the attribution `schema-only` exists to provide is slightly muddied. The verdict should say so. | **Fixed.** Plan Design › Prompt, the `test_prompts.py` comment, and the Step 5 text now say `include_new_rules=False` is base + `page_readable` with A2's one base-sentence edit, not the literal pre-A2 text; Step 5's `schema-only` note says its verdict is "schema plus that sentence". |
+| 9 | fake client helper unexplained | nit | `fake_client()` has no explanation. `AGENTS.md` asks that each test helper say in plain terms what it is. | `test_prompts.py:50-51`. CONFIRMED | Minor convention gap. Its neighbours (`FakeCompletions`, `sent_text`) both have one. | **Fixed.** `fake_client()` has a docstring. |
+| 10 | year omission claim contradicted | nit | The Eval reference says "the pages omit the year", but the Terminal Bar html states **"AUGUST 2026"**. | Cleaned Terminal text: "Music Calendar AUGUST 2026 OPEN MIC …". The plan's Eval reference, last paragraph. CONFIRMED | A free correctness check is left on the table. The posters' "2024" error is real, but on the html page the year *can* be scored. Optional: score the year there, or correct the sentence. | **Fixed.** The Eval reference sentence now says Zhora and the posters omit the year, the other pages state August 2026. Scoring the year on the Terminal Bar page is possible; not added (the baseline's wrong-year finding is on the posters, which have no page text to score against). |
 
 **Checked and found sound:**
 - **Normalizer, intended cases.** `normalize_time` behaves as its table says: `bool` is caught before `int`, `"12am"`/`"12pm"`/`"12:00:00 AM"` are correct, `"19:30-0500"`/`"+0530"` are dropped naive, `"19:30 PM"`/`"0pm"`/`"13pm"`/`"24:00"`/`"7:60pm"` are refused, and refusals are `value_error`, the error type `instructor` re-asks on.
@@ -1210,7 +1246,10 @@ to a scratch state they take the suite to 145 passed, then restored.
 - **Wiring tests.** They are behavioural (sentinel through a fake client) and would catch a module sending its own string.
 - **Test collection.** `testpaths` doesn't collect `local_test.py`, and the results directory is ignored at the right path.
 - **Docs.** The A3/A5/A6/A7/v0.1-G25 build-plan bullets and the two `notes.md` entries are accurate against what I reproduced.
-- **D6.** Escalating it rather than changing the Ollama setup was right. Option (b) is the sound recommendation, but see #1: it needs a reproducible baseline first.
+- **D6.**
+  **Gloss:** Ollama context window for A2 eval
+
+  Escalating it rather than changing the Ollama setup was right. Option (b) is the sound recommendation, but see #1: it needs a reproducible baseline first.
 
 **Resolved October 9, 2026 (author, Claude Sonnet 5.5).** All 10 Resolution cells filled: 10 fixed, 0 rejected.
 `Rejected:` none. Fixes were tests-first where testable (#2, #3, #4, #5, #1's legacy configuration); the
@@ -1242,13 +1281,13 @@ build-plan text, `eval/results/baseline.json` (reconstructed `request`, nulled s
 **Where to look hardest:** `eval/legacy.py` — a hand copy of the old schema; it should match
 `git show 283564e:apps/api/agent_worker/schemas.py` field for field (I diffed the saved original against git's
 and it was identical, but the copy in the repo has the comments dropped). And that `--legacy` has been exercised
-live only once, on one poster (it ran, 1 show); the full baseline re-run waits on D6. Its stored
+live only once, on one poster (it ran, 1 show); the full baseline re-run waits on [D6: Ollama context window for A2 eval]. Its stored
 baseline `request` is reconstructed from the same module, so matching hashes prove consistency, not a
 record of what was sent at run time.
 
 ### Round 3 — Claude Sonnet 5.5, October 9, 2026 (environment fix, after Ari filled the TODOs)
 
-**Scope.** Not a code-review fix; this resolves D6. Files: **new**
+**Scope.** Not a code-review fix; this resolves [D6: Ollama context window for A2 eval]. Files: **new**
 `apps/api/ollama/gemma4-e4b-32k.Modelfile`; `apps/api/.env` (gitignored; `MODEL_NAME=gemma4-e4b-32k`),
 `apps/api/.env.example`; `agent_worker/eval/run_eval.py` (`MODELS = [settings.model_name]`; tag-tolerant
 model-name matching for `/api/ps` and `/api/tags`, since Ollama lists an untagged model as `name:latest`);
@@ -1291,12 +1330,12 @@ verdict rests on one small model at N=3.
 `agent_worker/schemas.py` (the PM rule — code); `agent_worker/prompts.py`, `agent_worker/tests/{test_prompts,
 test_extraction_schema}.py`, `apps/calendar/lib/{metro,params}.test.ts` (comment tidy, plus the new PM tests);
 `docs/arch/{requirements-initial,data-model-initial,arch-initial}.md`; `docs/dev/alpha-build-plan.md`; `docs/dev/notes.md`;
-this file (Status, Design › Time normalizer, Decisions for Ari D1–D5, Eval results › Addendum, Refinement strategies:
-F2/F9, S1/S11/S12, "S1 look: results", updated order, Start here).
+this file (Status, Design › Time normalizer, Decisions for Ari [D1: the time normalizer]–[D5: re-mark A2 item as written], Eval results › Addendum, Refinement strategies:
+[F2: single price goes to admission advance]/[F9: acts not split], [S1: use structured data where the page has it]/[S11: set the sampling temperature]/[S12: constrain output to the JSON schema], "S1 look: results", updated order, Start here).
 
 **What changed, and why.**
 
-1. **Decisions for Ari D1–D5 resolved** (Ari, October 10). D1, D4 and D5 accepted as recommended. D2 reversed:
+1. **Decisions for Ari D1–D5 resolved** (Ari, October 10). D1, [D4: normalizer as fifth gap] and D5 accepted as recommended. [D2: reject ambiguous times like 7:30] reversed:
    assume PM. #3 accepted, conditional on a source of truth for the metro's zone, which already exists
    (`metro.timezone`); its second role is now written into the three design docs.
 2. **The PM rule, tests first.** Added the accepted cases (`"7:30"` → 19:30, `"7"` → 19:00, `"9:45"`, `"1:00"`,
