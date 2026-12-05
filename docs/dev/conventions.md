@@ -228,10 +228,23 @@ It is a report until the documentation sweep is complete. It is not yet part of 
 - **Capability** is something the app can do or guarantee (show a calendar, keep stored shows current, limit abuse).
   Requirements are grouped by capability, each with a three-letter code in `requirements-master.md`, and the grouping
   does not depend on whether an agent does the work. **Workstream** is where work is done (Pipeline, Product, and so on;
-  `beta-build-plan.md` §2: an area of the code and the services around it). Both are meant to last. They slice the app
+  the table below: an area of the code and the services around it). Both are meant to last. They slice the app
   differently on purpose: a capability says *what*, a workstream says *where*, and one requirement can span
   workstreams. **Never store a workstream on a requirement**: its ID is permanent, but which code builds it changes when
   the code is reorganized. Find the workstream through the requirement's `Built by` milestone.
+
+  The workstreams are defined here, once. Plans and registers cite this table and do not redefine it:
+
+  | Workstream | What it is | Where it lives |
+  |---|---|---|
+  | **Pipeline** | The agent worker: fetch, extract, validate, reconcile, commit | `apps/api/agent_worker/` |
+  | **Product** | The data model, API and public calendar | `apps/api/app/`, `apps/calendar/`, `app/schemas.py` and the generated contract |
+  | **Platform** | Security and access for anonymous users | The API and the Next.js request path |
+  | **Operations** | Hosted services, CI and runbooks | Railway, Vercel, Neon, R2, `.github/`, `Makefile` |
+  | **Admin** | The operator-facing surface | `apps/admin/` (an untouched template today, `arch-initial.md` §7) and the MCP admin server |
+  | **Quality** | Conventions and review findings that cut across the repo | The whole repo |
+
+  A workstream is added or renamed in this table, in the same change that first uses the new name.
 - **Feature flag** is a named on/off switch for a behavior that must differ by environment or be switchable without a
   code change (`app/flags.py`, `docs/dev/environments.md` "Feature flags"; C3.1). **"Flag" alone** is a user flagging a
   wrong listing (`arch-initial.md` §7), and `RunTrigger.FLAG_THRESHOLD` means that. Write "feature flag" for the toggle.

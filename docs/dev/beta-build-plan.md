@@ -26,16 +26,9 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 
 ## 2. Workstreams and milestones
 
-A **workstream** is an area of the code and the services around it. Milestones in different workstreams can run in parallel, except where §4 says they can't. A workstream is not a requirement **capability** (`requirements-master.md`, "Capabilities"): a capability says what the app must do, a workstream says where the work happens, and one requirement can span workstreams. A requirement never records its workstream, because its ID is permanent while the code that builds it can be reorganized; follow its `Built by` milestone to this table.
+A **workstream** is an area of the code and the services around it. The six workstreams (Pipeline, Product, Platform, Operations, Admin, Quality), what each one is and where it lives are defined in `conventions.md` ("Terms"), because they outlast Beta and other documents use them. This plan assigns each milestone to the workstream where most of its work lands, with a secondary one where it reaches into another. Milestones in different workstreams can run in parallel, except where §4 says they can't.
 
-| Workstream | What it is | Where it lives |
-|---|---|---|
-| **Pipeline** | The agent worker: fetch, extract, validate, reconcile, commit | `apps/api/agent_worker/` |
-| **Product** | The data model, API and public calendar | `apps/api/app/`, `apps/calendar/`, `app/schemas.py` and the generated contract |
-| **Platform** | Security and access for anonymous users | The API and the Next.js request path |
-| **Operations** | Hosted services, CI and runbooks | Railway, Vercel, Neon, R2, `.github/`, `Makefile` |
-| **Admin** | The operator-facing surface | `apps/admin/` (an untouched template today, `arch-initial.md` §7) and the MCP admin server |
-| **Quality** | Conventions and review findings that cut across the repo | The whole repo |
+A workstream is not a requirement **capability** (`requirements-master.md`, "Capabilities"): a capability says what the app must do, a workstream says where the work happens, and one requirement can span workstreams. A requirement never records its workstream, because its ID is permanent while the code that builds it can be reorganized; follow its `Built by` milestone to the table below.
 
 | Milestone | Name | Workstream | Covers |
 |---|---|---|---|

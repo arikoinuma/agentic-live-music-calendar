@@ -42,7 +42,7 @@ Requirements are grouped by capability, whether or not an agent or a model does 
 should survive a change in how it is built.
 
 - **A capability is not a workstream.** A capability says *what* the app must do. A workstream
-  (`beta-build-plan.md` §2) says *where* the work happens: an area of the code and the services around it. Both are
+  (`conventions.md`, "Terms") says *where* the work happens: an area of the code and the services around it. Both are
   meant to last past Beta. They slice the app differently, so one requirement can span workstreams, and a requirement
   never records its workstream. The reason is that a requirement's ID is permanent, while the mapping from a
   requirement to the code that builds it changes whenever the code or its services are reorganized. To find a
