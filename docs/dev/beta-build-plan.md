@@ -26,7 +26,7 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 
 ## 2. Workstreams and milestones
 
-A **workstream** is an area of the code and the services around it. Milestones in different workstreams can run in parallel, except where §4 says they can't.
+A **workstream** is an area of the code and the services around it. Milestones in different workstreams can run in parallel, except where §4 says they can't. A workstream is not a requirement **capability** (`requirements-master.md`, "Capabilities"): a capability says what the app must do and is permanent, a workstream says where the work happens and is for this phase, and one requirement can span workstreams. A requirement never records its workstream; follow its `Built by` milestone to this table.
 
 | Workstream | What it is | Where it lives |
 |---|---|---|

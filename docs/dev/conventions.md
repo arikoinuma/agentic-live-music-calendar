@@ -49,7 +49,7 @@ carries that defining document's scope.
 | `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-1`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
 | `GH-<n>` | GitHub issue `<n>` in this repository (the number is GitHub's own); its resolution record is `docs/dev/issues/gh-<n>-<slug>.md` |
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
-| `Req` | `docs/arch/requirements-master.md`, the current requirements (`Req-CAL-3`); its change-log rows are `Req-LOG-<n>`. `requirements-initial.md` is frozen and defines no IDs |
+| `Req` | `docs/arch/requirements-master.md`, the current requirements (`Req-CAL-3`); its change-log rows are `Req-LOG-<n>`. `requirements-initial.md` is frozen and defines no IDs. Its capability codes are the table in that document |
 
 Beta milestones are numbered `Beta1`, `Beta2`, … so `Beta-D1` is a plan-level decision and `Beta1-D1` is milestone 1's. They are not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
 
@@ -81,7 +81,7 @@ scope: `PQR1-4-CR1-2`, `GH-17-CR1-1`, `ISS-3-PR1-2`. `docs/dev/issues/README.md`
 | `<scope>-PR<round>-<n>` | a plan-review item | `A3-PR1-3` | that plan's Plan review rounds |
 | `<scope>-CR<round>-<n>` | a code-review item | `A3-CR1-3` | that plan's Code review rounds |
 | `v0.1-G<n>` | a known gap in the catalogue | `v0.1-G6` | `alpha-build-plan.md` §1.3 |
-| `Req-<AREA>-<n>` | a feature-level requirement; the area is a short code from the requirements doc (`CAL`, `SHW`, `AGT`) | `Req-SHW-4` | `requirements-master.md` §3 |
+| `Req-<CAP>-<n>` | a feature-level requirement; `<CAP>` is a capability's three-letter code (`CAL`, `SHW`, `EXT`) | `Req-SHW-4` | `requirements-master.md` §3 |
 | `Req-LOG-<n>` | a change to a requirement's meaning, with the old wording quoted | `Req-LOG-2` | `requirements-master.md` §4 |
 
 ### Why `K` and `v0.1-G`
@@ -225,6 +225,12 @@ It is a report until the documentation sweep is complete. It is not yet part of 
 
 ## Terms
 
+- **Capability** is something the app can do or guarantee (show a calendar, keep stored shows current, limit abuse).
+  Requirements are grouped by capability, each with a three-letter code in `requirements-master.md`, and the grouping
+  does not depend on whether an agent does the work. **Workstream** is where work is done (Pipeline, Product, and so on;
+  `beta-build-plan.md` §2) and is a planning construct for one phase. They slice the app differently on purpose: a
+  capability is permanent and says *what*, a workstream says *where*, and one requirement can span workstreams. **Never
+  store a workstream on a requirement.** Find it through the requirement's `Built by` milestone.
 - **Feature flag** is a named on/off switch for a behavior that must differ by environment or be switchable without a
   code change (`app/flags.py`, `docs/dev/environments.md` "Feature flags"; C3.1). **"Flag" alone** is a user flagging a
   wrong listing (`arch-initial.md` §7), and `RunTrigger.FLAG_THRESHOLD` means that. Write "feature flag" for the toggle.
