@@ -10,6 +10,8 @@
 
 **Designations:** the plan's own IDs (decisions, deferred items) use the scope `Beta` (`Beta-D1`, `Beta-DF1`), as `Dep` does for the deployment plan. Each milestone, when planned, gets its own scope `Beta<n>` (`Beta1-D2`, `Beta3-K1`); the hyphen tells the two apart. Bare IDs appear only inside the document that defines them. See `conventions.md`.
 
+**Requirements:** Beta's requirement changes are recorded in `docs/arch/requirements-master.md` (the one current requirements document, with `Req-` IDs and a change log), not in this plan. A milestone here cites the requirement it builds as `Req-<AREA>-<n>` with a gloss, and does not restate it. `requirements-initial.md` is frozen.
+
 **Purpose:** The alpha is live at `msp.pebblebeats.com` and its worker runs daily. Beta adds the functionality that makes the application ready to start production usage.
 
 Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha left open, and `deferred.md` for the register this scope was chosen from.
@@ -24,16 +26,9 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 
 ## 2. Workstreams and milestones
 
-A **workstream** is an area of the code and the services around it. Milestones in different workstreams can run in parallel, except where §4 says they can't.
+A **workstream** is an area of the code and the services around it. The six workstreams (Pipeline, Product, Platform, Operations, Admin, Quality), what each one is and where it lives are defined in `conventions.md` ("Terms"), because they outlast Beta and other documents use them. This plan assigns each milestone to the workstream where most of its work lands, with a secondary one where it reaches into another. Milestones in different workstreams can run in parallel, except where §4 says they can't.
 
-| Workstream | What it is | Where it lives |
-|---|---|---|
-| **Pipeline** | The agent worker: fetch, extract, validate, reconcile, commit | `apps/api/agent_worker/` |
-| **Product** | The data model, API and public calendar | `apps/api/app/`, `apps/calendar/`, `app/schemas.py` and the generated contract |
-| **Platform** | Security and access for anonymous users | The API and the Next.js request path |
-| **Operations** | Hosted services, CI and runbooks | Railway, Vercel, Neon, R2, `.github/`, `Makefile` |
-| **Admin** | The operator-facing surface | `apps/admin/` (an untouched template today, `arch-initial.md` §7) and the MCP admin server |
-| **Quality** | Conventions and review findings that cut across the repo | The whole repo |
+A workstream is not a requirement **capability** (`requirements-master.md`, "Capabilities"): a capability says what the app must do, a workstream says where the work happens, and one requirement can span workstreams. A requirement never records its workstream, because its ID is permanent while the code that builds it can be reorganized; follow its `Built by` milestone to the table below.
 
 | Milestone | Name | Workstream | Covers |
 |---|---|---|---|
@@ -396,6 +391,7 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 - Richer listings is **not** split.
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
+- Requirements live in one current document, `docs/arch/requirements-master.md`, with the alpha's frozen in `requirements-initial.md` and every change logged with the old wording quoted.
 
 **Decided December 3, 2026:** DEF-21 joins Beta (DEF-22 and DEF-23 build on it); DEF-5, DEF-14 and DEF-48 join Beta (the public edit and flag endpoints trigger them).
 
