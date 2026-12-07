@@ -1,8 +1,9 @@
 # PQR1-1: auto-format the Python code and broaden the lint rules
 
+**Gloss:** Code is not auto-formatted, and CI does not check it
 **Status:** PR open
 **Date:** November 6, 2026
-**Scope:** PQR1-1, PQR1-7
+**Scope:** [PQR1-1: Code is not auto-formatted, and CI does not check it], [PQR1-7: Only ruff's default rules are on]
 **Sources:** both in `docs/dev/review/2026-11-06-python-code-quality-review.md`, §3 Details rows PQR1-1 and PQR1-7 (and §7 steps 1–2)
 **Tier:** T0 — formatting and lint configuration (the README's T0 list names both). The handful of lint fixes are
 local, behavior-preserving rewrites, and the full suite verifies them
@@ -18,12 +19,14 @@ the designation check would read them as one, the line carries `designation-ok`.
 
 ### PQR1-1: the code isn't auto-formatted, and CI doesn't check it
 
+**Gloss:** Code is not auto-formatted, and CI does not check it
 No `line-length` was configured, so ruff assumed 88 while the code is written at about 120. CI (`.github/workflows/ci.yml`)
 ran only `ruff check`. **Fixed means:** `[tool.ruff] line-length = 120`, one `ruff format` run as its own commit,
 verified by an AST comparison, and `ruff format --check` in CI and in `make lint`.
 
 ### PQR1-7: only ruff's default rules are on
 
+**Gloss:** Only ruff's default rules are on
 The default is `E4`, `E7`, `E9`, `F`. **Fixed means:** the select list from the review, `per-file-ignores` for tests,
 and the real hits fixed.
 
@@ -37,8 +40,8 @@ T0, in two commits, so the formatting can be audited on its own:
    with a reason (`# noqa: <code> - <why>`), or waived for a path in `per-file-ignores` with a comment. Then add the
    format check to CI and `make lint`, plus a `make format` target.
 
-**Scope boundary, a choice made here:** PQR1-7's list of "real hits" includes the single-letter `l` (E741) and the
-exception names without an `Error` suffix (N818). Those are findings PQR1-18 and PQR1-17 in their own right, and fixing
+**Scope boundary, a choice made here:** [PQR1-7: Only ruff's default rules are on]'s list of "real hits" includes the single-letter `l` (E741) and the
+exception names without an `Error` suffix (N818). Those are findings [PQR1-18: Single-letter l as a variable name] and [PQR1-17: Exception names without an Error suffix] in their own right, and fixing
 them means renames across files. So they're waived only for the files they fire in, with a comment saying to remove
 the waiver when those findings land. That keeps the rules on everywhere else.
 
@@ -52,7 +55,7 @@ the waiver when those findings land. That keeps the rules on everywhere else.
 - **Failed first:**
   - `uv run ruff format --check .` at the base: **129 files would be reformatted** (107 at `line-length = 120`).
   - `ruff check` with the new rules before any fix: 1,823 hits. 1,781 were `S101` in tests; the remaining 42 are listed below.
-- **Commit 1, PQR1-1 formatting** (`1fc85ab`, 108 files):
+- **Commit 1, [PQR1-1: Code is not auto-formatted, and CI does not check it] formatting** (`1fc85ab`, 108 files):
   - `[tool.ruff] line-length = 120`, then `ruff format`.
   - **Verified:** the AST dump is identical for 166 of 167 files, and docstrings are identical for all of them. The one
     exception is `test_embedded_events_on_real_page.py`. The formatter had split a long `assert` and moved its
@@ -61,7 +64,7 @@ the waiver when those findings land. That keeps the rules on everywhere else.
     ignore was moved back to the `source=` argument it applies to (an AST no-op).
   - Four string-literal lines that the formatter moved (`labels.py`, three `argparse` help strings in `run_eval.py`)
     hold bare IDs. They're a documented known exception, so they got `designation-ok`.
-- **Commit 2, PQR1-7 rules, and the PQR1-1 CI step:**
+- **Commit 2, [PQR1-7: Only ruff's default rules are on] rules, and the PQR1-1 CI step:**
   - `pyproject.toml`: `select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "RET", "RUF", "N", "ASYNC", "DTZ", "S"]`.
     Ignored everywhere, with a reason: `E501` (the formatter owns code width; long why-comments are deliberate) and
     `RUF001`–`RUF003` (the prose deliberately uses typographic characters).
@@ -69,7 +72,7 @@ the waiver when those findings land. That keeps the rules on everywhere else.
     - tests: `S101`, `S105`, `S108`, `S603`, `ASYNC240`
     - `conftest.py`: `S101`
     - test support and developer tools (`app/testing/`, `model_eval/`, `local_test.py`): `S101`
-    - `N818` and `E741`, only in the six files they fire in (deferred to PQR1-17 and PQR1-18)
+    - `N818` and `E741`, only in the six files they fire in (deferred to [PQR1-17: Exception names without an Error suffix] and [PQR1-18: Single-letter l as a variable name])
   - **Fixed:**
     - `C416` ×2: reverted to a noqa (see the departures)
     - `RUF005`: list unpacking
@@ -115,7 +118,7 @@ the waiver when those findings land. That keeps the rules on everywhere else.
 ### Round 1
 
 **Scope:** commit range `8c90a38..HEAD` (`1fc85ab` formatting, `67a2c40` lint config, fixes, CI and this record). Reviewed
-against the record's Issues and Approach, the PQR1-1 and PQR1-7 rows of the review doc, and `docs/dev/issues/README.md`.
+against the record's Issues and Approach, the [PQR1-1: Code is not auto-formatted, and CI does not check it] and [PQR1-7: Only ruff's default rules are on] rows of the review doc, and `docs/dev/issues/README.md`.
 
 **Checked, and how:**
 - Commit 1's formatting-only claim. I compared a docstring-insensitive AST of every `.py` file changed between `8c90a38`

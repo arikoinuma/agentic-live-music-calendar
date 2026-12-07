@@ -1,8 +1,9 @@
 # PQR1-2: documentation cleanup
 
+**Gloss:** Tutorial scaffolding and stale "not yet" comments in the most-read files
 **Status:** PR open
 **Date:** November 6, 2026
-**Scope:** PQR1-2, PQR1-3 (Ari named it "a documentation cleanup")
+**Scope:** [PQR1-2: Tutorial scaffolding and stale "not yet" comments in the most-read files], [PQR1-3: apps/api/README.md is empty] (Ari named it "a documentation cleanup")
 **Sources:** both in `docs/dev/review/2026-11-06-python-code-quality-review.md`, §3 Details rows PQR1-2 and PQR1-3 (also
 §7 step 1, the first-impression pass)
 **Tier:** T0 — a comment-only pass (syntax trees compared before and after) plus a new README; no code behavior changes
@@ -17,6 +18,7 @@
 
 ### PQR1-2: tutorial scaffolding and stale "not yet" comments in the most-read files
 
+**Gloss:** Tutorial scaffolding and stale "not yet" comments in the most-read files
 **What's wrong** (the review's row, checked against the code at the diff base). Comments addressed to a learner, or no longer
 true, in:
 - `app/main.py`: the router comment says the routes exist "before the database does" (they've read the DB since C2), and
@@ -35,6 +37,7 @@ true, in:
 
 ### PQR1-3: `apps/api/README.md` is empty
 
+**Gloss:** apps/api/README.md is empty
 **What's wrong:** `wc -c apps/api/README.md` gives 0, and `pyproject.toml` declares it as the package readme. It's the
 first page a visitor to `apps/api/` sees on GitHub.
 
@@ -59,7 +62,7 @@ of all six files before and after (byte-identical). Write the README from the Ma
   once", "reconsider if it turns out", "doesn't read the database yet", "certainly not", "Worth knowing as a general").
   The schemas.py phrase wraps across a line, so it was confirmed by reading the file. `wc -c README.md` gave 0. After the
   pass, the same grep finds none.
-- **PQR1-2, what changed** (comments only):
+- **[PQR1-2: Tutorial scaffolding and stale "not yet" comments in the most-read files], what changed** (comments only):
   - `main.py`: the router comment now says why every route appearing in `/openapi.json` matters (`make types`). The
     `health_db` tutorial is two sentences on why a failure is deliberately left to become a 500.
   - `config.py`: the `model_config` comment states the precedence (real environment variables over `.env`) and why the
@@ -69,7 +72,7 @@ of all six files before and after (byte-identical). Write the README from the Ma
   - `schemas.py`: the module docstring says the routes return these models, and how they reach the frontend's types and fixtures.
   - `venues.py`: the 404 comment says why (the declared `responses`) and keeps the type-narrowing point.
   - `common.py`: the annotation comment keeps the mypy reason (dict invariance) and drops "worth knowing".
-- **PQR1-3, what changed:** a new `apps/api/README.md` covering what's in the directory (a table of `app/`,
+- **[PQR1-3: apps/api/README.md is empty], what changed:** a new `apps/api/README.md` covering what's in the directory (a table of `app/`,
   `agent_worker/`, `model_eval/`, `migrations/`, `scripts/`), running it, testing and checks, and what to read next.
   Every command in it exists in the root `Makefile`.
 - **Departures from the approach:** none.
@@ -83,7 +86,7 @@ of all six files before and after (byte-identical). Write the README from the Ma
     (found through [CR1-3: The README's make setup description does not match the Makefile]). A one-line fix for the same follow-up.
   - `apps/api/AGENTS.md` still says `agent_worker/` imports "the ORM models once A1 lands" (A1 landed long ago).
     That's a stale "not yet" in a doc rather than in code, and it fits a follow-up docs pass.
-  - `app/main.py` still has no module docstring, and the health routes lack return types. Those are PQR1-6 and PQR1-15,
+  - `app/main.py` still has no module docstring, and the health routes lack return types. Those are [PQR1-6: Four modules break the every-module-has-a-docstring rule] and [PQR1-15: The health routes are the least polished code in the app],
     deliberately left for their own run, since adding a docstring or an annotation isn't comment-only.
 - **Where to look hardest:** whether any rewritten comment now says something untrue (for example the `.env` precedence
   claim in `config.py`), and whether the README's commands and descriptions match the Makefile and the code.

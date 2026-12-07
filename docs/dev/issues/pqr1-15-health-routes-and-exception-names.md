@@ -1,10 +1,11 @@
 # PQR1-15: tidy the health routes, and give exceptions an `Error` suffix
 
+**Gloss:** The health routes are the least polished code in the app
 **Status:** PR open
 **Date:** November 6, 2026
-**Scope:** PQR1-15, PQR1-17
+**Scope:** [PQR1-15: The health routes are the least polished code in the app], [PQR1-17: Exception names without an Error suffix]
 **Sources:** PQR1-15 → `docs/dev/review/2026-11-06-python-code-quality-review.md` §3 Details row PQR1-15;
-PQR1-17 → the same table, row PQR1-17 (and the per-file `N818` ignores in `apps/api/pyproject.toml` that PQR1-1 left for it)
+PQR1-17 → the same table, row PQR1-17 (and the per-file `N818` ignores in `apps/api/pyproject.toml` that [PQR1-1: Code is not auto-formatted, and CI does not check it] left for it)
 **Tier:** T1 — two contained changes with a clear fix each: no `app/schemas.py` change, no migration, no security design
 choice, no repo-wide convention (the `Error` suffix is PEP 8, and ruff's `N818` already enforces it once the ignores go).
 **Author model:** Claude Sonnet 5.5 (record, fix and resolution, November 6, 2026; cloud session)
@@ -21,19 +22,21 @@ branch was restarted from `origin/main`) / [PR 97](https://github.com/arikoinuma
 
 ### PQR1-15: the health routes are the least polished code in the app
 
+**Gloss:** The health routes are the least polished code in the app
 **What's wrong (quoted from the source).** "No return-type annotation (`async def health():`); `health_db` returns from
 inside `async with`; neither declares a response model." Evidence in the review: `app/main.py:27-50`. Suggested fix:
 "`-> dict[str, str]` or a tiny `HealthResponse` model; return after the block; add a module docstring."
 
-**State on `main` today.** PQR1-2 (PR 94) already cleaned the tutorial comments out of `main.py`. What remains of the
+**State on `main` today.** [PQR1-2: Tutorial scaffolding and stale "not yet" comments in the most-read files] (PR 94) already cleaned the tutorial comments out of `main.py`. What remains of the
 finding: `health` and `health_db` have no return annotation, `health_db` returns inside the `async with`, and `main.py`
-has no module docstring (the repo's own rule: "every module opens with a docstring", PQR1-6 covers four other modules).
+has no module docstring (the repo's own rule: "every module opens with a docstring", [PQR1-6: Four modules break the every-module-has-a-docstring rule] covers four other modules).
 
 **Fixed means:** both routes are annotated `-> dict[str, str]`, `/health/db` returns after its connection block, and
 `app/main.py` opens with a docstring saying what the module is.
 
 ### PQR1-17: exception names without an `Error` suffix
 
+**Gloss:** Exception names without an Error suffix
 **What's wrong (quoted from the source).** "`EmptyResponse` (`nodes.py:66`), `ShowGone` (`calendar_writer.py:73`),
 `ScenarioNotRunnable` (N818)." PEP 8: "you should use the suffix 'Error' on your exception names (if the exception actually
 is an error)." Suggested fix: "`EmptyPageError`, `ShowGoneError`, and so on."
@@ -49,7 +52,10 @@ ignores are gone, and `ruff check` is clean without them.
 
 ## Approach
 
-**PQR1-17.** Rename `EmptyResponse` → `EmptyPageError`, `ShowGone` → `ShowGoneError`, `ScenarioNotRunnable` →
+**PQR1-17.**
+**Gloss:** Exception names without an Error suffix
+
+Rename `EmptyResponse` → `EmptyPageError`, `ShowGone` → `ShowGoneError`, `ScenarioNotRunnable` →
 `ScenarioNotRunnableError`, `_UnknownEncoding` → `_UnknownEncodingError`, and delete the four per-file `N818` ignores
 from `pyproject.toml`. Fails first: delete the ignores before renaming and `ruff check` reports four N818 violations.
 The audit string `ShowFailure.error` is `f"{type(err).__name__}: …"` (`calendar_writer.py:113`), so new failure rows read
@@ -59,7 +65,10 @@ already written keep the old class name in their text, which is accurate for whe
 and implementation docs under `docs/dev/implementations/` and `docs/dev/review/` keep the old names: they record what
 was true when they were written, and the review doc is the source of this finding.
 
-**PQR1-15.** Annotate both routes `-> dict[str, str]`, move the `/health/db` return out of the `async with`, add the
+**PQR1-15.**
+**Gloss:** The health routes are the least polished code in the app
+
+Annotate both routes `-> dict[str, str]`, move the `/health/db` return out of the `async with`, add the
 module docstring. A small `HealthResponse` model was the review's alternative; it would live in `app/schemas.py` and so
 make this T2 (schema change). `dict[str, str]` gets the same typed response in the OpenAPI document with no new model,
 and the two routes' bodies are one or two string fields. FastAPI derives the response schema from the annotation, so
@@ -84,13 +93,19 @@ connection error is not swallowed).
   `apps/api/app/tests/test_health.py`, `apps/api/pyproject.toml`, `apps/api/agent_worker/{nodes,calendar_writer}.py`,
   `agent_worker/sources/embedded_events.py`, `agent_worker/model_eval/labeled_page_runs/two_run_scenarios.py`,
   `agent_worker/tests/test_calendar_writer.py`, `apps/calendar/lib/api-types.ts` (generated by `make types`), and this record.
-- **PQR1-17:** `EmptyResponse` → `EmptyPageError`, `ShowGone` → `ShowGoneError`, `ScenarioNotRunnable` →
+- **PQR1-17:**
+  **Gloss:** Exception names without an Error suffix
+
+  `EmptyResponse` → `EmptyPageError`, `ShowGone` → `ShowGoneError`, `ScenarioNotRunnable` →
   `ScenarioNotRunnableError`, `_UnknownEncoding` → `_UnknownEncodingError`; the four per-file `N818` ignores are gone from
   `pyproject.toml`. **Failed first:** with the ignores deleted and nothing renamed, `uv run ruff check .` reported
   `Found 4 errors` (one N818 per class). After the test-only rename, the suite failed at collection
   (`ImportError: cannot import name 'ShowGoneError'`), and the existing audit-string test (`failure.error.startswith("ShowGoneError:")`)
   now pins the new class name in `ShowFailure.error`. Now: `ruff check` clean, suite green.
-- **PQR1-15:** `/health` and `/health/db` return `dict[str, str]`; `/health/db` returns after its `async with`; `main.py`
+- **PQR1-15:**
+  **Gloss:** The health routes are the least polished code in the app
+
+  `/health` and `/health/db` return `dict[str, str]`; `/health/db` returns after its `async with`; `main.py`
   has a module docstring. **Failed first:** `test_the_health_routes_declare_a_string_map_response[/health]` and
   `[/health/db]` failed (the 200 schema had no `type`). Two more tests (`test_health_db_returns_its_body_after_one_round_trip`,
   `test_health_db_lets_a_database_error_through`) passed before the change on purpose: they pin the behavior the
@@ -115,7 +130,7 @@ connection error is not swallowed).
 renames, the four `N818` ignores removed from `apps/api/pyproject.toml`, `app/main.py` (docstring, annotations, return
 moved), `app/tests/test_health.py`, `agent_worker/tests/test_calendar_writer.py`, and the regenerated `api-types.ts`.
 
-**What was checked and how.** Read `AGENTS.md`, `docs/dev/issues/README.md`, the source rows PQR1-15 and PQR1-17 and
+**What was checked and how.** Read `AGENTS.md`, `docs/dev/issues/README.md`, the source rows [PQR1-15: The health routes are the least polished code in the app] and [PQR1-17: Exception names without an Error suffix] and
 the tracker in `docs/dev/review/2026-11-06-python-code-quality-review.md`, and the FastAPI style guide's Anti-patterns
 table. `make check` passed (ruff "All checks passed!", pytest 1316 passed / 20 skipped, calendar vitest 525 passed,
 contract-check, e2e 107 passed) and `make designation-check BASE=05d0cd2…` exited 0: CONFIRMED. Grepped the repo for
@@ -128,7 +143,7 @@ five health tests passed, matching the log's fail-first account; (c) a `/health/
 right: the response bodies don't change, `app/schemas.py` and `api-contract.md` are untouched (the contract does not
 mention the health routes), and the OpenAPI change is the generated typing of an unchanged body. The review-doc
 tracker rows are still `Open`, but in this repo they are updated once the PR exists (the `docs: link PR …` commits for
-PQR1-1, PQR1-2, PQR1-5 and GH-90), so that is not a finding yet.
+[PQR1-1: Code is not auto-formatted, and CI does not check it], [PQR1-2: Tutorial scaffolding and stale "not yet" comments in the most-read files], [PQR1-5: An out-of-range id is a 500, not a 404 or 422] and GH-90), so that is not a finding yet.
 
 **Counts:** 0 blocker, 2 should-fix, 1 nit. **Verdict:** proceed after fixes.
 

@@ -2,7 +2,7 @@
 
 **Status:** PR open
 **Date:** November 6, 2026
-**Scope:** GH-90, PQR1-4 (the same issue, filed twice: once as a review finding, once as a GitHub issue)
+**Scope:** GH-90, [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched] (the same issue, filed twice: once as a review finding, once as a GitHub issue)
 **Sources:** GH-90 → https://github.com/arikoinuma/agentic-live-music-calendar/issues/90 (no comments);
 PQR1-4 → `docs/dev/review/2026-11-06-python-code-quality-review.md` §3 Details row PQR1-4, and §6 item 1 ("Check locally")
 **Tier:** T1 — one function's behavior changes (`fetch_html`, `fetch_node` in `agent_worker/nodes.py`), the fix is the
@@ -39,7 +39,7 @@ scheduled run and its shows never update.
 2. The existing fetch and retry tests still pass (`make check`).
 3. Locally, with network access, check which seeded venue URLs redirect today (**local check pending**: the cloud sandbox has no route to venue sites).
 
-**Not in scope** (both sources say so): the wider fetch hardening of PQR1-21 (allowed schemes enforced at the edge,
+**Not in scope** (both sources say so): the wider fetch hardening of [PQR1-21: The fetch trusts venue.calendar_url completely] (allowed schemes enforced at the edge,
 private-address blocking, a response size cap, moving the local-file mode behind a flag).
 
 ## Approach
@@ -70,7 +70,7 @@ real redirect handling under production's settings, rather than a stand-in that 
 
 - **Scope:** diff base `9b8f0b39fdd18595f58989f10fa122701493f8bb` (`main` after PR 91 merged), uncommitted working tree.
   Files: `apps/api/agent_worker/nodes.py`, `apps/api/agent_worker/tests/test_retry_plumbing.py`, this record.
-- **GH-90 / PQR1-4, what changed** (`agent_worker/nodes.py`):
+- **GH-90 / [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched], what changed** (`agent_worker/nodes.py`):
   - New `FETCH_SETTINGS` next to `FETCH_ERRORS`: `follow_redirects=True`, `timeout=httpx.Timeout(20.0)`, and a
     `User-Agent` of `agentic-live-music-calendar/0.1 (+<repo URL>)`. `fetch_html` passes them to its one `httpx.get`.
     The capture script shares `fetch_html`, so it gets the same settings.
@@ -100,7 +100,7 @@ real redirect handling under production's settings, rather than a stand-in that 
     ```
 
     Then one `VENUE=<id> make worker` for a venue that redirects, to confirm it reaches extract.
-- **Noticed, not in scope:** the wider fetch hardening (PQR1-21), which matters more now that redirects are followed: a
+- **Noticed, not in scope:** the wider fetch hardening ([PQR1-21: The fetch trusts venue.calendar_url completely]), which matters more now that redirects are followed: a
   redirect can now take the fetch to a different host, including a private address. Today only the seed writes venue
   URLs, so this isn't reachable yet. PQR1-21 must cover the redirect target as well as the first URL (for example by
   checking each hop in an httpx event hook) before venues become community-editable.
@@ -113,7 +113,7 @@ real redirect handling under production's settings, rather than a stand-in that 
 
 **Scope.** Implementation log Round 1: `git diff 9b8f0b3` (`apps/api/agent_worker/nodes.py`,
 `apps/api/agent_worker/tests/test_retry_plumbing.py`) plus this record. The prompt described the change as uncommitted; during the
-review the author committed it as `5bfec93` ("fix(api): follow redirects in the worker's fetch (GH-90, #90, PQR1-4)").
+review the author committed it as `5bfec93` ("fix(api): follow redirects in the worker's fetch (GH-90, #90, [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched])").
 `git diff 9b8f0b3 HEAD --stat` matches the working-tree diff that was reviewed (nodes.py +29/-4, tests +78, record +110), so
 this round covers that commit. This round itself is uncommitted.
 
@@ -133,7 +133,7 @@ this round covers that commit. This round itself is uncommitted.
   `agent_worker/tests/` still pass ([CR1-1: The explicit timeout changes behavior, and no test pins it]). CONFIRMED.
 - `urlparse("HTTPS://x/y").scheme` returns `"https"` ([CR1-2: _is_http_url lowercases a scheme that urlparse already lowercases]). CONFIRMED.
 - Tier T1 is right: nothing touches `app/schemas.py`, a migration or a convention. Following a redirect to another host does
-  bear on security, but the log records that under PQR1-21, which both sources leave out of scope. The **local check
+  bear on security, but the log records that under [PQR1-21: The fetch trusts venue.calendar_url completely], which both sources leave out of scope. The **local check
   pending** item (which seeded URLs redirect today) is reported as pending, not as verified. Closing the loop with the
   sources (the review doc's tracker, a comment on GH-90) comes at skill step 7, so its absence isn't a finding.
 - On the timeout value the log asks about: `httpx.Timeout(20.0)` applies 20 s to each phase, and the read limit applies to

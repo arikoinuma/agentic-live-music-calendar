@@ -4,7 +4,7 @@
 **Date:** November 6, 2026
 **Author model:** Claude Opus 5.5 (plan, November 6, 2026; written in a local session, with the saved C5 and C6 results files on disk)
 **Reviewer model:** Claude Sonnet 5.5 (plan review round 1, November 6, 2026); code review round 1: Claude Sonnet 5.5 (November 6, 2026); code review round 2: Claude Opus 5.5 (November 6, 2026)
-**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C7 (and Dep-D5, Dep-D13, Dep-D15, §5.1 row C7); `docs/dev/alpha-build-plan.md` §5 A8
+**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C7 (and [Dep-D5: A1b and A8 moved into the hosted plan], [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60], [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review], §5.1 row C7); `docs/dev/alpha-build-plan.md` §5 A8
 (the pointer); `docs/dev/implementations/a3-validation-and-retry.md` ([A3-D5: the larger-model escalation tier] the escalation tier, [A3-D9: confidence signal] the confidence signal and
 the 0.8 threshold, [A3-D11: retry settings live on graph state] the policy on the state, [A3-K4: verdict and router in policy] `combine`, [A3-K5: tier mapping in plan_for_attempt] `plan_for_attempt`); `docs/dev/implementations/c5-pipeline-eval-harness.md`
 ([C5-D4: how many pages to label] how many errors C7 needs, [C5-D5: vary retry policy from harness] the policy flags, [C5-D7: per-attempt scoring of final state] per-attempt scoring, Implementation log Rounds 4, 5 and 7: [C5-F1: validation catches almost nothing],
@@ -26,7 +26,7 @@ carry their scope (`A3-D9`, [C5-F11: model confidence does not track correctness
 
 A3 built the retry policy with three numbers nobody had measured: a **confidence threshold** of 0.8 (the literal in the old router,
 [A3-D9: confidence signal]), an **attempt cap** of 3 (`arch-initial.md` §7), and a **third tier** that swaps in a larger model ([A3-D5: the larger-model escalation tier]), which on the laptop
-reran the same model. A3 left the questions to A8, and A8's second half became this milestone (Dep-D5). They are model-dependent, so they
+reran the same model. A3 left the questions to A8, and A8's second half became this milestone ([Dep-D5: A1b and A8 moved into the hosted plan]). They are model-dependent, so they
 waited for the shipped model. C6 chose it: `google/gemma-4-26B-A4B-it` on DeepInfra for every role, temperature 0, no escalation model
 (`c6-hosted-inference.md`, Round 10).
 
@@ -476,7 +476,7 @@ The pipeline itself (`validation.py`, `graph.py`, `nodes.py`, `extraction.py`) d
 
 ### Round 1 — Claude Sonnet 5.5, November 6, 2026
 
-**Scope:** the plan body as it stands in the untracked file `docs/dev/implementations/c7-pipeline-eval.md`, a plan review only (no code exists). Checked against the deployment plan's C7 section and Dep-D5, Dep-D13 and Dep-D15, and the docs and code the plan cites.
+**Scope:** the plan body as it stands in the untracked file `docs/dev/implementations/c7-pipeline-eval.md`, a plan review only (no code exists). Checked against the deployment plan's C7 section and [Dep-D5: A1b and A8 moved into the hosted plan], [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60] and [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review], and the docs and code the plan cites.
 
 **What was checked and how:** I read `AGENTS.md`, `apps/api/AGENTS.md` (via the repo instructions), the C7 section of `alpha-deployment-plan.md`, [C5-D4: how many pages to label] and [C5-F14: validation recall undercounts retries], C6-D8, the A3 decision rows, `arch-initial.md` §11, and the code the steps touch: `policy.py` (all of it), `validation.aggregate_confidence`, `extraction._shows_from_listings` and the status-merge note `added_indices`, `staging.document_for`, `scoring.py` (`ErrorItem`, `score_page`, `_dropped_index`, `gate`, `LEAKS_PER_PAGE`), `validation_recall.py`, `saved_run_reports/aggregate_scores.py`, `labeled_page_runs/run_one_page.py` and `run_labeled_pages.py` (`build_policy`, `rescore`, `_rescore_run`, `run_pages`, `parse_args`), `run_eval.RunCounters` and its hook, `run_eval.labels_sha`, `labels.py` (the `held_out` flags), the `eval-graph` Makefile target, and `test_layering.py`. I re-derived [F1: hosted model never retries at default] to [F4: confidence does not mark errors] from the gitignored results files with a throwaway script in the session scratchpad (no model called, no hosted service touched, no worktree needed). **F1, [F2: hosted confidence coarse and high], [F3: low confidence falls on dropped shows] CONFIRMED** exactly as stated (0 retries in 45 page-runs; every model-route confidence is 0.5, 0.8, 0.9 or 1.0; the only values under 0.9 are the three no-acts 7th St Entry shows in three of five runs). **F4 CONFIRMED with one correction:** Icehouse has 255 show-instances, all 1.0, and 98 returned-with-acts shows carry an error, but a further 14 are dropped shows (`acts: []`) that the scorer reports as `missed` with that show's index, so [K1: policy_questions confidence rows] would count 112 wrong (finding 12). The plan's test tables were also checked by hand: the §2 sweep cells at t = 0.95 and 0.8, the §3 transition and noise-floor examples, and the §1 first row all come out as the plan states, given the scaffolds. The gaps (K1 to [K3: transition, churn and retry effect]) are at the right places in kind; finding 2 asks that K1's membership list itself sit inside the gap. I did not run `make check` (no code to check).
 
@@ -663,7 +663,7 @@ spend after C7 has **not been read** (the author cannot); the token totals are a
 
 **Departures from the plan and from the rules, each with its reason.**
 
-1. **The merge of `main` landed after Step 8, not during it.** Ari's pull of `main` (PR 96, which includes PQR1-1's `ruff format` at 120
+1. **The merge of `main` landed after Step 8, not during it.** Ari's pull of `main` (PR 96, which includes [PQR1-1: Code is not auto-formatted, and CI does not check it]'s `ruff format` at 120
    columns) left a half-done merge in the working tree while the Step 8 chain was running, and it touched `labels.py`, `validation.py`,
    `extraction.py`, `prompts.py` and `policy.py`. The last forced run would have started on the merged code, with a different `labels_sha`.
    With Ari's go-ahead the unresolved merge was aborted, the six conflicts were resolved in a separate worktree (all layout: the C7 side

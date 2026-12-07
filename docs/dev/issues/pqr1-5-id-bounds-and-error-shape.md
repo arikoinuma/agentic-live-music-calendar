@@ -1,8 +1,9 @@
 # PQR1-5: out-of-range ids are a 500, and a 422 has two body shapes
 
+**Gloss:** An out-of-range id is a 500, not a 404 or 422
 **Status:** PR open
 **Date:** November 6, 2026
-**Scope:** PQR1-5, PQR1-11
+**Scope:** [PQR1-5: An out-of-range id is a 500, not a 404 or 422], [PQR1-11: Two error-body shapes for a 422]
 **Sources:** PQR1-5 → `docs/dev/review/2026-11-06-python-code-quality-review.md` §3 Details row PQR1-5;
 PQR1-11 → the same table, row PQR1-11 (the row says "Either … or …" and asks that the choice be recorded in `api-contract.md`)
 **Tier:** T2 — PQR1-11 changes the body of an API response that `api-contract.md` documents (a contract change), and the
@@ -15,8 +16,12 @@ round 1, November 6, 2026; cloud session)
 was needed) / [PR 96](https://github.com/arikoinuma/agentic-live-music-calendar/pull/96)
 
 **Designations.** Review items here are bare ([CR1-2: The MAX_DB_ID comment's last sentence is missing a verb], [PR1-1: Test 1 says the client needs raise_app_exceptions=False, but sample_client hard-codes it]). Outside this record they are `PQR1-5-CR1-2`,
-`PQR1-5-PR1-1` (`docs/dev/issues/README.md`, `docs/dev/conventions.md`). Decisions are written `D1`, [D2: What an out-of-range id answers, and whether id lists get a cap] here and
+`PQR1-5-PR1-1` (`docs/dev/issues/README.md`, `docs/dev/conventions.md`).
+**Gloss:** An out-of-range id is a 500, not a 404 or 422
+
+Decisions are written `D1`, [D2: What an out-of-range id answers, and whether id lists get a cap] here and
 `PQR1-5-D1` elsewhere.
+**Gloss:** An out-of-range id is a 500, not a 404 or 422
 
 **Diff base:** `1bb52299cc8124434fa9ba0146d6911566b0caa8` (`main` at the start of this run).
 
@@ -24,6 +29,7 @@ was needed) / [PR 96](https://github.com/arikoinuma/agentic-live-music-calendar/
 
 ### PQR1-5: an out-of-range id is a 500, not a 404 or 422
 
+**Gloss:** An out-of-range id is a 500, not a 404 or 422
 **What's wrong.** The three detail routes take `show_id: int`, `venue_id: int`, `artist_id: int`, and `/shows` takes
 `venue_id` and `artist_id` as `list[int]`. The database columns are `integer` (int32). A value above 2,147,483,647
 passes FastAPI's validation, reaches asyncpg, and comes back as an unhandled `DBAPIError`. The two list parameters also
@@ -49,6 +55,7 @@ review row mentions it, and Ari decided not to ([D2: What an out-of-range id ans
 
 ### PQR1-11: two error-body shapes for a 422
 
+**Gloss:** Two error-body shapes for a 422
 **What's wrong.** `app/routers/shows.py` raises four hand-written `HTTPException(status_code=422, detail="<string>")`.
 FastAPI's own validation answers 422 with `detail` as a list of `{type, loc, msg, input}` objects. A client has to handle
 both under one status code.
@@ -107,10 +114,10 @@ Ari, November 6, 2026: no cap.** The status part still waits on his approval.
   - A cap adds little protection on its own: the URL length limit (roughly 8 to 16 KB, reasoned and not measured) stops a
     request at several hundred ids, before any database limit.
   - A cap needs a frontend half. `parseIdList` (`apps/calendar/lib/params.ts:134`) forwards every distinct valid id, so a
-    shared URL over the cap would become a 422 and the error page (PQR1-5-PR1-3), or, if the frontend truncated, a page
+    shared URL over the cap would become a 422 and the error page ([PQR1-5-PR1-3: D2's case for the cap of 100 cites only venues, not artists]), or, if the frontend truncated, a page
     that silently filters fewer ids than its URL names. Neither was worth building now.
   - **Revisit when:** a "select all" exists in the filter UI, or artists approach the hundreds. Then add `max_length` to the
-    list alias and cap `parseIdList` in the same change. The review row (PQR1-5) stays open on this point in the tracker's
+    list alias and cap `parseIdList` in the same change. The review row ([PQR1-5: An out-of-range id is a 500, not a 404 or 422]) stays open on this point in the tracker's
     note, so it is not lost.
 
 ### Context
@@ -149,7 +156,7 @@ asserting the status and stay green. `test_unknown_id_is_404_not_500` (999, 99) 
 ### Steps
 
 1. Write the five tests; run them; record the failures in the Implementation log.
-2. `app/dependencies.py` (PQR1-5): add `MAX_DB_ID = 2**31 - 1` and the aliases
+2. `app/dependencies.py` ([PQR1-5: An out-of-range id is a 500, not a 404 or 422]): add `MAX_DB_ID = 2**31 - 1` and the aliases
    `DbId = Annotated[int, Path(ge=1, le=MAX_DB_ID)]` and
    `IdFilter = Annotated[list[Annotated[int, Field(ge=1, le=MAX_DB_ID)]] | None, Query()]` (no `max_length`: [D2: What an out-of-range id answers, and whether id lists get a cap]). The
    item-level `Field` is deliberate and verified by the reviewer: `Query(ge=1)` on a `list[int]` registers without error but
@@ -158,7 +165,7 @@ asserting the status and stay green. `test_unknown_id_is_404_not_500` (999, 99) 
    updated.
 3. `app/routers/shows.py`, `venues.py`, `artists.py` (PQR1-5): use `DbId` for the three path ids and `IdFilter` for the two
    filters. Comments say why (the column is int32; cite PQR1-5 once, at the alias).
-4. `app/routers/common.py` + `app/routers/shows.py` (PQR1-11): add `unprocessable(param, message, value)` returning a
+4. `app/routers/common.py` + `app/routers/shows.py` ([PQR1-11: Two error-body shapes for a 422]): add `unprocessable(param, message, value)` returning a
    `RequestValidationError` with one `{type: "value_error", loc: ("query", param), msg: message, input: value}`; the four
    sites become `raise unprocessable(...)`, with these locs ([PR1-5: The four hand-raised sites are not mapped to their loc and input]):
 
@@ -217,7 +224,7 @@ asserting the status and stay green. `test_unknown_id_is_404_not_500` (999, 99) 
 **Scope:** the plan as committed in `ad48a60` (Issues and Approach), against diff base
 `1bb52299cc8124434fa9ba0146d6911566b0caa8`. No code exists yet.
 
-**What was checked and how.** Read `AGENTS.md`, `docs/dev/issues/README.md`, the review doc's PQR1-5 and PQR1-11 rows and
+**What was checked and how.** Read `AGENTS.md`, `docs/dev/issues/README.md`, the review doc's [PQR1-5: An out-of-range id is a 500, not a 404 or 422] and [PQR1-11: Two error-body shapes for a 422] rows and
 §8 tracker, `docs/dev/api-contract.md` §2–§3, the FastAPI style guide's Anti-patterns table, and the code the plan names
 (`app/dependencies.py`, `app/routers/{shows,venues,artists,calendar,metro,common}.py`, `app/tests/conftest.py`,
 `app/testing/api_client.py`, `app/tests/test_routers.py`, `apps/calendar/lib/params.ts`, `lib/api.ts`, `lib/api-types.ts`).
@@ -274,10 +281,10 @@ Rejected: none. All six findings were accepted. ([PR1-3: D2's case for the cap o
   Files: `apps/api/app/dependencies.py`, `apps/api/app/routers/{shows,venues,artists,common}.py`,
   `apps/api/app/tests/test_routers.py`, `apps/calendar/lib/params.ts` and `params.test.ts` (comments only),
   `docs/dev/api-contract.md`, and this record.
-- **PQR1-5 (ids):** `DbId = Annotated[int, Path(ge=1, le=MAX_DB_ID)]` and
+- **[PQR1-5: An out-of-range id is a 500, not a 404 or 422] (ids):** `DbId = Annotated[int, Path(ge=1, le=MAX_DB_ID)]` and
   `IdFilter = Annotated[list[Annotated[int, Field(ge=1, le=MAX_DB_ID)]] | None, Query()]` in `app/dependencies.py`;
   the three detail routes use `DbId`, `/shows` uses `IdFilter` for `venue_id` and `artist_id`. No list length cap ([D2: What an out-of-range id answers, and whether id lists get a cap]).
-- **PQR1-11 (422 shape):** `unprocessable(param, message, value)` in `app/routers/common.py` returns a
+- **[PQR1-11: Two error-body shapes for a 422] (422 shape):** `unprocessable(param, message, value)` in `app/routers/common.py` returns a
   `RequestValidationError` with one item; the four hand-raised 422s in `shows.py` use it, with the `loc`/`input` table
   from step 4. The `HTTPException` import stays for the 404.
 - **Failed first (before any fix):** 26 of the new tests failed, 9 passed. The 12 `test_ids_outside_int32_are_422_not_500`
