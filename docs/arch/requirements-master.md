@@ -131,17 +131,17 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | CAL-4 | empty filter result with reset | A filter selection that matches nothing says so ("No matches found") and offers a link or button that resets the filter. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
 | CAL-5 | day, venue and artist names are links | A day links to the day view. A venue or artist name links to that entity's page. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
 | CAL-6 | day view with three orderings | The day view lists one day's shows and lets the reader choose how: by venue alphabetically (the default), by venue by time, or by artist alphabetically. The venue modes show blocks; the artist mode lists each artist with the venue and time. | v0.1 | Built | B4 | `requirements-initial.md`, Calendar, "/Day view" |
-| CAL-7 | past dates, genre and text filters | The calendar has a toggle for looking at past dates, a genre filter, and a text filter that searches metadata from all other fields (indoor or outdoor, all ages, artist members). | | Deferred | | `requirements-initial.md`, Calendar (each marked "later"); DEF-18 |
+| CAL-7 | past dates, genre and text filters | The calendar has a toggle for looking at past dates, a genre filter, and a text filter that searches metadata from all other fields (indoor or outdoor, all ages, artist members). | | Deferred | | `requirements-initial.md`, Calendar (each marked "later"); [DEF-18: Past-dates toggle, genre filter and text search on the calendar] |
 
 ### VEN: Venues
 
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
 | VEN-1 | venue page shows its details | A venue page shows the venue's name and calendar URL (both required), photo link, address, phone numbers, emails, website, age restriction, whether it serves alcohol, type, setting, seating and metro. | v0.1 | Built | B4 | `requirements-initial.md`, Venue |
-| VEN-2 | venue social accounts by type | A venue can have many social accounts, each with a type (Instagram, YouTube, TikTok and so on). | | Deferred | | `requirements-initial.md`, Venue; DEF-12 |
+| VEN-2 | venue social accounts by type | A venue can have many social accounts, each with a type (Instagram, YouTube, TikTok and so on). | | Deferred | | `requirements-initial.md`, Venue; [DEF-12: Genre, instrument and member vocabularies, and socials on venues and artists] |
 | VEN-3 | venue page includes its calendar | A venue page contains the default calendar filtered to that venue. Doing more than moving back and forth in time on it means leaving for the calendar page. | v0.1 | Built | B4 | `requirements-initial.md`, Venue |
 | VEN-4 | venues list sorted by name | A venues page lists all venues alphabetically by name, each linking to its venue page. | v0.1 | Built | B2 | `requirements-initial.md`, Venues |
-| VEN-5 | any visitor can submit a venue | Any user can submit a new venue, with at least a name and a live music calendar URL. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Venue and New Venue Submission Workflow; DEF-11 |
+| VEN-5 | any visitor can submit a venue | Any user can submit a new venue, with at least a name and a live music calendar URL. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Venue and New Venue Submission Workflow; [DEF-11: Public edit and flag endpoints, with Turnstile and Resend] |
 | VEN-6 | submission fetched and checked before scheduling | Before a submitted venue joins the fetch schedule, the system fetches its URL and confirms it contains show listings. If the scan produces credible shows, the venue is added automatically; if not, the submission is marked invalid. The attempt has its own audit trail entries and likely its own review queue. | v0.2 | Planned | Beta5 | `requirements-initial.md`, New Venue Submission Workflow; DEF-11 |
 
 ### ART: Artists
@@ -149,18 +149,18 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
 | ART-1 | artist page shows its details | An artist page shows the artist's name (required), photo link, website, hometown (free text, not a reference to a metro), format (solo, duo, trio, band: about the artist, not how they play a given night) and repertoire (original, cover or both). | v0.1 | Built | B4 | `requirements-initial.md`, Artist |
-| ART-2 | artist genres, socials, members, instruments | An artist can carry genre tags (several allowed), social accounts with a type, members (a table of its own, so one person can belong to several artists, and a solo artist can have members of a backing band) and instrumentation (instruments with counts; users adding instruments is nice to have). | | Deferred | | `requirements-initial.md`, Artist; DEF-12 |
+| ART-2 | artist genres, socials, members, instruments | An artist can carry genre tags (several allowed), social accounts with a type, members (a table of its own, so one person can belong to several artists, and a solo artist can have members of a backing band) and instrumentation (instruments with counts; users adding instruments is nice to have). | | Deferred | | `requirements-initial.md`, Artist; [DEF-12: Genre, instrument and member vocabularies, and socials on venues and artists] |
 | ART-3 | artist page lists upcoming shows | An artist page contains the list view of that artist's upcoming shows. | v0.1 | Built | B4 | `requirements-initial.md`, Artist |
 | ART-4 | artists list | An artists page lists all artists, like the venues page. | v0.1 | Built | B2 | `requirements-initial.md`, Artists |
 | ART-5 | new artists created with name only | When an act named on a venue's calendar is not in the database, a new artist record is created automatically with the name only, and every other field is left blank for a human. | v0.1 | Built | A6 | `requirements-initial.md`, Agent Artist Creation & Matching |
 | ART-6 | similar artist names go to review | Before creating an artist the system checks whether the act exists. Clear matches and clear non-matches resolve automatically; ambiguous ones (similar but not identical names) go through a review step, not a fixed rule. Matching is not limited to the metro, because the artist database is shared by all metros. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Artist Creation & Matching |
-| ART-7 | unenriched artist stubs and merging duplicates | An agent-created artist is visibly marked as not yet filled in (a "stub" state), and two artist records for the same act can be merged after a human notices the duplicate. | | Deferred | | `requirements-initial.md`, Agent Artist Creation & Matching (both marked "possible v2"); DEF-13 |
+| ART-7 | unenriched artist stubs and merging duplicates | An agent-created artist is visibly marked as not yet filled in (a "stub" state), and two artist records for the same act can be merged after a human notices the duplicate. | | Deferred | | `requirements-initial.md`, Agent Artist Creation & Matching (both marked "possible v2"); [DEF-13: Artist stub state, and artist merge or de-duplication] |
 
 ### SHW: Shows
 
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
-| SHW-1 | cancelled shows displayed with status | Cancelled and postponed shows are displayed, with their status. **Wording: Ari** (stub). | v0.2 | Planned | Beta1 | [LOG-1: cancelled shows move from hidden to shown]; `beta-build-plan.md`, DEF-10 |
+| SHW-1 | cancelled shows displayed with status | Cancelled and postponed shows are displayed, with their status. **Wording: Ari** (stub). | v0.2 | Planned | Beta1 | [LOG-1: cancelled shows move from hidden to shown]; `beta-build-plan.md`, [DEF-10: Showing cancelled and postponed shows with their status] |
 | SHW-2 | one show: one date, one venue, some artists | A show is a single live music event with exactly one date, one venue and one or more artists, and optional start and end times. A multi-day festival is an event, not a show. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
 | SHW-3 | each artist's own time and order | Each artist in a show can have its own start time and a sequence number saying the order they perform in. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
 | SHW-4 | show details inherited from the venue | A show's age restriction, alcohol service, setting and seating default to the venue's and can be overridden. The database leaves them empty unless the show differs from its venue. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
@@ -168,13 +168,13 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | SHW-6 | poster image and original page | A show can have a poster image (a link to an image hosted elsewhere) and records the web page it was last extracted from. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
 | SHW-7 | times before 5 AM belong to the night before | A show belongs to the night the venue lists it under, its date. A start or end time before 5:00 AM is after midnight of that night: the show sorts after that evening's shows and displays with the next day ("1:00 AM Sat"). An end time earlier than its start is the next morning. The extractor must not depend on the venue showing the next calendar date. | v0.1 | Built | B3 | Ari, October 10 and decided October 11, 2026 (`requirements-initial.md`, Show) |
 | SHW-8 | each show block leads with venue and artist | A show is shown as a block of its fields, with the venue and the artist name as the focus. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
-| SHW-9 | artist text shown as the venue wrote it | A listing such as "ABC ft. DEF" is associated with both artists but displayed as the venue wrote it, with each artist name inside the text linking to that artist. This needs a `display_artists` field and the extractor capturing the verbatim artist text. | | Deferred | | Ari, October 10, 2026, a possible enhancement "not adopted yet" (`requirements-initial.md`, Show); DEF-16 |
+| SHW-9 | artist text shown as the venue wrote it | A listing such as "ABC ft. DEF" is associated with both artists but displayed as the venue wrote it, with each artist name inside the text linking to that artist. This needs a `display_artists` field and the extractor capturing the verbatim artist text. | | Deferred | | Ari, October 10, 2026, a possible enhancement "not adopted yet" (`requirements-initial.md`, Show); [DEF-16: The display_artists field: artist text as written] |
 
 ### EVT: Events
 
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
-| EVT-1 | festival events group several shows | An event is the parent of several shows (a festival, or anything spanning venues or days). It has a name and a start day and end day taken automatically from its earliest and latest show, and needs more than one show to exist. Its page is not high priority ("perhaps v2"). | | Deferred | | `requirements-initial.md`, Event; DEF-15 |
+| EVT-1 | festival events group several shows | An event is the parent of several shows (a festival, or anything spanning venues or days). It has a name and a start day and end day taken automatically from its earliest and latest show, and needs more than one show to exist. Its page is not high priority ("perhaps v2"). | | Deferred | | `requirements-initial.md`, Event; [DEF-15: Event (festival) pages and event rows] |
 
 ### MET: Metro
 
@@ -192,13 +192,13 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | EXT-3 | agents leave metadata and events alone | Agents read venue pages and keep show listings current. They do not discover or fill in venue metadata or artist metadata (genre, format, repertoire, members, social links), and they do not detect or assemble events. The show fields inherited from the venue (age restriction, alcohol, setting, seating) stay blank until a human enters venue defaults. | v0.1 | Built | A5 | `requirements-initial.md`, Agentic Workflow Requirements (v1) and Agent Extraction: Fields |
 | EXT-4 | start from one metro and curated venues | At launch the agents are given one metro and a manually curated list of venues, each with a live music calendar URL. No other venue or artist data is assumed to exist. | v0.1 | Built | A1 | `requirements-initial.md`, Agent Starting Data |
 | EXT-5 | each fetch keeps a snapshot of the page | Each fetch captures a point-in-time snapshot of the page content. | v0.1 | Built | C9 | `requirements-initial.md`, Agent Fetch Behavior |
-| EXT-6 | read as far ahead as the page goes | The fetch tries to reach as far into the future as the venue's calendar allows, following the "load more" or "next" links that pages use to show later days. Today a plain fetch reads what the page returns; pages that need a click are waiting on browser fetching. | | Deferred | | `requirements-initial.md`, Agent Fetch Behavior; DEF-31 |
+| EXT-6 | read as far ahead as the page goes | The fetch tries to reach as far into the future as the venue's calendar allows, following the "load more" or "next" links that pages use to show later days. Today a plain fetch reads what the page returns; pages that need a click are waiting on browser fetching. | | Deferred | | `requirements-initial.md`, Agent Fetch Behavior; [DEF-31: Browser fetching, and a sanctioned route for Midway] |
 | EXT-7 | date, times and artists from the page | Each show's date (required), start time, end time (blank if unclear) and performing artists are filled from the venue's page where it gives them, with each artist's own start time and performance order. When the listing doesn't say who plays first, the order is the order the artists are listed. | v0.1 | Built | A2 | `requirements-initial.md`, Agent Extraction: Fields |
 | EXT-8 | times with no AM or PM are PM | A time with no AM or PM is read as PM, because live music is overwhelmingly afternoon and evening and a morning listing says AM. This covers an artist's start time and the end time too. | v0.1 | Built | A2 | `requirements-initial.md`, Agent Extraction: Fields |
 | EXT-9 | how admission prices are filled | A price the page labels advance goes in Admission Advance only, and one it labels door or day of show goes in Admission Day only. A price shown as an online ticket price ("Buy now $15.24") goes in Admission Advance. A single unlabeled price goes in Admission Day, and also in Admission Advance when the listing has a ticket or order link. Free Admission is true only if the listing explicitly says free. Leaving prices and the free flag empty is fine. | v0.1 | Built | C6.1 | Ari, October 10 and November 5, 2026 (`requirements-initial.md`, Agent Extraction: Fields) |
 | EXT-10 | show poster, never an artist photo | The show's poster link is extracted. The artist's image link is not. | v0.1 | Built | A2 | `requirements-initial.md`, Agent Extraction: Fields |
 | EXT-11 | one ticket link is one show | A listing under one time or one ticket link is one multi-artist show, even if it gives several start times. Separately timed or separately ticketed listings are distinct shows. | v0.1 | Built | A2.1 | `requirements-initial.md`, Agent Extraction: One Show or Several? |
-| EXT-12 | extraction accuracy standard | Every run on the sample venues must meet this standard, since an average over runs doesn't count. Date and artists: every show the venue lists is found, 100%, with the right date and artists. No made-up shows, ever. Other fields (start and end time, prices, free admission, image, status): a missed value is tolerated up to about 1 time in 10, a wrong value never. A non-music entry slipping in about once a month per venue is tolerated. | | Deferred | | Ari, October 10, 2026 (`requirements-initial.md`, Agent Extraction: Accuracy Standards); not met today, and Ari accepted the miss (DEF-67, DEF-61) |
+| EXT-12 | extraction accuracy standard | Every run on the sample venues must meet this standard, since an average over runs doesn't count. Date and artists: every show the venue lists is found, 100%, with the right date and artists. No made-up shows, ever. Other fields (start and end time, prices, free admission, image, status): a missed value is tolerated up to about 1 time in 10, a wrong value never. A non-music entry slipping in about once a month per venue is tolerated. | | Deferred | | Ari, October 10, 2026 (`requirements-initial.md`, Agent Extraction: Accuracy Standards); not met today, and Ari accepted the miss ([DEF-67: The accuracy standard is not met], [DEF-61: The labeled accuracy sample, and the snapshot sampler]) |
 | EXT-13 | when in doubt, include the listing | When it is unclear whether a listing is a show, include it, since a missed show hurts the calendar more than a stray non-music listing. A listing that names a performing artist is a show even if it also mentions karaoke, a party or a series. | v0.1 | Built | A2.1 | Ari, October 11, 2026 (`requirements-initial.md`, Agent Extraction: Accuracy Standards) |
 | EXT-14 | recurring listings need no special case | A weekly slot is extracted like any listing: each fetch takes what the page shows for that date, so a recurring slot produces a fresh show each time it is seen. There is no recurring-event concept. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Handling of Recurring Listings |
 
@@ -213,7 +213,7 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | VAL-5 | ambiguity never fails a page | `is_ambiguous` means "a person may want to look". It never changes whether a page passes. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
 | VAL-6 | an empty page isn't trusted when dates appear | A page the model calls readable with no shows, whose text names three or more upcoming dates, is not a confirmed empty calendar, because an empty list would make reconciliation remove every stored show. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
 | VAL-7 | a failing page is retried, then escalated | When validation fails, the system retries a bounded number of times, then escalates rather than writing the failing result. | v0.1 | Built | A3 | `requirements-initial.md`, Agent Validation |
-| VAL-8 | a failed show is never silently dropped | A show that fails validation is always visible somewhere as needing attention and flagged for human review. Today a failure is recorded in the audit trail only, with no review screen. | | Deferred | | `requirements-initial.md`, Agent Validation; DEF-22, DEF-23 |
+| VAL-8 | a failed show is never silently dropped | A show that fails validation is always visible somewhere as needing attention and flagged for human review. Today a failure is recorded in the audit trail only, with no review screen. | | Deferred | | `requirements-initial.md`, Agent Validation; [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
 
 ### REC: Show reconciliation
 
@@ -234,21 +234,21 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
-| CMT-1 | any visitor can edit a venue or artist | Any user can edit the fields of a venue or an artist page and save. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Main Views & URL Scheme, Venue; DEF-11 |
+| CMT-1 | any visitor can edit a venue or artist | Any user can edit the fields of a venue or an artist page and save. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Main Views & URL Scheme, Venue; [DEF-11: Public edit and flag endpoints, with Turnstile and Resend] |
 | CMT-2 | visitor flags build toward a re-fetch | Any user can flag a specific show or venue as incorrect. Flags accumulate toward triggering a re-fetch and re-extraction of that item, without an admin acting. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Manual & Flagged Re-processing; DEF-11 |
 
 ### ADM: Operator tools
 
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
-| ADM-1 | admin can trigger a full run | An admin can trigger a full run on demand. Today that is a command (`--trigger manual`), not an admin screen. | v0.1 | Built | C8 | `requirements-initial.md`, Manual & Flagged Re-processing; DEF-20 for the screen |
+| ADM-1 | admin can trigger a full run | An admin can trigger a full run on demand. Today that is a command (`--trigger manual`), not an admin screen. | v0.1 | Built | C8 | `requirements-initial.md`, Manual & Flagged Re-processing; [DEF-20: The MCP admin server, and the purpose of apps/admin] for the screen |
 | ADM-2 | admin can re-run a specific attempt | An admin can re-run a specific prior attempt on demand. | | Deferred | | `requirements-initial.md`, Manual & Flagged Re-processing; DEF-20 |
 
 ### OPS: Scheduled runs, hosting and release
 
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
-| OPS-1 | every venue fetched daily | Agents run once a day (about 4 AM local time), fetching every venue that has a live music calendar URL. | v0.1 | Built | C8 | `requirements-initial.md`, Agentic Workflow Requirements (v1), Agent Fetch Behavior. Production runs it at 10:00 UTC (`c11-go-live.md`); DEF-26 covers a second metro's time zone |
+| OPS-1 | every venue fetched daily | Agents run once a day (about 4 AM local time), fetching every venue that has a live music calendar URL. | v0.1 | Built | C8 | `requirements-initial.md`, Agentic Workflow Requirements (v1), Agent Fetch Behavior. Production runs it at 10:00 UTC (`c11-go-live.md`); [DEF-26: Metro-aware fetch scheduling] covers a second metro's time zone |
 
 `SEC` has no rows because the alpha had no requirement in that capability.
 
@@ -259,7 +259,7 @@ meaning don't. Old wording is quoted, so history is readable without git.
 
 | ID | Gloss | Date | Decided by | Requirement | Was | Now | Why |
 |---|---|---|---|---|---|---|---|
-| LOG-1 | cancelled shows move from hidden to shown | December 4, 2026 | Ari put DEF-10 in Beta (December 3, 2026); the new wording is not set | [REC-1: cancelled listings extracted, not displayed], [SHW-1: cancelled shows displayed with status] | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown with their status. **Wording: Ari** (stub) | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
+| LOG-1 | cancelled shows move from hidden to shown | December 4, 2026 | Ari put [DEF-10: Showing cancelled and postponed shows with their status] in Beta (December 3, 2026); the new wording is not set | [REC-1: cancelled listings extracted, not displayed], [SHW-1: cancelled shows displayed with status] | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown with their status. **Wording: Ari** (stub) | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
 
 **ID form:** `Req-LOG-<n>`, numbered in order, with a gloss like any requirement. **When a requirement is overwritten:** (1) add a row here with the old
 wording quoted; (2) either edit the requirement in place (same ID, the row's `Source` cites the
@@ -281,9 +281,9 @@ sections has an ID, a state and a source, and `requirements-initial.md` is not e
 the app doesn't do yet is `Planned` (a Beta milestone is named) or `Deferred` (a `DEF-<n>` is named). Rows whose
 state is a judgment, so worth Ari's check:
 
-- [EXT-6: read as far ahead as the page goes] is `Deferred`: a plain fetch reads what the page returns, and click-driven "load more" waits on browser fetching (DEF-31).
-- [EXT-12: extraction accuracy standard] is `Deferred`, because the standard is not met and Ari accepted the miss (DEF-67).
-- [VAL-8: a failed show is never silently dropped] is `Deferred`: a failure is in the audit trail, but no screen shows it (DEF-22, DEF-23).
+- [EXT-6: read as far ahead as the page goes] is `Deferred`: a plain fetch reads what the page returns, and click-driven "load more" waits on browser fetching ([DEF-31: Browser fetching, and a sanctioned route for Midway]).
+- [EXT-12: extraction accuracy standard] is `Deferred`, because the standard is not met and Ari accepted the miss ([DEF-67: The accuracy standard is not met]).
+- [VAL-8: a failed show is never silently dropped] is `Deferred`: a failure is in the audit trail, but no screen shows it ([DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions]).
 - [ADM-1: admin can trigger a full run] is `Built` as a command; [ADM-2: admin can re-run a specific attempt] is `Deferred`, as the worker has no option for re-running one attempt.
 - The alpha's "later", "possible v2" and "perhaps v2" items are rows too, `Deferred` to their `DEF-<n>`: [CAL-7: past dates, genre and text filters], [ART-7: unenriched artist stubs and merging duplicates], [EVT-1: festival events group several shows], [SHW-9: artist text shown as the venue wrote it].
 - Statements that were not requirements (for example "we may do a city directory page down the road") have no row.

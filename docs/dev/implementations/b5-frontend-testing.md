@@ -1,6 +1,6 @@
 # B5 — frontend testing
 
-**Status:** Done — signed off by Ari, October 17, 2026. K1–K3 were filled by Ari (commit `e8bd025`) and the scaffold was then cleaned out by Claude.
+**Status:** Done — signed off by Ari, October 17, 2026. [K1: mock router at framework edge]–[K3: empty state asserts absence] were filled by Ari (commit `e8bd025`) and the scaffold was then cleaned out by Claude.
 **Date:** October 16, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Claude Opus 5.5 (plan review round 1; code review round 1)
@@ -23,30 +23,30 @@ What exists, what the build plan asks for, and what B5 does about it:
 | Build-plan item | Today | B5 |
 |---|---|---|
 | `vitest` + `@testing-library/react` set up **[written]** | Vitest runs in the node environment; no Testing Library, no jsdom; a `.test.tsx` file **cannot even be parsed** (Checked, fact 1) | Five dev dependencies, a JSX setting, two Vitest projects and a setup file (step 1) |
-| Component tests: **the filter header** **[fill-in]** | `app/_components/filter-header.tsx`, a Client Component; no test | `filter-header.test.tsx` (steps 3–4; gaps K1, K2) |
-| Component tests: **the empty state** | Two inline messages inside `CalendarBody`, an **async** Server Component that the style guide says not to unit-test | Pull the sync part out as `CalendarResults` (D1), then test it (step 5; gap K3) |
+| Component tests: **the filter header** **[fill-in]** | `app/_components/filter-header.tsx`, a Client Component; no test | `filter-header.test.tsx` (steps 3–4; gaps [K1: mock router at framework edge], [K2: drive combobox, assert full URL]) |
+| Component tests: **the empty state** | Two inline messages inside `CalendarBody`, an **async** Server Component that the style guide says not to unit-test | Pull the sync part out as `CalendarResults` ([D1: extract CalendarResults and helper]), then test it (step 5; gap [K3: empty state asserts absence]) |
 | Component tests: **the date grouping** | `groupCalendar` is a pure function with 14 tests already (`lib/calendar.test.ts`); what is untested is how `CalendarGrid` *renders* a row | `calendar-grid.test.tsx` and one integration test through `groupCalendar` and the 25-show fixture (step 5) |
 | **Deferred:** Playwright | Not installed | Still deferred (Not doing) |
 
 What B5 is *not*: a test of any `async function Page()` (style guide, Testing: "push that coverage to Playwright"), of the
 shadcn primitives in `packages/ui` beyond what the filter header exercises, or of anything that needs a real router.
-Production code changes only where a named test target cannot be reached without it: D1 (an extraction) and D3 (an
+Production code changes only where a named test target cannot be reached without it: D1 (an extraction) and [D3: chip-remove buttons get accessible names] (an
 accessible name).
 
 ### Decisions already made (earlier in this project)
 
 - **Async Server Components are not unit tested; Vitest + Testing Library is for "pure functions, … small sync
-  components"** (style guide, Testing). B5 draws the line there, which is why D1 exists.
+  components"** (style guide, Testing). B5 draws the line there, which is why [D1: extract CalendarResults and helper] exists.
 - **Tests state what they prove** (`AGENTS.md`, Conventions): each test opens with a `Proves:` comment, tests sit under
   labelled section comments, helpers are explained, and expected values say where they come from. A test that reads its
   expectation from the code under test cannot catch that code being wrong.
-- **Filter state lives in the URL** (`arch-initial.md` §4; B3-D8: `push`, not `replace`). So for the filter header
+- **Filter state lives in the URL** (`arch-initial.md` §4; [B3-D8: filter changes use router.push]: `push`, not `replace`). So for the filter header
   the pushed URL *is* the behaviour, and the tests assert on it.
 - **A Client Component imports only from `lib/calendar-href.ts`**, never `params.ts` or `dates.ts` (the Temporal bundle
   check, `apps/calendar/AGENTS.md`). Any helper the header needs goes there (D1's `hasActiveFilters`).
 - **B4 already decided** that `WindowNav` and the day view's mode switch are plain links in Server Components and need
   no component test (B4's follow-ups); `show-order.ts` and `calendar-window.ts` are unit tested.
-- **Every route is dynamic and nothing is cached** (B2-D1). Unchanged; B5 adds no route.
+- **Every route is dynamic and nothing is cached** ([B2-D1: no persistent caching in B2]). Unchanged; B5 adds no route.
 
 ## Checked before planning
 
@@ -62,15 +62,15 @@ working tree was never touched. CONFIRMED means the command was run and the outp
 | 4 | **Two Vitest projects work side by side.** `*.test.ts` stays in the node environment (`typeof document === "undefined"` is true inside it), `*.test.tsx` runs in jsdom; the `@` and `server-only` aliases carry over with `extends: true` | CONFIRMED: all 14 existing files (283 tests) passed in the `unit` project beside a jsdom project | The file extension picks the environment. No docblock to forget |
 | 5 | Testing Library's **automatic cleanup needs `afterEach` as a global**, and this repo does not enable Vitest globals | CONFIRMED: two tests each rendering `<p>one</p>` pass only with a setup file calling `cleanup()` | `test/setup-dom.ts` does `afterEach(() => cleanup())` and loads jest-dom's matchers |
 | 6 | **The real `FilterHeader` renders and works in jsdom with exactly one mock**, `next/navigation`'s `useRouter`. Base UI's combobox and select, `next/link`, `@repo/ui` (TS source through the package `exports`) and the Temporal polyfill need nothing | CONFIRMED: 10 prototype interaction tests passed with no `act()` warnings, and one went red when its expected URL was deliberately wrong | The mock sits at the framework's edge and nothing else is faked |
-| 7 | **`fireEvent.click` never opens the combobox**: no option appears even after waiting. `userEvent` does, and after an awaited `user.click` the option is already in the DOM (a synchronous `getByRole` works; `findByRole` is the tolerant default) | CONFIRMED (three probes) | `@testing-library/user-event` is required, not a nicety. K2's lesson |
-| 8 | With no mock, `FilterHeader` dies with `invariant expected app router to be mounted`. A `vi.mock` factory that reads a top-level `const` eagerly dies with `Cannot access 'push' before initialization` | CONFIRMED | K1's lesson and its likeliest mistake |
+| 7 | **`fireEvent.click` never opens the combobox**: no option appears even after waiting. `userEvent` does, and after an awaited `user.click` the option is already in the DOM (a synchronous `getByRole` works; `findByRole` is the tolerant default) | CONFIRMED (three probes) | `@testing-library/user-event` is required, not a nicety. [K2: drive combobox, assert full URL]'s lesson |
+| 8 | With no mock, `FilterHeader` dies with `invariant expected app router to be mounted`. A `vi.mock` factory that reads a top-level `const` eagerly dies with `Cannot access 'push' before initialization` | CONFIRMED | [K1: mock router at framework edge]'s lesson and its likeliest mistake |
 | 9 | **Colocated tests are safe for the app.** With `.test.tsx` files in `app/_components/` *and* `app/error.test.tsx` next to the special `error.tsx`, `next build` (API unreachable) prints the same nine routes, all `ƒ`; `pnpm check-types` passes (jest-dom's types arrive through the setup file); `pnpm lint --max-warnings 0` reports nothing on app or lib code | CONFIRMED | Tests sit beside what they test, as `lib/*.test.ts` already do |
-| 10 | **Every chip "remove" button has no accessible name** (checked with one chip and with two): text empty, `aria-label` null, and none matched by `getByRole("button", { name: /.+/ })`. A screen reader announces each as just "button" | CONFIRMED. `ComboboxChip` in `packages/ui/src/components/combobox.tsx` renders `ChipRemove` with only an `<XIcon>` and passes no label | D3. A user-style query cannot find the control that removes a chip |
+| 10 | **Every chip "remove" button has no accessible name** (checked with one chip and with two): text empty, `aria-label` null, and none matched by `getByRole("button", { name: /.+/ })`. A screen reader announces each as just "button" | CONFIRMED. `ComboboxChip` in `packages/ui/src/components/combobox.tsx` renders `ChipRemove` with only an `<XIcon>` and passes no label | [D3: chip-remove buttons get accessible names]. A user-style query cannot find the control that removes a chip |
 | 11 | A 3-line fix works: `ComboboxChip` gains an optional `removeLabel` that becomes the remove button's `aria-label`, and `FilterHeader` passes `` `Remove ${o.name}` `` | CONFIRMED: `getByRole("button", { name: "Remove Zhora Darling" })` finds it, the push is `/?venue=1`, typecheck passes | D3's recommendation |
 | 12 | **`Updating…`, `aria-busy` and the optimistic chip cannot be observed under a mocked router.** After a pick, `aria-busy` is `"false"` and the status text is empty at once, because the mocked `push` returns immediately and the transition ends | CONFIRMED | Stated under "What is not covered"; it is Playwright's |
-| 13 | **The D1 extraction is behaviour-preserving**: the rendered `<main>` of `/`, `/?venue=1`, `/?venue=2&artist=7`, `/?month=2027-01`, `/?venue=abc`, `/?month=2026-10` is byte-identical before and after, in headless Chromium (`--dump-dom`) | CONFIRMED, with sanity columns: 25 / 8 / 1 / 0 / 25 / 23 articles, skeleton count 0 | Verification 4's method. **Two methods that look equivalent are not:** comparing raw server HTML differs by streaming order even for identical content (Suspense chunks arrive in whatever order the five parallel API calls return), and jsdom with scripts enabled never runs Next's `$RC` swap, so it "agrees" on two skeletons (articles 0, skeleton 1: a false positive caught only by the sanity columns) |
+| 13 | **The [D1: extract CalendarResults and helper] extraction is behaviour-preserving**: the rendered `<main>` of `/`, `/?venue=1`, `/?venue=2&artist=7`, `/?month=2027-01`, `/?venue=abc`, `/?month=2026-10` is byte-identical before and after, in headless Chromium (`--dump-dom`) | CONFIRMED, with sanity columns: 25 / 8 / 1 / 0 / 25 / 23 articles, skeleton count 0 | Verification 4's method. **Two methods that look equivalent are not:** comparing raw server HTML differs by streaming order even for identical content (Suspense chunks arrive in whatever order the five parallel API calls return), and jsdom with scripts enabled never runs Next's `$RC` swap, so it "agrees" on two skeletons (articles 0, skeleton 1: a false positive caught only by the sanity columns) |
 | 14 | The **unfiltered-empty branch is unreachable through sample data** (its default window always has shows), so no HTTP check or browser visit can see "No shows listed for these dates." | CONFIRMED by the matrix in 13: every sample URL either has shows or carries a filter | The component test is that branch's only check |
-| 15 | **Prototype tests with K1–K3 filled in go green on the real components and red under 8 targeted mutations**, each caught by the test this plan names for it (Verification 3) | CONFIRMED: M1–M8 all RED, every file restored | The gap snippets fit, and the tests can fail |
+| 15 | **Prototype tests with K1–[K3: empty state asserts absence] filled in go green on the real components and red under 8 targeted mutations**, each caught by the test this plan names for it (Verification 3) | CONFIRMED: M1–M8 all RED, every file restored | The gap snippets fit, and the tests can fail |
 
 ## Departures from the build plan (to apply to `alpha-build-plan.md` when implementing)
 
@@ -78,16 +78,17 @@ working tree was never touched. CONFIRMED means the command was run and the outp
    packages (fact 3), the Oxc JSX setting (fact 1), two projects and a setup file (facts 4–5).
 2. **"The date grouping" is already unit tested** as `groupCalendar` (14 tests). B5 does not re-test the function; it
    tests what the grid does with its rows, and runs one integration through `groupCalendar` and the fixture.
-3. **"The empty state" is not a component today**; it is two inline paragraphs in an async component. D1 extracts it.
-4. **Added, not in the build plan:** `ShowBlock` and three small "pin" tests (D2), and the chip-remove accessible name (D3).
-5. **Marking.** The setup is [written]; the component tests stay [fill-in] with three gaps (K1–K3); everything else is
+3. **"The empty state" is not a component today**; it is two inline paragraphs in an async component. [D1: extract CalendarResults and helper] extracts it.
+4. **Added, not in the build plan:** `ShowBlock` and three small "pin" tests ([D2: scope adds ShowBlock and pin tests]), and the chip-remove accessible name ([D3: chip-remove buttons get accessible names]).
+5. **Marking.** The setup is [written]; the component tests stay [fill-in] with three gaps ([K1: mock router at framework edge]–[K3: empty state asserts absence]); everything else is
    [written]. Every gap is test code, which is unusual: the lesson in a test-writing milestone is in the tests.
 
 ## Decisions for Ari
 
-**Settled by Ari, October 16, 2026: D1–D4 are accepted as recommended, and the plan is approved for implementation.** Each decision below keeps its recommendation and its alternative on record.
+**Settled by Ari, October 16, 2026: [D1: extract CalendarResults and helper]–[D4: include jest-dom matchers] are accepted as recommended, and the plan is approved for implementation.** Each decision below keeps its recommendation and its alternative on record.
 
 - **D1 — Extract `CalendarResults` (a sync component) and `hasActiveFilters` (a pure helper). Decided: yes (recommended).**
+  **Gloss:** extract CalendarResults and helper
   The empty state is the build plan's second named test target, and it cannot be tested where it lives: both messages
   sit inside `CalendarBody`, which `await`s five API calls. The extraction moves the `shows.length === 0 ? … : <grid>`
   branch into `app/_components/calendar-results.tsx` (props `start`, `end`, `shows`, `today`, `filters`; no fetching),
@@ -98,20 +99,25 @@ working tree was never touched. CONFIRMED means the command was run and the outp
   `page.tsx` gets shorter. *Alternative:* leave the page alone, test only `CalendarGrid`, and leave the empty state to
   Playwright (the build plan's named item is then not met, and "No matches found" has no check until then).
 - **D2 — Scope beyond the three named targets. Decided: add `ShowBlock` and three "pin" tests (recommended).**
+  **Gloss:** scope adds ShowBlock and pin tests
   `ShowBlock` is the grid's cell and holds the render layer's densest logic (seven branches: time link vs. "Details"
   link, an end time with no start, `withVenue`, per-act times only on multi-act bills, and "price not stated is *not* free").
   The pins each guard a property whose loss would be silent: `ErrorPage` never prints `error.message` (B2's server-log
-  reasoning), `RemoteImage` renders nothing for a non-http(s) URL and sets `no-referrer` (B4-D4), and `JsonLd` cannot be
+  reasoning), `RemoteImage` renders nothing for a non-http(s) URL and sets `no-referrer` ([B4-D4: plain img for posters and photos]), and `JsonLd` cannot be
   closed early by a `</script>` in scraped text (B4). Together about twenty tests, kept in their own steps (6 and 7) so
   dropping either is a deletion. *Alternative:* only the three named targets, and the rest stay in "Not covered".
 - **D3 — Give the chip-remove buttons an accessible name now. Decided: fix, test first (recommended).**
+  **Gloss:** chip-remove buttons get accessible names
   Fact 10 is a real defect in the shipped UI that this milestone's own tooling found: the primary way to un-pick a
   filter is a button a screen reader calls "button". The fix is 3 lines in the shared `combobox.tsx` (an optional
   `removeLabel`) and 1 in `FilterHeader` (fact 11), written as a failing test first. It also lets the test suite cover
   chip removal by role and name instead of by position or `data-slot`. It touches `packages/ui`, which is the cost.
   *Alternative:* leave the UI alone, record the gap in `notes.md`, and mark the test `it.todo("names each chip's remove
   button")` so it shows in every run; chip removal is then tested only through the option list (which works: it is test 5).
-- **D4 — Include `@testing-library/jest-dom`. Decided: yes (recommended).** It gives `toBeInTheDocument()`, `toHaveAttribute()` and
+- **D4 — Include `@testing-library/jest-dom`. Decided: yes (recommended).**
+  **Gloss:** include jest-dom matchers
+
+  It gives `toBeInTheDocument()`, `toHaveAttribute()` and
   `toHaveTextContent()` with failure messages that print the element (`expected element to have attribute href="/"`,
   received the actual attributes), and it is what Testing Library's own docs assume. Cost: one more dev dependency and a
   type augmentation through the setup file (fact 9 shows it type-checks). *Alternative:* plain DOM assertions
@@ -129,7 +135,7 @@ working tree was never touched. CONFIRMED means the command was run and the outp
    `next/link`, not the date library.
 4. **Assert the outcome, whole**: the entire pushed URL, the entire accessible name, and the call count. Use
    `toHaveBeenCalledExactlyOnceWith(url, { scroll: false })`, never `toHaveBeenCalled()` or `toHaveBeenCalledWith` alone: a pick
-   that navigated twice would add a history entry and break Back (B3-D8) while every `toHaveBeenCalledWith` stayed green (PR1-3).
+   that navigated twice would add a history entry and break Back ([B3-D8: filter changes use router.push]) while every `toHaveBeenCalledWith` stayed green ([PR1-3: single navigation not pinned]).
 5. **Absence is asserted with `queryBy*`** (returns `null`); `getBy*` throws.
 6. **No snapshot tests.** They would pin Tailwind class strings, which change every session, and say nothing about what
    they prove.
@@ -169,17 +175,17 @@ Props mirror what the page passes; the file says so.
    `toHaveTextContent` (substring): the trigger's text also carries the chevron glyph (probed: `"October 2026▼"`).
 
 **Navigation** (every assertion is on `push`)
-4. **[K2]** With `venueIds: [3]`, `artistIds: [7]`, `month: "2026-10"` chosen, picking White Squirrel pushes
+4. **[K2: drive combobox, assert full URL]** With `venueIds: [3]`, `artistIds: [7]`, `month: "2026-10"` chosen, picking White Squirrel pushes
    `/?venue=1&venue=3&artist=7&month=2026-10` with `{ scroll: false }`. *Proves:* a pick keeps the other filters and
    writes the one canonical URL (ascending ids, fixed key order). Red under M1 and M2.
 5. Clicking an already-selected option removes it: `[1, 3]`, click Zhora Darling → `/?venue=1`.
 6. The Artists box writes `artist=` and keeps the other filters: with venue 2 and month `2026-10` chosen, picking Charlie Parr
    pushes `/?venue=2&artist=1&month=2026-10`. *Proves:* the two pickers are not wired to each other's key, and the artist picker,
-   like the venue one (test 4), keeps what was already chosen (M15; CR1-3).
+   like the venue one (test 4), keeps what was already chosen (M15; [CR1-3: artist pick drops other filters, untested]).
 7. Choosing a month pushes `/?month=2026-11`.
 8. Choosing "Next four weeks" with a venue and a month set pushes `/?venue=1`. *Proves:* only the month clears, and the
    sentinel value `next-four-weeks` never reaches a URL (M3).
-9. **[D3]** The chip's own button, `getByRole("button", { name: "Remove Zhora Darling" })`, pushes `/?venue=1`. Written
+9. **[D3: chip-remove buttons get accessible names]** The chip's own button, `getByRole("button", { name: "Remove Zhora Darling" })`, pushes `/?venue=1`. Written
    first and watched fail on the unnamed button, then fixed (step 4).
 
 **The lists**
@@ -198,11 +204,11 @@ a bug in the other.
 1. One list item per row, in the order given; each heading is a link to `/day/<date>` reading `Wed, Oct 7`.
 2. **Today:** the `isToday` row, and only it, has `aria-current="date"` and a "Today" badge
    (`getByRole("listitem", { current: "date" })`, CONFIRMED to work); no row is marked when none is today. Red under M6.
-3. A row with no venues shows "Nothing listed" and no venue heading (B3-D2).
+3. A row with no venues shows "Nothing listed" and no venue heading ([B3-D2: every date in range is a row]).
 4. A venue column is a heading link to `/venue/<id>` with its shows under it, in the order **given**: grouping and
    sorting are `groupCalendar`'s job, and the grid must not re-order or hide anything.
-5. Shows inside a column keep the order given: two shows with distinct times (6:00 PM, 10:00 PM) read in that order (M16; CR1-4).
-6. Three shows at one venue render three blocks (no cap of two, B3-D7).
+5. Shows inside a column keep the order given: two shows with distinct times (6:00 PM, 10:00 PM) read in that order (M16; [CR1-4: show order in venue column unpinned]).
+6. Three shows at one venue render three blocks (no cap of two, [B3-D7: three or more shows on one date]).
 
 ### 3. `app/_components/calendar-results.test.tsx` (new, jsdom) — the empty state and the grouping, rendered (D1)
 
@@ -213,7 +219,7 @@ a bug in the other.
    the heading and the `current` row were run on the prototype; the `1:00 AM Thu` line inside the row is the one assertion
    not yet run there (the block alone was probed). Red under M6 and M7.
 2. **Filtered and empty** (a month filter, no shows) → "No matches found." and a link named "Reset filters" with
-   `href="/"`, and no list. **[K3]**
+   `href="/"`, and no list. **[K3: empty state asserts absence]**
 3. **Unfiltered and empty** → "No shows listed for these dates.", **no** reset link, **no** "No matches". **[K3]** Fact 14:
    this test is the only check this branch has.
 4. Shows present, filters on → neither message.
@@ -221,7 +227,7 @@ a bug in the other.
 ### 4. `app/_components/show-block.test.tsx` (new, jsdom, D2) — fixture shows 2, 22 and 25
 
 1. A timed show's time line is the link to its page: show 2 → a link named `9:00 PM – 11:30 PM, show details` with
-   `href="/show/2"` (the visually hidden suffix is part of the name: B4-D3).
+   `href="/show/2"` (the visually hidden suffix is part of the name: [B4-D3: show blocks link to show page]).
 2. An after-midnight show displays the next day: show 25 → `1:00 AM Thu, show details`.
 3. Untimed: show 22 with `start_time: null` → "Time not listed", a "Details" link to `/show/22`, and no "show details" link.
 4. An end time with no start: "Start time not listed – 11:30 PM".
@@ -239,7 +245,7 @@ a bug in the other.
   **no** `<img>` (the list `httpUrlOrNull` already pins in `detail-format.test.ts`; this proves the component honours
   it); an `https:` URL renders one with the given `alt`, `loading="lazy"`, `decoding="async"` and
   `referrerpolicy="no-referrer"`; a passed `className` is added to the defaults.
-- `app/_components/json-ld.test.tsx`: **tests the server's markup, not a client render** (PR1-1). Render with
+- `app/_components/json-ld.test.tsx`: **tests the server's markup, not a client render** ([PR1-1: planned JsonLd test misses the bug]). Render with
   `renderToStaticMarkup(<JsonLd data={evil} />)` from `react-dom/server` and parse the result as a document:
   `` new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html") ``. For a name containing
   `</script><script>alert(1)</script>` the parsed body must hold exactly **one** `<script type="application/ld+json">`
@@ -256,11 +262,11 @@ a bug in the other.
 - That a real `router.push` re-renders the server page with new data: B5 proves the URL the header *asks for*, not what
   Next does with it. The B3 browser check and, later, Playwright cover it.
 - The unfiltered-empty message against a real empty window (fact 14).
-- Layout: the sideways scroll, `sticky` headings and the `sr-only` containment bugs (B3-CR1-4, `notes.md`) depend on a
+- Layout: the sideways scroll, `sticky` headings and the `sr-only` containment bugs ([B3-CR1-4: tabIndex and region on every row], `notes.md`) depend on a
   real layout engine; jsdom has none. These stay a headless-Chrome measurement.
 - Anything that depends on how a real browser lays out or points: Base UI sets `env.jsdom` from the user agent and branches on it
   (positioning, part of its virtual-click detection), so the combobox and select under test do not run quite the code a browser
-  runs. Fine for URLs, names and presence; positioning and pointer behaviour are Playwright's (CR1-7).
+  runs. Fine for URLs, names and presence; positioning and pointer behaviour are Playwright's ([CR1-7: Base UI jsdom paths documented]).
 - `WindowNav`, `DetailRow`, `CalendarSkeleton`, `NotFound`: links and static markup; their logic is in tested `lib/` modules.
 - The shadcn combobox and select as primitives: only as exercised through the filter header.
 - Node 24 (CI) and Ari's laptop: verified on Node 22.22.0 only (Verification 7).
@@ -290,12 +296,15 @@ venue sites), and Ari fills the gaps locally.
 
 ### TODO(Ari) gaps
 
-Three blocks, **all in test code** (departure 5). **Fill order: K1 first**, because while K1 is open the whole
-`filter-header.test.tsx` file fails to load, so K2's test cannot run. K3 is independent. Each lesson sits where the
+Three blocks, **all in test code** (departure 5). **Fill order: [K1: mock router at framework edge] first**, because while K1 is open the whole
+`filter-header.test.tsx` file fails to load, so [K2: drive combobox, assert full URL]'s test cannot run. [K3: empty state asserts absence] is independent. Each lesson sits where the
 concept lives, not where the typing is: none of these is a JSX or import line.
 
-- **K1 — Mock the router at the framework's edge, `app/_components/filter-header.test.tsx`** (step 3).
-  *Lesson:* `FilterHeader`'s only contact with Next is `useRouter().push` (B3-K4: a pick changes the URL and the server
+- **K1 — Mock the router at the framework's edge, `app/_components/filter-header.test.tsx`**
+  **Gloss:** mock router at framework edge
+
+  (step 3).
+  *Lesson:* `FilterHeader`'s only contact with Next is `useRouter().push` ([B3-K4: navigating from filter header]: a pick changes the URL and the server
   re-renders). Outside a running Next app there is no app router, so the unmocked component throws `invariant expected
   app router to be mounted` (fact 8). The test replaces **exactly that edge**, not Base UI and not `next/link`, and
   asserts on what `push` received; because the URL *is* the filter state (`arch-initial.md` §4), the pushed URL is the
@@ -305,14 +314,17 @@ concept lives, not where the typing is: none of these is a JSX or import line.
   const { push } = vi.hoisted(() => ({ push: vi.fn() }));
   vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
   ```
-  *Scaffold shape (PR1-2, CR1-1):* the gap is left as `const { push } = vi.hoisted((): { push: ReturnType<typeof vi.fn> } => { throw new Error("TODO(Ari)"); });`
+  *Scaffold shape ([PR1-2: K1 scaffold shape unspecified], [CR1-1: K1 code breaks pnpm lint]):* the gap is left as `const { push } = vi.hoisted((): { push: ReturnType<typeof vi.fn> } => { throw new Error("TODO(Ari)"); });`
   with **no** `vi.mock` line. The annotation keeps `push` typed for the tests that use it, so `pnpm check-types` and `pnpm lint`
   stay green, and it needs **no extra import**, so pasting the `Code:` lines over the whole statement leaves nothing unused (the
   first version imported `type Mock`, which became an unused import, and a lint failure, the moment K1 was filled as written).
   *Check:* `pnpm --filter calendar test filter-header`. While open, the file does not load: Vitest reports one failed suite,
   `Error: TODO(Ari)`, with **zero tests** run (no individual test fails); filled, all of them run. Likeliest mistakes: a top-level `const push = vi.fn()` read eagerly inside the factory (`Cannot access
   'push' before initialization`), or mocking more than the router (a faked combobox passes while proving nothing about it).
-- **K2 — Drive the combobox like a person and assert the whole URL, same file, the first "Navigation" test** (step 3).
+- **K2 — Drive the combobox like a person and assert the whole URL, same file, the first "Navigation" test**
+  **Gloss:** drive combobox, assert full URL
+
+  (step 3).
   *Lesson:* three habits in four lines. Locate by **role and accessible name**, the way a screen-reader user perceives the
   page. Use **`userEvent`**: a combobox opens on the pointer-and-focus sequence a real click produces, and `fireEvent.click`
   dispatches one bare event after which the list never opens (fact 7). Assert the **entire** pushed URL with the other
@@ -331,8 +343,11 @@ concept lives, not where the typing is: none of these is a JSX or import line.
   drops the other filters) or M1 (`{ scroll: false }` removed): the second is what makes the options argument matter.
   Likeliest mistakes: `fireEvent.click` (times out waiting for the option), the expected URL built with
   `buildCalendarHref`, or `expect(push).toHaveBeenCalled()` with no argument (passes under both mutations). `toHaveBeenCalledWith`
-  is a weaker miss: it ignores a second navigation, which `toHaveBeenCalledExactlyOnceWith` catches (PR1-3).
-- **K3 — The empty state's second half: assert absence, `calendar-results.test.tsx`** (step 5).
+  is a weaker miss: it ignores a second navigation, which `toHaveBeenCalledExactlyOnceWith` catches ([PR1-3: single navigation not pinned]).
+- **K3 — The empty state's second half: assert absence, `calendar-results.test.tsx`**
+  **Gloss:** empty state asserts absence
+
+  (step 5).
   *Lesson:* the requirement ("No matches found" with a link to reset) has a quieter half: with **nothing** filtered there is
   nothing to reset, so the page must neither say "No matches" nor offer a reset (telling an unfiltered visitor to reset
   their filters). One component, two behaviours, and the bug is the wrong one showing. `getBy*` throws when an element is
@@ -349,7 +364,7 @@ concept lives, not where the typing is: none of these is a JSX or import line.
   *Check:* `pnpm --filter calendar test calendar-results`: green on the real component, **red** under M5 (the reset link
   shown even when nothing is filtered) and, for the filtered half, under M14 (the reset link's `href` changed to `/?x=1`, or
   the reset rendered as a `<span>`): only the gap's own line catches those. (M4, `hasActiveFilters` forgetting `month`, is caught
-  by the already-written "No matches found" line whether or not the gap is filled, so it is not K3's Check: CR1-2.) Likeliest mistakes: `getByRole(…)` followed by `.not.…` (throws instead of asserting absence), or asserting the
+  by the already-written "No matches found" line whether or not the gap is filled, so it is not K3's Check: [CR1-2: K3 mutation missed by its gap].) Likeliest mistakes: `getByRole(…)` followed by `.not.…` (throws instead of asserting absence), or asserting the
   message text but not that the way out is a link.
 
 ### 1. Tooling (written) — Checked facts 1–5
@@ -378,7 +393,7 @@ concept lives, not where the typing is: none of these is a JSX or import line.
 
 ### 3. The filter header's tests (fill-in: K1, K2) — `filter-header.test.tsx`
 
-Tests 1–3, 5–8 and 10–12 of section 1 are written complete; test 4 carries K2 and the mock carries K1. Test 9 (the chip's
+Tests 1–3, 5–8 and 10–12 of section 1 are written complete; test 4 carries [K2: drive combobox, assert full URL] and the mock carries [K1: mock router at framework edge]. Test 9 (the chip's
 button) is added in step 4.
 
 ### 4. Chip-remove accessible name (written) — D3 (skip if Ari takes the alternative)
@@ -390,7 +405,7 @@ then `removeLabel` on `ComboboxChip` in `packages/ui/src/components/combobox.tsx
 
 ### 5. Grid and results tests (written, fill-in: K3) — sections 2 and 3
 
-All written complete except the K3 assertions in results tests 2 and 3.
+All written complete except the [K3: empty state asserts absence] assertions in results tests 2 and 3.
 
 ### 6. `ShowBlock` tests (written) — section 4 (D2)
 
@@ -402,7 +417,7 @@ Run every mutation in the table, record the red test, restore, and show `git dif
 
 ### 9. Docs and bookkeeping (written)
 
-- `alpha-build-plan.md`: tick the B5 boxes, record departures 1–5 and D1–D4, keep Playwright deferred.
+- `alpha-build-plan.md`: tick the B5 boxes, record departures 1–5 and [D1: extract CalendarResults and helper]–[D4: include jest-dom matchers], keep Playwright deferred.
 - `apps/calendar/AGENTS.md`: replace the "jsdom and Testing Library arrive with the first component tests (B5)" bullet with
   how tests work now (extension picks the environment; `userEvent`; mock only `next/navigation`; the `CalendarResults`
   extraction as the pattern: *pull the sync part out of an async page*); add `CalendarResults` and `hasActiveFilters` to the
@@ -412,7 +427,7 @@ Run every mutation in the table, record the red test, restore, and show `git dif
 - `docs/dev/conventions.md`: add the `B5` row to the scopes table.
 - `docs/dev/notes.md` (real surprises only): Vite 8 + `jsx: preserve` → "Unexpected JSX expression"; the jsdom 30 / Node 22.22.2
   floor; `fireEvent` does not open Base UI's combobox; streamed HTML is not byte-stable and jsdom cannot run `$RC`, so compare
-  `<main>` in a real browser; the unnamed chip buttons (if D3 is the alternative).
+  `<main>` in a real browser; the unnamed chip buttons (if [D3: chip-remove buttons get accessible names] is the alternative).
 
 ## Critical files
 
@@ -420,7 +435,7 @@ Run every mutation in the table, record the red test, restore, and show `git dif
   calendar-grid.test,show-block.test,remote-image.test,json-ld.test}.tsx`; `apps/calendar/app/error.test.tsx`
 - Modified: `apps/calendar/vitest.config.ts`, `apps/calendar/package.json`, `pnpm-lock.yaml` (generated by pnpm),
   `apps/calendar/app/page.tsx`, `apps/calendar/app/_components/filter-header.tsx`, `apps/calendar/lib/calendar-href.ts` and its
-  `.test.ts`; with D3, `packages/ui/src/components/combobox.tsx`; docs in step 9
+  `.test.ts`; with [D3: chip-remove buttons get accessible names], `packages/ui/src/components/combobox.tsx`; docs in step 9
 - Reused as-is: `lib/{calendar,dates,show-format,detail-format,json-ld}.ts`, `app/_components/{calendar-grid,show-block,
   remote-image,json-ld}.tsx`, `app/error.tsx`, `lib/fixtures/*.json`
 - Not touched: `apps/api` (no API or contract change), `lib/api-types.ts`, any fixture
@@ -430,15 +445,15 @@ Run every mutation in the table, record the red test, restore, and show `git dif
 1. **Tests first.** The infrastructure red states are recorded (Tests-first caveat); each new test file was run with its
    stubs or missing config and failed for the stated reason before the fix.
 2. **`make check` green**, except that at handoff the tests behind the open gaps fail and the log lists exactly which:
-   `filter-header.test.tsx` as one failed suite with zero tests run (K1 makes the whole file fail to load), plus the two K3 tests in
+   `filter-header.test.tsx` as one failed suite with zero tests run ([K1: mock router at framework edge] makes the whole file fail to load), plus the two [K3: empty state asserts absence] tests in
    `calendar-results.test.tsx`. Baseline: 14 files / 283 tests; the log records the new totals (roughly fifty tests
-   added, about twenty of them D2's). `pnpm lint` and `pnpm check-types` report nothing.
+   added, about twenty of them [D2: scope adds ShowBlock and pin tests]'s). `pnpm lint` and `pnpm check-types` report nothing.
 3. **Mutation pass.** Each mutation is applied to the component alone, the suite run, and the named test must go red.
    M1–M8 are CONFIRMED on the prototype (fact 15); M9–M13 are PLAUSIBLE until built.
 
    | # | Mutation (temporary) | Must go red |
    |---|---|---|
-   | M1 | `filter-header.tsx`: `router.push(buildCalendarHref(next))`, `{ scroll: false }` dropped | K2's test, and every other test asserting the options argument |
+   | M1 | `filter-header.tsx`: `router.push(buildCalendarHref(next))`, `{ scroll: false }` dropped | [K2: drive combobox, assert full URL]'s test, and every other test asserting the options argument |
    | M2 | A venue pick sends `{ venueIds: ids, artistIds: [], month: null }` | K2's test |
    | M3 | The month select sends `value` instead of `null` for "Next four weeks" | header test 8 |
    | M4 | `hasActiveFilters` drops `|| filters.month !== null` | `hasActiveFilters` table; "Clear filters" (a month alone); the filtered-and-empty results test |
@@ -450,13 +465,13 @@ Run every mutation in the table, record the red test, restore, and show `git dif
    | M10 | `ShowBlock`: per-act times shown on single-act bills | show-block test 6 |
    | M11 | `ErrorPage` renders `error.message` | error test 1 |
    | M12 | `RemoteImage` uses `src` directly, skipping `httpUrlOrNull` | remote-image `javascript:` row |
-   | M13 | `JsonLd` uses `JSON.stringify(data)` instead of `jsonLdScriptContent` | the json-ld server-markup `</script>` test (PR1-1: the client-render version stays green, so it is not the one that counts) |
-   | M14 | `CalendarResults`: the reset link's `href` becomes `/?x=1` (or the link becomes a `<span>`) | K3's filtered-half line, and nothing else (CR1-2) |
-   | M15 | The Artists box rebuilds the filters from scratch (`withIds({ venueIds: [], artistIds: [], month: null }, "artistIds", ids)`) | header test 6 (CR1-3) |
-   | M16 | `calendar-grid.tsx` renders `[...column.shows].reverse()` | grid test 5 (CR1-4) |
+   | M13 | `JsonLd` uses `JSON.stringify(data)` instead of `jsonLdScriptContent` | the json-ld server-markup `</script>` test ([PR1-1: planned JsonLd test misses the bug]: the client-render version stays green, so it is not the one that counts) |
+   | M14 | `CalendarResults`: the reset link's `href` becomes `/?x=1` (or the link becomes a `<span>`) | K3's filtered-half line, and nothing else ([CR1-2: K3 mutation missed by its gap]) |
+   | M15 | The Artists box rebuilds the filters from scratch (`withIds({ venueIds: [], artistIds: [], month: null }, "artistIds", ids)`) | header test 6 ([CR1-3: artist pick drops other filters, untested]) |
+   | M16 | `calendar-grid.tsx` renders `[...column.shows].reverse()` | grid test 5 ([CR1-4: show order in venue column unpinned]) |
 
    `git diff` after the pass must show none of them left behind.
-4. **The extraction is invisible** (D1; fact 13). Same six URLs, API up (`uv run uvicorn app.main:app` from `apps/api`,
+4. **The extraction is invisible** ([D1: extract CalendarResults and helper]; fact 13). Same six URLs, API up (`uv run uvicorn app.main:app` from `apps/api`,
    sample data), `next start`, headless Chromium (`/opt/pw-browsers/chromium-1194/chrome-linux/chrome --headless=new
    --no-sandbox --virtual-time-budget=8000 --dump-dom`); strip `<script>` from `<main>`; before and after must be byte-identical,
    **with the sanity counts printed beside the verdict** (articles 25 / 8 / 1 / 0 / 25 / 23, skeletons 0), so a pair of
@@ -467,7 +482,7 @@ Run every mutation in the table, record the red test, restore, and show `git dif
 6. **Tests can run offline and in isolation**: `pnpm --filter calendar test` needs no API, no network, no env file.
 7. **Node versions.** Verified on Node 22.22.0 only. CI is Node 24 and Ari's laptop is unknown; neither is verifiable here, so
    the handoff says so and Ari runs `pnpm --filter calendar test` locally.
-8. **Ari's check.** The test run (above); with D3, one look at a chip's remove button in the browser's accessibility pane (name
+8. **Ari's check.** The test run (above); with [D3: chip-remove buttons get accessible names], one look at a chip's remove button in the browser's accessibility pane (name
    "Remove …"); and that the filter header looks and behaves as before.
 
 ## Not doing in B5
@@ -503,7 +518,7 @@ plans"), `apps/calendar/AGENTS.md`, `docs/references/nextjs-style-guide.md` (Tes
 user-event 14.6.8, jest-dom 7.0.1; lockfile +495 lines), the plan's two-project `vitest.config.ts` with the Oxc JSX
 setting, and `test/setup-dom.ts`. Results:
 - Baseline is **14 files / 283 tests**, all green in the `unit` project beside the jsdom project (facts 4–5). CONFIRMED.
-- A prototype `filter-header.test.tsx` with K1 and K2 as written: K2's test, the "Next four weeks" pick (`/?venue=1`),
+- A prototype `filter-header.test.tsx` with [K1: mock router at framework edge] and [K2: drive combobox, assert full URL] as written: K2's test, the "Next four weeks" pick (`/?venue=1`),
   the Month trigger's `toHaveTextContent("October 2026")`, typing `mid` / `zzz`, and "Clear filters" with a month alone
   all pass on the real header (facts 6–7). CONFIRMED. With two chips the only two buttons have `aria-label` null and
   empty text (fact 10). CONFIRMED.
@@ -525,13 +540,13 @@ none is markup or imports.
 
 **Counts:** 0 blocker, 1 should-fix, 4 nit. **Verdict: proceed after fixes.**
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| 1 | should-fix | **The planned `JsonLd` test cannot catch the bug it is for (M13).** Section 5 renders `<JsonLd>` with Testing Library and checks that `JSON.parse(textContent)` round-trips and that the container holds one `<script>`. `render()` goes through React DOM on the client, which sets the script's content via `innerHTML`, and fragment parsing in a `<script>` context never treats the text `</script>` as an end tag. So the unescaped `JSON.stringify` output also round-trips and also leaves one script. The `</script>` breakout only happens when the **server's HTML** goes through the document parser. A version that does go red: `renderToStaticMarkup(<JsonLd data={evil} />)` from `react-dom/server`, parsed with `` new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html") ``, then assert one `<script>` and the `JSON.parse` round-trip. This works in the jsdom project as-is. | CONFIRMED in the worktree: with `JSON.stringify(data)` in place of `jsonLdScriptContent(data)`, the client-render test passed, and the `renderToStaticMarkup` + `DOMParser` test failed with `expected <script …(1)></script><script></script> to have a length of 1 but got 2`. Both pass on the real component. | The pin is green whatever `JsonLd` does, which is the failure `AGENTS.md` warns about ("tests that … can't catch that code being wrong"). The Verification 3 mutation pass would probably expose this during implementation, but the plan's test description and M13's "Must go red" row are written for the version that can't fail. Change section 5's json-ld bullet to the server-markup form and say in its `Proves:` why a client render is not enough. | **Fixed.** Section 5's json-ld bullet now renders with `renderToStaticMarkup` and parses the HTML with `DOMParser`, asserts one script plus the `JSON.parse` round-trip, and states in its `Proves:` why a client render stays green; the M13 row in Verification 3 names that test as the one that must go red. Accepted on the reviewer's reproduction (green client render, red server-markup test under `JSON.stringify`); I did not re-run it, and Verification 3's mutation pass re-confirms it at build time. |
-| 2 | nit | **K1's scaffold shape is unspecified, and its Check contradicts Verification 2.** K1's Check says "every test in the file fails with `TODO(Ari)`". Verification 2 says "K1 makes the whole file fail to load". The second is what happens: a throw while the module is being evaluated is reported as `FAIL … [ filter-header.test.tsx ]  Error: TODO(Ari)`, `(0 test)`, under "Failed Suites", and no test fails individually. The plan also doesn't say how the scaffold declares `push`, which every written test uses. Leave it undeclared and `check-types` fails as well, which breaks "`pnpm lint` and `pnpm check-types` report nothing". One shape that keeps both green: `const { push } = vi.hoisted((): { push: Mock } => { throw new Error("TODO(Ari)"); });` with no `vi.mock` line (`Mock` imported from `vitest`). Ari then replaces the body and adds the `vi.mock` line. | CONFIRMED in the worktree: that scaffold gives the load failure above, and `pnpm check-types` and `pnpm lint` both pass with it. | The handoff tells Ari to expect red tests and he sees a red *suite* with zero tests. Or the implementer picks a shape that breaks typecheck, and `make check` at handoff fails for a reason the log doesn't list. State the scaffold shape in K1 and make the two descriptions agree. | **Fixed.** K1 now has a "Scaffold shape" line (`vi.hoisted((): { push: Mock } => { throw … })`, no `vi.mock` line, typed so `check-types` and `lint` stay green), and its Check says the file fails to load as one failed suite with zero tests; Verification 2 says the same. |
-| 3 | nit | **`toHaveBeenCalledWith` doesn't check that a pick navigates exactly once.** K2's Code and tests 5–9 use `expect(push).toHaveBeenCalledWith(url, { scroll: false })`, which passes when `push` was called with that URL *among other calls*. Under B3-D8 (`push`, not `replace`, so Back undoes a filter change), a second push per pick would add an extra history entry, and these assertions would not notice. Vitest 5 has `toHaveBeenCalledExactlyOnceWith(url, { scroll: false })`, which checks both the arguments and the count. That is ground rule 4 ("assert the outcome, whole") applied to the call count. | CONFIRMED: the K2 test and the "Next four weeks" test both pass with `toHaveBeenCalledExactlyOnceWith` on the real header (`beforeEach(() => push.mockClear())` already resets the count). | A double navigation per pick (for example a future `onValueChange` + `onInputValueChange` wiring) breaks Back and passes every header test. Cheap to close now, and it fits K2's lesson. | **Fixed.** K2's Code uses `toHaveBeenCalledExactlyOnceWith`, ground rule 4 requires it for every push assertion (the call count is part of "assert the outcome, whole"), and K2's likeliest-mistakes note says why `toHaveBeenCalledWith` alone is a weaker miss. |
-| 4 | nit | **The jsdom 30 floor is incomplete.** Fact 2 and the "Hosted phase / Dependabot" follow-up say jsdom 30 needs Node ≥ 22.22.2 and that "CI's Node 24 satisfies it". The actual range is `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`, so Node 24 before 24.15 is excluded too. CI's `node-version: 24` resolves to the newest 24.x, so CI is very likely fine, but a laptop on an older 24 is not. | CONFIRMED: `npm view jsdom@30 engines`. CI: `.github/workflows/ci.yml:94`. | The `notes.md` entry and the follow-up would give the wrong floor to whoever hits it on a 24.x laptop. Quote the whole range. | **Fixed.** Fact 2, its consequence cell and the Dependabot follow-up quote `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`, and the `notes.md` entry in step 9 will carry the same range. |
-| 5 | nit | **"Four dev dependencies" vs five.** The first row of the Context table says "Four dev dependencies". Fact 3, departure 1 and step 1 say five (and five is correct). | Plan, Context table row 1 vs. fact 3 and step 1. | Small inconsistency. It would get copied into the build-plan departure text in step 9. | **Fixed.** The Context table's first row now says "Five dev dependencies". |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | planned JsonLd test misses the bug | should-fix | **The planned `JsonLd` test cannot catch the bug it is for (M13).** Section 5 renders `<JsonLd>` with Testing Library and checks that `JSON.parse(textContent)` round-trips and that the container holds one `<script>`. `render()` goes through React DOM on the client, which sets the script's content via `innerHTML`, and fragment parsing in a `<script>` context never treats the text `</script>` as an end tag. So the unescaped `JSON.stringify` output also round-trips and also leaves one script. The `</script>` breakout only happens when the **server's HTML** goes through the document parser. A version that does go red: `renderToStaticMarkup(<JsonLd data={evil} />)` from `react-dom/server`, parsed with `` new DOMParser().parseFromString(`<!doctype html><body>${html}</body>`, "text/html") ``, then assert one `<script>` and the `JSON.parse` round-trip. This works in the jsdom project as-is. | CONFIRMED in the worktree: with `JSON.stringify(data)` in place of `jsonLdScriptContent(data)`, the client-render test passed, and the `renderToStaticMarkup` + `DOMParser` test failed with `expected <script …(1)></script><script></script> to have a length of 1 but got 2`. Both pass on the real component. | The pin is green whatever `JsonLd` does, which is the failure `AGENTS.md` warns about ("tests that … can't catch that code being wrong"). The Verification 3 mutation pass would probably expose this during implementation, but the plan's test description and M13's "Must go red" row are written for the version that can't fail. Change section 5's json-ld bullet to the server-markup form and say in its `Proves:` why a client render is not enough. | **Fixed.** Section 5's json-ld bullet now renders with `renderToStaticMarkup` and parses the HTML with `DOMParser`, asserts one script plus the `JSON.parse` round-trip, and states in its `Proves:` why a client render stays green; the M13 row in Verification 3 names that test as the one that must go red. Accepted on the reviewer's reproduction (green client render, red server-markup test under `JSON.stringify`); I did not re-run it, and Verification 3's mutation pass re-confirms it at build time. |
+| 2 | K1 scaffold shape unspecified | nit | **K1's scaffold shape is unspecified, and its Check contradicts Verification 2.** K1's Check says "every test in the file fails with `TODO(Ari)`". Verification 2 says "K1 makes the whole file fail to load". The second is what happens: a throw while the module is being evaluated is reported as `FAIL … [ filter-header.test.tsx ]  Error: TODO(Ari)`, `(0 test)`, under "Failed Suites", and no test fails individually. The plan also doesn't say how the scaffold declares `push`, which every written test uses. Leave it undeclared and `check-types` fails as well, which breaks "`pnpm lint` and `pnpm check-types` report nothing". One shape that keeps both green: `const { push } = vi.hoisted((): { push: Mock } => { throw new Error("TODO(Ari)"); });` with no `vi.mock` line (`Mock` imported from `vitest`). Ari then replaces the body and adds the `vi.mock` line. | CONFIRMED in the worktree: that scaffold gives the load failure above, and `pnpm check-types` and `pnpm lint` both pass with it. | The handoff tells Ari to expect red tests and he sees a red *suite* with zero tests. Or the implementer picks a shape that breaks typecheck, and `make check` at handoff fails for a reason the log doesn't list. State the scaffold shape in K1 and make the two descriptions agree. | **Fixed.** K1 now has a "Scaffold shape" line (`vi.hoisted((): { push: Mock } => { throw … })`, no `vi.mock` line, typed so `check-types` and `lint` stay green), and its Check says the file fails to load as one failed suite with zero tests; Verification 2 says the same. |
+| 3 | single navigation not pinned | nit | **`toHaveBeenCalledWith` doesn't check that a pick navigates exactly once.** K2's Code and tests 5–9 use `expect(push).toHaveBeenCalledWith(url, { scroll: false })`, which passes when `push` was called with that URL *among other calls*. Under [B3-D8: filter changes use router.push] (`push`, not `replace`, so Back undoes a filter change), a second push per pick would add an extra history entry, and these assertions would not notice. Vitest 5 has `toHaveBeenCalledExactlyOnceWith(url, { scroll: false })`, which checks both the arguments and the count. That is ground rule 4 ("assert the outcome, whole") applied to the call count. | CONFIRMED: the K2 test and the "Next four weeks" test both pass with `toHaveBeenCalledExactlyOnceWith` on the real header (`beforeEach(() => push.mockClear())` already resets the count). | A double navigation per pick (for example a future `onValueChange` + `onInputValueChange` wiring) breaks Back and passes every header test. Cheap to close now, and it fits K2's lesson. | **Fixed.** K2's Code uses `toHaveBeenCalledExactlyOnceWith`, ground rule 4 requires it for every push assertion (the call count is part of "assert the outcome, whole"), and K2's likeliest-mistakes note says why `toHaveBeenCalledWith` alone is a weaker miss. |
+| 4 | jsdom floor incomplete | nit | **The jsdom 30 floor is incomplete.** Fact 2 and the "Hosted phase / Dependabot" follow-up say jsdom 30 needs Node ≥ 22.22.2 and that "CI's Node 24 satisfies it". The actual range is `^22.22.2 \ | \ | ^24.15.0 \ | \ | >=26.0.0`, so Node 24 before 24.15 is excluded too. CI's `node-version: 24` resolves to the newest 24.x, so CI is very likely fine, but a laptop on an older 24 is not. | CONFIRMED: `npm view jsdom@30 engines`. CI: `.github/workflows/ci.yml:94`. | The `notes.md` entry and the follow-up would give the wrong floor to whoever hits it on a 24.x laptop. Quote the whole range. | **Fixed.** Fact 2, its consequence cell and the Dependabot follow-up quote `^22.22.2 \ | \ | ^24.15.0 \ | \ | >=26.0.0`, and the `notes.md` entry in step 9 will carry the same range. |
+| 5 | dev dependency count mismatch | nit | **"Four dev dependencies" vs five.** The first row of the Context table says "Four dev dependencies". Fact 3, departure 1 and step 1 say five (and five is correct). | Plan, Context table row 1 vs. fact 3 and step 1. | Small inconsistency. It would get copied into the build-plan departure text in step 9. | **Fixed.** The Context table's first row now says "Five dev dependencies". |
 
 **Rejected:** none. All five findings were accepted. #1 rests on the reviewer's reproduction rather than a re-run of mine; Verification 3 (M13) re-checks it when the test is built.
 
@@ -539,15 +554,15 @@ none is markup or imports.
 
 ### Round 1 — Claude Sonnet 5.5, October 16, 2026 (the build)
 
-**Approval:** Ari approved the plan on October 16, 2026 and accepted D1–D4 as recommended (recorded in "Decisions for Ari"). Status went `Awaiting approval` → `Approved` → `Code review`.
+**Approval:** Ari approved the plan on October 16, 2026 and accepted [D1: extract CalendarResults and helper]–[D4: include jest-dom matchers] as recommended (recorded in "Decisions for Ari"). Status went `Awaiting approval` → `Approved` → `Code review`.
 
 **Scope:** the commit range **`b601c5a..HEAD`** on `claude/busy-carson-tyjbix` (the build is the commit after `b601c5a`; the commit is pushed with the tests for the open gaps red, per `AGENTS.md` "Branches and PRs", item 5). Files:
 - New: `apps/calendar/test/setup-dom.ts`; `apps/calendar/app/_components/calendar-results.tsx`; tests `app/_components/{calendar-grid,calendar-results,filter-header,show-block,remote-image,json-ld}.test.tsx` and `app/error.test.tsx`.
-- Modified: `apps/calendar/vitest.config.ts`, `package.json`, `pnpm-lock.yaml` (generated by `pnpm add`, +497 lines); `app/page.tsx`, `app/_components/filter-header.tsx`; `lib/calendar-href.ts` and `.test.ts`; `packages/ui/src/components/combobox.tsx` (D3).
+- Modified: `apps/calendar/vitest.config.ts`, `package.json`, `pnpm-lock.yaml` (generated by `pnpm add`, +497 lines); `app/page.tsx`, `app/_components/filter-header.tsx`; `lib/calendar-href.ts` and `.test.ts`; `packages/ui/src/components/combobox.tsx` ([D3: chip-remove buttons get accessible names]).
 - Docs: `alpha-build-plan.md` (B5 section), `apps/calendar/AGENTS.md`, `docs/references/nextjs-style-guide.md` (one stale sentence), `docs/dev/conventions.md` (`B5` scope, `<scope>-M<n>` form), `docs/dev/notes.md` (one new entry), this plan (decisions recorded, this log).
 - Not touched: `apps/api`, `lib/api-types.ts`, any fixture.
 
-**What was built, by step:** (1) five dev dependencies and a two-project config; (2) `hasActiveFilters` and `CalendarResults` extracted (D1); (3) the filter header's tests, with K1 and K2 scaffolded; (4) the chip-remove accessible name (D3), test first; (5) grid and results tests, K3 scaffolded; (6) `ShowBlock` tests; (7) the three pins; (8) the mutation pass; (9) docs.
+**What was built, by step:** (1) five dev dependencies and a two-project config; (2) `hasActiveFilters` and `CalendarResults` extracted (D1); (3) the filter header's tests, with [K1: mock router at framework edge] and [K2: drive combobox, assert full URL] scaffolded; (4) the chip-remove accessible name (D3), test first; (5) grid and results tests, [K3: empty state asserts absence] scaffolded; (6) `ShowBlock` tests; (7) the three pins; (8) the mutation pass; (9) docs.
 
 **Tests-first record.** Infrastructure: with the old config the first `calendar-grid.test.tsx` run failed with `Unexpected JSX expression`; after the Oxc setting alone, with `document is not defined` in all 7 tests; after the two projects and the setup file, it passed and the 283 existing tests stayed green and unmodified. `hasActiveFilters` and `CalendarResults` were throwing stubs first (9 red, `not implemented`) and then implemented. D3: with K1/K2 filled in scratch, exactly one test failed, `Unable to find an accessible element with the role "button" and name "Remove Zhora Darling"`, the other 14 passed, and the 3-line fix turned it green.
 
@@ -560,9 +575,18 @@ none is markup or imports.
 6. **A small import reformat.** `filter-header.tsx`'s `@/lib/calendar-href` import was reformatted from its odd multi-line shape while adding `hasActiveFilters`; no other line of that import changed meaning.
 
 **`TODO(Ari)` gaps (all open, none filled):**
-- **K1**, the router mock: `apps/calendar/app/_components/filter-header.test.tsx:36` (placeholder at `:53`). Lesson: mock exactly the framework edge (`useRouter`) with `vi.hoisted`; the pushed URL is the behaviour.
-- **K2**, drive the combobox and assert the whole URL: `app/_components/filter-header.test.tsx:128` (placeholder at `:149`). Lesson: role/name queries, `userEvent` not `fireEvent`, one exact `push` with the other filters preserved, expected URL written by hand.
-- **K3**, the empty state's two halves: `app/_components/calendar-results.test.tsx:118` (`:130`) and `:151` (`:163`). Lesson: the reset must be a real link to `/`, and absence is asserted with `queryBy*`.
+- **K1**
+  **Gloss:** mock router at framework edge
+
+  , the router mock: `apps/calendar/app/_components/filter-header.test.tsx:36` (placeholder at `:53`). Lesson: mock exactly the framework edge (`useRouter`) with `vi.hoisted`; the pushed URL is the behaviour.
+- **K2**
+  **Gloss:** drive combobox, assert full URL
+
+  , drive the combobox and assert the whole URL: `app/_components/filter-header.test.tsx:128` (placeholder at `:149`). Lesson: role/name queries, `userEvent` not `fireEvent`, one exact `push` with the other filters preserved, expected URL written by hand.
+- **K3**
+  **Gloss:** empty state asserts absence
+
+  , the empty state's two halves: `app/_components/calendar-results.test.tsx:118` (`:130`) and `:151` (`:163`). Lesson: the reset must be a real link to `/`, and absence is asserted with `queryBy*`.
 - Command: `pnpm --filter calendar test filter-header calendar-results`. **Fill K1 first**; while it is open the filter-header file fails to load (one failed suite, zero tests).
 - Handoff state is exactly that: K1 = 1 failed suite, K3 = 2 failed tests, everything else green.
 
@@ -572,7 +596,7 @@ none is markup or imports.
 - **Mutation pass, M1–M13, all RED**, each caught by the test the plan names, with the files restored afterwards: M1 6 tests, M2 1, M3 1, M4 3, M5 1, M6 2, M7 1, M8 3, M9 1, M10 1, M11 1, M12 4 (the empty-string and the three scheme rows; `null` and `undefined` still render nothing under that mutation, as expected), M13 2 (the server-markup test; the client-render version the plan rejected was not re-run).
 - **D1 equivalence (Verification 4), in headless Chromium against `next start` with the API up:** `<main>` of `/`, `/?venue=1`, `/?venue=2&artist=7`, `/?month=2027-01`, `/?venue=abc`, `/?month=2026-10` **byte-identical before and after**, with sanity counts articles 25 / 8 / 1 / 0 / 25 / 23 and skeletons 0 in both. The baseline was captured on the unmodified tree before `page.tsx` was touched; I confirmed the rebuilt `.next` postdates the edit and references the new component.
 - **Build (Verification 5):** `API_BASE_URL=http://127.0.0.1:9 pnpm build` succeeds; the same nine routes, all `ƒ`; `grep -rl "Do not use built-in arithmetic operators with" .next/static` finds nothing.
-- Baseline for comparison: 14 files / 283 tests; with the work: 21 files / 336 tests when the gaps are filled (53 added, of which D2's `ShowBlock` + pins are 22).
+- Baseline for comparison: 14 files / 283 tests; with the work: 21 files / 336 tests when the gaps are filled (53 added, of which [D2: scope adds ShowBlock and pin tests]'s `ShowBlock` + pins are 22).
 
 **Not verified:** Node 24 (CI) and Ari's laptop (this sandbox is Node 22.22.0); the D3 name in a real screen reader or the browser's accessibility pane (that is Ari's check, Verification 8); that a Dependabot jsdom 30 bump behaves as `notes.md` predicts.
 
@@ -588,23 +612,32 @@ none is markup or imports.
 
 **Scope:** the working tree against `437f962` (the fixes are uncommitted until the commit that carries this log). Files: `apps/calendar/app/_components/{filter-header,calendar-results,calendar-grid}.test.tsx`; docs: `alpha-build-plan.md`, `docs/references/nextjs-style-guide.md`, `docs/dev/notes.md`, this plan. No production code changed.
 
-**Departures from the plan:** none beyond what the Code review resolutions say. One correction to round 1's record: it said lint was clean "with the snippets applied". That was true of how I applied them (annotation kept) and false of how the K1 block told Ari to apply them; CR1-1 fixes the scaffold so both are the same.
+**Departures from the plan:** none beyond what the Code review resolutions say. One correction to round 1's record: it said lint was clean "with the snippets applied". That was true of how I applied them (annotation kept) and false of how the [K1: mock router at framework edge] block told Ari to apply them; [CR1-1: K1 code breaks pnpm lint] fixes the scaffold so both are the same.
 
 **`TODO(Ari)` gaps (all still open, none filled)**, with their current locations:
-- **K1** `apps/calendar/app/_components/filter-header.test.tsx:36` (placeholder `:55`), the router mock.
-- **K2** `app/_components/filter-header.test.tsx:130` (placeholder `:151`), driving the combobox and asserting the whole URL.
-- **K3** `app/_components/calendar-results.test.tsx:118` (`:133`) and `:154` (`:166`), the empty state's two halves.
+- **K1**
+  **Gloss:** mock router at framework edge
+
+  `apps/calendar/app/_components/filter-header.test.tsx:36` (placeholder `:55`), the router mock.
+- **K2**
+  **Gloss:** drive combobox, assert full URL
+
+  `app/_components/filter-header.test.tsx:130` (placeholder `:151`), driving the combobox and asserting the whole URL.
+- **K3**
+  **Gloss:** empty state asserts absence
+
+  `app/_components/calendar-results.test.tsx:118` (`:133`) and `:154` (`:166`), the empty state's two halves.
 - Command: `pnpm --filter calendar test filter-header calendar-results`. **Fill K1 first.** The `Code:` lines can now be pasted over the whole statement or block exactly as written.
 
 **Verification:** see the end of the Code review round (`make -k check` at the handoff state; 337 tests green with the `Code:` blocks pasted verbatim; lint and `check-types` clean; M14–M16 red). Not re-run in this round: the headless-Chromium comparison and the build, since no production file changed after round 1.
 
-**Where to look hardest:** the rewritten K3 Check (does the mutation it names really need Ari's line?), and the new tests' expected strings (`/?venue=2&artist=1&month=2026-10`; `6:00 PM, show details` / `10:00 PM, show details`), which were written by hand from `buildCalendarHref`'s documented order and the formatter's pinned strings.
+**Where to look hardest:** the rewritten [K3: empty state asserts absence] Check (does the mutation it names really need Ari's line?), and the new tests' expected strings (`/?venue=2&artist=1&month=2026-10`; `6:00 PM, show details` / `10:00 PM, show details`), which were written by hand from `buildCalendarHref`'s documented order and the formatter's pinned strings.
 
 ### Round 3 — Claude Sonnet 5.5, October 17, 2026 (the closed gaps and the scaffold cleanup)
 
 **Scope:** Ari's commit `e8bd025` ("B5: Key points in this scope were inspected") filled all three gaps; this round is the cleanup commit on top of it. Files: `apps/calendar/app/_components/{filter-header,calendar-results}.test.tsx`, comments and whitespace only; docs: this plan, `alpha-build-plan.md`.
 
-**`TODO(Ari)` gaps:** all three **filled by Ari** — K1 (the `vi.hoisted` + `vi.mock("next/navigation")` pair), K2 (the combobox interaction and the exact-once, whole-URL assertion) and K3 (the reset link's `href`, and the two `queryBy*` absence checks). His code matches the plan's `Code:` lines.
+**`TODO(Ari)` gaps:** all three **filled by Ari** — [K1: mock router at framework edge] (the `vi.hoisted` + `vi.mock("next/navigation")` pair), [K2: drive combobox, assert full URL] (the combobox interaction and the exact-once, whole-URL assertion) and [K3: empty state asserts absence] (the reset link's `href`, and the two `queryBy*` absence checks). His code matches the plan's `Code:` lines.
 
 **What the cleanup did**, per `AGENTS.md` step 4: each `TODO(Ari)` block became a plain why-comment in the style of its neighbours, with the reasoning kept (why the router is the only mock and why `vi.hoisted` is needed; why `userEvent`, role queries and a hand-written URL; why the reset is a real link and absence needs `queryBy*`) and the `B5-K1`/`B5-K2`/`B5-K3` references kept as the test-section anchors. Removed: the `TODO(Ari)` markers, the `Lesson:` / `Code:` / `Check:` labels, the "likeliest mistakes" lists, the placeholder-typing note, and the indentation Ari's paste left behind. No placeholder helper (`lib/todo.ts`) was ever created, and the scaffold left no import or `noqa` to remove. The lesson, the code and the check stay on record in this plan's "TODO(Ari) gaps" section.
 
@@ -617,7 +650,7 @@ none is markup or imports.
 ### Round 1 — Claude Opus 5.5, October 16, 2026
 
 **Scope:** Implementation log round 1, commit range `b601c5a..437f962` (one commit, `437f962`, on
-`claude/busy-carson-tyjbix`; 23 files, +1758/−69). Open `TODO(Ari)` gaps K1–K3 are not findings, but whether their
+`claude/busy-carson-tyjbix`; 23 files, +1758/−69). Open `TODO(Ari)` gaps [K1: mock router at framework edge]–[K3: empty state asserts absence] are not findings, but whether their
 `Code:` and `Check:` lines do what they say is in scope.
 
 **Read:** `AGENTS.md` ("[fill-in] tasks", "Implementation plans", Conventions), `apps/calendar/AGENTS.md`,
@@ -633,9 +666,12 @@ real tree was not touched):**
   pytest **669 passed, 15 skipped**; Vitest **21 files, 2 failed | 19 passed**: `filter-header.test.tsx` as one failed
   suite with `(0 test)` and `Error: TODO(Ari)` at `:53`, plus the two K3 tests in `calendar-results.test.tsx`;
   `contract-check`: `Generated contract output is current.` Matches the log's handoff state exactly. CONFIRMED.
-- **K1–K3 `Code:` snippets pasted as written** into the scaffold: Vitest **21 files, 336 tests, all passing**;
+- **K1–K3 `Code:` snippets pasted as written**
+  **Gloss:** mock router at framework edge
+
+  into the scaffold: Vitest **21 files, 336 tests, all passing**;
   `pnpm check-types` clean; **`pnpm lint` fails** (see #1). CONFIRMED.
-- Mutations on the filled suite: M3 and the D3 label removal each turn exactly their named test red; M4 and M5
+- Mutations on the filled suite: M3 and the [D3: chip-remove buttons get accessible names] label removal each turn exactly their named test red; M4 and M5
   red (see #2 for *which line* catches M4); two mutations outside the plan's table **survive with 336 green** (#3, #4).
   Every file restored. CONFIRMED.
 - Verification 5: `API_BASE_URL=http://127.0.0.1:9 pnpm build` succeeds, nine routes all `ƒ`; Temporal grep 0 hits;
@@ -644,7 +680,7 @@ real tree was not touched):**
 - Fixture facts the tests rely on (artist 1 Charlie Parr, 2 Nooky Jones, 9 Beasthead; show 22's single act Lanue;
   2026-10-04 empty; venue 1 has 8 shows; `ComboboxChip` has no caller besides `FilterHeader`). CONFIRMED.
 
-Not run: Verification 4 (the headless-Chromium `<main>` comparison). Read instead: the D1 diff moves the branch
+Not run: Verification 4 (the headless-Chromium `<main>` comparison). Read instead: the [D1: extract CalendarResults and helper] diff moves the branch
 verbatim (same markup, same `Link`, same `groupCalendar` call and props), so I have no reason to doubt the log's
 byte-identical result.
 
@@ -656,15 +692,15 @@ findings are about the gaps' instructions and two mutations the suite doesn't ca
 
 **Counts:** 0 blocker, 2 should-fix, 5 nit. **Verdict: proceed after fixes.**
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| 1 | should-fix | **K1's `Code:` as written breaks `pnpm lint`.** The block shows the whole statement `const { push } = vi.hoisted(() => ({ push: vi.fn() }));`, which drops the `(): { push: Mock }` annotation, so the scaffold's `type Mock` import in `filter-header.test.tsx:3` becomes unused. The log says lint was clean with the snippets applied; that may hold only if the body alone was swapped in and the annotation kept, which is what the plan's "Scaffold shape" sentence says but not what the in-file `Code:` shows. Fix: have the K1 block say to drop `type Mock` from the `vitest` import (or show the annotated form), and make the plan's K1 text and the log say the same. | CONFIRMED: K1–K3 pasted as written, `pnpm lint` gives `3:53 warning 'Mock' is defined but never used @typescript-eslint/no-unused-vars` and `ESLint found too many warnings (maximum: 0)`. Tests 336/336 green, check-types clean. | Ari fills K1 exactly as told, his tests go green, and the push fails CI's lint job. That's a confusing red for a test-only change, and the step-4 cleanup (which removes scaffold imports) only comes after his commit. | **Fixed.** Reproduced first: K1's `Code:` pasted as written gave `'Mock' is defined but never used` and a failing `--max-warnings 0`. The scaffold no longer imports `Mock`: the placeholder is typed `{ push: ReturnType<typeof vi.fn> }`, so replacing the whole statement with the `Code:` lines leaves nothing unused (`filter-header.test.tsx:36–55`, with a note in the block saying why it is typed). Re-checked by pasting all three `Code:` blocks verbatim with a script that lifts them out of the comments: lint clean, `check-types` clean, 337/337 green. The plan's K1 "Scaffold shape" sentence says the same. My earlier log line ("lint clean with the snippets") was true of how I had applied them, not of how the block told Ari to; the log round below corrects the record. |
-| 2 | should-fix | **K3's filtered-half `Check:` names a mutation the gap line doesn't catch.** The block at `calendar-results.test.tsx:118–129` says the test is "RED under mutation B5-M4". It is, but the already-written line `:114` (`getByText(/No matches found/)`) is the one that fails, so M4 goes red with K3 left empty or filled wrong. No mutation in Verification 3 targets what K3's line adds (the reset is a *link* to `/`). Fix: name a mutation only the gap catches, for example the reset `Link` given `href="/?x=1"`, or rendered as a `<span>`, and add it to the mutation table. (The unfiltered half is fine: under M5 the failure is K3's own `queryByRole("link", …)` line.) | CONFIRMED: M4 on the filled suite fails at `calendar-results.test.tsx:114:19` (`Unable to find an element with the text: /No matches found/`). With `href="/?x=1"` the failure is at the K3 line (`:130:65`); with a `<span>` it is also the K3 line (`:130:19`). M5, with the link inline or as a sibling, fails at the K3 unfiltered line (`:163`). | The Check is how Ari confirms his line is right. As written it goes red whether or not his line exists, so it can't tell a correct fill from the "asserting the text only" mistake the same block warns about. | **Fixed.** K3's filtered-half `Check:` now names B5-M14 (the reset link's `href` changed to `/?x=1`, or the link rendered as a `<span>`) as the mutation only the gap's line catches, and says that B5-M4 is caught by the already-written "No matches" line regardless. M14 (both variants) is in Verification 3's table and was run: each goes red at the gap's own assertion only when the gap is filled (with the placeholder open the test is red anyway). Plan K3 text updated to match. |
-| 3 | nit | **An artist pick that drops the other filters passes every test.** K2 proves a *venue* pick keeps the others. The Artists test (`filter-header.test.tsx:165`) starts from `noFilters`, and nothing else picks an artist, so an `onChange` for artists that rebuilt the filters from scratch would go unnoticed. One more preselected case fixes it, e.g. `{ venueIds: [1], artistIds: [], month: "2026-10" }`, pick Charlie Parr → `/?venue=1&artist=1&month=2026-10`. | CONFIRMED: replacing the Artists `onChange` with `navigate(withIds({ venueIds: [], artistIds: [], month: null }, "artistIds", ids))` leaves **336/336 green**. | This is the same bug as M2 on the other picker: a filtered calendar loses its venue when an artist is added, and the URL stops being shareable as intended. | **Fixed.** Test 6 now preselects venue 2 and month `2026-10`, picks Charlie Parr and expects `/?venue=2&artist=1&month=2026-10` (`filter-header.test.tsx`, test renamed "the Artists box writes artist= and keeps the other filters"). Mutation B5-M15 (the Artists `onChange` rebuilding from scratch) added to the table and run: 1 test red, which was green on all 336 before. Plan section 1 test 6 updated. |
-| 4 | nit | **Show order inside a venue column isn't pinned.** Plan section 2, test 4 says the column shows its shows "in the order **given**: … the grid must not re-order or hide anything". `calendar-grid.test.tsx:114` checks column order and `:135` checks per-column counts, but no test checks the order of the shows inside a column (`groupCalendar` sorts by time, B3). Fix: give the two-show column distinct times or ids and assert the order of their time links. | CONFIRMED: `[...column.shows].reverse().map(…)` in `calendar-grid.tsx` leaves **336/336 green**. | An early show listed under a later one inside a busy column would pass, and that's the order a reader scans. | **Fixed.** New `calendar-grid.test.tsx` test "keeps the shows inside a column in the order given" (6:00 PM then 10:00 PM, asserted through the time links' text); the `show` helper takes an optional start time. Mutation B5-M16 (`[...column.shows].reverse()`) added and run: 1 test red, green before. Plan section 2 gains the test (as 5; the no-cap test is 6). |
-| 5 | nit | **The build plan repeats the jsdom 30 floor that PR1-4 corrected.** `alpha-build-plan.md` (B5, first bullet) says jsdom stays on 29 "because 30 needs Node ≥ 22.22.2". `notes.md` and this plan quote the full range, `^22.22.2 \|\| ^24.15.0 \|\| >=26.0.0`. | CONFIRMED: `git diff b601c5a..HEAD -- docs/dev/alpha-build-plan.md`. | Someone on Node 24.0–24.14 reads the build plan, concludes 30 is fine for them, and gets an engines failure. Quote the range or point to `notes.md`. | **Fixed.** `alpha-build-plan.md` now quotes `^22.22.2 || ^24.15.0 || >=26.0.0` and points to `notes.md`. |
-| 6 | nit | **The style guide's Testing sentence now implies Playwright is set up.** It reads "recommend **Vitest** for unit tests and **Playwright** for E2E — `apps/calendar` has this setup (Vitest in two environments plus Testing Library…)". Playwright is still deferred. | CONFIRMED: `docs/references/nextjs-style-guide.md:606–607`. | A reader of a guide written to correct stale assumptions takes away a new wrong one. Say "has the Vitest half; Playwright is deferred (`alpha-build-plan.md` B5)". | **Fixed.** The style guide sentence now says `apps/calendar` "has the Vitest half of this set up … Playwright is still deferred (`alpha-build-plan.md`, B5)". |
-| 7 | nit | **Base UI takes jsdom-specific code paths, and the docs treat the `jsdom` hit only as a grep false positive.** The bundle's Base UI code sets `env.jsdom` from the user agent and branches on it (`if(eD.env.jsdom)return t` around `getBoundingClientRect`, and `!eD.env.jsdom&&…` in its virtual-click detection). So the combobox and select under test don't run quite the code a browser runs. That's fine for what B5 asserts (URLs, names, presence), but it belongs in "What is *not* covered" and in the `notes.md` sentence, beside the layout bullet. | Branches CONFIRMED in `.next/static` after the build (`grep -rhoE ".{60}jsdom.{40}"`). Effect on any current test: PLAUSIBLE that there is none. | A later test of positioning or pointer behaviour passes in jsdom because Base UI short-circuited there, and the gap isn't written down where Playwright's backlog is. | **Fixed.** Added to the plan's "What is not covered" (anything depending on real layout or pointing, since Base UI branches on `env.jsdom`; positioning and pointer behaviour are Playwright's) and as a short entry in `notes.md`. No test depends on those paths today, as the reviewer found. |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | K1 code breaks pnpm lint | should-fix | **K1's `Code:` as written breaks `pnpm lint`.** The block shows the whole statement `const { push } = vi.hoisted(() => ({ push: vi.fn() }));`, which drops the `(): { push: Mock }` annotation, so the scaffold's `type Mock` import in `filter-header.test.tsx:3` becomes unused. The log says lint was clean with the snippets applied; that may hold only if the body alone was swapped in and the annotation kept, which is what the plan's "Scaffold shape" sentence says but not what the in-file `Code:` shows. Fix: have the K1 block say to drop `type Mock` from the `vitest` import (or show the annotated form), and make the plan's K1 text and the log say the same. | CONFIRMED: K1–K3 pasted as written, `pnpm lint` gives `3:53 warning 'Mock' is defined but never used @typescript-eslint/no-unused-vars` and `ESLint found too many warnings (maximum: 0)`. Tests 336/336 green, check-types clean. | Ari fills K1 exactly as told, his tests go green, and the push fails CI's lint job. That's a confusing red for a test-only change, and the step-4 cleanup (which removes scaffold imports) only comes after his commit. | **Fixed.** Reproduced first: K1's `Code:` pasted as written gave `'Mock' is defined but never used` and a failing `--max-warnings 0`. The scaffold no longer imports `Mock`: the placeholder is typed `{ push: ReturnType<typeof vi.fn> }`, so replacing the whole statement with the `Code:` lines leaves nothing unused (`filter-header.test.tsx:36–55`, with a note in the block saying why it is typed). Re-checked by pasting all three `Code:` blocks verbatim with a script that lifts them out of the comments: lint clean, `check-types` clean, 337/337 green. The plan's K1 "Scaffold shape" sentence says the same. My earlier log line ("lint clean with the snippets") was true of how I had applied them, not of how the block told Ari to; the log round below corrects the record. |
+| 2 | K3 mutation missed by its gap | should-fix | **K3's filtered-half `Check:` names a mutation the gap line doesn't catch.** The block at `calendar-results.test.tsx:118–129` says the test is "RED under mutation B5-M4". It is, but the already-written line `:114` (`getByText(/No matches found/)`) is the one that fails, so M4 goes red with K3 left empty or filled wrong. No mutation in Verification 3 targets what K3's line adds (the reset is a *link* to `/`). Fix: name a mutation only the gap catches, for example the reset `Link` given `href="/?x=1"`, or rendered as a `<span>`, and add it to the mutation table. (The unfiltered half is fine: under M5 the failure is K3's own `queryByRole("link", …)` line.) | CONFIRMED: M4 on the filled suite fails at `calendar-results.test.tsx:114:19` (`Unable to find an element with the text: /No matches found/`). With `href="/?x=1"` the failure is at the K3 line (`:130:65`); with a `<span>` it is also the K3 line (`:130:19`). M5, with the link inline or as a sibling, fails at the K3 unfiltered line (`:163`). | The Check is how Ari confirms his line is right. As written it goes red whether or not his line exists, so it can't tell a correct fill from the "asserting the text only" mistake the same block warns about. | **Fixed.** K3's filtered-half `Check:` now names B5-M14 (the reset link's `href` changed to `/?x=1`, or the link rendered as a `<span>`) as the mutation only the gap's line catches, and says that B5-M4 is caught by the already-written "No matches" line regardless. M14 (both variants) is in Verification 3's table and was run: each goes red at the gap's own assertion only when the gap is filled (with the placeholder open the test is red anyway). Plan K3 text updated to match. |
+| 3 | artist pick drops other filters, untested | nit | **An artist pick that drops the other filters passes every test.** [K2: drive combobox, assert full URL] proves a *venue* pick keeps the others. The Artists test (`filter-header.test.tsx:165`) starts from `noFilters`, and nothing else picks an artist, so an `onChange` for artists that rebuilt the filters from scratch would go unnoticed. One more preselected case fixes it, e.g. `{ venueIds: [1], artistIds: [], month: "2026-10" }`, pick Charlie Parr → `/?venue=1&artist=1&month=2026-10`. | CONFIRMED: replacing the Artists `onChange` with `navigate(withIds({ venueIds: [], artistIds: [], month: null }, "artistIds", ids))` leaves **336/336 green**. | This is the same bug as M2 on the other picker: a filtered calendar loses its venue when an artist is added, and the URL stops being shareable as intended. | **Fixed.** Test 6 now preselects venue 2 and month `2026-10`, picks Charlie Parr and expects `/?venue=2&artist=1&month=2026-10` (`filter-header.test.tsx`, test renamed "the Artists box writes artist= and keeps the other filters"). Mutation B5-M15 (the Artists `onChange` rebuilding from scratch) added to the table and run: 1 test red, which was green on all 336 before. Plan section 1 test 6 updated. |
+| 4 | show order in venue column unpinned | nit | **Show order inside a venue column isn't pinned.** Plan section 2, test 4 says the column shows its shows "in the order **given**: … the grid must not re-order or hide anything". `calendar-grid.test.tsx:114` checks column order and `:135` checks per-column counts, but no test checks the order of the shows inside a column (`groupCalendar` sorts by time, B3). Fix: give the two-show column distinct times or ids and assert the order of their time links. | CONFIRMED: `[...column.shows].reverse().map(…)` in `calendar-grid.tsx` leaves **336/336 green**. | An early show listed under a later one inside a busy column would pass, and that's the order a reader scans. | **Fixed.** New `calendar-grid.test.tsx` test "keeps the shows inside a column in the order given" (6:00 PM then 10:00 PM, asserted through the time links' text); the `show` helper takes an optional start time. Mutation B5-M16 (`[...column.shows].reverse()`) added and run: 1 test red, green before. Plan section 2 gains the test (as 5; the no-cap test is 6). |
+| 5 | build plan repeats jsdom floor | nit | **The build plan repeats the jsdom 30 floor that [PR1-4: jsdom floor incomplete] corrected.** `alpha-build-plan.md` (B5, first bullet) says jsdom stays on 29 "because 30 needs Node ≥ 22.22.2". `notes.md` and this plan quote the full range, `^22.22.2 \ | \ | ^24.15.0 \ | \ | >=26.0.0`. | CONFIRMED: `git diff b601c5a..HEAD -- docs/dev/alpha-build-plan.md`. | Someone on Node 24.0–24.14 reads the build plan, concludes 30 is fine for them, and gets an engines failure. Quote the range or point to `notes.md`. | **Fixed.** `alpha-build-plan.md` now quotes `^22.22.2 |  | ^24.15.0 |  | >=26.0.0` and points to `notes.md`. |
+| 6 | style guide implies Playwright set up | nit | **The style guide's Testing sentence now implies Playwright is set up.** It reads "recommend **Vitest** for unit tests and **Playwright** for E2E — `apps/calendar` has this setup (Vitest in two environments plus Testing Library…)". Playwright is still deferred. | CONFIRMED: `docs/references/nextjs-style-guide.md:606–607`. | A reader of a guide written to correct stale assumptions takes away a new wrong one. Say "has the Vitest half; Playwright is deferred (`alpha-build-plan.md` B5)". | **Fixed.** The style guide sentence now says `apps/calendar` "has the Vitest half of this set up … Playwright is still deferred (`alpha-build-plan.md`, B5)". |
+| 7 | Base UI jsdom paths documented | nit | **Base UI takes jsdom-specific code paths, and the docs treat the `jsdom` hit only as a grep false positive.** The bundle's Base UI code sets `env.jsdom` from the user agent and branches on it (`if(eD.env.jsdom)return t` around `getBoundingClientRect`, and `!eD.env.jsdom&&…` in its virtual-click detection). So the combobox and select under test don't run quite the code a browser runs. That's fine for what B5 asserts (URLs, names, presence), but it belongs in "What is *not* covered" and in the `notes.md` sentence, beside the layout bullet. | Branches CONFIRMED in `.next/static` after the build (`grep -rhoE ".{60}jsdom.{40}"`). Effect on any current test: PLAUSIBLE that there is none. | A later test of positioning or pointer behaviour passes in jsdom because Base UI short-circuited there, and the gap isn't written down where Playwright's backlog is. | **Fixed.** Added to the plan's "What is not covered" (anything depending on real layout or pointing, since Base UI branches on `env.jsdom`; positioning and pointer behaviour are Playwright's) and as a short entry in `notes.md`. No test depends on those paths today, as the reviewer found. |
 
 **Rejected:** none. All seven findings were accepted. Finding 1 was reproduced before fixing; 3 and 4 are new tests proven by their mutations (M15, M16, red under the mutation and green before); 2 is a rewritten Check proven by M14.
 

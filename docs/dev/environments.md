@@ -2,12 +2,12 @@
 
 What each environment is, which variables it carries, and the procedures that keep the three apart. The plan that
 produced it is `docs/dev/implementations/c3-environments-and-deploy.md`; decisions are cited in the scoped form
-(`C3-D4`). **No secret values appear here, ever**: names, shapes and where they are set.
+([C3-D4: refuse versus warn on mismatch]). **No secret values appear here, ever**: names, shapes and where they are set.
 
 ## Current state (read this first)
 
 *As of December 3, 2026, after C11's go-live:* **production is public at `msp.pebblebeats.com`** and its worker runs daily; **staging is live** in every layer. `dev`
-exists as a Neon branch, a login role and an Atlas user, but has **no Railway service** (C3-D1 keeps it on demand until
+exists as a Neon branch, a login role and an Atlas user, but has **no Railway service** ([C3-D1: cost finding and its effect] keeps it on demand until
 something needs it; Step 6.9 and Step 8 were skipped by decision). Anything marked *not built* does not exist yet.
 
 | Layer | `local` | `dev` | `staging` | `prod` |
@@ -15,10 +15,10 @@ something needs it; Step 6.9 and Step 8 were skipped by decision). Anything mark
 | Git branch | any | `dev` (the lane, below; the branch is not created yet) | `main` | `production` |
 | Vercel | `make dev` | Preview, branch `dev` (no branch override set yet) | Preview (`main` and every PR branch), `API_BASE_URL` = staging's API | Production (Production Branch `production`), Hobby plan, public at `msp.pebblebeats.com` with `SITE_ZONE=pebblebeats.com` (C11 Step 9, December 3, 2026) |
 | Railway | none | *not built* | environment `staging`, source `main`, public domain `kind-spontaneity-staging.up.railway.app`; worker services `worker` and `worker-shell` (C8) | environment `production`, source `production`; worker service `worker-prod` (cron `0 10 * * *`, scheduled runs on since November 25, 2026); usage hard limit $10 |
-| Neon | Docker Postgres | branch `dev`, schema only (no rows), at `d7b3c2a91e45`, the head of `main` (upgraded November 23, 2026, C10-D5) | branch `staging`, seeded, at `d7b3c2a91e45` | default branch, at `d7b3c2a91e45` (promoted November 24, 2026); the project has the $5 add-on (250 CU-hours, 5 GB) |
+| Neon | Docker Postgres | branch `dev`, schema only (no rows), at `d7b3c2a91e45`, the head of `main` (upgraded November 23, 2026, [C10-D5: what match means, dev schema-only]) | branch `staging`, seeded, at `d7b3c2a91e45` | default branch, at `d7b3c2a91e45` (promoted November 24, 2026); the project has the $5 add-on (250 CU-hours, 5 GB) |
 | Atlas | Docker Mongo | user `calendar_dev` on database `calendar_dev` (created on first write) | user `calendar_staging` on `calendar_staging` | user `calendar_prod` on `calendar` (written by every production fetch) |
 | Database login role | `postgres` | `calendar_dev` | `calendar_staging` | `calendar_prod` |
-| Data | seed or a copied dump | not loaded (schema only) | seeded; the reset from production (C3-D10) is deferred (C11-DF2) | real, from the daily run |
+| Data | seed or a copied dump | not loaded (schema only) | seeded; the reset from production ([C3-D10: lower environments get data differently]) is deferred ([C11-DF2: staging reset from production deferred]) | real, from the daily run |
 | R2 bucket (page snapshots) | none | none (no worker) | `r2-pebble-staging` | `r2-pebble-prod` |
 | DeepInfra | none (Ollama) | none (no worker) | its own key | its own key; $5 alert, $10 hard limit |
 
@@ -35,19 +35,19 @@ the `dev`-branch Preview override waits for the `dev` branch.
 `/health`). Ari validated that `/health` reflects `FLAG_WORKER_SCHEDULED_RUNS` when the variable is set on the deployed
 service. **Skipped by decision:** the typo refusal on a hosted service (the local tests cover it). **Deferred to the
 first web flag:** Vercel's treatment of the `FLAG_*` wildcard in `turbo.json` (the build warning only names variables
-that are set on Vercel, and none is). Production's proof is at promotion (C3.1-D20).
+that are set on Vercel, and none is). Production's proof is at promotion ([C3.1-D20: amended Done-when criteria]).
 
 **Checks recorded (November 18, 2026, C8, staging).** Staging has two worker services: `worker` (cron `0 10 * * *`,
 source `main`, built from `Dockerfile.worker`, restart policy Never) and `worker-shell` (idle, `sleep infinity`, for a console).
-*Environment:* Atlas Network Access is now `0.0.0.0/0` (it held only the laptop's IP; Railway Hobby has no fixed egress IP, C8-U6);
-the cluster is MongoDB **8.0.37** (local Docker is 7.0, A4-D3); the Railway CLI is 5.71.0, which has `railway cron list` and
-`railway cron run` (5.47.1 had neither, C8-U4); staging's database had migration `d7b3c2a91e45` before the first run.
+*Environment:* Atlas Network Access is now `0.0.0.0/0` (it held only the laptop's IP; Railway Hobby has no fixed egress IP, [C8-U6: Railway egress has no fixed IP]);
+the cluster is MongoDB **8.0.37** (local Docker is 7.0, [A4-D3: Mongo runs locally in docker compose]); the Railway CLI is 5.71.0, which has `railway cron list` and
+`railway cron run` (5.47.1 had neither, [C8-U4: railway cron CLI commands exist]); staging's database had migration `d7b3c2a91e45` before the first run.
 *Observed:* the nightly cron ran every day from November 13 and, with the flag off, logged
 `scheduled run skipped: feature flag worker.scheduled_runs is off` and exited in 3 to 8 s (`EXITED`). A deploy never started the
-command by itself (seven worker deploys; the first run on each came from Run now or the schedule, C8-U1). A malformed
+command by itself (seven worker deploys; the first run on each came from Run now or the schedule, [C8-U1: cron service starts outside schedule]). A malformed
 `FLAG_WORKER_SCHEDULED_RUNS=yes` crashed the container at startup with `Settings`' refusal (`CRASHED`, exit 1, no I/O); a
-`MODEL_BASE_URL` of `http://localhost:1/v1` was refused by the endpoint check (`CRASHED`, no I/O); neither was retried (C8-U2).
-A cron service has no console between runs (C8-U8), so `worker-shell` exists (C8-U9). *Real runs* (all `staging`, `finished_at`
+`MODEL_BASE_URL` of `http://localhost:1/v1` was refused by the endpoint check (`CRASHED`, no I/O); neither was retried ([C8-U2: non-zero exit retried by restart policy]).
+A cron service has no console between runs ([C8-U8: cron service console gives a shell]), so `worker-shell` exists ([C8-U9: sleep infinity service runs]). *Real runs* (all `staging`, `finished_at`
 set, `failed=0`): run 1, `--trigger manual --venue 1` from `worker-shell`, 20.9 s, 11 shows inserted; runs 2 to 5, `manual`, all
 four venues, 142.2 s (venue 1: 1 update and 10 no-ops; the others 24, 11 and 9 inserts); runs 6 to 9, **`scheduled` with
 `FLAG_WORKER_SCHEDULED_RUNS=true` on the worker, started with Run now, `feature_flags = {"worker.scheduled_runs": true}`**,
@@ -60,20 +60,20 @@ Dockerfile) is **not checked**: read its latest build log in the dashboard.
 **Checks recorded (November 19, 2026, C9, staging).** Page snapshots are merged (PR 117, commit `192cff7`) and live on staging.
 *Environment:* bucket `r2-pebble-staging` (public access off, no `r2.dev` URL, no custom domain), the four `R2_*` variables on `worker`
 and `worker-shell`, and the **default** endpoint `https://<account id>.r2.cloudflarestorage.com`. The Cloudflare account asked for a payment
-method (C9-U2). *Observed:* the first laptop run, `make worker-hosted ENV=staging VENUE=1`, stopped at the C9-D8 preflight with exit 2 and
+method ([C9-U2: Cloudflare needs payment method]). *Observed:* the first laptop run, `make worker-hosted ENV=staging VENUE=1`, stopped at the [C9-D8: two checks in fixed order] preflight with exit 2 and
 `kind=config`, `code=NoSuchBucket`, **before the start line and any venue**: the endpoint in the variable was a non-default one the dashboard
 offered for the US, and a bucket created with the default location does not exist at it. With the default endpoint the preflight passed and
 the run was clean. Run 10 (`--venue 1`, 16.8 s, `failed=0`) and runs 11 to 14 (all four venues, 173.3 s, `failed=0`, `manual`, from the
 laptop with staging's variables) each have a fetch row with a `snapshot_key` and `detail.snapshot`; the start lines read
 `snapshots=r2-pebble-staging`. The objects, in bytes: `venues/1/2026-11-19-run-10.html` 98423, `venues/1/2026-11-19-run-11.html` 98423
-(the same page twice, so two objects, as C9-D5 intends), `venues/2/...-run-12.html` 200078, `venues/3/...-run-13.html` 896151,
+(the same page twice, so two objects, as [C9-D5: snapshot key layout] intends), `venues/2/...-run-12.html` 200078, `venues/3/...-run-13.html` 896151,
 `venues/4/...-run-14.html` 124802: 1,417,877 in all. *The check that matters:* the object for run 10 read back with `get_object` from
 `worker-shell` (so from Railway's network) is 98423 bytes with SHA-256 `df5b5bf9c3bfb6fdb07423f43f9ea9f5fc7a40408339649080fad99e8eaa2a2d`, equal
 to `detail.snapshot.sha256`. `fetches_without_snapshots` returned no rows for run 10 and for runs 10 to 14; `snapshot_storage_by_month`
 gave one row, 2026-11, 5 snapshots, 1,417,877 bytes. The bucket holds 4 folders and 5 files, matching.
-*Sizing (C9-D10):* one daily run of these four venues is about 1.32 MB, about two thirds of it Mortimer's page (896 KB), so about 0.48 GB
+*Sizing ([C9-D10: keep every snapshot forever]):* one daily run of these four venues is about 1.32 MB, about two thirds of it Mortimer's page (896 KB), so about 0.48 GB
 a year; twelve venues of the same average would be about 1.4 GB a year, against the free 10 GB. *Not done, and why:* the **write from inside**
-Railway's container (only a read from `worker-shell` was run; the write came from the laptop, so C9-U4's read half is proven and its write
+Railway's container (only a read from `worker-shell` was run; the write came from the laptop, so [C9-U4: Cloudflare R2 reachable from Railway]'s read half is proven and its write
 half carries to the first scheduled run with the flag on, C11); the bucket's **aggregate size against `snapshot_storage_by_month`**
 (Cloudflare's dashboard has no single screen with the bucket's total size or object count, so only the folder and file counts were
 compared); production's bucket (C11). **Unexplained:** an object downloaded through the Cloudflare dashboard was 99829 bytes with a different
@@ -81,18 +81,18 @@ hash, 1406 bytes larger than the stored object; it is not a line-ending conversi
 hash). The read-back is the check that was trusted; do not hash a dashboard download.
 
 **Checks recorded (November 23, 2026, C10, staging).** The shared secret is merged (PR 120) and live on staging; production's pair and its proof
-are C11's (C10-D1). *Set before the merge (C10-D13):* `API_SHARED_SECRET` on the staging **API** service (Railway service `kind-spontaneity`) and on
+are C11's ([C10-D1: when production's variables arrive]). *Set before the merge ([C10-D13: rollout order and its trap]):* `API_SHARED_SECRET` on the staging **API** service (Railway service `kind-spontaneity`) and on
 Vercel Preview (all branches, Sensitive). It was first set on `worker` and `worker-shell` by mistake and moved to the API service; the worker never
 reads it. *Observed, with no header:* `/metro` and `/health/db` answered **401** with `{"detail":"Missing or invalid API secret"}`, `/health` answered
 **200** (`app_env: staging`, no secret in the body), and `/openapi.json` and `/docs` answered **404** (the schema is switched off outside local and dev,
-C10-D2). *With the header:* the right value answered **200** on `/metro` and a wrong one **401** (C10-U1: Railway's edge passes `X-Api-Secret` through
+[C10-D2: guard also turns off public docs]). *With the header:* the right value answered **200** on `/metro` and a wrong one **401** ([C10-U1: custom header passes through Railway]: Railway's edge passes `X-Api-Secret` through
 unchanged). The staging calendar renders after the gate, its `/health` page reads "API data access: ok", and Vercel's runtime log shows
-`[api] GET /metro -> 200` (C10-U2: the Preview-scope variable reaches the staging deployment and a server component reads it per request). A PR preview
-built after the variable was set built and deployed, and Vercel's "variable not in turbo.json" warning is gone. **Not run:** C10-U3 (deleting the
-variable on staging to watch the redeploy fail while the old one keeps serving): the lifespan refusal is covered by `test_api_guard.py` (C10-T6), and the
-Railway half stays unverified until someone does it. *The ruleset (C10-D4):* `Basic Protection` now requires six checks, read back with `gh api` on
+`[api] GET /metro -> 200` ([C10-U2: Preview variables reach staging]: the Preview-scope variable reaches the staging deployment and a server component reads it per request). A PR preview
+built after the variable was set built and deployed, and Vercel's "variable not in turbo.json" warning is gone. **Not run:** [C10-U3: lifespan failure keeps old deployment] (deleting the
+variable on staging to watch the redeploy fail while the old one keeps serving): the lifespan refusal is covered by `test_api_guard.py` ([C10-T6: lifespan refuses hosted start without secret]), and the
+Railway half stays unverified until someone does it. *The ruleset ([C10-D4: required check joins main ruleset]):* `Basic Protection` now requires six checks, read back with `gh api` on
 November 23, 2026: `Python (apps/api)`, `JS (turbo lint + check-types + test)`, `Contract (schemas.py -> TypeScript)`, `E2E (Playwright, real API on sample
-data)`, `Designations (scoped IDs)` and `Worker image (docker build and run)` (C10-U4).
+data)`, `Designations (scoped IDs)` and `Worker image (docker build and run)` ([C10-U4: ruleset requires worker image job]).
 *Migration parity (C10-D5):* `make rehearse-migration ENV=dev` passed on a copy of dev (it was at `67609c405218`; it ran `829af2c3f26f`, `c4a1e5b7d903`,
 `d7b3c2a91e45`; the copy was deleted), then the same three upgrades ran on dev itself. `alembic current`: **dev** `d7b3c2a91e45` (head), **staging**
 `d7b3c2a91e45` (head), **production** `829af2c3f26f`. Rows: dev has 0 venues and no metro row (never seeded: C3-D10 says dev is seeded and it is not; seeding
@@ -115,9 +115,9 @@ dropped headliner) and turned `FLAG_WORKER_SCHEDULED_RUNS=true` on. *Burn-in:* t
 matching 37 objects in the bucket by count and bytes on December 2. Extraction faults seen on the way are GitHub issue #129. *Domain
 (December 3):* `msp.pebblebeats.com` and `*.pebblebeats.com` attached to Production, the apex set to serve it, then `SITE_ZONE` and a
 redeploy; `msp.` answers 200, `www`, the apex and `foo.` answer 307 to it, `robots.txt` names the sitemap (285 URLs), no `X-Robots-Tag`.
-**Not done or not verified:** the labeled accuracy sample (C11-DF4); what reaching Railway's hard limit does; a failed migration on
+**Not done or not verified:** the labeled accuracy sample ([C11-DF4: labeled accuracy sample deferred]); what reaching Railway's hard limit does; a failed migration on
 production; production's share of Neon's compute hours (re-read in mid-December); the December 4 run, the first on the libraries promoted
-on December 3, had not happened when Ari signed off C11 and the alpha (December 3); its read was deferred as C11-DF7.
+on December 3, had not happened when Ari signed off C11 and the alpha (December 3); its read was deferred as [C11-DF7: read of December 4 cron run].
 *Read on December 4:* that run was clean (`failed=0`, runs 42 to 45, a snapshot key on each venue's fetch).
 
 ## How a process knows where it is (C3-D3, C3-D4)
@@ -149,24 +149,24 @@ is right); "n/a" means the environment does not use it. The first table is every
 <!-- settings-inventory:start -->
 | Variable | local | dev | staging | prod | Notes |
 |---|---|---|---|---|---|
-| `APP_ENV` | unset (`local`) | `dev` | `staging` | `prod` | The claim the startup check verifies (C3-D4). |
+| `APP_ENV` | unset (`local`) | `dev` | `staging` | `prod` | The claim the startup check verifies ([C3-D4: refuse versus warn on mismatch]). |
 | `DATABASE_URL` | Docker Postgres | `calendar_dev` role, `dev` branch | `calendar_staging` role, `staging` branch | `calendar_prod` role, default branch | `postgresql+asyncpg://`, no `sslmode`/`channel_binding`. The role name is the marker the check reads. |
 | `MODEL_NAME` | `gemma4-e4b-32k` | `google/gemma-4-26B-A4B-it` (the model C6 chose, November 5, 2026) | same | same | The page model, and the default for every other call. On the API services it is only a placeholder (the API never calls a model); on a worker it is the provider's model id (C6-D2). |
-| `MODEL_BASE_URL` | Ollama's `http://localhost:11434/v1`, set in `apps/api/.env` (no default in code, Ari's comment on PR 80) | worker: `https://api.deepinfra.com/v1/openai` | worker: `https://api.deepinfra.com/v1/openai` | worker: `https://api.deepinfra.com/v1/openai` | One endpoint for every call site (C6-D2). Unset on the API services. A worker with none set refuses to start, and so does a hosted worker pointing at localhost (C6-PR1-1, Ari's comment on PR 80). |
-| `MODEL_API_KEY` | unset (placeholder) | worker: its own key | worker: its own key | worker: its own key | A secret, one DeepInfra key per environment (C6-PR1-7, Dep-D10). Put it in `apps/api/.env` on the laptop for a hosted run; never inline in a command. |
-| `MODEL_PROVIDER` | unset (`ollama`) | worker: `openai_compatible` | worker: `openai_compatible` | worker: `openai_compatible` | Decides which provider-specific request options are sent (C6-D5). |
-| `SPLITTER_MODEL_NAME` | unset | unset | unset | unset | The act splitter's own model, e.g. a larger one (A2.1-E1, C6); unset means `MODEL_NAME`. C6 left it unset in every environment, so the splitter uses `MODEL_NAME` (`arch-initial.md` §7). |
+| `MODEL_BASE_URL` | Ollama's `http://localhost:11434/v1`, set in `apps/api/.env` (no default in code, Ari's comment on PR 80) | worker: `https://api.deepinfra.com/v1/openai` | worker: `https://api.deepinfra.com/v1/openai` | worker: `https://api.deepinfra.com/v1/openai` | One endpoint for every call site (C6-D2). Unset on the API services. A worker with none set refuses to start, and so does a hosted worker pointing at localhost ([C6-PR1-1: environment check would refuse hosted API], Ari's comment on PR 80). |
+| `MODEL_API_KEY` | unset (placeholder) | worker: its own key | worker: its own key | worker: its own key | A secret, one DeepInfra key per environment ([C6-PR1-7: DeepInfra key location stated three ways], [Dep-D10: One account per provider, with separate resources per environment]). Put it in `apps/api/.env` on the laptop for a hosted run; never inline in a command. |
+| `MODEL_PROVIDER` | unset (`ollama`) | worker: `openai_compatible` | worker: `openai_compatible` | worker: `openai_compatible` | Decides which provider-specific request options are sent ([C6-D5: provider-specific request options]). |
+| `SPLITTER_MODEL_NAME` | unset | unset | unset | unset | The act splitter's own model, e.g. a larger one ([A2.1-E1: larger model for the act splitter only], C6); unset means `MODEL_NAME`. C6 left it unset in every environment, so the splitter uses `MODEL_NAME` (`arch-initial.md` §7). |
 | `STATUS_MODEL_NAME` | unset | unset | unset | unset | The cancelled/postponed question's own model; unset means `MODEL_NAME`. |
 | `MATCHER_MODEL_NAME` | unset | unset | unset | unset | Reconcile's ambiguous-artist question's own model; unset means `MODEL_NAME`. |
-| `ESCALATION_MODEL_NAME` | unset | unset | unset | unset | Optional larger model for the third retry; replaces the page, splitter and status models (C6-D4). It must exist on the configured endpoint. **Leave it unset (C7, November 6, 2026):** the 31B did not pass the pre-registered rule, and the shipped attempt cap is 2, so a third attempt, the only one that uses it, never runs. |
+| `ESCALATION_MODEL_NAME` | unset | unset | unset | unset | Optional larger model for the third retry; replaces the page, splitter and status models ([C6-D4: what escalation means with roles]). It must exist on the configured endpoint. **Leave it unset (C7, November 6, 2026):** the 31B did not pass the pre-registered rule, and the shipped attempt cap is 2, so a third attempt, the only one that uses it, never runs. |
 | `MONGODB_URI` | Docker Mongo | Atlas user limited to `calendar_dev` | Atlas user limited to `calendar_staging` | Atlas user limited to `calendar` | The API does not need it; the worker refuses to start without it (C8). |
-| `MONGODB_DATABASE` | unset (`calendar`) | `calendar_dev` | `calendar_staging` | `calendar` (the default) | The default is production's name, which is why the check requires the others to set it (C3-PR1-7). |
+| `MONGODB_DATABASE` | unset (`calendar`) | `calendar_dev` | `calendar_staging` | `calendar` (the default) | The default is production's name, which is why the check requires the others to set it ([C3-PR1-7: copied-variable check ignores MongoDB]). |
 | `LOG_FORMAT` | unset (`auto`) | unset | unset | unset | `auto` picks JSON off a terminal. |
-| `R2_ENDPOINT_URL` | unset (snapshots off), or a bucket made for the laptop | unset (dev has no worker, C9-D3) | worker: `https://<Cloudflare account id>.r2.cloudflarestorage.com` | worker: same form | Where the worker stores each fetched page (C9). The API does not need it. All four `R2_*` rows are set together or not at all: a hosted worker refuses to start without them (exit 2), and a laptop with some but not all refuses too (`snapshot_config_problem`, C9-D8). Must start `https://`. |
+| `R2_ENDPOINT_URL` | unset (snapshots off), or a bucket made for the laptop | unset (dev has no worker, [C9-D3: which buckets now]) | worker: `https://<Cloudflare account id>.r2.cloudflarestorage.com` | worker: same form | Where the worker stores each fetched page (C9). The API does not need it. All four `R2_*` rows are set together or not at all: a hosted worker refuses to start without them (exit 2), and a laptop with some but not all refuses too (`snapshot_config_problem`, [C9-D8: two checks in fixed order]). Must start `https://`. |
 | `R2_ACCESS_KEY_ID` | unset | unset | worker: the Access Key ID of the staging bucket's token | worker: production's own | From an Object Read & Write token scoped to that one bucket, created in the Cloudflare dashboard (C9 Step 6). |
 | `R2_SECRET_ACCESS_KEY` | unset | unset | worker: the same token's Secret Access Key | worker: production's own | A secret, shown **once** when the token is created: copy it into your password manager at that moment. A `SecretStr` in `Settings`, so a repr or a traceback cannot print it. Never inline in a command or pasted in chat. |
-| `R2_BUCKET` | unset (snapshots off; the normal laptop setting), or `…-local` to exercise the write on purpose (never `…-dev`, `…-staging` or `…-prod`) | `…-dev` when dev gets a worker | worker: `<prefix>-staging` | worker: `r2-pebble-prod` | One private bucket per environment (Dep-D10), no public access. A hosted worker's bucket must END in `-<APP_ENV>`, and a laptop's must not end `-dev`, `-staging` or `-prod` (C9-D9, C9-CR1-3): a copied variable set would otherwise write one environment's pages into another's bucket. |
-| `API_SHARED_SECRET` | unset (the API serves openly), or any value to try the guard by hand | unset (no hosted dev API yet) | **API service** (not `worker` or `worker-shell`): `openssl rand -hex 32`, the same value as Vercel Preview's | the API service's own value, the same as Vercel Production's (C10-D1) | A secret, kept in your password manager; never pasted in chat or inline in a command. A hosted API (`APP_ENV` `dev`, `staging` or `prod`) **refuses to start** without one of at least 32 characters (C10-D9); unset on a laptop means open. A `SecretStr` in `Settings`, so a repr or a traceback cannot print it. [The shared secret (C10)](#the-shared-secret-c10) says what it protects and how to rotate it. |
+| `R2_BUCKET` | unset (snapshots off; the normal laptop setting), or `…-local` to exercise the write on purpose (never `…-dev`, `…-staging` or `…-prod`) | `…-dev` when dev gets a worker | worker: `<prefix>-staging` | worker: `r2-pebble-prod` | One private bucket per environment (Dep-D10), no public access. A hosted worker's bucket must END in `-<APP_ENV>`, and a laptop's must not end `-dev`, `-staging` or `-prod` ([C9-D9: fifth environment check for buckets], [C9-CR1-3: dev bucket sharing for laptops]): a copied variable set would otherwise write one environment's pages into another's bucket. |
+| `API_SHARED_SECRET` | unset (the API serves openly), or any value to try the guard by hand | unset (no hosted dev API yet) | **API service** (not `worker` or `worker-shell`): `openssl rand -hex 32`, the same value as Vercel Preview's | the API service's own value, the same as Vercel Production's ([C10-D1: when production's variables arrive]) | A secret, kept in your password manager; never pasted in chat or inline in a command. A hosted API (`APP_ENV` `dev`, `staging` or `prod`) **refuses to start** without one of at least 32 characters ([C10-D9: unset secret serves openly locally only]); unset on a laptop means open. A `SecretStr` in `Settings`, so a repr or a traceback cannot print it. [The shared secret (C10)](#the-shared-secret-c10) says what it protects and how to rotate it. |
 | `RAILWAY_ENVIRONMENT_NAME` | n/a | set by Railway (`dev`) | set by Railway (`staging`) | set by Railway (`production`) | Never set by hand: it cannot be copied between environments, which is why the platform check trusts it. |
 <!-- settings-inventory:end -->
 
@@ -174,31 +174,31 @@ Variables the API's `Settings` does not read (the frontend's, and the other side
 
 | Variable | Where | Value by environment | Notes |
 |---|---|---|---|
-| `APP_ENV` | Vercel | `staging` on every Preview branch, `dev` on branch `dev`, `prod` on Production, `local` in `.env.local` | Validated by `getAppEnv()` against `VERCEL_ENV` and the branch (C3-D7). |
+| `APP_ENV` | Vercel | `staging` on every Preview branch, `dev` on branch `dev`, `prod` on Production, `local` in `.env.local` | Validated by `getAppEnv()` against `VERCEL_ENV` and the branch ([C3-D7: server-only getAppEnv helper]). |
 | `API_BASE_URL` | Vercel | the matching Railway API (Preview defaults to staging's, once it exists) | Server-only, never `NEXT_PUBLIC_`. |
-| `SITE_ZONE` | Vercel | `staging.pebblebeats.com` on Preview, branch `main`; `pebblebeats.com` on Production (C11, December 3, 2026); unset elsewhere | Server-only. The environment's own zone (C4-D2): hosts inside it are `<slug>.<zone>`; hosts outside it (`*.vercel.app`, `localhost`) use the default metro. Also the base of every canonical URL and JSON-LD `url` (C4-D8); unset means none are emitted. |
-| `SITE_GATE_PASSWORD` | Vercel | a long random value on every Preview branch (staging, and every PR preview, which is also `staging`); unset on Production and local | Server-only secret, never committed or pasted in chat. A gated environment (staging, dev) with this unset answers 503 by design (C4-D6). Changing it logs everyone out (the cookie is an HMAC keyed by it), but only on deployments built after the change: Vercel applies an edited variable to new deployments, so an older preview URL keeps the old password. Declared in `turbo.json`'s `globalPassThroughEnv` with the other two request-time variables, or Vercel's build warns that it "WILL NOT be available". |
-| `DEFAULT_METRO_SLUG` | Vercel | unset everywhere; the code default is `msp` | Optional (C4-D2). A set value that is not a valid, non-reserved slug makes the proxy answer 503 (C4-PR1-4). |
+| `SITE_ZONE` | Vercel | `staging.pebblebeats.com` on Preview, branch `main`; `pebblebeats.com` on Production (C11, December 3, 2026); unset elsewhere | Server-only. The environment's own zone ([C4-D2: hosts from one configured zone]): hosts inside it are `<slug>.<zone>`; hosts outside it (`*.vercel.app`, `localhost`) use the default metro. Also the base of every canonical URL and JSON-LD `url` ([C4-D8: canonical URLs from configuration]); unset means none are emitted. |
+| `SITE_GATE_PASSWORD` | Vercel | a long random value on every Preview branch (staging, and every PR preview, which is also `staging`); unset on Production and local | Server-only secret, never committed or pasted in chat. A gated environment (staging, dev) with this unset answers 503 by design ([C4-D6: shared password gate]). Changing it logs everyone out (the cookie is an HMAC keyed by it), but only on deployments built after the change: Vercel applies an edited variable to new deployments, so an older preview URL keeps the old password. Declared in `turbo.json`'s `globalPassThroughEnv` with the other two request-time variables, or Vercel's build warns that it "WILL NOT be available". |
+| `DEFAULT_METRO_SLUG` | Vercel | unset everywhere; the code default is `msp` | Optional (C4-D2). A set value that is not a valid, non-reserved slug makes the proxy answer 503 ([C4-PR1-4: unset default metro slug undecided]). |
 | `FLAG_*` | Railway, Vercel | per flag | Feature flags (C3.1): one variable per flag, listed in [Feature flags](#feature-flags-c31) below. They are NOT `Settings` fields and do not belong in `apps/api/.env`. |
-| `API_SHARED_SECRET` | Vercel | **Preview, all branches** (every PR preview, `dev` and staging): the same value as staging's API service, marked Sensitive; Production: its own value, the same as the production API service's, marked Sensitive (C10-D1); local: unset | Server-only, never `NEXT_PUBLIC_`; read per call by `lib/api.ts` and sent as `X-Api-Secret` (C10-D10). The Railway side is the settings-inventory row above. Vercel applies a changed variable to NEW deployments only, so redeploy after changing it. |
+| `API_SHARED_SECRET` | Vercel | **Preview, all branches** (every PR preview, `dev` and staging): the same value as staging's API service, marked Sensitive; Production: its own value, the same as the production API service's, marked Sensitive (C10-D1); local: unset | Server-only, never `NEXT_PUBLIC_`; read per call by `lib/api.ts` and sent as `X-Api-Secret` ([C10-D10: Next.js header added in one place]). The Railway side is the settings-inventory row above. Vercel applies a changed variable to NEW deployments only, so redeploy after changing it. |
 
 ## The shared secret (C10)
 
 The API has no users: its one caller is the Next.js server, and everything it serves is public calendar data. But a Railway
 URL is reachable from the whole internet, so without a check anyone could read the API directly, get around the staging
 gate (which protects pages only) and make Neon run queries. C10 adds one shared secret (`docs/dev/implementations/c10-wiring-and-guard-rails.md`,
-C10-D6 to C10-D10).
+[C10-D6: guard covers every route but health] to [C10-D10: Next.js header added in one place]).
 
 * **The header.** `X-Api-Secret: <the secret>` (the raw value, not `Bearer`). `lib/api.ts`'s `send()` adds it to every call, in that
   one place, from `API_SHARED_SECRET` read per request. The API's dependency (`app/security.py`) answers **401** `{"detail": "Missing or invalid API secret"}`
   for a missing, a wrong and an unreadable header alike.
 * **What is open.** Only `GET /health` (Railway's deploy check and the status page call it with no header, and it touches no database).
-  Everything else is guarded by default, including `/health/db`, which does a database round trip; a test (`test_api_guard.py`, C10-T3)
+  Everything else is guarded by default, including `/health/db`, which does a database round trip; a test (`test_api_guard.py`, [C10-T3: every operation guarded except health])
   fails if a documented route answers anything but 401 without the header. `/docs`, `/redoc` and `/openapi.json` are served on a laptop
-  and in dev only (C10-D2).
+  and in dev only ([C10-D2: guard also turns off public docs]).
 * **Unset.** On a laptop (`APP_ENV` `local`) an unset secret means the API is open, so `make dev` needs nothing. A hosted API
   (`dev`, `staging`, `prod`) **refuses to start** without a secret of at least 32 characters, and if one somehow runs without it, it
-  answers 401 to everything (C10-D9). Railway keeps the previous deployment serving when a new one fails to start.
+  answers 401 to everything ([C10-D9: unset secret serves openly locally only]). Railway keeps the previous deployment serving when a new one fails to start.
 * **Generate one.** `openssl rand -hex 32` (64 characters). Put it in your password manager first. Never paste it in chat, a commit or a
   command line that lands in shell history.
 * **Where it is set.** The settings inventory above: the Railway **API** service of the environment (not `worker`, not `worker-shell`) and
@@ -211,13 +211,13 @@ C10-D6 to C10-D10).
 * **The one-command check.** With the secret read from your password manager (`read -rs API_SECRET`), against an environment's API address:
   `curl -s -o /dev/null -w "%{http_code}\n" <api>/metro` should print **401**, the same with `-H "X-Api-Secret: $API_SECRET"` **200**, and `<api>/health` **200**
   with no header. Staging's page `/health` also shows an "API data access" row (`ok`, `refused` or `unavailable`); production's reads
-  `not checked`, because that page is public and the probe is a database round trip (C10-D3).
+  `not checked`, because that page is public and the probe is a database round trip ([C10-D3: status page gains data-access row]).
 
 ## Feature flags (C3.1)
 
 A **feature flag** is a named on/off switch for a behavior that must differ between environments, or be switchable
 without a code change. (The word "flag" alone keeps its other meaning: a user flagging a wrong listing,
-`arch-initial.md` §7.) It is deliberately small (Dep-D17): a registry in code, one function to read a flag, one
+`arch-initial.md` §7.) It is deliberately small ([Dep-D17: Feature flags as typed, per-environment variables behind one interface]): a registry in code, one function to read a flag, one
 variable per environment. No database table, no vendor, no percentage rollouts, and **a change takes a restart or a
 redeploy**: Railway redeploys a service when a variable changes (`notes.md`), and Vercel applies a changed variable to
 new deployments only. A runaway production worker is stopped with Railway's controls, not a flag.
@@ -229,7 +229,7 @@ Design record: `docs/dev/implementations/c3.1-feature-flags.md`. The registry is
 <!-- flags-inventory:start -->
 | Variable | Read by | local | dev | staging | prod | Meaning |
 |---|---|---|---|---|---|---|
-| `FLAG_WORKER_SCHEDULED_RUNS` | Python (the worker's gate; the API shows it in `/health`) | unset (off) | no service yet | unset (off) | `true` (since November 25, 2026) | `worker.scheduled_runs`. A worker started with `--trigger scheduled` runs only when this is `true`; off, it logs one line and exits 0, so a Railway cron service can exist without doing work. `--trigger manual` ignores it. Owner Ari, created November 9, 2026. Removal: once production's scheduled run has run unattended for a month after C11 and nobody has needed the off switch (C3.1-D1, Dep-D17). |
+| `FLAG_WORKER_SCHEDULED_RUNS` | Python (the worker's gate; the API shows it in `/health`) | unset (off) | no service yet | unset (off) | `true` (since November 25, 2026) | `worker.scheduled_runs`. A worker started with `--trigger scheduled` runs only when this is `true`; off, it logs one line and exits 0, so a Railway cron service can exist without doing work. `--trigger manual` ignores it. Owner Ari, created November 9, 2026. Removal: once production's scheduled run has run unattended for a month after C11 and nobody has needed the off switch ([C3.1-D1: who builds the scheduled-run gate], [Dep-D17: Feature flags as typed, per-environment variables behind one interface]). |
 <!-- flags-inventory:end -->
 
 `make flags` lists every flag with its owner, creation date and removal condition; `make flags ARGS=--effective` shows
@@ -269,7 +269,7 @@ hygiene check CI also runs as a test (`app/tests/test_flag_hygiene.py`).
 
 ### Checking a flag in each environment
 
-* **local and dev.** There is no hosted `dev` service (C3-D1), and the module has no environment logic (a value comes
+* **local and dev.** There is no hosted `dev` service ([C3-D1: cost finding and its effect]), and the module has no environment logic (a value comes
   from the variable, never from `APP_ENV`), so `dev` is covered by the tests running the same rule and by the
   inventory row. Set a flag on a command to see it: `FLAG_WORKER_SCHEDULED_RUNS=true make flags ARGS=--effective`.
 * **staging.** `GET <staging API>/health` lists the effective values (`feature_flags`).
@@ -293,9 +293,9 @@ its apex is the bare zone name.
 |---|---|---|---|
 | production | `pebblebeats.com` | `pebblebeats.com` | `msp.pebblebeats.com` |
 | staging | `staging.pebblebeats.com` | `staging.pebblebeats.com` | `msp.staging.pebblebeats.com` |
-| dev | not set up (C4-D10) | | |
+| dev | not set up ([C4-D10: dev out of scope for C4]) | | |
 
-What `proxy.ts` does with a request, in this order (the order is `C4-K2`): refuse (503) if `APP_ENV` is unreadable, a
+What `proxy.ts` does with a request, in this order (the order is [C4-K2: proxy decision order]): refuse (503) if `APP_ENV` is unreadable, a
 gated environment has no password, or `DEFAULT_METRO_SLUG` is set but malformed; redirect the apex and any malformed or reserved host to the default metro's host
 (no login needed: nothing from the database is revealed); show the password form to anyone without the cookie (staging
 and dev only); only then, for a slug that is not the default, ask the API whether it is a real metro. Every response from
@@ -313,7 +313,7 @@ a non-production environment carries `X-Robots-Tag: noindex, nofollow`.
   its "Password required" form on production, which has no password; nothing links to it and `robots.txt` disallows it. (From November 2
   until then only the apex and `www` were attached, a departure from C4's plan that Ari made.)
 * **Vercel's Hobby plan is for non-commercial use** (Ari, reading the terms, December 3, 2026). Before anything commercial ships (ads,
-  sponsorship, payments, affiliate links), re-read the terms and move to Pro or another host (C11-DF5).
+  sponsorship, payments, affiliate links), re-read the terms and move to Pro or another host ([C11-DF5: moving frontend off Hobby deferred]).
 * **Adding a metro** is a database row (the seed) plus its DNS; the slug must be 3 to 32 characters, start with a
   letter, use lowercase letters, digits and hyphens, and not be in `apps/calendar/lib/reserved-slugs.json`.
 
@@ -323,7 +323,7 @@ and `/health` and, **once `SITE_ZONE` is set**, names `https://msp.<zone>/sitema
 the three index pages, every venue and artist page, and the show pages in the API's default window (later shows are
 found by following links; day pages and past shows are left out). With **no zone** (as production was until December 3,
 2026) the same rules are served with no `Sitemap:` line and the sitemap is an empty `<urlset>`: no zone means no
-origin, so nothing is emitted rather than something wrong (C4-D8). Every other environment serves `Disallow: /`, names no
+origin, so nothing is emitted rather than something wrong ([C4-D8: canonical URLs from configuration]). Every other environment serves `Disallow: /`, names no
 sitemap and lists no URL. On `staging` and `dev` the proxy sends `/robots.txt` to the gate like any other path, so a
 crawler never reads that `Disallow`; the header and the layout's `noindex` do the work there. The sitemap asks the API for
 its lists and answers 500 when the API is down (a crawler retries), whereas `robots.txt` makes no API call.
@@ -345,7 +345,7 @@ only works with it); `SITE_GATE_PASSWORD` is set for all Preview branches.
 | `https://msp.staging.pebblebeats.com/venues` | the password form (`/gate`), `noindex, nofollow`, canonical `https://msp.staging.pebblebeats.com/gate` |
 | `https://foo.staging.pebblebeats.com/venues` (an unknown slug) | the same password form: nothing about which metros exist is shown before the gate |
 | Login on `msp.staging.pebblebeats.com` (Ari) | works; the calendar loads |
-| Login on `foo.staging.pebblebeats.com/gate` (Ari; the cookie is host-only, so each host asks once) | after the password, redirected to `msp.staging.pebblebeats.com`: the API said `foo` is not a live metro (the order is gate first, then the liveness check, C4-K2) |
+| Login on `foo.staging.pebblebeats.com/gate` (Ari; the cookie is host-only, so each host asks once) | after the password, redirected to `msp.staging.pebblebeats.com`: the API said `foo` is not a live metro (the order is gate first, then the liveness check, [C4-K2: proxy decision order]) |
 | `https://kind-spontaneity-staging.up.railway.app/metro` (Ari; this is the API on Railway, the website has no `/metro` route) | `{"id":1,"name":"Minneapolis/St. Paul","timezone":"America/Chicago","slug":"msp"}`: the slug migration ran on staging |
 | A `*.vercel.app` preview (Ari, and Claude without a cookie) | the password form; so Vercel's `host` header is the public host, which C4's code relied on |
 | `https://www.pebblebeats.com/health` (Production) | loads with no gate and no `X-Robots-Tag`; frontend and API environments both `prod` |
@@ -353,7 +353,7 @@ only works with it); `SITE_GATE_PASSWORD` is set for all Preview branches.
 **Limits found.**
 
 * **Hobby accepts a wildcard bound to a branch** (`*.staging.pebblebeats.com` on `main`), so the decoy host C4 allowed
-  for is not needed (Dep-D7's open question, answered).
+  for is not needed ([Dep-D7: DNS host: nameservers pointed at Vercel]'s open question, answered).
 * **A wildcard covers one label.** `a.b.staging.pebblebeats.com` (two labels) fails with `ERR_CONNECTION_CLOSED`: no
   certificate covers it, so the request never reaches the proxy. The bad-host redirect in the code (and its unit test) is
   therefore reachable only for one-label hosts such as `www.` and other reserved words. Accepted: a two-label host is never
@@ -374,7 +374,7 @@ to a branch with a different migration set, reset `dev` first (below).
 
 ## Data in the lower environments (C3-D10)
 
-* **`dev` is meant to be seeded** (as built it is schema-only, and C10-D5 left it that way): the venue seed plus the sample world, with deliberate edge-case records added where a test
+* **`dev` is meant to be seeded** (as built it is schema-only, and [C10-D5: what match means, dev schema-only] left it that way): the venue seed plus the sample world, with deliberate edge-case records added where a test
   needs them. Deterministic and disposable. To reload it, reset the Neon `dev` branch from its parent, then run
   the seed against it with the override form above and `APP_ENV=dev`.
 * **`staging` is seeded the same way until production holds real data**, then refreshed by **reset from parent** so
@@ -399,7 +399,7 @@ to a branch with a different migration set, reset `dev` first (below).
 ## Rehearsing a migration (C4-PR1-9)
 
 A migration that passes on the local test database can still fail on a hosted branch: the hosted branch has real rows,
-its own login role and table ownership (C3-PR1-2 was exactly that). The rehearsal runs the pending migrations against a
+its own login role and table ownership ([C3-PR1-2: new Neon roles lack table ownership] was exactly that). The rehearsal runs the pending migrations against a
 **copy** first. It creates a short-lived Neon branch from the environment's branch (set to expire by itself), runs
 `alembic upgrade head` against it **as that environment's own role**, shows the result, and deletes the copy. It never
 touches the real branch, and it refuses to run the migration if the new branch reports the parent's host.
@@ -536,24 +536,24 @@ Old config files stop being read on 2026-12-01; none exists here.
 
 *C8 (`docs/dev/implementations/c8-worker-on-railway.md`). The code (the image, the gate, the laptop command) is in the
 repository. **Staging has run it hosted since November 12–18, 2026** and **production since November 24, 2026**, as
-`worker-prod` (C11 Step 5); the checks are under "Current state". The `C8-U1` to `C8-U9` labels are the plan's unverified Railway facts; each is
+`worker-prod` (C11 Step 5); the checks are under "Current state". The [C8-U1: cron service starts outside schedule] to [C8-U9: sleep infinity service runs] labels are the plan's unverified Railway facts; each is
 marked below with what was observed.*
 
 ### The service (one per environment: `staging`, and `production`; `dev` has no Railway environment, C3-D1, C8-D1)
 
 The image is `apps/api/Dockerfile.worker`, never a file named `Dockerfile` (that name would switch the **API** service,
-rooted at the same directory, to a Docker build: C8-D10, C8-U3). Set by hand under the service's Settings and Variables;
-never "copy variables from Production" (C3-D4).
+rooted at the same directory, to a Docker build: [C8-D10: worker file is Dockerfile.worker], [C8-U3: Dockerfile path resolved against service]). Set by hand under the service's Settings and Variables;
+never "copy variables from Production" ([C3-D4: refuse versus warn on mismatch]).
 
 | Setting | Value | Why |
 |---|---|---|
-| Name | **`worker` in staging, `worker-prod` in production** | `make worker-hosted` selects the service by these names (C8-D3; `SERVICE_FOR_ENV` in `scripts/hosted_worker.py`). They differ because production's worker is its own service: the staging worker holds `worker`, and creating production's as a second service named `worker` was refused ("already exists", C11 Step 5), so it is `worker-prod` (GH-123). Whether one `worker` service could instead have had an instance in each environment (as the API seems to) was not tried. A worker created for another environment gets its own name, added to that map. |
-| Source branch | `main` (staging), `production` (production) | As the API services. A worker service is created only after its branch holds `Dockerfile.worker` and the scheduled-run gate (C8-D13, C8-U1). |
+| Name | **`worker` in staging, `worker-prod` in production** | `make worker-hosted` selects the service by these names ([C8-D3: how a manual run starts]; `SERVICE_FOR_ENV` in `scripts/hosted_worker.py`). They differ because production's worker is its own service: the staging worker holds `worker`, and creating production's as a second service named `worker` was refused ("already exists", C11 Step 5), so it is `worker-prod` (GH-123). Whether one `worker` service could instead have had an instance in each environment (as the API seems to) was not tried. A worker created for another environment gets its own name, added to that map. |
+| Source branch | `main` (staging), `production` (production) | As the API services. A worker service is created only after its branch holds `Dockerfile.worker` and the scheduled-run gate ([C8-D13: C3.1 before C8 dashboard steps], [C8-U1: cron service starts outside schedule]). |
 | Root Directory | `apps/api` | The build context; `.dockerignore` is read from here. |
 | Variable `RAILWAY_DOCKERFILE_PATH` | `Dockerfile.worker` | Selects the file; service variables are not build arguments. |
-| Cron schedule | `0 10 * * *` (UTC: 4 a.m. in Minneapolis in winter, 5 a.m. in summer) | C8-D5. Staging gets the same schedule with the flag off (a clean skip shows as `EXITED` in `railway cron list`; a startup refusal shows as `CRASHED`) and production's flag has been on since November 25, 2026 (C8-D9). |
-| Start command | none: the image's `CMD` is `python -m agent_worker.main --trigger scheduled` | C8-D4: the flag gates exactly this trigger, so a run Railway starts by itself is a logged skip while the flag is off. |
-| Restart policy | Never | A failed run must not be retried into a loop. **Observed November 18, 2026 (C8-U2):** after an exit 1 (a malformed flag) and an exit 2 (a localhost model URL), each run had exactly one container start and one `railway cron list` row: "Never" is honoured. |
+| Cron schedule | `0 10 * * *` (UTC: 4 a.m. in Minneapolis in winter, 5 a.m. in summer) | [C8-D5: cron expression in UTC]. Staging gets the same schedule with the flag off (a clean skip shows as `EXITED` in `railway cron list`; a startup refusal shows as `CRASHED`) and production's flag has been on since November 25, 2026 ([C8-D9: service settings set by hand]). |
+| Start command | none: the image's `CMD` is `python -m agent_worker.main --trigger scheduled` | [C8-D4: worker start command]: the flag gates exactly this trigger, so a run Railway starts by itself is a logged skip while the flag is off. |
+| Restart policy | Never | A failed run must not be retried into a loop. **Observed November 18, 2026 ([C8-U2: non-zero exit retried by restart policy]):** after an exit 1 (a malformed flag) and an exit 2 (a localhost model URL), each run had exactly one container start and one `railway cron list` row: "Never" is honoured. |
 | Healthcheck, pre-deploy command | none | It is not a web service, and only the API migrates (C8-D9). |
 
 Variables: `APP_ENV` (`staging` or `prod`), `DATABASE_URL` (the **same** `calendar_<env>` login role as that environment's API),
@@ -564,27 +564,27 @@ all four**, and a skipped scheduled run still checks them, so set them BEFORE me
 trap"): the values are in the secrets inventory above.
 **`FLAG_WORKER_SCHEDULED_RUNS` is not set**, so scheduled runs are off; arm it with exactly `true` **on the worker service, not
 the API's** (the API runs no gate). A misspelled or malformed `FLAG_*` value makes the container fail at startup, which on a
-cron service shows on its next run, not at deploy (`Settings` refuses it, C3.1-D12).
+cron service shows on its next run, not at deploy (`Settings` refuses it, [C3.1-D12: startup refusal of bad flags]).
 
 ### `worker-shell`: the idle service that gives a console (staging only; C8-U8, C8-U9)
 
-A cron service has **no running container between runs, so its Console tab has nothing to open** (C8-U8, observed November 18,
+A cron service has **no running container between runs, so its Console tab has nothing to open** ([C8-U8: cron service console gives a shell], observed November 18,
 2026; `railway ssh` needs a running instance too). So staging has a second service, **`worker-shell`**: the same repository,
 branch `main`, Root Directory `apps/api` and `RAILWAY_DOCKERFILE_PATH=Dockerfile.worker`, the same variables as `worker`
 (eight until C9 added the four `R2_*`; and no flag), **no cron schedule**, and the custom start command `sleep infinity`, which replaces the image's `CMD`. Observed
-(C8-U9): it stays **Online** and its Console tab gives a root shell in `/app`. **Not available:** what the idle container costs
+([C8-U9: sleep infinity service runs]): it stays **Online** and its Console tab gives a root shell in `/app`. **Not available:** what the idle container costs
 (Railway showed Ari the project's total only, C11 Step 11), and whether the variables are Railway reference variables
 (`${{worker.NAME}}`) or copies. A merge to `main` redeploys it and ends a run in progress. **Production has none**
-(C8-D15, decided at C11-D9): it would hold production's secrets in a shell with no typed confirmation. Manual production runs use
-`make worker-hosted ENV=prod`; revisit if a fault needs the real image's network (C11-DF1).
+([C8-D15: how Ari starts a run at will], decided at [C11-D9: no production worker shell]): it would hold production's secrets in a shell with no typed confirmation. Manual production runs use
+`make worker-hosted ENV=prod`; revisit if a fault needs the real image's network ([C11-DF1: production worker shell deferred]).
 
 ### Starting a run
 
 | How | Where it runs | Use it for |
 |---|---|---|
 | The cron schedule | Railway's container | The daily run, once the flag is `true` (production's has been since November 25, 2026). With the flag off it logs `scheduled run skipped: feature flag worker.scheduled_runs is off`, writes nothing and exits 0. |
-| `make worker-hosted ENV=staging\|prod [VENUE=<id>]` | **This machine**, with that service's variables | The quick manual run (C8-D3). It executes the files checked out here, so it refuses unless the tree is clean and `HEAD` is `origin/main` (staging) or `origin/production` (prod), prints the commit, selects the service `worker` (staging) or `worker-prod` (prod), and asks for `production` to be typed for prod. Needs the Railway CLI signed in and `RAILWAY_PROJECT_ID` in the shell (not a secret: Project ID under the project's Settings in the dashboard, or `railway list`). Records `trigger='manual'`; ignores the flag. |
-| `worker-shell`'s **Console** tab | Railway's container | A manual run in the real image, on Railway's network (C8-D15): all venues or one (`--venue`). Observed working on staging; the runbook below is what was typed. |
+| `make worker-hosted ENV=staging\|prod [VENUE=<id>]` | **This machine**, with that service's variables | The quick manual run ([C8-D3: how a manual run starts]). It executes the files checked out here, so it refuses unless the tree is clean and `HEAD` is `origin/main` (staging) or `origin/production` (prod), prints the commit, selects the service `worker` (staging) or `worker-prod` (prod), and asks for `production` to be typed for prod. Needs the Railway CLI signed in and `RAILWAY_PROJECT_ID` in the shell (not a secret: Project ID under the project's Settings in the dashboard, or `railway list`). Records `trigger='manual'`; ignores the flag. |
+| `worker-shell`'s **Console** tab | Railway's container | A manual run in the real image, on Railway's network ([C8-D15: how Ari starts a run at will]): all venues or one (`--venue`). Observed working on staging; the runbook below is what was typed. |
 | **Run now** in the dashboard, or `railway cron run -s worker -e staging --yes` (CLI 5.71.0; production's is `-s worker-prod -e production`) | Railway's container | The container's own command, `--trigger scheduled`, **immediately**: with the flag off a logged skip, with it on a real run (observed both). It cannot pass `--trigger manual` or `--venue`. Needs a deploy to be current, so apply staged variable changes with Deploy first. |
 
 **Console runbook** (in `worker-shell`; verified on staging November 18, 2026. Every command names the interpreter and the
@@ -602,13 +602,13 @@ tail -f /tmp/run.log                    # Ctrl-C stops the tail, not the run
   cannot reach a hosted database: read the results in **Neon's SQL editor** (dashboard, the environment's branch), which needs no
   connection string. `agent_run` has no `status` column; a run is over when `finished_at` is set.
 * Check the Atlas cluster is running first: the free cluster pauses after weeks without a connection and has to be resumed
-  by hand (C1; C8-D8). The worker's "MongoDB did not answer" message says so on a hosted environment.
+  by hand (C1; [C8-D8: Atlas pause handled by runbook]). The worker's "MongoDB did not answer" message says so on a hosted environment.
 * **Dashboard logs look blank.** The worker's JSON lines carry their text in an `event` field, and Railway's log viewer shows `message`,
   so every line appears empty (observed; the CSV export shows the text under `attributes`). Read hosted logs with the CLI:
   `railway logs -p <project> -s worker -e staging --since <UTC time> --until <UTC time>`; `railway cron list -s worker -e staging`
   gives each run's time, status and duration and prints that command. **For production use `-s worker-prod -e production`** (the service names differ, above).
 * A redeploy ends a run in progress: a merge to `main` redeploys staging's worker. The shell holds the service's secrets,
-  so do not run `printenv` where it is recorded or shared. Production has no console (C11-D9).
+  so do not run `printenv` where it is recorded or shared. Production has no console ([C11-D9: no production worker shell]).
 
 ## Cutover order (production, C3 Step 6)
 
