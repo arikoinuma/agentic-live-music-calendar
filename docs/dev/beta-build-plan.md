@@ -38,7 +38,7 @@ A workstream is not a requirement **capability** (`requirements-master.md`, "Cap
 | Beta4 | Hardening for anonymous users | Platform | DEF-5, DEF-48, DEF-52, DEF-51 (part: PQR1-20, PQR1-21, PQR1-22) |
 | Beta5 | Community edits and flags | Product, with Platform | DEF-11, DEF-14 |
 | Beta6 | Run health and review queues | Admin | DEF-21, DEF-22, DEF-23 |
-| Beta7 | Release and environment tooling | Operations | DEF-7, DEF-8, DEF-16, DEF-46 |
+| Beta7 | Release and environment tooling | Operations | DEF-1, DEF-7, DEF-8, DEF-46 |
 | Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), DEF-54 |
 
 ## 3. Milestones
@@ -316,7 +316,7 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 - **What.** The hosted phase "may want the same suite against a deployed preview". The harness takes `E2E_BASE_URL`-style configuration, but B6 built it for the local stack only: the real FastAPI app serving `sample_data.py`, started by Playwright's `webServer` on dedicated ports (API 8101, proxy 8102, Next 3100), with a pinned test clock.
 - **Open point.** The suite relies on deterministic sample data, so what a deployed staging must hold for it to pass is part of this item (see §4).
 
-#### DEF-16 — C10-U3: a lifespan startup failure on Railway
+#### DEF-1 — C10-U3: a lifespan startup failure on Railway
 
 *Source: `c10-wiring-and-guard-rails.md` (C10-U3); `environments.md`.*
 
