@@ -90,7 +90,7 @@ bullet) and this record.
 - On `staging` and `dev`, `/robots.txt` is behind the gate (see D3). Letting it through unauthenticated would change
   `request-plan.ts`'s order of checks ([C4-K2: proxy decision order]), which is C4's design. It is not needed for the issue; suggested as its own
   task only if a crawler ever reaches a gated host.
-- `/gate` is still an indexable page in production (`C4-CR1-2`); D4 only keeps crawlers from being sent to it.
+- `/gate` is still an indexable page in production ([C4-CR1-2: gate page indexable in production]); D4 only keeps crawlers from being sent to it.
 
 ## Plan review
 

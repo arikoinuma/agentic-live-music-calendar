@@ -14,7 +14,7 @@ Reconciliation", "Agent Artist Creation & Matching", "Show"); `docs/arch/data-mo
 checks [M1: read previous value before the write]–[M6: connection errors stop the run]; elsewhere they are written [A6-D1: audit row for shows that didn't change], [A6-K1: one show, one transaction], [A6-M1: read previous value before the write] and so on (`docs/dev/conventions.md`). Code, tests
 and code comments write the scoped form even while implementing this plan: [A6-D2: other shows still written after one fails] in `calendar_writer.py`, never `D2`
 (`make designation-check` fails a bare one). Review items are `A6-PR<round>-<n>` (plan review) and `A6-CR<round>-<n>`
-(code review). Other plans' IDs carry their scope ([A5-D4: keep stored value when a field is blank], [A4-D1: async graph, sync node bodies], [A3-D9: confidence signal], [A2.1-D12: cancelled and postponed listings], `v0.1-G10`).
+(code review). Other plans' IDs carry their scope ([A5-D4: keep stored value when a field is blank], [A4-D1: async graph, sync node bodies], [A3-D9: confidence signal], [A2.1-D12: cancelled and postponed listings], [v0.1-G10: The reconcile, commit and escalate nodes are print() stubs]).
 
 **Branch.** `AGENTS.md` names the branch `a6-commit`. This session was assigned `claude/nifty-sagan-gan2i1`, so the plan,
 and later the code, land there. Rename on merge if you want the milestone name.

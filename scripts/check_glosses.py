@@ -22,8 +22,9 @@ Until the documentation sweep is finished this is a report, not a gate: it is no
 `--first-mentions` adds a second report for docs: a bare mention of an ID that is defined in another file,
 where it is the first mention in its section (a heading starts a section) and no bracketed citation of it
 came earlier. Convention: the first mention per section carries the gloss, and later mentions stay bare.
-The check skips fenced code and the defining file, and it is not part of the exit status unless `--strict`
-is also given. Code comments are not checked yet.
+Headings are not scanned: a heading keeps its own text and carries no gloss, so the first mention in the
+body text does. The check skips fenced code and the defining file, and it is not part of the exit status
+unless `--strict` is also given. Code comments are not checked yet.
 """
 
 import glob
@@ -188,9 +189,10 @@ BARE = re.compile(r"(?<![\w\-\[])(" + ID + r")(?![\w-])")
 def first_mention_misses(path, lines, definitions):
     """Return (line number, key) for each bare first mention of a defined ID in a section of this doc.
 
-    A section starts at every heading. Within one, a citation `[ID: gloss]` counts as the gloss-carrying
-    mention; the first bare mention of an ID that has no such citation before it is reported. The
-    defining file is skipped, because its own mentions are the definitions.
+    A section starts at every heading, and headings themselves are not scanned. Within a section, a
+    citation `[ID: gloss]` counts as the gloss-carrying mention; the first bare mention of an ID that has no
+    such citation before it is reported. The defining file is skipped, because its own mentions are the
+    definitions.
     """
     scope = scope_of(path)
     misses = []
@@ -204,6 +206,13 @@ def first_mention_misses(path, lines, definitions):
             continue
         if line.startswith("#"):
             seen = set()  # a heading starts a new section
+            continue  # a heading keeps its own text and is not scanned for mentions
+        if line.startswith("|"):
+            cells = split_row(line)
+            if cells and TABLE_ID.match(cells[0]):
+                continue  # a table row whose first cell is an ID defines it; it is not a mention
+        if GLOSS_LINE.match(line):
+            continue  # a **Gloss:** line is the definition's own gloss, not a mention
         for m in CITATION.finditer(line):
             seen.add(key_for(m.group(1), scope))
         # Blank out the citations so the gloss text inside them is not read as bare mentions.

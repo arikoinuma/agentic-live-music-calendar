@@ -66,7 +66,7 @@ Two further facts shape how the retry runs are read:
 - **What a retry actually changes depends on why it failed.** A failure for low confidence puts one sentence in the *page* hint ("return
   only what the page states", `policy._REASON_ADVICE`) and nothing in the *splitter* hint until the last attempt, which adds the
   final-attempt sentence ("copy each act's name exactly as the title writes it"). The checks that would target the splitter
-  (`splitter_dropped`, an error; `act_not_in_title`, a warning) fire on almost none of the real errors (C5-F1: 0 of 24 caught; C6 Round 8:
+  (`splitter_dropped`, an error; `act_not_in_title`, a warning) fire on almost none of the real errors ([C5-F1: validation catches almost nothing]: 0 of 24 caught; C6 Round 8:
   1 catch in about 150 runs). So on the shipped route, tier 2 changes the request the act errors come from only indirectly, and tier 3
   changes it with the final sentence and, when one is configured, a larger model.
 - **So what C7 can test of Q3 is narrower than the question** ([C7-PR1-11: R3 and R4 negative by construction]). On the shipped route a forced attempt 2 sends the splitter a
