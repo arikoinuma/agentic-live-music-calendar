@@ -16,8 +16,8 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 
 ## 1. How the scope was chosen
 
-- On December 3, 2026 Ari went through the deferred register and marked 25 rows as Beta. On December 4 the two dated chores (DEF-60, the December 4 cron read, and DEF-64, the mid-December Neon re-read) were taken back out: nothing in Beta depends on them, and they stay managed on the register's Dated list.
-- The plan groups the 25 rows into **milestones**, one per piece of work that hangs together. A milestone cites every `DEF-<n>` it covers. The register row stays the index entry; this plan now carries the working detail, **copied from the documents that first recorded each item** so that nobody has to open them to plan or build. The copies are not kept in sync with the originals: where the two disagree after today, this plan is the one to correct, and each item names its source in case a reader wants the surrounding context. Where one register row spans two milestones, the row is split here and the text says so (DEF-51).
+- On December 3, 2026 Ari went through the deferred register and marked 25 rows as Beta. On December 4 the two dated chores ([DEF-60: Reading the first scheduled fetch's cron run], the December 4 cron read, and [DEF-64: Re-reading Neon's compute hours in mid-December], the mid-December Neon re-read) were taken back out: nothing in Beta depends on them, and they stay managed on the register's Dated list.
+- The plan groups the 25 rows into **milestones**, one per piece of work that hangs together. A milestone cites every `DEF-<n>` it covers. The register row stays the index entry; this plan now carries the working detail, **copied from the documents that first recorded each item** so that nobody has to open them to plan or build. The copies are not kept in sync with the originals: where the two disagree after today, this plan is the one to correct, and each item names its source in case a reader wants the surrounding context. Where one register row spans two milestones, the row is split here and the text says so ([DEF-51: Review findings that belong before anonymous users]).
 - **The strategy (Ari, December 4, 2026):** accuracy is a major theme through Beta1 to Beta3. Beta1 adds fields, Beta2 measures and improves accuracy across all of them, Beta3 adds venues under the same measurement. What cannot be perfected in extraction is covered by what Beta4 and Beta5 add: public edits and flags let visitors correct what the pipeline gets wrong.
 - The `Beta<n>` numbers follow the proposed order of the first milestones. §5 has the whole order, and it is a proposal.
 - New features the app does not have yet are still to be added (Ari's note, December 3, 2026).
@@ -37,14 +37,14 @@ A **workstream** is an area of the code and the services around it. Milestones i
 
 | Milestone | Name | Workstream | Covers |
 |---|---|---|---|
-| Beta1 | Richer listings | Product, with Pipeline | DEF-9, DEF-39, DEF-16, DEF-33, DEF-10 |
-| Beta2 | Extraction accuracy | Pipeline | DEF-67, DEF-61, DEF-38, DEF-35 |
-| Beta3 | Venue coverage | Pipeline, with Operations | DEF-30, DEF-31, DEF-29 |
-| Beta4 | Hardening for anonymous users | Platform | DEF-5, DEF-48, DEF-52, DEF-51 (part: PQR1-20, PQR1-21, PQR1-22) |
-| Beta5 | Community edits and flags | Product, with Platform | DEF-11, DEF-14 |
-| Beta6 | Run health and review queues | Admin | DEF-21, DEF-22, DEF-23 |
-| Beta7 | Release and environment tooling | Operations | DEF-7, DEF-8, DEF-16, DEF-46 |
-| Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), DEF-54 |
+| Beta1 | Richer listings | Product, with Pipeline | [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-39: The detail-page fetch], [DEF-16: The display_artists field: artist text as written], [DEF-33: Per-act start times on the title-split route], [DEF-10: Showing cancelled and postponed shows with their status] |
+| Beta2 | Extraction accuracy | Pipeline | [DEF-67: The accuracy standard is not met], [DEF-61: The labeled accuracy sample, and the snapshot sampler], [DEF-38: Revisiting confidence-based routing], [DEF-35: A2.1's remaining explorations] |
+| Beta3 | Venue coverage | Pipeline, with Operations | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route] |
+| Beta4 | Hardening for anonymous users | Platform | [DEF-5: Rate limiting, and the unused dependencies], [DEF-48: Authenticating /docs: identity, sessions and CSRF], [DEF-52: PQR1-5's id-list length cap], [DEF-51: Review findings that belong before anonymous users] (part: PQR1-20, PQR1-21, PQR1-22) |
+| Beta5 | Community edits and flags | Product, with Platform | [DEF-11: Public edit and flag endpoints, with Turnstile and Resend], [DEF-14: Protection tiers and a contributor trust tier] |
+| Beta6 | Run health and review queues | Admin | [DEF-21: Production run-health monitoring in the admin app], [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
+| Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], DEF-16, [DEF-46: Running B6's end-to-end suite against a deployed staging] |
+| Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), [DEF-54: American spelling: labeled] |
 
 ## 3. Milestones
 
@@ -52,13 +52,14 @@ Each item gives what it is, the detail copied from its source, and what reopens 
 
 ### Beta1 — Richer listings (Product, with Pipeline)
 
-Several things Ari wants shown to visitors (a ticket link, door time, a description, the room, the full pricing) are mostly **not on the calendar page**: they are on each show's detail page. Hook & Ladder is the second venue where that is so, after First Avenue's 7th St Entry (A2.1-E9), and both are platform sites, so one reader may serve several venues. **Plan it as one milestone, not field by field**, because the fields and the fetch are one design. Added November 4, 2026 (Ari), extended after Hook & Ladder; Ari chose not to split it (December 4, 2026).
+Several things Ari wants shown to visitors (a ticket link, door time, a description, the room, the full pricing) are mostly **not on the calendar page**: they are on each show's detail page. Hook & Ladder is the second venue where that is so, after First Avenue's 7th St Entry ([A2.1-E9: First Avenue detail pages for times]), and both are platform sites, so one reader may serve several venues. **Plan it as one milestone, not field by field**, because the fields and the fetch are one design. Added November 4, 2026 (Ari), extended after Hook & Ladder; Ari chose not to split it (December 4, 2026).
 
 #### DEF-9 — The richer fields
 
+**Gloss:** Richer listing fields: ticket link, doors time, description, room, pricing
 *Source: `arch-initial.md` §11 (the owner); `data-model-initial.md` §5 repeats it.*
 
-- **Why it waited.** Adding any of these changes the extraction schema and prompt. A2.1's 56 of 60 and C5's baseline were measured on the current ones, so C6's accuracy gate would no longer compare like with like, and C6's gate had to settle first. It has (Ari accepted the miss under Dep-D13, November 6, 2026). **The consequence for Beta:** once the fields exist, the baselines are no longer comparable, so Beta2 takes new ones (see §4).
+- **Why it waited.** Adding any of these changes the extraction schema and prompt. A2.1's 56 of 60 and C5's baseline were measured on the current ones, so C6's accuracy gate would no longer compare like with like, and C6's gate had to settle first. It has (Ari accepted the miss under [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60], November 6, 2026). **The consequence for Beta:** once the fields exist, the baselines are no longer comparable, so Beta2 takes new ones (see §4).
 - **What a field costs.** A migration and the `show` model; the extraction schema (`agent_worker/schemas.py`) and its prompt; the API contract and regenerated frontend types; reconcile (is a changed ticket link an update?); new labeled values in `model_eval/labels.py` and a new entry in the scorer's field list (`model_eval/scoring.py`), since **a field the scorer does not count is not measured**; and the UI.
 - **Order, cheapest first:** the ticket link, then door time, the room (needs a per-venue list of spaces), then pricing detail (verbatim text before structure), then description (free text, the hardest to keep to "wrong never").
 - **Until the fields exist,** labels describe what the captured calendar page states, which is also what the pipeline reads.
@@ -66,26 +67,28 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 
 | Field | What it is | Notes |
 |---|---|---|
-| `show.ticket_url` (Text, nullable) | The page where a ticket can be bought, distinct from `original_url`, which is the calendar page the show was found on. | Likely the cheapest, because calendar plugins publish it as structured data (schema.org `offers.url`), which the JSON-LD route can read in code with no model (A2.1-D4). It also bears on show identity: `requirements-initial.md` says listings under one time or ticket link are a single multi-artist show, a rule the extraction can't apply by link today. |
+| `show.ticket_url` (Text, nullable) | The page where a ticket can be bought, distinct from `original_url`, which is the calendar page the show was found on. | Likely the cheapest, because calendar plugins publish it as structured data (schema.org `offers.url`), which the JSON-LD route can read in code with no model ([A2.1-D4: structured data first, model as fallback]). It also bears on show identity: `requirements-initial.md` says listings under one time or ticket link are a single multi-artist show, a rule the extraction can't apply by link today. |
 | `show.doors_time` (Time, nullable) | When doors open, as opposed to `start_time`, when the music starts. | The extraction schema deliberately tells the model that `time` is "not when doors open" (a listing like "Doors 7 / Show 8" is common), so doors are ignored today rather than missing. A new field needs the model to tell the two apart reliably. See "Door time" below. |
 | `show.description` (Text, nullable) | The listing's own text about the show. | The riskiest under the accuracy standard (wrong never). If built, it should copy the page's words and not summarise them. Today descriptions are read for judgements such as cancelled status and then dropped. |
-| Rooms: a `venue_space` table and `show.space_id` | A venue lists its spaces (name, optional capacity, seating, setting, age restriction) and a show points at one. `NULL` means the whole venue or none stated. | Hook & Ladder has a Theater, a Zen Arcade and Under The Canopy; Underground Music Cafe has several spaces. Hook & Ladder lists its "Sleepy Weekend" in "The Hook and Ladder Event Center", the whole building. The existing inherit-from-venue rule gains a level: a show takes seating, setting and age from its space, then from its venue. A known list per venue lets validation reject an invented room, which a free-text `show.room` could not, and the rooms differ in seating, so the defaults matter. **Not chosen:** free-text `show.room` (display only, no defaults, nothing to validate against). Simultaneous shows in two rooms already reconcile, because pairing is by shared acts and not by `(date, time)` alone (`reconcile.match_shows`, A5-K1). **Open question for the UI:** a separate calendar column per room, or a label inside the venue's column (`requirements-initial.md`, the calendar layout). |
+| Rooms: a `venue_space` table and `show.space_id` | A venue lists its spaces (name, optional capacity, seating, setting, age restriction) and a show points at one. `NULL` means the whole venue or none stated. | Hook & Ladder has a Theater, a Zen Arcade and Under The Canopy; Underground Music Cafe has several spaces. Hook & Ladder lists its "Sleepy Weekend" in "The Hook and Ladder Event Center", the whole building. The existing inherit-from-venue rule gains a level: a show takes seating, setting and age from its space, then from its venue. A known list per venue lets validation reject an invented room, which a free-text `show.room` could not, and the rooms differ in seating, so the defaults matter. **Not chosen:** free-text `show.room` (display only, no defaults, nothing to validate against). Simultaneous shows in two rooms already reconcile, because pairing is by shared acts and not by `(date, time)` alone (`reconcile.match_shows`, [A5-K1: composite-key match of listings to stored shows]). **Open question for the UI:** a separate calendar column per room, or a label inside the venue's column (`requirements-initial.md`, the calendar layout). |
 | Pricing: keep `admission_advance`, `admission_day` and `free_admission`; add `show.admission_text` first and `show.admission_options` later | `admission_text` (Text) copies the page's words and is displayed as written, with no parsing risk. `admission_options` (JSONB, versioned, validated by a Pydantic model because Postgres will not check it) would hold tiers, each with prices by channel (box office, online, door), timing (advance or day) and an optional seat limit. | The scalars power filters and sorting and the free-versus-price CHECK, and the October 10 rule in `requirements-initial.md` maps onto them. Hook & Ladder prices by ticket type and by where you buy, with a seat limit ("RESERVED SEAT: $32 ADV (Box Office) / $36 ADV (Online) / $39 DOOR (limited to 48 seats); GA: $22 / $25 / $29"), which two numbers cannot hold. JSONB follows `data-model-initial.md` §1's rule that speculative fields land in JSONB before they graduate; `show` has no `extra_metadata` column yet. Needs a headline rule when built (recommended: the cheapest tier's online advance price and its door price fill the scalars). A structured parse of messy pricing text risks a wrong value under the accuracy standard, which is why the verbatim text goes first. |
 
-- **Door time, found on Hook & Ladder (November 5, 2026; Ari).** The page prints the *doors* time (6:30 pm), and its embedded events carry both an explicit `doorTime` (equal to the printed `date` on all 41 events) and a `startTime` (30 or 60 minutes later on most shows). C6.1 stores the `startTime` as the show's time (C6.1-D3), and the 27 Hook & Ladder labels were relabeled to match, so door time is currently dropped. When this milestone adds `show.doors_time`, **read it only from an explicit field such as `doorTime`; do not infer doors from a `date` that is earlier than `startTime`**, since on another feed that value may be a publish or on-sale time (Ari agreed, November 5). The reader (`sources/embedded_events.py`) then needs the field carried through, the labels need a door-time column and the scorer a field entry.
+- **Door time, found on Hook & Ladder (November 5, 2026; Ari).** The page prints the *doors* time (6:30 pm), and its embedded events carry both an explicit `doorTime` (equal to the printed `date` on all 41 events) and a `startTime` (30 or 60 minutes later on most shows). C6.1 stores the `startTime` as the show's time ([C6.1-D3: which time is the start time]), and the 27 Hook & Ladder labels were relabeled to match, so door time is currently dropped. When this milestone adds `show.doors_time`, **read it only from an explicit field such as `doorTime`; do not infer doors from a `date` that is earlier than `startTime`**, since on another feed that value may be a publish or on-sale time (Ari agreed, November 5). The reader (`sources/embedded_events.py`) then needs the field carried through, the labels need a door-time column and the scorer a field entry.
 
 #### DEF-39 — The detail-page fetch
 
-*Source: `arch-initial.md` §11 (this is the fetch half of DEF-9).*
+**Gloss:** The detail-page fetch
+*Source: `arch-initial.md` §11 (this is the fetch half of [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing]).*
 
 - **A second level of fetch that follows each listing's link, lazily.** Reconcile already knows which shows are new or changed, so only those are followed: a first run of a 41-event page is about 41 requests, and afterwards a handful a day.
 - **Each page followed gets its own R2 snapshot,** as every page traversed does (`arch-initial.md` §7).
-- **Structured data first.** Hook & Ladder's detail pages carry JSON-LD (Ari, November 4), so price, ticket link and description may be readable in code with no model, as the calendar JSON-LD route is (A2.1-D4).
-- **Shared with DEF-30.** First Avenue's detail pages (A2.1-E9) are the other case; see Beta3.
+- **Structured data first.** Hook & Ladder's detail pages carry JSON-LD (Ari, November 4), so price, ticket link and description may be readable in code with no model, as the calendar JSON-LD route is ([A2.1-D4: structured data first, model as fallback]).
+- **Shared with [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader].** First Avenue's detail pages ([A2.1-E9: First Avenue detail pages for times]) are the other case; see Beta3.
 
 #### DEF-16 — `show.display_artists`
 
-*Source: `requirements-initial.md` ("Possible enhancement: artists, display text and associations", Ari, October 10, 2026); `a2.1-extraction-reliability.md` (A2.1-D5 and A2.1-E14).*
+**Gloss:** The display_artists field: artist text as written
+*Source: `requirements-initial.md` ("Possible enhancement: artists, display text and associations", Ari, October 10, 2026); `a2.1-extraction-reliability.md` ([A2.1-D5: labelling conventions for acts] and [A2.1-E14: artist display text vs associations]).*
 
 - **The problem.** A listing such as "ABC ft. DEF" names two artists. The show should be associated with both as Artist records, and "ABC ft. DEF" must not become a third artist of its own. But the show should still be *displayed* the way the venue wrote it, not as two names on separate lines.
 - **The proposal.** A `display_artists` field on the show holding the listing's artist text verbatim (newlines included), alongside the show's artist associations. The UI renders `display_artists` and turns each artist name it finds inside that text into a link to the artist's page.
@@ -94,30 +97,33 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 
 #### DEF-33 — Per-act start times on the title-split route
 
-*Source: `alpha-deployment-plan.md` C6 (the one unchecked box); `c6-hosted-inference.md` (C6-D7).*
+**Gloss:** Per-act start times on the title-split route
+*Source: `alpha-deployment-plan.md` C6 (the one unchecked box); `c6-hosted-inference.md` ([C6-D7: per-act start times accepted as lost]).*
 
-- **The loss.** The title-split route returns each listing's verbatim title and no act objects, so per-act start times are lost. Ari accepted this for the alpha on October 12, 2026 (A2.1-CR2-9); it departs from A2-D8.
+- **The loss.** The title-split route returns each listing's verbatim title and no act objects, so per-act start times are lost. Ari accepted this for the alpha on October 12, 2026 ([A2.1-CR2-9: title-split model text problems]); it departs from [A2-D8: per-act start time kept in schema].
 - **Two ways back.** (1) A larger page model returns acts directly again, dropping title split. (2) Add an optional verbatim `set_times` text to `ListingExtraction`. C6-D7 prefers (2): it is smaller and does not reopen the measured splitter result.
 - **The rule C6 set:** defer again unless a page states per-act times. C6's Step 8 was to check the new pages while labeling; it was not re-checked against the Icehouse and Dakota pages, so "still no page needs it" is unproven.
 - **Reopens when** a page states per-act times.
 
 #### DEF-10 — Cancelled and postponed shows, with their status
 
-*Source: `arch-initial.md` §11 (Ari, October 27, 2026; C2-D11); `api-contract.md`; `c2-api-reads-database.md`.*
+**Gloss:** Showing cancelled and postponed shows with their status
+*Source: `arch-initial.md` §11 (Ari, October 27, 2026; [C2-D11: cancelled shows display deferred]); `api-contract.md`; `c2-api-reads-database.md`.*
 
-- **Today.** A listing the page marks cancelled or postponed is stored as `removed` and the read API hides it, with the reason only in the audit trail (A5-D6).
+- **Today.** A listing the page marks cancelled or postponed is stored as `removed` and the read API hides it, with the reason only in the audit trail ([A5-D6: cancelled or postponed shows stored as removed]).
 - **Showing it needs:** a stored reason (`removed` also covers a show that simply vanished from the page), an API field, a badge, a reconcile change, and labels for the accuracy gate.
 - **The current rule.** `requirements-initial.md`'s October 10 paragraph ("not shows to display") stands until this is built; the requirement itself is Ari's to reword.
 
 ### Beta2 — Extraction accuracy (Pipeline)
 
-The alpha accepted an accuracy miss (Dep-D13). This milestone measures it across the fields Beta1 added, and works on it.
+The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60]). This milestone measures it across the fields Beta1 added, and works on it.
 
 #### DEF-67 — The accuracy standard is not met
 
+**Gloss:** The accuracy standard is not met
 *Source: GitHub issue #129 (opened from the C11 burn-in); `alpha-deployment-plan.md` C11 status and §2; `notes.md` (three C11 burn-in entries).*
 
-- **What is not met.** Definition of done §2 point 4 (the accuracy standard). Ari accepted the miss under Dep-D13, so it was not a gate for the alpha.
+- **What is not met.** Definition of done §2 point 4 (the accuracy standard). Ari accepted the miss under [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60], so it was not a gate for the alpha.
 - **Fault 1: the act before "w/" is sometimes dropped.** Seen in the C11 burn-in (production worker, model `google/gemma-4-26B-A4B-it`, November 25 to December 1, 2026). Mortimer's December 18, "Gully Boys 10 Year Anniversary Tour w/ Jooliette", was stored without Gully Boys. Mortimer's December 12, "PV$$¥ CNTRL W/ DJ SHANNON BLOWTORCH + SOPHIA ERIS", drops and restores "PV$$¥ CNTRL" from run to run (show 49).
 - **Fault 2: lineups flip between runs, so an `update` is not always a real change.** From the audit rows of the cron runs (runs 10 to 29): show 44 (Mortimer's December 4) is "EMMA | AUGGIE" in one run and "EMMA AND AUGGIE" in another (the page prints one string, "EMMA AND AUGGIE"); show 57 (Terminal Bar, November 24) is "Bobby J’s West Bank" or "Bobby J’s". To tell this from a venue edit, read `previous_value` and `new_value` of the same show's `audit_log` rows in order: a value that returns to what it was is the model varying, not the page.
 - **Validation does not see any of this.** Every cron run on November 26 to 30 finished `EXITED` with `failed=0`, `attempts=1` and `escalated=false`, because a lineup with one act missing is still a valid lineup.
@@ -130,31 +136,34 @@ The alpha accepted an accuracy miss (Dep-D13). This milestone measures it across
 
 #### DEF-61 — The labeled accuracy sample, and the snapshot sampler
 
-*Source: `c11-go-live.md` (C11-DF4, Ari's decision, December 3, 2026; C11-D1).*
+**Gloss:** The labeled accuracy sample, and the snapshot sampler
+*Source: `c11-go-live.md` ([C11-DF4: labeled accuracy sample deferred], Ari's decision, December 3, 2026; [C11-D1: what C11 builds]).*
 
 - **What.** A labeled accuracy sample drawn from production's stored pages, and the snapshot sampler that makes it possible.
-- **Why it was deferred.** Ari's visual QA of the extraction against the venue sites is a few minutes with four venues, and Beta adds many venues with accuracy work of their own, so a measured figure would not certify the alpha. Dep-D13 had already made the result not a gate.
-- **The sampler's design problem (C11-D1).** `Settings` refuses a `-prod` `R2_BUCKET` on `APP_ENV=local` (C9-D9), so a laptop sampler must run as `APP_ENV=prod` with production's whole variable set, bypass `Settings`, or use a separate **read-only** token. Any of those moves a production credential to a laptop, so the sampler is a Tier 2 issue under `docs/dev/issues/README.md` (a security design choice: a plan, a plan review and Ari's approval).
+- **Why it was deferred.** Ari's visual QA of the extraction against the venue sites is a few minutes with four venues, and Beta adds many venues with accuracy work of their own, so a measured figure would not certify the alpha. [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60] had already made the result not a gate.
+- **The sampler's design problem (C11-D1).** `Settings` refuses a `-prod` `R2_BUCKET` on `APP_ENV=local` ([C9-D9: fifth environment check for buckets]), so a laptop sampler must run as `APP_ENV=prod` with production's whole variable set, bypass `Settings`, or use a separate **read-only** token. Any of those moves a production credential to a laptop, so the sampler is a Tier 2 issue under `docs/dev/issues/README.md` (a security design choice: a plan, a plan review and Ari's approval).
 - **Without the sampler,** one page can be read: download the object named by the fetch row's `snapshot_key` from R2's dashboard.
 - **Reopens when** Beta's venue additions or accuracy work begin, or a discrepancy that the live source page and the audit trail cannot explain.
 
 #### DEF-38 — Revisit confidence-based routing
 
+**Gloss:** Revisiting confidence-based routing
 *Source: `c7-pipeline-eval.md` status; `alpha-deployment-plan.md` C7.*
 
 - **What was decided (November 6, 2026).** C7 measured and Ari decided: threshold kept at 0.8 (inert on the shipped model), the retry cap lowered from 3 to 2, no escalation model (`google/gemma-4-31B-it` did not pass the pre-registered rule). Confidence did not separate right from wrong rows (no table read "yes"), so it is not used to route.
-- **The evidence.** C7-F4: on Icehouse (model route, 47 shows) all 255 show-instances are 1.0, and 98 of the shows returned with acts carry an error; Turf Club's two wrong shows are 0.9, as are 15 correct ones. C7-R1 read "not enough evidence" on one pass (17 wrong rows outside the largest contributor, where 20 were needed) and "no" on another.
+- **The evidence.** [C7-F4: confidence does not mark errors]: on Icehouse (model route, 47 shows) all 255 show-instances are 1.0, and 98 of the shows returned with acts carry an error; Turf Club's two wrong shows are 0.9, as are 15 correct ones. C7-R1 read "not enough evidence" on one pass (17 wrong rows outside the largest contributor, where 20 were needed) and "no" on another.
 - **What Ari accepted.** Ari accepted the C7-R1 readings and said he will revisit confidence scoring later. No trigger was recorded.
 
 #### DEF-35 — A2.1's remaining explorations
 
+**Gloss:** A2.1's remaining explorations
 *Source: `a2.1-extraction-reliability.md` ("Deferred explorations").*
 
 | Exploration | Addresses | Why deferred / what it needs |
 |---|---|---|
-| A2.1-E6: grouping a date's lines before the model sees them (e.g. "Saturday October 17th: Customers Band / Lone Sum / Nancy Gross") | Terminal Bar's layout, a date line and then one line per act, where the model takes the first line as the act and turns the rest into extra shows. A layout rule in words (`a21-conventions-headings`) did not change it. | Ari moved Terminal Bar to informational as an outlier (October 11). Worth revisiting if another venue uses that layout. |
-| A2.1-E8: chunking long pages (A2-S5) and two-pass listing extraction beyond titles (A2-S6's full form) | Very long pages; speed | Not needed at the current page sizes. |
-| A2.1-E5: schema-constrained output (A2-S12) | Parse failures, already rare | Not needed so far. |
+| [A2.1-E6: group a date's lines before the model]: grouping a date's lines before the model sees them (e.g. "Saturday October 17th: Customers Band / Lone Sum / Nancy Gross") | Terminal Bar's layout, a date line and then one line per act, where the model takes the first line as the act and turns the rest into extra shows. A layout rule in words (`a21-conventions-headings`) did not change it. | Ari moved Terminal Bar to informational as an outlier (October 11). Worth revisiting if another venue uses that layout. |
+| [A2.1-E8: chunking long pages]: chunking long pages ([A2-S5: chunk the page]) and two-pass listing extraction beyond titles ([A2-S6: two passes: list entries, then parse]'s full form) | Very long pages; speed | Not needed at the current page sizes. |
+| [A2.1-E5: schema-constrained output]: schema-constrained output ([A2-S12: constrain output to the JSON schema]) | Parse failures, already rare | Not needed so far. |
 
 ### Beta3 — Venue coverage (Pipeline, with Operations)
 
@@ -162,27 +171,36 @@ Venues the alpha's fetch and extraction can't read yet. A2.1 found each case in 
 
 #### DEF-30 — Deeper venue sources
 
-*Source: `a2.1-extraction-reliability.md` (A2.1-E9 to A2.1-E11); `alpha-build-plan.md` §8; `alpha-deployment-plan.md` §8.*
+**Gloss:** Deeper venue sources: detail pages, Mortimer's data, an iCal reader
+*Source: `a2.1-extraction-reliability.md` ([A2.1-E9: First Avenue detail pages for times] to [A2.1-E11: iCal reader for calendar feeds]); `alpha-build-plan.md` §8; `alpha-deployment-plan.md` §8.*
 
 | Source | Addresses | Notes |
 |---|---|---|
-| A2.1-E9: First Avenue detail pages for show times | 7th St Entry's missing times, and the same reader would cover First Ave, Turf Club, Fine Line and the Palace: one reader, five venues | A deeper fetch (following links); times are a tolerated-missing field. **Overlaps DEF-39's detail-page fetch** (Beta1). |
-| A2.1-E10: Mortimer's Wix event data (the JSON behind "More info") | Mortimer's times, and its listings exactly | A platform-specific reader; deferred until the basic case passes. |
+| A2.1-E9: First Avenue detail pages for show times | 7th St Entry's missing times, and the same reader would cover First Ave, Turf Club, Fine Line and the Palace: one reader, five venues | A deeper fetch (following links); times are a tolerated-missing field. **Overlaps [DEF-39: The detail-page fetch]'s detail-page fetch** (Beta1). |
+| [A2.1-E10: Mortimer's Wix event data]: Mortimer's Wix event data (the JSON behind "More info") | Mortimer's times, and its listings exactly | A platform-specific reader; deferred until the basic case passes. |
 | A2.1-E11: an iCal reader for public calendar feeds | The Uptown Art House (its Google Calendar feed is captured as a fixture) | Deferred by Ari (October 10) as a distraction from the basic case. |
 
 No trigger was recorded; it is Ari's call, and Beta is the trigger.
 
 #### DEF-31 — Browser fetching, and a sanctioned route for Midway
 
-*Source: `a2.1-extraction-reliability.md` (A2.1-E12, A2.1-E13); `alpha-build-plan.md` §8; `c8-worker-on-railway.md` (C8-D2).*
+**Gloss:** Browser fetching, and a sanctioned route for Midway
+*Source: `a2.1-extraction-reliability.md` ([A2.1-E12: browser fetching with Playwright], [A2.1-E13: a sanctioned route for Midway]); `alpha-build-plan.md` §8; `c8-worker-on-railway.md` ([C8-D2: base image from Playwright]).*
 
-- **A2.1-E12, Playwright fetching, for Zhora.** A2.1 found (October 10) that Zhora's listings, and its schema.org data, are drawn client-side by the DICE widget, so a plain fetch gets none of them. `venue.fetch_strategy` exists as a column from A1, with only the `http` path implemented. A browser would also serve whichever venue needs click-driven pagination.
-- **A2.1-E13, a sanctioned route for Midway.** Midway answers the plain fetch with a Cloudflare bot challenge, which this project will not try to get past (A2.1-D3). The way back is a sanctioned route: asking the venue, or a public feed.
+- **A2.1-E12, Playwright fetching, for Zhora.**
+  **Gloss:** browser fetching with Playwright
+
+  A2.1 found (October 10) that Zhora's listings, and its schema.org data, are drawn client-side by the DICE widget, so a plain fetch gets none of them. `venue.fetch_strategy` exists as a column from A1, with only the `http` path implemented. A browser would also serve whichever venue needs click-driven pagination.
+- **A2.1-E13, a sanctioned route for Midway.**
+  **Gloss:** a sanctioned route for Midway
+
+  Midway answers the plain fetch with a Cloudflare bot challenge, which this project will not try to get past ([A2.1-D3: unreachable venues stay out of A2.1]). The way back is a sanctioned route: asking the venue, or a public feed.
 - **What a browser costs the worker.** C8-D2 chose `python:3.13-slim` with `uv` for the worker image and installed **no browser**. When a venue needs one, that milestone adds the base image or `playwright install --with-deps chromium`, and a test that the browser starts. (The `playwright` Python package is already a dependency.)
-- **A related, larger idea not in Beta** (`arch-initial.md` §11): fetching every page through a headless browser set to the metro timezone, comparing extraction with the rendered page, and a screenshot audit. Found on Hook & Ladder, whose page states evening dates one day late in the fetched HTML; C6.1 reads the embedded events instead. It is DEF-32 in the register and waits for a second venue with a rendering-dependent error.
+- **A related, larger idea not in Beta** (`arch-initial.md` §11): fetching every page through a headless browser set to the metro timezone, comparing extraction with the rendered page, and a screenshot audit. Found on Hook & Ladder, whose page states evening dates one day late in the fetched HTML; C6.1 reads the embedded events instead. It is [DEF-32: Metro-timezone browser fetch, compared with the rendered page] in the register and waits for a second venue with a rendering-dependent error.
 
 #### DEF-29 — Image-based show listings, a third route
 
+**Gloss:** Image-based show listings, a third route
 *Source: `arch-initial.md` §11 (deferred October 12, 2026; not planned for the alpha).*
 
 - **The problem.** Some venues put a show's details, or only some of them, in poster images rather than page text. Terminal Bar posts flyer screenshots whose times appear nowhere in its text. The two routes today can't see them: the schema.org JSON-LD route reads structured data, and the page-text route works on the visible text, where images are dropped.
@@ -190,8 +208,8 @@ No trigger was recorded; it is Ari's call, and Beta is the trigger.
   1. **Find and fetch the posters.** Pick out the show flyers among a page's images (logos, decoration and gallery images are mixed in; Terminal Bar's are WordPress gallery images named `screen-shot-…`, with nothing linking an image to a listing) and download them, following lazy-load attributes. A vision call can also answer "is this a show poster?".
   2. **One vision call per poster.** About 15 for Terminal Bar's October page: slow on the development laptop, cheap on hosted inference (DeepInfra).
   3. **Merge with the text listings.** Where the text already gives dates and acts, a poster supplies the fields the text lacks, mainly start times. Match it to its listing by date and identifying words of its acts, like the cancelled-listing merge (`agent_worker/status_check.py`): no match means no new show unless the page supports it. A venue that lists shows *only* as images skips the merge, and its posters become the listings.
-  4. **Validate the image route on its own.** A poster's "9PM" has landed in `end_time` (A2-F6, seen again in A2.1), a wrong value under the accuracy standard. Add a check for it before the route's output is trusted.
-- **Reopens when** more venues turn out to need it (Ari, October 11, 2026), which is what Beta's venue additions will show. Evidence: A2.1-E6 and A2.1-E7 in `a2.1-extraction-reliability.md`.
+  4. **Validate the image route on its own.** A poster's "9PM" has landed in `end_time` ([A2-F6: invented values in new fields], seen again in A2.1), a wrong value under the accuracy standard. Add a check for it before the route's output is trusted.
+- **Reopens when** more venues turn out to need it (Ari, October 11, 2026), which is what Beta's venue additions will show. Evidence: [A2.1-E6: group a date's lines before the model] and [A2.1-E7: shows listed only in images] in `a2.1-extraction-reliability.md`.
 
 ### Beta4 — Hardening for anonymous users (Platform)
 
@@ -199,7 +217,8 @@ What the API and the app need before the first anonymous write exists. It is a p
 
 #### DEF-5 — Rate limiting, and the unused dependencies
 
-*Source: `c10-wiring-and-guard-rails.md` ("Deferred", C10-DF2); the PQR1-8 row in the Python code review's tracker.*
+**Gloss:** Rate limiting, and the unused dependencies
+*Source: `c10-wiring-and-guard-rails.md` ("Deferred", [C10-DF2: rate limiting deferred]); the PQR1-8 row in the Python code review's tracker.*
 
 - **Rate limiting** with `slowapi` (`arch-initial.md` §5). Reopened by the first anonymous endpoint: the community edit and flag routes.
 - **The PQR1-8 decision.** `boto3`, `resend`, `slowapi` and `playwright` (Python) are in `[project.dependencies]` but imported nowhere (a grep across `app`, `agent_worker`, `scripts` and `migrations`). C10 left it open: the `slowapi` and `resend` decision waits for the first anonymous endpoint.
@@ -207,14 +226,16 @@ What the API and the app need before the first anonymous write exists. It is a p
 
 #### DEF-48 — Authenticating `/docs`; identity, sessions and CSRF
 
+**Gloss:** Authenticating /docs: identity, sessions and CSRF
 *Source: `c10-wiring-and-guard-rails.md` ("Not doing"); `arch-initial.md` §5, §7.*
 
-- **`/docs`.** C10-D2 turns the API docs off outside `local` and `dev` instead of authenticating them; a protected docs page would need a header a browser cannot send.
+- **`/docs`.** [C10-D2: guard also turns off public docs] turns the API docs off outside `local` and `dev` instead of authenticating them; a protected docs page would need a header a browser cannot send.
 - **Per-user identity, sessions and CSRF protection** are "the community edit and flag endpoints' own milestone". The design in `arch-initial.md` is: anonymous session identity through Starlette's `SessionMiddleware`; an optional email at edit time with a verification link that does not block the edit; verification unlocks a contribution-history page and a later magic-link login that re-establishes the same session in a confirmed state. Resend sends the links. The edit and flag endpoints are gated by Cloudflare Turnstile.
 - **Shared-secret note.** Private networking or an IP allowlist instead of the shared secret was ruled out in C10: Vercel's Hobby functions have no fixed egress address and cannot join Railway's private network.
 
 #### DEF-52 — PQR1-5's id-list length cap
 
+**Gloss:** PQR1-5's id-list length cap
 *Source: `issues/pqr1-5-id-bounds-and-error-shape.md` (PQR1-5-D2); the review tracker.*
 
 - **What was fixed.** The out-of-range id bug: a value above 2,147,483,647 passed validation and came back as a 500 from asyncpg. The fix keeps ids inside int32 range and answers a 4xx.
@@ -223,6 +244,7 @@ What the API and the app need before the first anonymous write exists. It is a p
 
 #### DEF-51 (part) — Review findings that belong before anonymous users
 
+**Gloss:** Review findings that belong before anonymous users
 *Source: `review/2026-11-06-python-code-quality-review.md` §8.*
 
 - **PQR1-21, the fetch trusts `venue.calendar_url` completely** (rated Medium; **High before community edits**; size M). A value that doesn't start with `http` is read as a **local file path** (`Path(state.calendar_url).read_text()`), and an `http` URL can point anywhere, including private addresses and cloud metadata endpoints (`agent_worker/nodes.py:140-148`). Today only the seed writes venues. Once a public user can edit a venue, this becomes arbitrary file read plus SSRF (OWASP API7:2023). **The fix, before any venue edit endpoint ships:** production fetch accepts only `https?` URLs; refuse private, loopback and link-local addresses after DNS resolution; cap the response size; move the local-file mode behind an explicit test or local flag (for example `fetch_strategy == FILE`, refused when `app_env != "local"`).
@@ -233,14 +255,15 @@ What the API and the app need before the first anonymous write exists. It is a p
 
 #### DEF-11 — Public edit and flag endpoints, Turnstile and Resend, and their tables
 
+**Gloss:** Public edit and flag endpoints, with Turnstile and Resend
 *Source: `arch-initial.md` §5, §7, §11; `data-model-initial.md` §3; `alpha-deployment-plan.md` §8; `alpha-build-plan.md` §8.*
 
 - **The design** (`arch-initial.md` §7):
   - **Public edit.** Direct edits to venue, act and show records are open to anyone, no account required. (Event exists as a data entity but isn't necessarily a v1 UI surface.) Edits are cheap and instantly revertable, so audit-trail visibility does the work access control would otherwise do.
-  - **Flags.** Flagging a listing as wrong is free and open. The actual re-run fires once a listing crosses a small flag threshold or its cooldown allows it, with a global daily cap on total runs underneath both paths. Re-runs are rate-limited per record, not per user (see DEF-5).
+  - **Flags.** Flagging a listing as wrong is free and open. The actual re-run fires once a listing crosses a small flag threshold or its cooldown allows it, with a global daily cap on total runs underneath both paths. Re-runs are rate-limited per record, not per user (see [DEF-5: Rate limiting, and the unused dependencies]).
   - **Turnstile** gates edits and flags against bots. Any self-reported identifier a contributor provides is attribution only, not part of the abuse-prevention logic.
   - **New venue submissions.** Any user can submit a venue and its calendar URL. The submission runs through the same fetch, extract and validate stages as a scheduled run, scoped to just that URL. A credible result (shows that pass validation) is accepted automatically; a submission that produces nothing credible is marked invalid; both outcomes are in the audit trail. No human review gate by default: the pipeline is the gate. **This is why PQR1-21 (Beta4) must land first.**
-  - **Revert** is a first-class action, as easy as making the edit (the snapshots exist). The register tracks it separately as DEF-17 (Untriaged; `alpha-build-plan.md` §8 lists it beside this item).
+  - **Revert** is a first-class action, as easy as making the edit (the snapshots exist). The register tracks it separately as [DEF-17: Revert as a user-facing action] (Untriaged; `alpha-build-plan.md` §8 lists it beside this item).
   - **Identity.** An email is optional at edit time. The first time an address is used, a verification link is sent; the edit applies immediately regardless of whether the link is clicked. Verification unlocks a contribution-history page and a later magic-link login. Until then the address is a pending, unconfirmed attribution visible only in the audit trail. Resend sends the verification and login links, and that send is rate-limited separately.
 - **The tables** (`data-model-initial.md` §3, not built; `agent_run.triggered_by` and `audit_log.contributor_id` are omitted until `contributor` exists and are added with it):
   - `contributor`: `id`, `session_hash` (unique, hashed anonymous session identifier, the durable key), `email` (nullable), `email_verified_at` (nullable), `created_at`.
@@ -251,6 +274,7 @@ What the API and the app need before the first anonymous write exists. It is a p
 
 #### DEF-14 — Protection tiers and a contributor trust tier
 
+**Gloss:** Protection tiers and a contributor trust tier
 *Source: `arch-initial.md` §11; `data-model-initial.md` §5.*
 
 - **Per-record protection tiers.** A record repeatedly vandalized could require identification or admin-only editing. Not built, "but worth reserving a field for now" (`data-model-initial.md`: "worth reserving a column for later").
@@ -263,10 +287,11 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-21 — Production run-health monitoring in the admin app
 
+**Gloss:** Production run-health monitoring in the admin app
 *Source: `arch-initial.md` §11 (added November 5, 2026, Ari; deferred out of C5, the on-demand evaluation harness, which does not watch production).*
 
 - **Today.** A scheduled run leaves evidence and flags nothing: the audit trail (`agent_run`, `audit_log`, the MongoDB staging documents) and six saved queries in `docs/dev/audit-queries.sql` (run history, escalated runs, unfinished runs, failed commits, artist-match decisions, show history), plus a log line per venue run. Nothing is pushed and there is no dashboard.
-- **Signals with no query at all:** the removal guard holding back a mass removal (`withheld`), reconcile's `needs_review` flags, and **run-to-run instability of the model**, which should appear as churn (shows removed and re-inserted, reason `reappeared`, high update counts on an unchanged page) but is read by no query. (DEF-67's lineup flips are exactly this.)
+- **Signals with no query at all:** the removal guard holding back a mass removal (`withheld`), reconcile's `needs_review` flags, and **run-to-run instability of the model**, which should appear as churn (shows removed and re-inserted, reason `reappeared`, high update counts on an unchanged page) but is read by no query. ([DEF-67: The accuracy standard is not met]'s lineup flips are exactly this.)
 - **The intended surface** is `apps/admin`, which has no v1 role yet (`arch-initial.md` §7): a dashboard of possible issues per venue and per run.
 - **Candidate signals, all computable without labels:** escalations and their reasons, retry rate, confidence trend per venue, churn per venue, withheld removals, `needs_review` counts, runs that never finished, `all_failed` commits.
 - **The smallest first step** is a few more saved queries over the audit data; a weekly digest and push alerts come after.
@@ -275,26 +300,29 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-22 — A review flag and surface for uncertain act splits
 
+**Gloss:** Review flag and surface for uncertain act splits
 *Source: `arch-initial.md` §11 (added November 5, 2026, Ari; deferred out of C6); `c6-hosted-inference.md` log round 7; `c7-pipeline-eval.md`.*
 
 - **The case.** "Flange August Back to Back" names two different EDM artists, Flange and August, performing "back to back" (one after another; Ari's correction the same day). No model can tell them apart from the title alone, and a rule can't catch it, since "back to back" is rare phrasing and many shows have several acts playing in turn. The right outcome is a low-confidence flag that sends the show to a human, not a guess.
-- **Today nothing carries that signal.** The act splitter returns no confidence, the JSON-LD route stamps a placeholder `1.0`, `is_ambiguous` is about listing order and timing and never routes (A3-D3), and nothing shows a human a flagged show.
+- **Today nothing carries that signal.** The act splitter returns no confidence, the JSON-LD route stamps a placeholder `1.0`, `is_ambiguous` is about listing order and timing and never routes ([A3-D3: is_ambiguous is a warning, never a route]), and nothing shows a human a flagged show.
 - **What it needs:** a per-title uncertainty field on the splitter (or a deterministic check), and a review surface, which belongs with the run-health work above.
 - **Not planned:** a heavier alternative, a web search that works out which artist identities are most plausible, "is a project in itself".
-- **Related.** Confidence does not separate right from wrong rows on the shipped model (DEF-38, C7-F4), so a splitter uncertainty field has to be a new signal and not the existing confidence.
+- **Related.** Confidence does not separate right from wrong rows on the shipped model ([DEF-38: Revisiting confidence-based routing], [C7-F4: confidence does not mark errors]), so a splitter uncertainty field has to be a new signal and not the existing confidence.
 
 #### DEF-23 — A `needs_review` queue for reconcile's flagged decisions
 
+**Gloss:** needs_review queue for reconcile's flagged decisions
 *Source: `a5-reconcile.md` and `a6-commit.md` ("Not doing"; "Settled details").*
 
 - **Today.** `needs_review` is set only where a guess was involved (for example, null times in the unmatched leftovers on a date, or a tie settled by tie-break), and it lives in the audit row only. A6 writes it to the audit row; no review queue exists.
-- **What it needs.** A review UI or queue, "a later feature". It shares a surface with DEF-21 (the counts) and DEF-22 (uncertain splits); Beta5's flags may feed the same queue (§4).
+- **What it needs.** A review UI or queue, "a later feature". It shares a surface with [DEF-21: Production run-health monitoring in the admin app] (the counts) and [DEF-22: Review flag and surface for uncertain act splits] (uncertain splits); Beta5's flags may feed the same queue (§4).
 
 ### Beta7 — Release and environment tooling (Operations)
 
 #### DEF-8 — Automating the promotion and its proofs (C11-DF3)
 
-*Source: `c11-go-live.md` ("Deferred", C11-DF3).*
+**Gloss:** Automating the promotion and its proofs
+*Source: `c11-go-live.md` ("Deferred", [C11-DF3: automating promotion deferred]).*
 
 - **The five parts, in order of value for effort:**
   1. `make promote SHA=…`: pin the SHA, check CI is green on it and that staging serves it, run the migration-diff check, refuse near 10:00 UTC, print the rehearsal command when a migration is new, push `<sha>:production`.
@@ -308,7 +336,8 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-7 — Resetting staging's data from production (C11-DF2)
 
-*Source: `c11-go-live.md` ("Deferred", C11-DF2; Dep-D16, C3-D10).*
+**Gloss:** Resetting staging's data from production
+*Source: `c11-go-live.md` ("Deferred", [C11-DF2: staging reset from production deferred]; [Dep-D16: One venue list for every environment, production's], [C3-D10: lower environments get data differently]).*
 
 - **What.** "Reset from parent once production holds real data": staging holds the seed, and production's data has only just arrived.
 - **The cost.** A reset drops the staging role and needs C3's whole "Neon roles" sequence after it.
@@ -316,6 +345,7 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-46 — Run B6's end-to-end suite against a deployed staging
 
+**Gloss:** Running B6's end-to-end suite against a deployed staging
 *Source: `alpha-deployment-plan.md` §8; `b6-accessibility-and-e2e.md` ("Follow-ups").*
 
 - **What.** The hosted phase "may want the same suite against a deployed preview". The harness takes `E2E_BASE_URL`-style configuration, but B6 built it for the local stack only: the real FastAPI app serving `sample_data.py`, started by Playwright's `webServer` on dedicated ports (API 8101, proxy 8102, Next 3100), with a pinned test clock.
@@ -323,23 +353,25 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-16 — C10-U3: a lifespan startup failure on Railway
 
-*Source: `c10-wiring-and-guard-rails.md` (C10-U3); `environments.md`.*
+**Gloss:** The display_artists field: artist text as written
+*Source: `c10-wiring-and-guard-rails.md` ([C10-U3: lifespan failure keeps old deployment]); `environments.md`.*
 
 - **The check.** Delete `API_SHARED_SECRET` on staging and watch the redeploy fail while the old deploy keeps serving.
-- **State.** Not run. The lifespan refusal is covered locally by `test_api_guard.py` (C10-T6); the Railway half stays unverified "until someone does it". It has no owner.
+- **State.** Not run. The lifespan refusal is covered locally by `test_api_guard.py` ([C10-T6: lifespan refuses hosted start without secret]); the Railway half stays unverified "until someone does it". It has no owner.
 
 ### Beta8 — Code quality and conventions (Quality)
 
 #### DEF-51 (the rest) — Open Python review findings
 
-*Source: `review/2026-11-06-python-code-quality-review.md` §8 (the tracker). PQR1-8 is with DEF-5 (Beta4); PQR1-20, PQR1-21 and PQR1-22 are in Beta4.*
+**Gloss:** Review findings that belong before anonymous users
+*Source: `review/2026-11-06-python-code-quality-review.md` §8 (the tracker). PQR1-8 is with [DEF-5: Rate limiting, and the unused dependencies] (Beta4); PQR1-20, PQR1-21 and PQR1-22 are in Beta4.*
 
 | Finding | Severity, size | What and where | Suggested fix |
 |---|---|---|---|
 | PQR1-6 | Medium, S | Four modules break the repo's own "every module opens with a docstring" rule: `app/main.py`, `agent_worker/graph.py`, `agent_worker/state.py`, `agent_worker/constants.py`. `constants.py` also has oddly indented docstrings with trailing whitespace and "Same as above". | Add the docstrings; rewrite the `constants.py` docstrings in PEP 257 form. |
 | PQR1-9 | Medium, S | Small duplications of one concept: `metro_today` exists twice with different signatures (`app/clock.py:19`, `agent_worker/nodes.py:75`); the local-host set `("localhost", "127.0.0.1", "::1")` appears five times; `state.fetched_on or metro_today(state.metro_timezone)` repeats in `nodes.py` (twice) and `trace.py`. | Have the worker call `app.clock.metro_today(datetime.now(UTC), tz)` or share one helper; one `LOCAL_HOSTS` constant with an `is_local_host()` helper; one `effective_fetch_date(state)`. |
 | PQR1-10 | Medium, L | **Ari's decision.** Comment density and internal plan IDs make the code hard to read for someone outside the project: 1,260 scoped plan references in non-test code, and many comments narrate history. `AGENTS.md` deliberately chose comment density for a learning project. | A middle path: keep every *why* sentence; move "what used to be here" notes to the plan files; replace a run of IDs with one pointer per module docstring. Do it gradually, file by file, as a comment-only pass. |
-| PQR1-13 | Low, S | No lifespan hook and import-time side effects (`Settings()`, the engine, the OpenAI clients and the compiled graph are created at import). C10 added a lifespan holding only the start-up check and left engine disposal for its own change (C10-PR1-11), because disposing the process-wide engine on exit adds a database side effect to every test that enters the lifespan. | `FastAPI(lifespan=…)` that runs `await engine.dispose()` on shutdown. Keep the import-time settings (they fail fast, deliberately, C3-D4). |
+| PQR1-13 | Low, S | No lifespan hook and import-time side effects (`Settings()`, the engine, the OpenAI clients and the compiled graph are created at import). C10 added a lifespan holding only the start-up check and left engine disposal for its own change ([C10-PR1-11: engine disposal excluded from scope]), because disposing the process-wide engine on exit adds a database side effect to every test that enters the lifespan. | `FastAPI(lifespan=…)` that runs `await engine.dispose()` on shutdown. Keep the import-time settings (they fail fast, deliberately, [C3-D4: refuse versus warn on mismatch]). |
 | PQR1-14 | Medium, S | Model-call timeout and retries are implicit: the OpenAI client has no `timeout=` (SDK default 10 minutes) or `max_retries=` (SDK default 2), and instructor adds its own `max_retries=1` (`agent_worker/llm.py`). On a hosted per-token provider, a hung or retried call costs money and time unseen. | Pass `timeout=` and `max_retries=` from `Settings`, and document how the retry layers stack (tenacity for fetch, the SDK, instructor, `policy.py` attempts). |
 | PQR1-16 | Low, S | The first migration's filename has no date prefix (`migrations/versions/db2aedec0bb9_create_metro_and_venue_tables.py`). | Leave it alone (applied history) or rename the file only (Alembic keys on the revision id); mention it in `notes.md` if left. |
 | PQR1-18 | Low, S | Single-letter `l` as a variable name, 13 times, in `agent_worker/reconcile.py` (ruff E741). <!-- designation-ok --> | Rename to `listing`. |
@@ -347,6 +379,7 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-54 — American spelling `labeled`
 
+**Gloss:** American spelling: labeled
 *Source: `arch-initial.md` §11 (added November 5, 2026, Ari; deferred out of C5.1, which spells only the names it introduced `labeled`).*
 
 - **Where it stands.** The rest of the repository still writes `labelled` (558 times in 57 files outside the frontend). The `AGENTS.md` rule is that new text uses "labeled".
@@ -362,17 +395,17 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 
 | # | From | Needs | Why |
 |---|---|---|---|
-| 1 | Beta5 (Product) | Beta4 (Platform) first | DEF-5 waits on "the first anonymous endpoint", DEF-48 on the community edit and flag endpoints, and PQR1-21 (fetch hardening) must land **before** venues become community-editable. |
-| 2 | Beta1 (Product, Pipeline) | The generated contract rebuilt | A change to `app/schemas.py` regenerates `lib/api-types.ts` and the fixtures. `AGENTS.md` says to keep schema changes in their own early PR so the frontend branches can rebase onto them. Beta1 changes the schema for DEF-9, DEF-10 and DEF-16 (and likely needs a migration). |
+| 1 | Beta5 (Product) | Beta4 (Platform) first | [DEF-5: Rate limiting, and the unused dependencies] waits on "the first anonymous endpoint", [DEF-48: Authenticating /docs: identity, sessions and CSRF] on the community edit and flag endpoints, and PQR1-21 (fetch hardening) must land **before** venues become community-editable. |
+| 2 | Beta1 (Product, Pipeline) | The generated contract rebuilt | A change to `app/schemas.py` regenerates `lib/api-types.ts` and the fixtures. `AGENTS.md` says to keep schema changes in their own early PR so the frontend branches can rebase onto them. Beta1 changes the schema for [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-10: Showing cancelled and postponed shows with their status] and [DEF-16: The display_artists field: artist text as written] (and likely needs a migration). |
 | 3 | Beta2 (Pipeline) | Beta1 first, then new baselines | The fields in Beta1 change the extraction schema and prompt, so the A2.1 and C5 baselines stop being comparable (`arch-initial.md` §11). Beta2 therefore takes new baselines **after** Beta1, with labels for every new field in `model_eval/labels.py` and entries in `model_eval/scoring.py` (a field the scorer does not count is not measured). Any edit to `labels.py` changes `labels_sha`, so the label work should be batched. This is the reason for the order Ari chose. |
-| 4 | Beta1 (DEF-39) and Beta3 (DEF-30) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages), so one fetch design should serve both: Beta3 should reuse what Beta1 builds. |
-| 5 | Beta3 | Beta2's measurement (DEF-61) | New venues need the labeled sample to show whether accuracy held. DEF-61's own trigger names "Beta's venue additions". |
-| 6 | Beta3 (Pipeline) | Operations: worker image and cost | DEF-31 needs a Chromium in the worker image (C8-D2 left one out), which changes the image the `Worker image` CI check builds. DEF-29 adds one vision call per poster to the DeepInfra bill. Confirm both against C8 and `arch-initial.md` §10. |
+| 4 | Beta1 ([DEF-39: The detail-page fetch]) and Beta3 ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages), so one fetch design should serve both: Beta3 should reuse what Beta1 builds. |
+| 5 | Beta3 | Beta2's measurement ([DEF-61: The labeled accuracy sample, and the snapshot sampler]) | New venues need the labeled sample to show whether accuracy held. DEF-61's own trigger names "Beta's venue additions". |
+| 6 | Beta3 (Pipeline) | Operations: worker image and cost | [DEF-31: Browser fetching, and a sanctioned route for Midway] needs a Chromium in the worker image ([C8-D2: base image from Playwright] left one out), which changes the image the `Worker image` CI check builds. [DEF-29: Image-based show listings, a third route] adds one vision call per poster to the DeepInfra bill. Confirm both against C8 and `arch-initial.md` §10. |
 | 7 | Beta6 (Admin) | A gate, no sessions | Decided: a simple gate. `apps/admin/` is an untouched template with no v1 role (`arch-initial.md` §7), so what the gate is, and whether the MCP admin server (which `arch-initial.md` §7 says is served over the same service-to-service auth) or the Next.js admin app is the surface, are for Beta6's plan. It does **not** wait on Beta4's sessions. |
-| 8 | Beta6 (Admin) | Beta5's flags, possibly | Community flags (DEF-11) may want to land in the same review queue as DEF-23. Confirm; it decides whether the queue is built once or twice. |
+| 8 | Beta6 (Admin) | Beta5's flags, possibly | Community flags ([DEF-11: Public edit and flag endpoints, with Turnstile and Resend]) may want to land in the same review queue as [DEF-23: needs_review queue for reconcile's flagged decisions]. Confirm; it decides whether the queue is built once or twice. |
 | 9 | Beta5 (Product) | External accounts | Turnstile and Resend need accounts and keys on Vercel and Railway. These are steps only Ari can do. |
-| 10 | Beta7 (DEF-46, DEF-7) | Each other | The e2e suite runs on sample data. If DEF-7 puts production data on staging, the suite's assumptions change. Confirm. |
-| 11 | Beta8 (DEF-54, PQR1-10) | A quiet repo | Step C of the spelling change renames identifiers repo-wide, and PQR1-10 touches comments in almost every file. Any branch open at the time conflicts. Run them when no other milestone is mid-flight, ideally combined with Beta2's re-baseline for step C. |
+| 10 | Beta7 ([DEF-46: Running B6's end-to-end suite against a deployed staging], [DEF-7: Resetting staging's data from production]) | Each other | The e2e suite runs on sample data. If DEF-7 puts production data on staging, the suite's assumptions change. Confirm. |
+| 11 | Beta8 ([DEF-54: American spelling: labeled], PQR1-10) | A quiet repo | Step C of the spelling change renames identifiers repo-wide, and PQR1-10 touches comments in almost every file. Any branch open at the time conflicts. Run them when no other milestone is mid-flight, ideally combined with Beta2's re-baseline for step C. |
 | 12 | Beta1, Beta2, Beta3 | A local session | Anything that calls the model, captures venue pages or runs the evaluation harness cannot run in a cloud session (no model, no route to venue sites). `AGENTS.md` ("Cloud sessions") has the list. The schema, API, reconcile and frontend halves of Beta1 are cloud-suited; extraction, labeling and the measurement in Beta2 are local. |
 
 ## 5. A possible order (proposal, not decided)
@@ -380,7 +413,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The rest is mine, built from the dependencies in §4.
 
 1. **Beta1** first: the fields, then their baselines (dependency 3). Its schema change goes in its own early PR (dependency 2). **A caveat:** the GitHub #129 faults (a show removed while still upcoming, a dropped headliner) are in production data now. Waiting for Beta2 is a choice, and a fix for any of them that cannot wait could go through `/resolve-issue` ahead of Beta1.
-2. **Beta2**, with DEF-61 first so everything after it can be measured (dependency 5).
+2. **Beta2**, with [DEF-61: The labeled accuracy sample, and the snapshot sampler] first so everything after it can be measured (dependency 5).
 3. **Beta3**, reusing Beta1's detail-page fetch (dependency 4).
 4. **Beta7** in parallel with any of the above, since it is Operations.
 5. **Beta4**, then **Beta5** (dependency 1), then **Beta6**, which only needs its gate (dependency 7).
@@ -390,20 +423,23 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 
 **Decided by Ari, December 4, 2026:**
 
-- DEF-60 and DEF-64 leave Beta (dated chores, managed on the register's Dated list; nothing in Beta depends on them).
+- [DEF-60: Reading the first scheduled fetch's cron run] and [DEF-64: Re-reading Neon's compute hours in mid-December] leave Beta (dated chores, managed on the register's Dated list; nothing in Beta depends on them).
 - Richer listings comes **before** extraction accuracy, so accuracy is checked and improved after the new fields exist.
 - PQR1-22 and PQR1-20 join Beta4.
 - Richer listings is **not** split.
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
 
-**Decided December 3, 2026:** DEF-21 joins Beta (DEF-22 and DEF-23 build on it); DEF-5, DEF-14 and DEF-48 join Beta (the public edit and flag endpoints trigger them).
+**Decided December 3, 2026:** [DEF-21: Production run-health monitoring in the admin app] joins Beta ([DEF-22: Review flag and surface for uncertain act splits] and [DEF-23: needs_review queue for reconcile's flagged decisions] build on it); [DEF-5: Rate limiting, and the unused dependencies], [DEF-14: Protection tiers and a contributor trust tier] and [DEF-48: Authenticating /docs: identity, sessions and CSRF] join Beta (the public edit and flag endpoints trigger them).
 
 **Open points (none decided):**
 
-- **DEF-33 (per-act start times) is in Beta1** because it adds a field to the extraction. It could sit in Beta2 if the work looks more like an accuracy fix.
+- **DEF-33 (per-act start times) is in Beta1**
+  **Gloss:** Per-act start times on the title-split route
+
+  because it adds a field to the extraction. It could sit in Beta2 if the work looks more like an accuracy fix.
 - **PQR1-14 (model-call timeouts)** is in Beta8 but touches the worker's model client, which Beta2 also changes.
-- **Revert (DEF-17).** Revert as a user-facing action is still Untriaged in the register, but the community-edit design assumes it ("restoring a prior version needs to be as easy as making the edit"). Decide whether Beta5 includes it.
+- **Revert ([DEF-17: Revert as a user-facing action]).** Revert as a user-facing action is still Untriaged in the register, but the community-edit design assumes it ("restoring a prior version needs to be as easy as making the edit"). Decide whether Beta5 includes it.
 
 ## 7. To be written
 

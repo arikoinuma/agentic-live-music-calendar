@@ -35,7 +35,7 @@ SCOPE_RULES = [
 ]
 
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.
-ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+"
+ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|v0\.1-G\d+"
 CITATION = re.compile(r"\[(" + ID + r"): ([^\]\n]+)\]")
 # A lead starts a definition: a heading, a bold or bullet lead, or a plain bullet/paragraph whose ID is
 # followed by a dash, colon, full stop or bold marker (so "Dep-D9's open question" is prose, not a lead).
@@ -67,7 +67,9 @@ def scope_of(path):
 
 def key_for(token, scope):
     """Normalise a token from a file with `scope` to the key the definition is stored under."""
-    if token.startswith("v0.1-") or re.match(
+    # DEF-<n> is the deferred register's own scope (conventions.md): one ID for the whole repo,
+    # so a citation of it from any file keys the same way as its row in deferred.md.
+    if token.startswith(("v0.1-", "DEF-")) or re.match(
         r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUG])\d", token
     ):
         return token
