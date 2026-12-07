@@ -37,7 +37,13 @@ SCOPE_RULES = [
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.
 ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|v0\.1-G\d+"
 CITATION = re.compile(r"\[(" + ID + r"): ([^\]\n]+)\]")
-LEAD = re.compile(r"^(?:#{1,6}\s+|- \*\*|\*\*|\d+\.\s+\*\*)`?(" + ID + r")`?")
+# A lead starts a definition: a heading, a bold or bullet lead, or a plain bullet/paragraph whose ID is
+# followed by a dash, colon, full stop or bold marker (so "Dep-D9's open question" is prose, not a lead).
+LEAD = re.compile(
+    r"^(?:#{1,6}\s+|- \*\*|\*\*|\d+\.\s+\*\*|- |\d+\.\s+)?`?("
+    + ID
+    + r")`?(?=\*\*|\s*(?:[—–.:-]|$))"
+)
 GLOSS_LINE = re.compile(r"^\s*(?:- )?\*\*Gloss:\*\*\s*(.+?)\s*$")
 GAP = re.compile(
     r"TODO\(Ari\) \[?(" + ID + r")"
