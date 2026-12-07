@@ -32,6 +32,8 @@ SCOPE_RULES = [
     (r"alpha-deployment-plan\.md$", lambda m: "Dep"),
     (r"beta-build-plan\.md$", lambda m: "Beta"),
     (r"review/2026-11-06", lambda m: "PQR1"),
+    # An issue record scopes its designations by its lead issue (issues/README.md, "Designations inside a record").
+    (r"issues/(gh-\d+|pqr1-\d+|iss-\d+)-", lambda m: m.group(1).upper()),
 ]
 
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.

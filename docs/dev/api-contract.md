@@ -37,7 +37,7 @@ Listed here as the agreed surface; each lands with its milestone. All routes exi
 | GET | `/artists` | `ArtistListResponse` | `/artists`, and the calendar's artist filter | A-track; DB-backed in C2 |
 | GET | `/artists/{id}` | `ArtistDetail` | `/artist/[id]` | A-track; DB-backed in C2 |
 | GET | `/calendar/months` | `CalendarMonthsResponse` | The month dropdown | A-track; DB-backed in C2 |
-| GET | `/metro` | `MetroSummary` | The root layout: footer metro name and the `description` metadata; the proxy's host check and the canonical URLs read its `slug` (`C4-D3`, `C4-D4`) | B2 (DB-backed since C2; `slug` since C4) |
+| GET | `/metro` | `MetroSummary` | The root layout: footer metro name and the `description` metadata; the proxy's host check and the canonical URLs read its `slug` ([C4-D3: metro slug column rules], `C4-D4`) | B2 (DB-backed since C2; `slug` since C4) |
 
 **Filtering.** `venue_id` and `artist_id` repeat for multi-select (`?venue_id=1&venue_id=3`). Both filters are AND-ed with the date range and OR-ed within themselves — picking two venues means "either venue," which is what a multi-select visibly implies.
 
@@ -77,7 +77,7 @@ A bare top-level array has nowhere to put a total count, a pagination cursor, or
 
 `ShowListResponse` echoes back the date range it actually served rather than trusting the client to remember what it asked for.
 
-This matters most for the home page's four-week window. The browser's clock and timezone aren't the metro's, so "the next four weeks" is a question only the server can answer correctly. Concretely (C2): "today" is the instant the API's clock reads, converted to the metro's timezone and truncated to a date (`app/clock.py`, `metro_today`), not the UTC date: at 22:30 in Minneapolis on October 7 it is already October 8 in UTC. The default window, `upcoming` and `/calendar/months` all start from it. `MetroSummary.timezone` (an IANA name like `America/Chicago`) is carried for the same reason: a Friday show at a Minneapolis venue is Friday regardless of where the reader is sitting. `MetroSummary.slug` (`msp`) is the metro's short code in its web address (`msp.<domain>`); `GET /metro` is how the frontend learns it. Scoping queries by the host's slug stays deferred (`C4-D9`): the API still serves the one live metro.
+This matters most for the home page's four-week window. The browser's clock and timezone aren't the metro's, so "the next four weeks" is a question only the server can answer correctly. Concretely (C2): "today" is the instant the API's clock reads, converted to the metro's timezone and truncated to a date (`app/clock.py`, `metro_today`), not the UTC date: at 22:30 in Minneapolis on October 7 it is already October 8 in UTC. The default window, `upcoming` and `/calendar/months` all start from it. `MetroSummary.timezone` (an IANA name like `America/Chicago`) is carried for the same reason: a Friday show at a Minneapolis venue is Friday regardless of where the reader is sitting. `MetroSummary.slug` (`msp`) is the metro's short code in its web address (`msp.<domain>`); `GET /metro` is how the frontend learns it. Scoping queries by the host's slug stays deferred ([C4-D9: current metro stays lowest-id row]): the API still serves the one live metro.
 
 Render with `Temporal.PlainDate` / `Temporal.PlainTime`. Not `new Date("2026-09-28")` — that parses as UTC midnight and renders as the 27th anywhere west of Greenwich, which is the one bug a calendar can least afford.
 
@@ -85,7 +85,7 @@ Render with `Temporal.PlainDate` / `Temporal.PlainTime`. Not `new Date("2026-09-
 
 Every route except `GET /health` needs the header `X-Api-Secret: <the shared secret>`. The only caller is the Next.js server,
 which sends it from `API_SHARED_SECRET` (`apps/calendar/lib/api.ts`). The header is **not** in the OpenAPI document and does not appear
-in the generated types: it is a deployment concern, checked by a dependency that reads the request directly (`app/security.py`, C10-D8). A missing, a
+in the generated types: it is a deployment concern, checked by a dependency that reads the request directly (`app/security.py`, [C10-D8: check lives in security.py]). A missing, a
 wrong and an unreadable value are refused identically, so a caller cannot tell them apart. An API with no secret configured on a laptop
 (`APP_ENV=local`) serves openly. `/docs`, `/redoc` and `/openapi.json` exist on a laptop and in dev only. See `docs/dev/environments.md`,
 "The shared secret (C10)".
@@ -94,7 +94,7 @@ wrong and an unreadable value are refused identically, so a caller cannot tell t
 
 | Status | Body | When |
 |---|---|---|
-| 401 | `{"detail": "Missing or invalid API secret"}` | The `X-Api-Secret` header is missing, wrong or unreadable. Checked **before** anything else, so a request that would also be a 422 is a 401; not declared in the routes' `responses` (C10-D8) |
+| 401 | `{"detail": "Missing or invalid API secret"}` | The `X-Api-Secret` header is missing, wrong or unreadable. Checked **before** anything else, so a request that would also be a 422 is a 401; not declared in the routes' `responses` ([C10-D8: check lives in security.py]) |
 | 404 | `{"detail": "<string>"}` | A detail route (`/shows/{id}`, `/venues/{id}`, `/artists/{id}`) with a valid id that matches no row, including a removed show |
 | 422 | `{"detail": [{"type", "loc", "msg", "input", "ctx"?}]}` | The request is invalid. **Always this list shape**, whoever found the problem (the `HTTPValidationError` in the OpenAPI document and `api-types.ts`) |
 | 503 | `{"detail": "<string>"}` | A migrated but unseeded database has no metro (`app/dependencies.py`); an operational failure, not declared in the routes' `responses` |
@@ -197,6 +197,6 @@ make contract-check   # fail if the committed output is stale
 | `artist-detail.json` | `ArtistDetail` |
 | `calendar-months.json` | `CalendarMonthsResponse` |
 
-The venues are the same four the Phase 5 extraction fixtures came from. Since C2 they are the sample world's own (`app/testing/sample_data.py`), loaded into the test and end-to-end databases; the seed script (`app/db/seed.py`) carries the real venue list, which is a different set (`C2-D8`), so the fixtures no longer line up with a seeded database.
+The venues are the same four the Phase 5 extraction fixtures came from. Since C2 they are the sample world's own (`app/testing/sample_data.py`), loaded into the test and end-to-end databases; the seed script (`app/db/seed.py`) carries the real venue list, which is a different set ([C2-D8: seed's provisional venue list]), so the fixtures no longer line up with a seeded database.
 
 The fixtures are written from the sample world's pure builders (`app/testing/sample_data.py`, `fixture_payloads()`), with no database, and the sample's dates are fixed rather than `date.today()`, so regenerating produces an empty diff unless the contract actually changed. The real endpoint computes the window from the metro's current local date; `test_fixtures_agree.py` loads the same world into Postgres, pins the API's clock to the sample's start, and requires each route to return exactly what its fixture holds, so the two paths can't drift. `shows.json` is stored in the order the API returns shows.

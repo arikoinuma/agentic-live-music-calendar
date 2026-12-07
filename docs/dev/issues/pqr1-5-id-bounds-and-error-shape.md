@@ -6,7 +6,7 @@
 **Sources:** PQR1-5 → `docs/dev/review/2026-11-06-python-code-quality-review.md` §3 Details row PQR1-5;
 PQR1-11 → the same table, row PQR1-11 (the row says "Either … or …" and asks that the choice be recorded in `api-contract.md`)
 **Tier:** T2 — PQR1-11 changes the body of an API response that `api-contract.md` documents (a contract change), and the
-two fixes the source offers are a design choice that no document settles (D1 below). PQR1-5 alone would be T1: one
+two fixes the source offers are a design choice that no document settles ([D1: How to unify the 422 body, from the two ways the source offers] below). PQR1-5 alone would be T1: one
 area, a clear fix. The record takes the higher tier.
 **Author model:** Claude Sonnet 5.5 (record and plan, November 6, 2026; cloud session)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, November 6, 2026; cloud session); Claude Opus 5.5 (code review
@@ -14,8 +14,8 @@ round 1, November 6, 2026; cloud session)
 **Branch / PR:** `claude/dazzling-dirac-aguwd0` (designated by the cloud session; no commits beyond `main`, so no restart
 was needed) / [PR 96](https://github.com/arikoinuma/agentic-live-music-calendar/pull/96)
 
-**Designations.** Review items here are bare (`CR1-2`, `PR1-1`). Outside this record they are `PQR1-5-CR1-2`,
-`PQR1-5-PR1-1` (`docs/dev/issues/README.md`, `docs/dev/conventions.md`). Decisions are written `D1`, `D2` here and
+**Designations.** Review items here are bare ([CR1-2: The MAX_DB_ID comment's last sentence is missing a verb], [PR1-1: Test 1 says the client needs raise_app_exceptions=False, but sample_client hard-codes it]). Outside this record they are `PQR1-5-CR1-2`,
+`PQR1-5-PR1-1` (`docs/dev/issues/README.md`, `docs/dev/conventions.md`). Decisions are written `D1`, [D2: What an out-of-range id answers, and whether id lists get a cap] here and
 `PQR1-5-D1` elsewhere.
 
 **Diff base:** `1bb52299cc8124434fa9ba0146d6911566b0caa8` (`main` at the start of this run).
@@ -45,7 +45,7 @@ reproduced here.
 
 **Fixed means:** no id or id-filter value can reach the database outside int32 range; such a request answers a 4xx the
 generated TypeScript already knows about, never a 500; a test pins each bound. The id lists get **no length cap**: the
-review row mentions it, and Ari decided not to (D2), so it is out of "fixed means".
+review row mentions it, and Ari decided not to ([D2: What an out-of-range id answers, and whether id lists get a cap]), so it is out of "fixed means".
 
 ### PQR1-11: two error-body shapes for a 422
 
@@ -74,7 +74,10 @@ both under one status code.
 > **These two need Ari's answer before code.** Each has a recommendation, and the plan below is written for the
 > recommended option. Approving the record with "go ahead" accepts both recommendations.
 
-**D1 — How to unify the 422 body (PQR1-11).** The source offers two ways; no document chooses.
+**D1 — How to unify the 422 body (PQR1-11).**
+**Gloss:** How to unify the 422 body, from the two ways the source offers
+
+The source offers two ways; no document chooses.
 
 | | A. Raise `RequestValidationError` from the route (recommended) | B. One exception handler that wraps string 422s |
 |---|---|---|
@@ -87,7 +90,10 @@ Recommendation: **A**. It reuses the mechanism FastAPI already uses for the othe
 no global behavior. Not in scope under either option: 404 and 503 keep `{"detail": "<string>"}` (the review row covers
 422 only); `api-contract.md` will say so, so "two shapes" does not come back as a surprise for 404.
 
-**D2 — What an out-of-range id answers (PQR1-5), and whether the id lists get a cap.** The cap part is **decided by
+**D2 — What an out-of-range id answers (PQR1-5), and whether the id lists get a cap.**
+**Gloss:** What an out-of-range id answers, and whether id lists get a cap
+
+The cap part is **decided by
 Ari, November 6, 2026: no cap.** The status part still waits on his approval.
 
 - **Status:** the review suggests `Path(ge=1, le=2**31 - 1)`, which answers **422**. The alternative is a 404 ("no such
@@ -123,14 +129,14 @@ with `Proves:` and says where the expected values come from. Each is run before 
    `n` in `0`, `-1`, `2**31`, `99999999999`. Proves: a path id outside 1..2,147,483,647 is a 422 and never reaches the
    database. Fails today: `2**31` and `99999999999` raise `DBAPIError` (through the stock `sample_client` the error
    propagates into the test, which is the failing-first evidence to record; `app/testing/api_client.py` is not changed,
-   PR1-1), and `0`/`-1` are 404.
+   [PR1-1: Test 1 says the client needs raise_app_exceptions=False, but sample_client hard-codes it]), and `0`/`-1` are 404.
 2. **`test_the_largest_int32_id_is_still_a_404`** — `/shows/2147483647`, `/venues/…`, `/artists/…` answer 404. Proves the
    upper bound is inclusive and not off by one (it is the boundary that `le` and the column share). Passes today and must
    keep passing; it guards the fix from over-tightening.
 3. **`test_id_filters_are_bounded`** — `/shows?venue_id=2147483648` and `?artist_id=0` are 422, and `?venue_id=2147483647` is
    200 (an empty result, the inclusive upper bound). Fails today for the first two (500, 200). The existing
    `test_repeated_filter_values_are_or_ed` already sends valid repeated ids, so it guards the alias against the
-   `Query(ge=…)` mistake in step 2 (PR1-2).
+   `Query(ge=…)` mistake in step 2 ([PR1-2: Whether Query(ge, le) applies per item or to the list, now settled]).
 4. **`test_every_422_has_the_same_body_shape`** — the four hand-raised sites (`end` before `start`, range too wide,
    `upcoming` with `start`, `upcoming` with no filter) plus one FastAPI-raised one (`start=notadate`): each body is
    `{"detail": [...]}` with a non-empty list whose items have `type`, `loc`, `msg`. Fails today for the four.
@@ -145,16 +151,16 @@ asserting the status and stay green. `test_unknown_id_is_404_not_500` (999, 99) 
 1. Write the five tests; run them; record the failures in the Implementation log.
 2. `app/dependencies.py` (PQR1-5): add `MAX_DB_ID = 2**31 - 1` and the aliases
    `DbId = Annotated[int, Path(ge=1, le=MAX_DB_ID)]` and
-   `IdFilter = Annotated[list[Annotated[int, Field(ge=1, le=MAX_DB_ID)]] | None, Query()]` (no `max_length`: D2). The
+   `IdFilter = Annotated[list[Annotated[int, Field(ge=1, le=MAX_DB_ID)]] | None, Query()]` (no `max_length`: [D2: What an out-of-range id answers, and whether id lists get a cap]). The
    item-level `Field` is deliberate and verified by the reviewer: `Query(ge=1)` on a `list[int]` registers without error but
    answers 500 to every supplied value (`TypeError: Unable to apply constraint 'ge'`), so the alias's comment says "do not
-   move these onto `Query`" and the existing repeated-ids test guards it (PR1-2). The module docstring's list of aliases is
+   move these onto `Query`" and the existing repeated-ids test guards it ([PR1-2: Whether Query(ge, le) applies per item or to the list, now settled]). The module docstring's list of aliases is
    updated.
 3. `app/routers/shows.py`, `venues.py`, `artists.py` (PQR1-5): use `DbId` for the three path ids and `IdFilter` for the two
    filters. Comments say why (the column is int32; cite PQR1-5 once, at the alias).
 4. `app/routers/common.py` + `app/routers/shows.py` (PQR1-11): add `unprocessable(param, message, value)` returning a
    `RequestValidationError` with one `{type: "value_error", loc: ("query", param), msg: message, input: value}`; the four
-   sites become `raise unprocessable(...)`, with these locs (PR1-5):
+   sites become `raise unprocessable(...)`, with these locs ([PR1-5: The four hand-raised sites are not mapped to their loc and input]):
 
    | Site | `loc` | `input` |
    |---|---|---|
@@ -167,12 +173,12 @@ asserting the status and stay green. `test_unknown_id_is_404_not_500` (999, 99) 
    where FastAPI's own errors echo the raw string); harmless, and written in the contract. The messages stay as they are,
    so no client's text changes. The `HTTPException`
    import in `shows.py` stays for the 404.
-5. `docs/dev/api-contract.md` §3 Conventions, a new "Errors" subsection (PQR1-11, PQR1-5, PR1-6): 422 is always
+5. `docs/dev/api-contract.md` §3 Conventions, a new "Errors" subsection (PQR1-11, PQR1-5, [PR1-6: FastAPI's item shape carries ctx, so the contract paragraph should say so]): 422 is always
    `{"detail": [{type, loc, msg, input, ctx?}]}` (FastAPI's `HTTPValidationError`; `ctx` appears on FastAPI-raised items only,
    hand-raised ones have none), 404 and 503 are `{"detail": "<string>"}`; an id (path or filter) outside 1..2,147,483,647
-   is a 422; the id lists have no length cap. Record the decisions there as `PQR1-5-D1` and `PQR1-5-D2` (a bare `D1` fails
+   is a 422; the id lists have no length cap. Record the decisions there as `PQR1-5-D1` and `PQR1-5-D2` (a bare [D1: How to unify the 422 body, from the two ways the source offers] fails
    `make designation-check`), each with its one-line reason.
-5a. `apps/calendar/lib/params.ts` and `params.test.ts` (PR1-4), **comments only**: reword the comment
+5a. `apps/calendar/lib/params.ts` and `params.test.ts` ([PR1-4: Two frontend comments become wrong after the fix and are not in the plan]), **comments only**: reword the comment
    at `params.ts:62-65` ("a 500 once the routers are DB-backed" becomes: the API now answers 422 at the edge, which the
    page would show as the error page, so the frontend answers 404 itself) and the one at `params.test.ts:61-64` the same way.
    `b2-routes-and-data-loading.md` is history and stays. This is a comment-only pass on two files, so it is verified as one
@@ -200,9 +206,9 @@ asserting the status and stay green. `test_unknown_id_is_404_not_500` (999, 99) 
 
 ### Out of scope, noticed
 
-- The id-list length cap the review row asks for is **deliberately not done** (D2, Ari). When the tracker row moves to
+- The id-list length cap the review row asks for is **deliberately not done** ([D2: What an out-of-range id answers, and whether id lists get a cap], Ari). When the tracker row moves to
   `In PR`, its note says "int32 bounds done; list cap deferred by decision".
-- 404 and 503 still use a string `detail` (see D1). If Ari wants one shape for every error, that is a separate record.
+- 404 and 503 still use a string `detail` (see [D1: How to unify the 422 body, from the two ways the source offers]). If Ari wants one shape for every error, that is a separate record.
 
 ## Plan review
 
@@ -223,7 +229,7 @@ under the session scratchpad (removed afterwards) and in standalone scripts ther
   `loc ["query","venue_id",0]`; 101 ids → 422 `too_long`; 100 ids → 200. OpenAPI gains `minimum`/`maximum` on the items and
   `maxItems: 100`. CONFIRMED.
 - The alternative `Annotated[list[int] | None, Query(ge=1)]`: the route registers, an omitted parameter is 200, and **any
-  supplied value is a 500** (`TypeError: Unable to apply constraint 'ge' to supplied value [0]`). CONFIRMED (see PR1-2).
+  supplied value is a 500** (`TypeError: Unable to apply constraint 'ge' to supplied value [0]`). CONFIRMED (see [PR1-2: Whether Query(ge, le) applies per item or to the list, now settled]).
 - Worktree with the aliases applied to the three detail routes and `/shows`: the full `app/tests` suite passes (186), `mypy
   app` is clean, and `make types`-equivalent regeneration (`scripts.dump_openapi` + `openapi-typescript` 7.13.0) produces
   **no diff** in `apps/calendar/lib/api-types.ts`. CONFIRMED (step 7's prediction holds).
@@ -232,11 +238,11 @@ under the session scratchpad (removed afterwards) and in standalone scripts ther
   `start`","input":"2020-01-01"}]}`; the `get_db` yield dependency is unaffected and a following request on the same
   `sample_client` is 200; `mypy` is clean on the file. CONFIRMED (D1-A's mechanics are sound).
 - On unmodified `HEAD`, a test through the stock `sample_client` for `/shows/99999999999` and `/shows?venue_id=99999999999`
-  fails with the `DBAPIError` raised into the test, and the session is still usable afterwards. CONFIRMED (see PR1-1).
+  fails with the `DBAPIError` raised into the test, and the session is still usable afterwards. CONFIRMED (see [PR1-1: Test 1 says the client needs raise_app_exceptions=False, but sample_client hard-codes it]).
 
 **Tier:** T2 is right. Even setting aside whether `api-contract.md` "documents" the 422 body today (it names the status
 only; the OpenAPI document is what promises the list shape), the source offers two fixes and no doc chooses, which is
-the README's "decision that belongs to Ari" condition. D1 and D2 are clearly marked and each has a recommendation; both
+the README's "decision that belongs to Ari" condition. [D1: How to unify the 422 body, from the two ways the source offers] and [D2: What an out-of-range id answers, and whether id lists get a cap] are clearly marked and each has a recommendation; both
 recommendations hold up against the experiments above.
 
 **Test approach:** tests come first and each one named would fail today as claimed, apart from PR1-1's harness detail. The
@@ -246,22 +252,22 @@ existing `test_invalid_ranges_are_rejected`, `test_upcoming_rejects_contradictor
 
 **Counts:** 0 blocker, 3 should-fix, 3 nit. **Verdict: proceed after fixes.**
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| PR1-1 | should-fix | Test 1 says the client "needs `raise_app_exceptions=False`" and "the plan picks the first", but `sample_client` is built by `app/testing/api_client.py`, which hard-codes `ASGITransport(app=app)`, and that file is not in Critical files or Steps. It isn't needed: with the stock `sample_client` the test already fails first (the `DBAPIError` propagates as a test error), and passes after the fix. Drop the `raise_app_exceptions` sentence and record the raised `DBAPIError` as the failing-first evidence; or, if a 500 status is wanted in the log, add an opt-in parameter to `api_client()` and list the file. | CONFIRMED: probe test on `HEAD` through `sample_client` failed with `sqlalchemy.exc.DBAPIError … value out of int32 range` for `/shows/99999999999` and `/shows?venue_id=99999999999`; a following `GET /shows/1` on the same client was 200. `app/testing/api_client.py` builds the transport with no option. | The implementer either edits a shared test helper (used by the keystone fixture tests too) outside the stated scope, or stalls on how to "pick the first". | **Fixed.** Test approach item 1 no longer mentions `raise_app_exceptions`; it records the propagated `DBAPIError` as the failing-first evidence and says `app/testing/api_client.py` is unchanged. |
-| PR1-2 | nit | Step 2 leaves open "whether `Query(ge=…, le=…)` applies to each item or to the list", to be checked "in step 1's probe" (step 1 is writing tests, not a probe). It's settled: on a `list[int]` it applies to the list, and the failure is a request-time 500 for every supplied value, not a startup error. The item-level `Field` is correct. Write the fact into step 2 and have the alias's comment say it, so nobody later "simplifies" to `Query(ge=1, le=…)`; test 3's "100 ids → 200" case is what would catch that regression, so keep it with real in-range ids. | CONFIRMED: standalone app with `Query(ge=1)` on `list[int] \| None`: `/q` → 200, `/q?venue_id=5` → 500 (`TypeError: Unable to apply constraint 'ge' to supplied value`). The `Field` form gives 422 with `loc ["query","venue_id",0]`. | A tidy-up that moves the bounds onto `Query` passes import, lint and typecheck, then 500s on every filtered calendar page. | **Fixed.** Step 2 states the verified fact and requires a "do not move onto `Query`" comment on the alias; test 3's in-range 100-id case is named as the guard. |
-| PR1-3 | should-fix | D2's case for the cap of 100 is incomplete. It cites "tens of venues" (`api-contract.md` §2, "Pagination"), but that same sentence says "hundreds of artists", and `artist_id` gets the same cap. And "a multi-select can only send ids it was shown" is not true: the URL is the state, and `parseIdList` (`apps/calendar/lib/params.ts:134`) forwards every distinct in-range id with no count cap. A URL with 101 artist or venue ids goes from 200 today to a 422, which `lib/api.ts` turns into an `ApiError` and the page into the error boundary (the B2-PR1-8 pattern, `params.ts:91-94`). Put that consequence in D2 for Ari, and either cap the list in `parseIdList` (adds a frontend file and a vitest case) or record that the error page is accepted for such URLs. Justify the number for artists as well as venues. | CONFIRMED by reading `params.ts:134-140` (dedupe and sort, no cap) and `api-contract.md` §2 "Pagination". PLAUSIBLE that the result is the error page (from `lib/api.ts`'s non-404 → `ApiError` path, not run). | Ari approves a cap on reasoning that doesn't match the contract, and a hand-edited or shared URL turns a working page into the error page with nothing recording that as a choice. | **Fixed, then closed by Ari's decision.** D2 was rewritten with the 101-id consequence and the "hundreds of artists" correction; Ari then chose **no list cap**, so the finding's concern no longer applies and no frontend cap is built. The reasoning stays in D2 for the day a cap is wanted. |
-| PR1-4 | should-fix | Two frontend comments become wrong after the fix and aren't in the plan: `apps/calendar/lib/params.ts:62-65` ("A bigger number can only ever be an out-of-range error from the database (a 500 once the routers are DB-backed)") and `apps/calendar/lib/params.test.ts:61-64` ("…or that Postgres would reject as out of range once the routers are DB-backed"). After this change the API answers 422 at the edge, which is still the reason the frontend caps (a 422 would be the error page, not a 404). Add both to Critical files with a one-line rewording; leave `b2-routes-and-data-loading.md` alone (history). | CONFIRMED by `grep -rn "out of range\|int4"` over `apps/calendar/lib`. | The repo's comments state a behavior that no longer exists, against "Verify, don't assume" / "Cite the source of a decision". | **Fixed.** Both comments are in step 5a and Critical files with the rewording; `b2-routes-and-data-loading.md` left alone as history. |
-| PR1-5 | nit | The four hand-raised sites aren't mapped to their `loc` and `input`: D1's table lists three locs for four sites, and step 4 doesn't say which goes where. Suggest: `end` before `start` → `["query","end"]`, input `end`; range too wide → `["query","end"]` (with `?end=2030-01-01` alone, `start` is the server's default, so `["query","start"]` would echo a value the client never sent); `upcoming` with `start`/`end` and `upcoming` with no filter → `["query","upcoming"]`, input `True`. Note that hand-raised `input` values go through `jsonable_encoder` (a date becomes `"2025-01-01"`, `True` becomes JSON `true`, where FastAPI's own errors echo the raw string `"true"`); harmless, but say it. Then test 5 can pin all four locs, not two. | CONFIRMED that a `datetime.date` input serializes as `"2020-01-01"` (worktree probe). The mapping is reasoning from `shows.py:80-113`. | The implementer picks locs ad hoc and the contract paragraph can't say what `loc` means for a cross-field rule. | **Fixed.** Step 4 has the site → `loc`/`input` table, including the `jsonable_encoder` note; test 5 pins all four locs. |
-| PR1-6 | nit | Step 5's contract paragraph: (a) FastAPI-raised items also carry `ctx` (e.g. `{"le": 2147483647}`), so the documented item shape is `{type, loc, msg, input, ctx?}`, which matches the generated `ValidationError` (`api-types.ts:456-464`, `input?`); hand-raised items have no `ctx`. (b) Name the section ("§3 Conventions, new 'Errors' subsection" rather than "§2/§3"). (c) In `api-contract.md` the decisions must be written `PQR1-5-D1` / `PQR1-5-D2`, not `D1`/`D2`; `make designation-check` would fail the PR otherwise. | CONFIRMED: the `ctx` key appears in the probes' `less_than_equal` / `greater_than_equal` bodies; designation rule from `AGENTS.md` "Cross-references carry a scope". | A client written to the contract's exact four-key shape is surprised by `ctx`; a bare `D1` in the contract fails CI. | **Fixed.** Step 5 names §3 Conventions, documents `ctx?`, and requires `PQR1-5-D1` / `PQR1-5-D2` in the contract. |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| PR1-1 | Test 1 says the client needs raise_app_exceptions=False, but sample_client hard-codes it | should-fix | Test 1 says the client "needs `raise_app_exceptions=False`" and "the plan picks the first", but `sample_client` is built by `app/testing/api_client.py`, which hard-codes `ASGITransport(app=app)`, and that file is not in Critical files or Steps. It isn't needed: with the stock `sample_client` the test already fails first (the `DBAPIError` propagates as a test error), and passes after the fix. Drop the `raise_app_exceptions` sentence and record the raised `DBAPIError` as the failing-first evidence; or, if a 500 status is wanted in the log, add an opt-in parameter to `api_client()` and list the file. | CONFIRMED: probe test on `HEAD` through `sample_client` failed with `sqlalchemy.exc.DBAPIError … value out of int32 range` for `/shows/99999999999` and `/shows?venue_id=99999999999`; a following `GET /shows/1` on the same client was 200. `app/testing/api_client.py` builds the transport with no option. | The implementer either edits a shared test helper (used by the keystone fixture tests too) outside the stated scope, or stalls on how to "pick the first". | **Fixed.** Test approach item 1 no longer mentions `raise_app_exceptions`; it records the propagated `DBAPIError` as the failing-first evidence and says `app/testing/api_client.py` is unchanged. |
+| PR1-2 | Whether Query(ge, le) applies per item or to the list, now settled | nit | Step 2 leaves open "whether `Query(ge=…, le=…)` applies to each item or to the list", to be checked "in step 1's probe" (step 1 is writing tests, not a probe). It's settled: on a `list[int]` it applies to the list, and the failure is a request-time 500 for every supplied value, not a startup error. The item-level `Field` is correct. Write the fact into step 2 and have the alias's comment say it, so nobody later "simplifies" to `Query(ge=1, le=…)`; test 3's "100 ids → 200" case is what would catch that regression, so keep it with real in-range ids. | CONFIRMED: standalone app with `Query(ge=1)` on `list[int] \ | None`: `/q` → 200, `/q?venue_id=5` → 500 (`TypeError: Unable to apply constraint 'ge' to supplied value`). The `Field` form gives 422 with `loc ["query","venue_id",0]`. | A tidy-up that moves the bounds onto `Query` passes import, lint and typecheck, then 500s on every filtered calendar page. | **Fixed.** Step 2 states the verified fact and requires a "do not move onto `Query`" comment on the alias; test 3's in-range 100-id case is named as the guard. |
+| PR1-3 | D2's case for the cap of 100 cites only venues, not artists | should-fix | D2's case for the cap of 100 is incomplete. It cites "tens of venues" (`api-contract.md` §2, "Pagination"), but that same sentence says "hundreds of artists", and `artist_id` gets the same cap. And "a multi-select can only send ids it was shown" is not true: the URL is the state, and `parseIdList` (`apps/calendar/lib/params.ts:134`) forwards every distinct in-range id with no count cap. A URL with 101 artist or venue ids goes from 200 today to a 422, which `lib/api.ts` turns into an `ApiError` and the page into the error boundary (the [B2-PR1-8: day route accepts a date the API rejects] pattern, `params.ts:91-94`). Put that consequence in D2 for Ari, and either cap the list in `parseIdList` (adds a frontend file and a vitest case) or record that the error page is accepted for such URLs. Justify the number for artists as well as venues. | CONFIRMED by reading `params.ts:134-140` (dedupe and sort, no cap) and `api-contract.md` §2 "Pagination". PLAUSIBLE that the result is the error page (from `lib/api.ts`'s non-404 → `ApiError` path, not run). | Ari approves a cap on reasoning that doesn't match the contract, and a hand-edited or shared URL turns a working page into the error page with nothing recording that as a choice. | **Fixed, then closed by Ari's decision.** D2 was rewritten with the 101-id consequence and the "hundreds of artists" correction; Ari then chose **no list cap**, so the finding's concern no longer applies and no frontend cap is built. The reasoning stays in D2 for the day a cap is wanted. |
+| PR1-4 | Two frontend comments become wrong after the fix and are not in the plan | should-fix | Two frontend comments become wrong after the fix and aren't in the plan: `apps/calendar/lib/params.ts:62-65` ("A bigger number can only ever be an out-of-range error from the database (a 500 once the routers are DB-backed)") and `apps/calendar/lib/params.test.ts:61-64` ("…or that Postgres would reject as out of range once the routers are DB-backed"). After this change the API answers 422 at the edge, which is still the reason the frontend caps (a 422 would be the error page, not a 404). Add both to Critical files with a one-line rewording; leave `b2-routes-and-data-loading.md` alone (history). | CONFIRMED by `grep -rn "out of range\ | int4"` over `apps/calendar/lib`. | The repo's comments state a behavior that no longer exists, against "Verify, don't assume" / "Cite the source of a decision". | **Fixed.** Both comments are in step 5a and Critical files with the rewording; `b2-routes-and-data-loading.md` left alone as history. |
+| PR1-5 | The four hand-raised sites are not mapped to their loc and input | nit | The four hand-raised sites aren't mapped to their `loc` and `input`: D1's table lists three locs for four sites, and step 4 doesn't say which goes where. Suggest: `end` before `start` → `["query","end"]`, input `end`; range too wide → `["query","end"]` (with `?end=2030-01-01` alone, `start` is the server's default, so `["query","start"]` would echo a value the client never sent); `upcoming` with `start`/`end` and `upcoming` with no filter → `["query","upcoming"]`, input `True`. Note that hand-raised `input` values go through `jsonable_encoder` (a date becomes `"2025-01-01"`, `True` becomes JSON `true`, where FastAPI's own errors echo the raw string `"true"`); harmless, but say it. Then test 5 can pin all four locs, not two. | CONFIRMED that a `datetime.date` input serializes as `"2020-01-01"` (worktree probe). The mapping is reasoning from `shows.py:80-113`. | The implementer picks locs ad hoc and the contract paragraph can't say what `loc` means for a cross-field rule. | **Fixed.** Step 4 has the site → `loc`/`input` table, including the `jsonable_encoder` note; test 5 pins all four locs. |
+| PR1-6 | FastAPI's item shape carries ctx, so the contract paragraph should say so | nit | Step 5's contract paragraph: (a) FastAPI-raised items also carry `ctx` (e.g. `{"le": 2147483647}`), so the documented item shape is `{type, loc, msg, input, ctx?}`, which matches the generated `ValidationError` (`api-types.ts:456-464`, `input?`); hand-raised items have no `ctx`. (b) Name the section ("§3 Conventions, new 'Errors' subsection" rather than "§2/§3"). (c) In `api-contract.md` the decisions must be written `PQR1-5-D1` / `PQR1-5-D2`, not `D1`/`D2`; `make designation-check` would fail the PR otherwise. | CONFIRMED: the `ctx` key appears in the probes' `less_than_equal` / `greater_than_equal` bodies; designation rule from `AGENTS.md` "Cross-references carry a scope". | A client written to the contract's exact four-key shape is surprised by `ctx`; a bare `D1` in the contract fails CI. | **Fixed.** Step 5 names §3 Conventions, documents `ctx?`, and requires `PQR1-5-D1` / `PQR1-5-D2` in the contract. |
 
-Rejected: none. All six findings were accepted. (PR1-3 was then overtaken by Ari's decision of no list cap, recorded in D2.)
+Rejected: none. All six findings were accepted. ([PR1-3: D2's case for the cap of 100 cites only venues, not artists] was then overtaken by Ari's decision of no list cap, recorded in D2.)
 
 ## Implementation log
 
 ### Round 1
 
-- **Author:** Claude Sonnet 5.5, November 6, 2026, cloud session. Ari approved D1 and D2a in chat ("D1 and D2a are
+- **Author:** Claude Sonnet 5.5, November 6, 2026, cloud session. Ari approved [D1: How to unify the 422 body, from the two ways the source offers] and D2a in chat ("D1 and D2a are
   approved"); D2b/D2c (no list cap) he had decided earlier. Status was set to `Approved` by the author on that message.
 - **Scope:** diff base `1bb52299cc8124434fa9ba0146d6911566b0caa8`; the work is **uncommitted until this round is
   written**, then committed as one commit before the review, so the reviewer reads `git diff 1bb5229` plus the record.
@@ -270,7 +276,7 @@ Rejected: none. All six findings were accepted. (PR1-3 was then overtaken by Ari
   `docs/dev/api-contract.md`, and this record.
 - **PQR1-5 (ids):** `DbId = Annotated[int, Path(ge=1, le=MAX_DB_ID)]` and
   `IdFilter = Annotated[list[Annotated[int, Field(ge=1, le=MAX_DB_ID)]] | None, Query()]` in `app/dependencies.py`;
-  the three detail routes use `DbId`, `/shows` uses `IdFilter` for `venue_id` and `artist_id`. No list length cap (D2).
+  the three detail routes use `DbId`, `/shows` uses `IdFilter` for `venue_id` and `artist_id`. No list length cap ([D2: What an out-of-range id answers, and whether id lists get a cap]).
 - **PQR1-11 (422 shape):** `unprocessable(param, message, value)` in `app/routers/common.py` returns a
   `RequestValidationError` with one item; the four hand-raised 422s in `shows.py` use it, with the `loc`/`input` table
   from step 4. The `HTTPException` import stays for the 404.
@@ -322,7 +328,7 @@ Rejected: none. All six findings were accepted. (PR1-3 was then overtaken by Ari
 **Scope:** Implementation log round 1: `git diff 1bb52299cc8124434fa9ba0146d6911566b0caa8` at `HEAD` `a1506ed`
 (`apps/api/app/dependencies.py`, `apps/api/app/routers/{shows,venues,artists,common}.py`,
 `apps/api/app/tests/test_routers.py`, `apps/calendar/lib/params.ts`, `params.test.ts`, `docs/dev/api-contract.md`, this
-record). Judged against the approved plan (D1-A, D2a: 422 for ids outside 1..2147483647, D2: no list cap by Ari's
+record). Judged against the approved plan (D1-A, D2a: 422 for ids outside 1..2147483647, [D2: What an out-of-range id answers, and whether id lists get a cap]: no list cap by Ari's
 decision, so the missing cap is not a finding), `AGENTS.md`, `apps/api/AGENTS.md`, the FastAPI style guide's
 Anti-patterns table and the `Proves:` rule.
 
@@ -354,7 +360,7 @@ Anti-patterns table and the `Proves:` rule.
   | `venues.py`: `venue_id: DbId` back to `int` | 4 failed (the four out-of-range sweeps for `/venues`) |
   | `upcoming` with no filter back to `HTTPException(422, detail="x")` | 2 failed (shape and `loc` tests for `upcoming=true`) |
   | range-too-wide `unprocessable("end", …)` → `"start"` | 2 failed (both too-wide queries in the `loc` test) |
-  | `IdFilter` bounds moved onto `Query(ge=1, le=MAX_DB_ID)` on `list[int]` | 18 failed (PR1-2's guard works) |
+  | `IdFilter` bounds moved onto `Query(ge=1, le=MAX_DB_ID)` on `list[int]` | 18 failed ([PR1-2: Whether Query(ge, le) applies per item or to the list, now settled]'s guard works) |
   | `MAX_DB_ID = 2**31 - 2` (off by one) | 4 failed (the three inclusive 404s and the inclusive filter 200) |
   | `artist_id` filter back to a plain `list[int]` | 2 failed |
   | `Path(ge=0, …)` | 3 failed (the `0` case on each route) |
@@ -370,12 +376,12 @@ Anti-patterns table and the `Proves:` rule.
 
 **Counts:** 0 blocker, 0 should-fix, 4 nit. **Verdict: proceed** (the nits are comment and coverage polish).
 
-| # | Sev | Finding | Evidence | What goes wrong | Resolution |
-|---|---|---|---|---|---|
-| CR1-1 | nit | The comment above `HAND_RAISED_422` says "Three are the router's own rules; the last two are FastAPI's own validation". Every entry in that table is router-raised (four rules, five queries); the two FastAPI-raised queries (`start=notadate`, `venue_id=abc`) are appended in `test_every_422_has_the_same_body_shape`'s parametrize, not in the table. Suggest: "Five queries covering the router's four rules (the range-too-wide rule twice, once from the server's default `start`); FastAPI's own 422s are added in the shape test below." | CONFIRMED: `apps/api/app/tests/test_routers.py:741-748`; `test_a_hand_raised_422_names_its_parameter` iterates the table and all five pass with `value_error` items from `unprocessable` (probe above). | A reader takes two of the hand-raised cases for FastAPI's and concludes the router's `loc` is only pinned for three; the test comment states where its expected values come from wrongly, against the `Proves:`/source rule. | **Fixed.** The comment above `HAND_RAISED_422` (`test_routers.py`) now says the table holds the router's four rules as five queries and that FastAPI's own 422s are added in the shape test. |
-| CR1-2 | nit | The `MAX_DB_ID` comment's last sentence is missing a verb: "Bounding the parameter makes it a 422 at the edge, and the same limits as the Next.js app, which already refuses …". Suggest "…makes it a 422 at the edge, with the same limits as the Next.js app, which already refuses …". | CONFIRMED: `apps/api/app/dependencies.py:26-28`. | The why-comment reads as garbled; minor. | **Fixed.** `app/dependencies.py` `MAX_DB_ID` comment: "and the same limits" became "with the same limits". |
-| CR1-3 | nit | `test_a_hand_raised_422_names_its_parameter` pins only `detail[0]["loc"]`. The contract (§3 "Errors") also promises, for a router-raised item, one item, `type` `value_error`, no `ctx`, and a JSON-encoded `input` (`true`, `"2025-01-01"`); none of that is pinned, so a change to `unprocessable` (say, dropping `input`, or a second item) passes the suite. Consider asserting `detail == [{"type": "value_error", "loc": loc, "msg": ANY, "input": <expected>}]`, with the expected `input` written in the table. | CONFIRMED by reading `test_routers.py:764-770` and the probe bodies above; that dropping `input` would pass is PLAUSIBLE (the shape test checks only `type`, `loc`, `msg`). | The contract documents behavior no test holds, so it can drift from the code silently. | **Fixed.** `HAND_RAISED_422` now carries the expected `input` per query (`"2026-10-01"`, `"2030-01-01"`, `true`), and `test_a_hand_raised_422_names_its_parameter` asserts the whole body: `detail == [{"type": "value_error", "loc": loc, "msg": ANY, "input": value}]`. The code already behaved this way, so the test could not fail first; instead it was shown to catch the regression: with `"input"` removed from `unprocessable`, 5 cases failed, and restored they pass. |
-| CR1-4 | nit | The contract's 422 bullet explains `loc` for the router's rules but not that a bad item in a repeated filter has an index as its last element (`["query","venue_id",1]` for the second value). A client "pointing at the field", which is D1-A's stated benefit, needs to know `loc` can be three long. One clause in the "Ids are bounded" bullet would do. | CONFIRMED: probe `GET /shows?venue_id=1&venue_id=0` → `loc ["query","venue_id",1]`; `docs/dev/api-contract.md:84-103` does not mention it. | A client that matches `loc` against `["query","venue_id"]` exactly misses the error on its filter control. | **Fixed.** `api-contract.md` §3 "Errors", "Ids are bounded" bullet: a bad value in a repeated filter has its list position as the last `loc` element (`["query","venue_id",1]`), so a client should match on the first two elements. |
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+| --- | --- | --- | --- | --- | --- | --- |
+| CR1-1 | The comment above HAND_RAISED_422 miscounts the rules | nit | The comment above `HAND_RAISED_422` says "Three are the router's own rules; the last two are FastAPI's own validation". Every entry in that table is router-raised (four rules, five queries); the two FastAPI-raised queries (`start=notadate`, `venue_id=abc`) are appended in `test_every_422_has_the_same_body_shape`'s parametrize, not in the table. Suggest: "Five queries covering the router's four rules (the range-too-wide rule twice, once from the server's default `start`); FastAPI's own 422s are added in the shape test below." | CONFIRMED: `apps/api/app/tests/test_routers.py:741-748`; `test_a_hand_raised_422_names_its_parameter` iterates the table and all five pass with `value_error` items from `unprocessable` (probe above). | A reader takes two of the hand-raised cases for FastAPI's and concludes the router's `loc` is only pinned for three; the test comment states where its expected values come from wrongly, against the `Proves:`/source rule. | **Fixed.** The comment above `HAND_RAISED_422` (`test_routers.py`) now says the table holds the router's four rules as five queries and that FastAPI's own 422s are added in the shape test. |
+| CR1-2 | The MAX_DB_ID comment's last sentence is missing a verb | nit | The `MAX_DB_ID` comment's last sentence is missing a verb: "Bounding the parameter makes it a 422 at the edge, and the same limits as the Next.js app, which already refuses …". Suggest "…makes it a 422 at the edge, with the same limits as the Next.js app, which already refuses …". | CONFIRMED: `apps/api/app/dependencies.py:26-28`. | The why-comment reads as garbled; minor. | **Fixed.** `app/dependencies.py` `MAX_DB_ID` comment: "and the same limits" became "with the same limits". |
+| CR1-3 | The hand-raised 422 test pins only the first detail's loc | nit | `test_a_hand_raised_422_names_its_parameter` pins only `detail[0]["loc"]`. The contract (§3 "Errors") also promises, for a router-raised item, one item, `type` `value_error`, no `ctx`, and a JSON-encoded `input` (`true`, `"2025-01-01"`); none of that is pinned, so a change to `unprocessable` (say, dropping `input`, or a second item) passes the suite. Consider asserting `detail == [{"type": "value_error", "loc": loc, "msg": ANY, "input": <expected>}]`, with the expected `input` written in the table. | CONFIRMED by reading `test_routers.py:764-770` and the probe bodies above; that dropping `input` would pass is PLAUSIBLE (the shape test checks only `type`, `loc`, `msg`). | The contract documents behavior no test holds, so it can drift from the code silently. | **Fixed.** `HAND_RAISED_422` now carries the expected `input` per query (`"2026-10-01"`, `"2030-01-01"`, `true`), and `test_a_hand_raised_422_names_its_parameter` asserts the whole body: `detail == [{"type": "value_error", "loc": loc, "msg": ANY, "input": value}]`. The code already behaved this way, so the test could not fail first; instead it was shown to catch the regression: with `"input"` removed from `unprocessable`, 5 cases failed, and restored they pass. |
+| CR1-4 | The contract's 422 bullet does not explain loc for repeated filter items | nit | The contract's 422 bullet explains `loc` for the router's rules but not that a bad item in a repeated filter has an index as its last element (`["query","venue_id",1]` for the second value). A client "pointing at the field", which is D1-A's stated benefit, needs to know `loc` can be three long. One clause in the "Ids are bounded" bullet would do. | CONFIRMED: probe `GET /shows?venue_id=1&venue_id=0` → `loc ["query","venue_id",1]`; `docs/dev/api-contract.md:84-103` does not mention it. | A client that matches `loc` against `["query","venue_id"]` exactly misses the error on its filter control. | **Fixed.** `api-contract.md` §3 "Errors", "Ids are bounded" bullet: a bad value in a repeated filter has its list position as the last `loc` element (`["query","venue_id",1]`), so a client should match on the first two elements. |
 
 Rejected: none. All four findings were accepted.
 
