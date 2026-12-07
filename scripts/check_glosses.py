@@ -58,7 +58,7 @@ def requirement_codes():
 
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.
 ID = (
-    r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|PQR\d+-\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+|(?:Req-)?(?:"
+    r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUGQR])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|PQR\d+-\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+|(?:Req-)?(?:"
     + requirement_codes()
     + r")-\d+"
 )
@@ -97,7 +97,7 @@ def key_for(token, scope):
     # so a citation of it from any file keys the same way as its row in deferred.md.
     # PQR<round>-<n> is the code-quality review's own scope (conventions.md): global, like DEF-<n>.
     if token.startswith(("v0.1-", "DEF-", "Req-", "PQR")) or re.match(
-        r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUG])\d", token
+        r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUGQR])\d", token
     ):
         return token
     return f"{scope}-{token}" if scope else token

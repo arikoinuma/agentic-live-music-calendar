@@ -147,7 +147,7 @@ The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only a
 
 - **What was decided (November 6, 2026).** C7 measured and Ari decided: threshold kept at 0.8 (inert on the shipped model), the retry cap lowered from 3 to 2, no escalation model (`google/gemma-4-31B-it` did not pass the pre-registered rule). Confidence did not separate right from wrong rows (no table read "yes"), so it is not used to route.
 - **The evidence.** [C7-F4: confidence does not mark errors]: on Icehouse (model route, 47 shows) all 255 show-instances are 1.0, and 98 of the shows returned with acts carry an error; Turf Club's two wrong shows are 0.9, as are 15 correct ones. C7-R1 read "not enough evidence" on one pass (17 wrong rows outside the largest contributor, where 20 were needed) and "no" on another.
-- **What Ari accepted.** Ari accepted the C7-R1 readings and said he will revisit confidence scoring later. No trigger was recorded.
+- **What Ari accepted.** Ari accepted the [C7-R1: The reading for Q4, confidence against correctness] readings and said he will revisit confidence scoring later. No trigger was recorded.
 
 #### DEF-35 — A2.1's remaining explorations
 
