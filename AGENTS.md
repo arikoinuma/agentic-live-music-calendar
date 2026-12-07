@@ -116,6 +116,9 @@ mypy, pytest) and is not in the pipeline.
   log names>`.)
 - **Spell it "labeled", one L.** New text (code, comments, docs) uses the American spelling, including
   "labeling". Existing code keeps its identifiers (`LabelledShow`) until a rename pass touches them.
+- **Name the service in full: "Cloudflare R2", not "R2", when you mean the service.** A bare "R2" reads like an
+  orphan code. Identifiers stay as they are (`R2_*` environment variables and the settings built from them), and so
+  does the `r2` in names such as `r2-snapshots`. Bracketed glosses copy the definition's wording, so change them with it.
 - **Commit attribution names the model.** Git commit messages end with the trailer
   `Co-Authored-By: Claude <model name>` (for example `Co-Authored-By: Claude Haiku 5.5`), with
   no email address. Model names are allowed in commits, PR titles and PR bodies.
