@@ -195,7 +195,7 @@ Without a `<Suspense>`/`loading.tsx` above the page, a Server Component that thr
 first flush makes Next answer HTTP 500 with a bare `<html id="__next_error__">` document: no
 header, footer or `error.tsx` markup in the server HTML (React's server renderer doesn't run
 error boundaries). `error.tsx` renders only after hydration. Adding `loading.tsx` streams the shell
-first, but then `notFound()` returns 200 (a soft 404) — a trade-off recorded as B2-D4 in the B2 plan.
+first, but then `notFound()` returns 200 (a soft 404) — a trade-off recorded as [B2-D4: no loading.tsx for navigation] in the B2 plan.
 Separately, in Next 16.3 `error.tsx`'s `reset()` re-renders the *same* failed payload; `retry()`
 re-fetches, so it is the one a "Try again" button needs.
 
@@ -300,7 +300,7 @@ JavaScript. One plain GET per venue showed the difference decides everything:
   client-side.
 - **Midway**: the saved page had a full month grid; the plain fetch gets **HTTP 403** and a
   Cloudflare "Enable JavaScript and cookies to continue" page — a bot challenge. Not something to
-  work around (A2.1-D3).
+  work around ([A2.1-D3: unreachable venues stay out of A2.1]).
 - **White Squirrel** and **Terminal Bar**: the same listings either way (and White Squirrel's
   schema.org JSON-LD is server-rendered, so it survives the plain fetch).
 
@@ -417,7 +417,7 @@ structured source's URL never appears in visible text; it now skips `jsonld` and
 ## Two ways a calendar page scrolls sideways that no unit test can see, and the measuring trap that hid one
 
 Found in B4 by measuring `document.documentElement.scrollWidth` against `clientWidth` in headless Chromium at 375px.
-Both are the same family as B3-K5 (what the scroll container actually contains):
+Both are the same family as [B3-K5: date row scroller in calendar-grid] (what the scroll container actually contains):
 
 1. **`.sr-only` inside a scroll container widens the page.** `sr-only` is `position: absolute`, and an `overflow-x: auto`
    container does not clip an absolutely positioned descendant whose containing block lies *outside* it. B4 put a
@@ -429,7 +429,7 @@ Both are the same family as B3-K5 (what the scroll container actually contains):
    longest unbreakable word, and the detail pages print URLs and emails scraped from the web: a calendar URL pushed
    `/venue/3` 9px past a 375px screen. `min-w-0 [overflow-wrap:anywhere]` on the `<dd>` (`DetailRow`).
 
-**The measuring trap:** `/` streams (B3-D4), so `waitUntil: "load"` can fire before the Suspense body arrives, and the
+**The measuring trap:** `/` streams ([B3-D4: streaming with Suspense skeleton]), so `waitUntil: "load"` can fire before the Suspense body arrives, and the
 page measures as the skeleton: `/` read "fine" at 375px until the check waited for `networkidle`. Measure a streamed
 page after its body is in.
 
@@ -464,7 +464,7 @@ startup: `MongoDB cannot start: Linux kernel versions 6.19 and newer has a known
 guard. `docker compose ps -a` and `docker compose logs mongo` show it; the timeout message does not.
 
 `mongo:7.0` (v7.0.45 when tested) starts and answers ping. Pinned in `docker-compose.yml` instead of
-`mongo:8`, which departs from A4-D3 in `a4-auditability.md`. Setting `GLIBC_TUNABLES=glibc.pthread.rseq=1`
+`mongo:8`, which departs from [A4-D3: Mongo runs locally in docker compose] in `a4-auditability.md`. Setting `GLIBC_TUNABLES=glibc.pthread.rseq=1`
 gets `mongo:8.0` past the guard and it then answers ping, but it bypasses a check MongoDB added for a real
 incompatibility, so it was not used. Revisit the pin when Docker Desktop's kernel or a MongoDB 8.x patch
 changes.
@@ -545,7 +545,7 @@ environment variable the real app obeys. `test_no_testing_imports.py` enforces t
 
 The old version of this section said the home page could empty on October 26 because the window rolls with the clock. That
 was wrong for the sample API (found while planning B6) and became true in C2, once the routes read the metro's real date; a
-hosted database with no recent worker run shows an empty calendar (`alpha-deployment-plan.md`, Dep-D12).
+hosted database with no recent worker run shows an empty calendar (`alpha-deployment-plan.md`, [Dep-D12: Production shows an empty calendar until a worker run fills it]).
 
 **Freeze the clock by patching `Date.now` and nothing else.** `globalThis.Date = class extends Date { … }` crashes the
 Next server at import (`TypeError: Date.UTC is not a function`, thrown while the Temporal polyfill loads), and the whole
@@ -571,7 +571,7 @@ Chromium reports `9:00 PM – 11:30 PM , show details` (a space before the comma
 `…PM, show details`. Match such names with `\s*`.
 
 **While a combobox popup is open, the whole page behind it is `aria-hidden`** (Base UI marks everything outside the popup;
-finding B6-F2), so `getByRole` finds nothing there and a screen reader cannot read it. A multi-select's popup stays open
+finding [B6-F2: hidden focus under open combobox popup]), so `getByRole` finds nothing there and a screen reader cannot read it. A multi-select's popup stays open
 after a pick: press Escape before asserting on the page.
 Cause (B6 Step 8): Base UI 1.7.0 forces the popup modal when the combobox's input is outside it (`focusManagerModal =
 !inputInsidePopup || modal`), so the `modal` prop does nothing for our layout, and its focus manager `aria-hidden`s everything
@@ -624,7 +624,7 @@ SQLAlchemy 2.0.52 / asyncpg 0.32.0. `tests/fakes.py` builds the real shapes.
 The test factories bind every session to one connection in `create_savepoint` mode, so a session opened while another is mid-
 transaction creates a savepoint INSIDE the first's, and rolling the outer one back undoes the inner one's "committed" work. A test
 that asserts "a rolled-back write left no audit row" cannot tell a writer that used one transaction from one that wrote the audit
-row through a second session (the A6-M2 mutation). Only counting the sessions catches that (`test_a_write_uses_exactly_one_session`),
+row through a second session (the [A6-M2: audit rows roll back with the write] mutation). Only counting the sessions catches that (`test_a_write_uses_exactly_one_session`),
 or a test on a real engine instead of savepoint mode. A failure raised AFTER the rows were produced
 (`test_audit_rows_roll_back_with_the_write`) catches a different mistake, a `commit()` before the rows are added, and passes a
 writer that used a second session.
@@ -634,7 +634,7 @@ writer that used a second session.
 ## Inside a test transaction `now()` never moves, so `updated_at` assertions need a literal past value
 
 `TimestampMixin.updated_at` is `server_default=now()` / `onupdate=func.now()`, and `now()` is the start of the OUTER test transaction.
-Two readings of it are equal, so "did this row get rewritten" cannot compare before with after (the same trap as `finished_at`, A4-CR1-5).
+Two readings of it are equal, so "did this row get rewritten" cannot compare before with after (the same trap as `finished_at`, [A4-CR1-5: finished_at uses worker clock]).
 Seed the rows with a literal past `updated_at` and assert the value against that literal.
 
 ---
@@ -680,7 +680,7 @@ work from a cloud session. Measured on the
 
 SQLAlchemy's default relationship loading is lazy: touching `show.venue` runs a query. Under asyncio that is a
 `MissingGreenlet` error, and only on the code path that touched it. The models' relationships are `viewonly=True,
-lazy="raise"` (C2-D4), so touching one that the query did not load raises immediately with the attribute's name, and every
+lazy="raise"` ([C2-D4: relationships read-only, lazy raise]), so touching one that the query did not load raises immediately with the attribute's name, and every
 query names what it loads (`app/queries.py`, `_show_loads`). Load a to-one side with `joinedload`, the to-many lineup with
 `selectinload`: a `joinedload` on the lineup fails with "The unique() method must be invoked on this Result", because the
 join repeats each show once per act. `test_the_statement_count_does_not_grow_with_the_number_of_shows` pins the count.
@@ -691,7 +691,7 @@ join repeats each show once per act. `test_the_statement_count_does_not_grow_wit
 
 The route tests write the sample world with a session and the route reads through the same one, so without
 `session.expunge_all()` between them the route is handed the loader's in-memory objects: `Decimal('10')` where Postgres
-stores `Decimal('10.00')`. The `sample_client` fixture expunges after loading (C2-PR1-2). Any test that edits a row and then
+stores `Decimal('10.00')`. The `sample_client` fixture expunges after loading ([C2-PR1-2: shared session between route tests and T4]). Any test that edits a row and then
 calls a route needs the same `await session.flush(); session.expunge_all()` (`_settle` in `test_routers.py`).
 
 ---
@@ -790,9 +790,9 @@ attribute holds all 41 events as JSON with the metro's offset (`2026-11-06T18:30
 visible text states wrongly, so `sources/embedded_events.py` reads the island (the structured route, `structured_source`
 `"astro-island"`), and `validation.check_slug_dates` warns when a show's date disagrees with its slug. Three traps found
 while planning it: a timestamp is not a start time merely because it is one (a feed that writes `T00:00:00Z` for a date would
-move to the previous evening if converted, so a midnight in its own offset is read as a date, C6.1-D3); the `under reported`
-check compares the extraction with the visible dates and so fires on exactly this page (C6.1-D10); and the island's `title`
-omits the "with …" line the page prints, which carries the support acts (C6.1-D8). A browser fetch in the metro timezone is
+move to the previous evening if converted, so a midnight in its own offset is read as a date, [C6.1-D3: which time is the start time]); the `under reported`
+check compares the extraction with the visible dates and so fires on exactly this page ([C6.1-D10: under-report check not run for embedded]); and the island's `title`
+omits the "with …" line the page prints, which carries the support acts ([C6.1-D8: listing text as the page displays it]). A browser fetch in the metro timezone is
 the general fix and is deferred (`arch-initial.md` Section 11).
 
 ## The act splitter's empty list is both the exclusion rule and the miss (C6.1)
@@ -815,7 +815,7 @@ the shell builds fine and is never seen: pydantic-settings reads `.env` into the
 matches process variables to declared fields. Even `extra="allow"` would show the dotenv value in `model_extra` and still not
 the exported one. So a feature flag cannot ride on `Settings`: it is read from `os.environ` by `app/flags.py`, and
 `Settings` runs a second validator over the same environment so a mistyped `FLAG_*` variable still stops the process
-(`C3.1-D11`, `C3.1-D12`). Corollary: set a flag on the command, never in `.env`.
+([C3.1-D11: values from process environment only], [C3.1-D12: startup refusal of bad flags]). Corollary: set a flag on the command, never in `.env`.
 
 ## SQLAlchemy's `JSONB` stores `None` as the JSON value `null`, not SQL NULL (C3.1)
 
@@ -827,8 +827,8 @@ column with `IS NULL`, not through the ORM. Use `none_as_null=True` on any nulla
 ## A Railway cron service has no console between runs, and "Run now" takes no arguments (C8)
 
 Found on staging, November 18, 2026. A cron service is a container that starts, runs its command and exits, so its **Console tab
-has nothing to attach to** between runs (C8-U8), and `railway ssh` needs a running instance too. Starting a run by hand in the
-real image therefore needs a second, idle service from the same image (`worker-shell`, start command `sleep infinity`; C8-U9),
+has nothing to attach to** between runs ([C8-U8: cron service console gives a shell]), and `railway ssh` needs a running instance too. Starting a run by hand in the
+real image therefore needs a second, idle service from the same image (`worker-shell`, start command `sleep infinity`; [C8-U9: sleep infinity service runs]),
 where the run is typed. The dashboard's **Run now** (and `railway cron run`, CLI 5.71.0) starts the service's own command,
 `--trigger scheduled`, immediately and cannot add `--trigger manual` or `--venue`; with the feature flag off that is a logged
 skip, with it on a real run. Two related traps: a variable change is **staged** and only takes effect at the next deploy (a
@@ -848,7 +848,7 @@ JSON mode; it is not made, because it changes every log line's shape (a search o
 Found on staging, November 19, 2026. The Cloudflare dashboard offers more than one endpoint URL for a bucket, including one specific to the
 US. The bucket here (`r2-pebble-staging`) was created with the default location, and at the US-specific URL the same credentials got
 `NoSuchBucket` from `list_objects_v2`: R2 answered, the token was accepted, and the bucket simply did not exist at that hostname. The
-worker's preflight (C9-D8) reported it as `kind=config`, `code=NoSuchBucket`, exit 2, before the start line and any venue, which is the
+worker's preflight ([C9-D8: two checks in fixed order]) reported it as `kind=config`, `code=NoSuchBucket`, exit 2, before the start line and any venue, which is the
 failure it exists for. `R2_ENDPOINT_URL` is `https://<account id>.r2.cloudflarestorage.com`, with no bucket name, path or trailing slash; use
 the endpoint the bucket's own Settings page shows, and apply a corrected value to `worker` and `worker-shell` both, then Deploy.
 
@@ -917,7 +917,7 @@ domain list before looking for a bug in the proxy.
 ## Vercel Hobby is for non-commercial use (C11)
 
 Read December 3, 2026. It is a constraint on what the site may do, not only on its size: ads, sponsorship, payments or
-affiliate links need a different plan or host first (C11-DF5). Re-read the terms for what counts; whether donations do was not
+affiliate links need a different plan or host first ([C11-DF5: moving frontend off Hobby deferred]). Re-read the terms for what counts; whether donations do was not
 established.
 
 ## The Vercel rollback target is the newest deployment from before the push, not the one noted earlier (C11)
