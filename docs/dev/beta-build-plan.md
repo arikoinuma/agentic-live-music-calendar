@@ -49,6 +49,16 @@ Each item gives what it is, the detail copied from its source, and what reopens 
 
 Several things Ari wants shown to visitors (a ticket link, door time, a description, the room, the full pricing) are mostly **not on the calendar page**: they are on each show's detail page. Hook & Ladder is the second venue where that is so, after First Avenue's 7th St Entry ([A2.1-E9: First Avenue detail pages for times]), and both are platform sites, so one reader may serve several venues. **Plan it as one milestone, not field by field**, because the fields and the fetch are one design. Added November 4, 2026 (Ari), extended after Hook & Ladder; Ari chose not to split it (December 4, 2026).
 
+**Requirements (Ari, December 7, 2026).** Beta1 changes or adds these rows in `requirements-master.md`; the design detail below stays here, and each row names the item that carries it.
+
+| Change | Rows |
+|---|---|
+| Shows cancelled and postponed shows | [Req-SHW-1: cancelled shows displayed with status] (reworded; [Req-REC-1: cancelled listings extracted, not displayed] is superseded once built). The postponed-to-rescheduled link is deferred: [Req-SHW-17: postponed show links to its new date] |
+| Visitor-facing fields | [Req-SHW-10: ticket link shown], [Req-SHW-11: door time shown], [Req-SHW-12: listing description shown], [Req-SHW-13: room shown inside the venue's column], [Req-SHW-15: pricing shown as the venue wrote it], [Req-SHW-16: pricing shown as tiers] |
+| Rooms | [Req-VEN-7: venue lists its rooms]; [Req-SHW-14: show details inherited from room, then venue] replaces [Req-SHW-4: show details inherited from the venue] |
+| Extraction | [Req-EXT-15: ticket link extracted], [Req-EXT-16: door time only from an explicit field], [Req-EXT-17: description copied, not summarized], [Req-EXT-18: room chosen from the venue's own list], [Req-EXT-19: pricing words copied as written], [Req-EXT-20: pricing tiers only where the text states them], [Req-EXT-21: a listing's detail page followed for richer fields], [Req-EXT-22: per-act start times on every route], [Req-EXT-23: artist text captured as the venue wrote it] |
+| `display_artists` | [Req-SHW-9: artist text shown as the venue wrote it] moves from `Deferred` to `Planned` |
+
 #### DEF-9 — The richer fields
 
 **Gloss:** Richer listing fields: ticket link, doors time, description, room, pricing
@@ -57,6 +67,7 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 - **Why it waited.** Adding any of these changes the extraction schema and prompt. A2.1's 56 of 60 and C5's baseline were measured on the current ones, so C6's accuracy gate would no longer compare like with like, and C6's gate had to settle first. It has (Ari accepted the miss under [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60], November 6, 2026). **The consequence for Beta:** once the fields exist, the baselines are no longer comparable, so Beta2 takes new ones (see §4).
 - **What a field costs.** A migration and the `show` model; the extraction schema (`agent_worker/schemas.py`) and its prompt; the API contract and regenerated frontend types; reconcile (is a changed ticket link an update?); new labeled values in `model_eval/labels.py` and a new entry in the scorer's field list (`model_eval/scoring.py`), since **a field the scorer does not count is not measured**; and the UI.
 - **Order, cheapest first:** the ticket link, then door time, the room (needs a per-venue list of spaces), then pricing detail (verbatim text before structure), then description (free text, the hardest to keep to "wrong never").
+- **Decided December 7, 2026 (Ari).** Both pricing parts, `admission_text` and `admission_options`, are in Beta1. A room does not get its own calendar column, so every venue lays out the same way: the room is part of the show's own display. This settles the plan's open UI question below.
 - **Until the fields exist,** labels describe what the captured calendar page states, which is also what the pipeline reads.
 - **The five candidates:**
 
@@ -107,7 +118,7 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 
 - **Today.** A listing the page marks cancelled or postponed is stored as `removed` and the read API hides it, with the reason only in the audit trail ([A5-D6: cancelled or postponed shows stored as removed]).
 - **Showing it needs:** a stored reason (`removed` also covers a show that simply vanished from the page), an API field, a badge, a reconcile change, and labels for the accuracy gate.
-- **The current rule.** `requirements-initial.md`'s October 10 paragraph ("not shows to display") stands until this is built; the requirement itself is Ari's to reword.
+- **Decided December 7, 2026 (Ari).** A cancelled or postponed show appears everywhere a regular show does, with a label saying cancelled or postponed. Linking a postponed show to its rescheduled show is not in Beta1 ([DEF-70: Linking a postponed show to its rescheduled show]). The requirement is [Req-SHW-1: cancelled shows displayed with status]; [Req-REC-1: cancelled listings extracted, not displayed] stays in force until this is built.
 
 ### Beta2 — Extraction accuracy (Pipeline)
 
@@ -422,6 +433,7 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 - Richer listings comes **before** extraction accuracy, so accuracy is checked and improved after the new fields exist.
 - PQR1-22 and PQR1-20 join Beta4.
 - Richer listings is **not** split.
+- Beta1's requirements are written as rows in `requirements-master.md`, one statement a reader could test, with the design detail kept in this plan (December 7, 2026).
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
 - Requirements live in one current document, `docs/arch/requirements-master.md`, with the alpha's frozen in `requirements-initial.md` and every change logged with the old wording quoted.
@@ -429,6 +441,8 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 **Decided December 3, 2026:** [DEF-21: Production run-health monitoring in the admin app] joins Beta ([DEF-22: Review flag and surface for uncertain act splits] and [DEF-23: needs_review queue for reconcile's flagged decisions] build on it); [DEF-5: Rate limiting, and the unused dependencies], [DEF-14: Protection tiers and a contributor trust tier] and [DEF-48: Authenticating /docs: identity, sessions and CSRF] join Beta (the public edit and flag endpoints trigger them).
 
 **Open points (none decided):**
+
+- The new Beta1 fields are assumed to fall under [Req-EXT-12: extraction accuracy standard]'s "other fields" rule (a missed value is tolerated, a wrong one never). The description field is the riskiest under it. Ari to confirm before Beta2 labels them.
 
 - **DEF-33 (per-act start times) is in Beta1**
   **Gloss:** Per-act start times on the title-split route

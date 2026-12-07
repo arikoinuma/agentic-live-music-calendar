@@ -137,6 +137,7 @@ Every other open item, in ID order. Nothing here has been judged yet.
 | DEF-66 | What a failed migration on production does, and its rollback | Operations | A failed migration on production: what happens to a deploy, and the rollback | `environments.md` "Not done or not verified" | Not verified; reopens with the next migration promotion |
 | DEF-68 | /gate answers 200 with a password form on production | Platform | `/gate` answers 200 with a password form on production, which has no password, and is an indexable page ([C4-CR1-2: gate page indexable in production]; only crawlers are not sent to it) | `c11-go-live.md` row 9(e); `issues/gh-130-robots-and-sitemap.md` "Noticed, not in scope" | No trigger recorded; unlinked and disallowed in `robots.txt` |
 | DEF-69 | /robots.txt on staging and dev sits behind the gate | Platform | `/robots.txt` on staging and dev is behind the gate; letting it through would change `request-plan.ts`'s order of checks ([C4-K2: proxy decision order]) | `issues/gh-130-robots-and-sitemap.md` "Noticed, not in scope" | Only if a crawler ever reaches a gated host |
+| DEF-70 | Linking a postponed show to its rescheduled show | Product | A postponed show links to the show it was rescheduled to. Beta1 shows cancelled and postponed shows with a label only (Ari, December 7, 2026) | `requirements-master.md` ([Req-SHW-17: postponed show links to its new date]); `beta-build-plan.md` (DEF-10) | Beta1 has shipped, and a venue's page names the new date of a postponed show |
 
 ## Closed
 
