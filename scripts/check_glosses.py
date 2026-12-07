@@ -32,10 +32,31 @@ SCOPE_RULES = [
     (r"alpha-deployment-plan\.md$", lambda m: "Dep"),
     (r"beta-build-plan\.md$", lambda m: "Beta"),
     (r"review/2026-11-06", lambda m: "PQR1"),
+    (r"requirements-master\.md$", lambda m: "Req"),
 ]
 
+
+
+def requirement_codes():
+    """Read the capability codes from the requirements doc's capability table (`| `EXT` | …`).
+
+    The codes live in one place, `docs/arch/requirements-master.md`, so adding a capability there is
+    enough. `LOG` is the form of a change-log row, not a capability, and is always accepted.
+    """
+    codes = {"LOG"}
+    try:
+        with open("docs/arch/requirements-master.md", encoding="utf-8") as fh:
+            for line in fh:
+                m = re.match(r"^\|\s*`([A-Z]{3})`\s*\|", line)
+                if m:
+                    codes.add(m.group(1))
+    except OSError:
+        pass  # run from outside the repo root: Req IDs are then not recognised
+    return "|".join(sorted(codes))
+
+
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.
-ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|v0\.1-G\d+"
+ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|v0\.1-G\d+|(?:Req-)?(?:" + requirement_codes() + r")-\d+"
 CITATION = re.compile(r"\[(" + ID + r"): ([^\]\n]+)\]")
 # A lead starts a definition: a heading, a bold or bullet lead, or a plain bullet/paragraph whose ID is
 # followed by a dash, colon, full stop or bold marker (so "Dep-D9's open question" is prose, not a lead).
@@ -69,7 +90,7 @@ def key_for(token, scope):
     """Normalise a token from a file with `scope` to the key the definition is stored under."""
     # DEF-<n> is the deferred register's own scope (conventions.md): one ID for the whole repo,
     # so a citation of it from any file keys the same way as its row in deferred.md.
-    if token.startswith(("v0.1-", "DEF-")) or re.match(
+    if token.startswith(("v0.1-", "DEF-", "Req-")) or re.match(
         r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUG])\d", token
     ):
         return token

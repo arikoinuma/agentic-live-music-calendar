@@ -1,5 +1,15 @@
 # Agentic Live Music Calendar — Requirements
 
+> **FROZEN — the record of what the alpha (v0.1) was built against. Do not edit requirements here.**
+> The current requirements, with IDs, state and a change log, are in [`requirements-master.md`](requirements-master.md). Where the
+> two differ, `requirements-master.md` is right.
+>
+> - **Why it stays:** about 70 files (code, tests, plans) cite this document by section and quote its wording. Those
+>   citations remain true to what they cited, so the file keeps its path and text.
+> - **What may still change here:** a broken link or a typo that doesn't alter meaning. Nothing else. A changed or new
+>   requirement goes in `requirements-master.md`, with a row in its change log.
+> - **Frozen on:** December 4, 2026, after the hosted alpha's sign-off (December 3, 2026).
+
 These are the screen-by-screen requirements of the initial version of Agentic Live Music Calendar
 
 ### Global Requirements

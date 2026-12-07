@@ -1,0 +1,321 @@
+# Agentic Live Music Calendar — Requirements (current)
+
+**Status:** The alpha backfill is complete (§5): every requirement in `requirements-initial.md` has a row here, with
+its state. Ari reads Beta's changes against these rows. Awaiting Ari's review of the backfilled states.
+
+**Date:** December 7, 2026 (first written December 4, 2026)
+
+**Author model:** Claude Sonnet 5.5
+
+**What this document is:** the one place that says what the app **must do now**. When this document and any other
+disagree about a requirement, this one wins and the other is corrected. The alpha's requirements are frozen in
+`requirements-initial.md`, which is the record of what v0.1 was built against. This document starts from it and carries
+every change after it, with the old wording kept in the change log (§4).
+
+**What it is not:** the vision and the problem statement live in `project-overview.md`. The *how* lives in
+`arch-initial.md`, `data-model-initial.md` and `api-contract.md`. The reasoning behind a decision lives in the plan
+that made it. A requirement here is one statement a reader could test, plus a one-line why where the reason isn't obvious.
+
+## 1. How requirements are identified
+
+- **Scope:** `Req` (this document), registered in `docs/dev/conventions.md`.
+- **Form:** `Req-<CAP>-<n>`, where `<CAP>` is a capability's three-letter code (the table below), for example `Req-CAL-3`. Inside this document the scope is dropped (`CAL-3`), as with every
+  other designation. Everywhere else (plans, code, tests, comments, other docs) write the whole token. Cite it with a
+  gloss, like `[Req-GLB-2: WCAG 2.2 AA on every screen]`.
+- **The gloss is stored here, once.** Every requirement row and every change-log row has a `Gloss` column, the second
+  column, before the text it summarises. A citation anywhere copies the gloss exactly, and `scripts/check_glosses.py`
+  compares them (conventions.md, "Glosses"). Reword a gloss here and the citations that no longer match show up as
+  mismatches, so fix them in the same change.
+- **Granularity:** one ID per feature-level requirement, not per sentence. A requirement that grows a second testable
+  rule keeps its ID and gets a new row in the change log.
+- **Numbers are given in the order requirements are backfilled or added**, not in the order of the alpha document, so a
+  gap in a capability's numbers is normal until the backfill finishes.
+- **IDs are never reused or renumbered.** A retired requirement keeps its ID and shows as `Superseded` or `Dropped`.
+  One exception, made once: the four trial rows were re-coded on December 5, 2026, when the agent requirements were
+  regrouped into capabilities. It was done before this document first merged, so nothing cited the old IDs.
+
+### Capabilities
+
+A **capability** is something the app can do or guarantee: show a calendar, keep stored shows current, limit abuse.
+Requirements are grouped by capability, whether or not an agent or a model does the work, because a requirement
+should survive a change in how it is built.
+
+- **A capability is not a workstream.** A capability says *what* the app must do. A workstream
+  (`conventions.md`, "Terms") says *where* the work happens: an area of the code and the services around it. Both are
+  meant to last past Beta. They slice the app differently, so one requirement can span workstreams, and a requirement
+  never records its workstream. The reason is that a requirement's ID is permanent, while the mapping from a
+  requirement to the code that builds it changes whenever the code or its services are reorganized. To find a
+  requirement's workstream, follow the row's `Built by` milestone to that milestone's workstream.
+- **A requirement lives under the capability where its observable behavior is.** A rule about what the extractor
+  returns is `EXT`; the same feature's rule about what a visitor sees is `SHW`.
+- **Capabilities are grouped when one has no use without the other.** Fetching a page is only useful for extracting
+  from it, so both are `EXT`. Validation has its own capability because more than the extractor needs it (Beta's
+  community edits will).
+- **The scheme is not fixed.** A new capability is added to this table in the same change that first uses it.
+  `scripts/check_glosses.py` reads the codes from this table, so there is no second list to update.
+
+| Code | Capability | What it covers | Alpha source sections |
+|---|---|---|---|
+| `GLB` | Global | Responsive layout, accessibility | Global Requirements |
+| `NAV` | Views and URL scheme | Which views exist and their URLs | Main Views & URL Scheme |
+| `CAL` | Calendar | The calendar, its filters, the day view | Calendar; /Day view |
+| `VEN` | Venues | Venue pages and data, and submitting a new venue | Venue; Venues; New Venue Submission Workflow |
+| `ART` | Artists | Artist pages and data, and how artist records are created and matched | Artist; Artists; Agent Artist Creation & Matching |
+| `SHW` | Shows | Show fields, and how a show is displayed | Show |
+| `EVT` | Events | Events (festivals) | Event |
+| `MET` | Metro | The metro area a calendar covers | Metro |
+| `EXT` | Extraction | Starting data, fetching venue pages, extracting shows: fields, one show or several, accuracy, what counts as a show, recurring listings | Agentic Workflow Requirements (v1); Agent Starting Data; Agent Fetch Behavior; Agent Extraction (three sections); Agent Handling of Entries that don't have performing artists; Agent Handling of Recurring Listings |
+| `VAL` | Show validation | Checks on a show before it is written (completeness, plausibility, internal consistency), bounded retry, and flagging for review | Agent Validation |
+| `REC` | Show reconciliation | Keeping stored shows current: add, update, remove or leave alone when a venue's page changes | Agent Reconciliation |
+| `AUD` | Audit trail | Every automatic or manual action is recorded, tied to its run | Manual & Flagged Re-processing (its last bullet) |
+| `SEC` | Access and abuse protection | Rate limiting, identity and sessions for anonymous visitors. No alpha requirements; Beta4 brings them | — |
+| `CMT` | Community edits and flags | Public edits and flags, protection tiers, flags that trigger a re-fetch. Beta5 brings them | Manual & Flagged Re-processing (the flag bullet); `project-overview.md` |
+| `ADM` | Operator tools | Triggering and re-running runs, run health, review queues. Beta6 brings the rest | Manual & Flagged Re-processing (the admin bullet) |
+| `OPS` | Scheduled runs, hosting and release | The daily run, and how releases reach production | Agentic Workflow Requirements (v1) ("run once a day") |
+
+`LOG` is not a capability: it is the form of a change-log row (§4).
+
+## 2. What each requirement row carries
+
+| Column | Meaning |
+|---|---|
+| **ID** | `<CAP>-<n>` |
+| **Gloss** | A short noun phrase, about 3 to 7 words, saying what the requirement is about. Written here only; citations copy it. |
+| **Requirement** | One testable statement, in the product's words. |
+| **Version** | The version it is built in, or planned for: `v0.1` (alpha), `v0.2` (Beta), `v1`. With State `Built`, it is the version that shipped it. With `Planned`, it is the version it is planned for, and empty if not yet mapped to a phase of the roadmap. Empty for `Deferred`. When a requirement was first asked for is in `Source`. |
+| **State** | One of the words below. |
+| **Built by** | The milestone or plan that built it, or the one that will (`Beta1`, `C6.1`). Empty if not planned. |
+| **Source** | Where the wording came from: an alpha section (`requirements-initial.md`, "Show"), or a dated decision (Ari, date) and the change-log ID. |
+
+**State words**
+
+| State | Means |
+|---|---|
+| `Built` | In production or staging today, and the requirement matches what is built. |
+| `Planned` | Required for a named version, not built. The row names the milestone. |
+| `Deferred` | Wanted, decided to wait. The row cites its `DEF-<n>` in `deferred.md`. |
+| `Superseded` | Replaced by another requirement. The row names it, and the old wording is in the change log. |
+| `Dropped` | No longer wanted, with no replacement. The reason is in the change log. |
+
+A requirement the alpha built but that Beta changes stays `Built` at its old wording until the change is built. The
+new wording goes in as a new row (state `Planned`) and the change-log entry links the two, so the doc never claims
+something the app doesn't do yet.
+
+## 3. Requirements
+
+One table per capability, in the order of the capability table in §1, each with the columns in §2. Citations of plan
+items in the tables are written scoped, with the gloss the plan stores, as `conventions.md` asks.
+
+### GLB: Global
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| GLB-1 | responsive layout across devices | The UI is responsive and works across phone, tablet and desktop browsers. | v0.1 | Built | B3 | `requirements-initial.md`, Global Requirements |
+| GLB-2 | WCAG 2.2 AA on every screen | Every screen meets WCAG 2.2 Level AA: keyboard use, screen-reader names and structure, text and non-text color contrast, visible focus (not covered by sticky headers), and reflow at phone width. | v0.1 | Built | B6 | Ari, October 17, 2026, added after the initial requirements were written (`requirements-initial.md`, Global Requirements) |
+
+### NAV: Views and URL scheme
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| NAV-1 | home page is a four-week calendar | The home page is a calendar focused on today and the next four weeks. | v0.1 | Built | B3 | `requirements-initial.md`, Main Views & URL Scheme |
+| NAV-2 | the main views and their URLs | The app has a calendar, a day view, a venue page, an artist page and a show page (a single live music show), each at its own URL. | v0.1 | Built | B4 | `requirements-initial.md`, Main Views & URL Scheme |
+| NAV-3 | calendar filters saved in the URL | A calendar view saves its filter settings in its URL, so a filtered calendar can be bookmarked and shared. | v0.1 | Built | B2 | `requirements-initial.md`, Main Views & URL Scheme |
+
+### CAL: Calendar
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| CAL-1 | dates down, venues across | The calendar is a vertically scrolling list of dates with the venues scrolling horizontally. Each venue is a column of its own that holds one or two shows, each shown as a block. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
+| CAL-2 | filter by venue and artist | A header area filters the calendar by venue and by artist. Each is a multi-select list that can be typed into to narrow the choices. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
+| CAL-3 | month menu with only future months | A drop-down selects a month. It lists only future months, and only those for which the database has shows. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
+| CAL-4 | empty filter result with reset | A filter selection that matches nothing says so ("No matches found") and offers a link or button that resets the filter. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
+| CAL-5 | day, venue and artist names are links | A day links to the day view. A venue or artist name links to that entity's page. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
+| CAL-6 | day view with three orderings | The day view lists one day's shows and lets the reader choose how: by venue alphabetically (the default), by venue by time, or by artist alphabetically. The venue modes show blocks; the artist mode lists each artist with the venue and time. | v0.1 | Built | B4 | `requirements-initial.md`, Calendar, "/Day view" |
+| CAL-7 | past dates, genre and text filters | The calendar has a toggle for looking at past dates, a genre filter, and a text filter that searches metadata from all other fields (indoor or outdoor, all ages, artist members). | | Deferred | | `requirements-initial.md`, Calendar (each marked "later"); [DEF-18: Past-dates toggle, genre filter and text search on the calendar] |
+
+### VEN: Venues
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| VEN-1 | venue page shows its details | A venue page shows the venue's name and calendar URL (both required), photo link, address, phone numbers, emails, website, age restriction, whether it serves alcohol, type, setting, seating and metro. | v0.1 | Built | B4 | `requirements-initial.md`, Venue |
+| VEN-2 | venue social accounts by type | A venue can have many social accounts, each with a type (Instagram, YouTube, TikTok and so on). | | Deferred | | `requirements-initial.md`, Venue; [DEF-12: Genre, instrument and member vocabularies, and socials on venues and artists] |
+| VEN-3 | venue page includes its calendar | A venue page contains the default calendar filtered to that venue. Doing more than moving back and forth in time on it means leaving for the calendar page. | v0.1 | Built | B4 | `requirements-initial.md`, Venue |
+| VEN-4 | venues list sorted by name | A venues page lists all venues alphabetically by name, each linking to its venue page. | v0.1 | Built | B2 | `requirements-initial.md`, Venues |
+| VEN-5 | any visitor can submit a venue | Any user can submit a new venue, with at least a name and a live music calendar URL. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Venue and New Venue Submission Workflow; [DEF-11: Public edit and flag endpoints, with Turnstile and Resend] |
+| VEN-6 | submission fetched and checked before scheduling | Before a submitted venue joins the fetch schedule, the system fetches its URL and confirms it contains show listings. If the scan produces credible shows, the venue is added automatically; if not, the submission is marked invalid. The attempt has its own audit trail entries and likely its own review queue. | v0.2 | Planned | Beta5 | `requirements-initial.md`, New Venue Submission Workflow; DEF-11 |
+
+### ART: Artists
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| ART-1 | artist page shows its details | An artist page shows the artist's name (required), photo link, website, hometown (free text, not a reference to a metro), format (solo, duo, trio, band: about the artist, not how they play a given night) and repertoire (original, cover or both). | v0.1 | Built | B4 | `requirements-initial.md`, Artist |
+| ART-2 | artist genres, socials, members, instruments | An artist can carry genre tags (several allowed), social accounts with a type, members (a table of its own, so one person can belong to several artists, and a solo artist can have members of a backing band) and instrumentation (instruments with counts; users adding instruments is nice to have). | | Deferred | | `requirements-initial.md`, Artist; [DEF-12: Genre, instrument and member vocabularies, and socials on venues and artists] |
+| ART-3 | artist page lists upcoming shows | An artist page contains the list view of that artist's upcoming shows. | v0.1 | Built | B4 | `requirements-initial.md`, Artist |
+| ART-4 | artists list | An artists page lists all artists, like the venues page. | v0.1 | Built | B2 | `requirements-initial.md`, Artists |
+| ART-5 | new artists created with name only | When an act named on a venue's calendar is not in the database, a new artist record is created automatically with the name only, and every other field is left blank for a human. | v0.1 | Built | A6 | `requirements-initial.md`, Agent Artist Creation & Matching |
+| ART-6 | similar artist names go to review | Before creating an artist the system checks whether the act exists. Clear matches and clear non-matches resolve automatically; ambiguous ones (similar but not identical names) go through a review step, not a fixed rule. Matching is not limited to the metro, because the artist database is shared by all metros. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Artist Creation & Matching |
+| ART-7 | unenriched artist stubs and merging duplicates | An agent-created artist is visibly marked as not yet filled in (a "stub" state), and two artist records for the same act can be merged after a human notices the duplicate. | | Deferred | | `requirements-initial.md`, Agent Artist Creation & Matching (both marked "possible v2"); [DEF-13: Artist stub state, and artist merge or de-duplication] |
+
+### SHW: Shows
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| SHW-1 | cancelled shows displayed with status | Cancelled and postponed shows are displayed, with their status. **Wording: Ari** (stub). | v0.2 | Planned | Beta1 | [LOG-1: cancelled shows move from hidden to shown]; `beta-build-plan.md`, [DEF-10: Showing cancelled and postponed shows with their status] |
+| SHW-2 | one show: one date, one venue, some artists | A show is a single live music event with exactly one date, one venue and one or more artists, and optional start and end times. A multi-day festival is an event, not a show. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
+| SHW-3 | each artist's own time and order | Each artist in a show can have its own start time and a sequence number saying the order they perform in. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
+| SHW-4 | show details inherited from the venue | A show's age restriction, alcohol service, setting and seating default to the venue's and can be overridden. The database leaves them empty unless the show differs from its venue. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
+| SHW-5 | admission prices and the free flag | A show has an advance admission price, a day-of admission price and a free-admission flag. Free cannot be true while either price is set, and a missing price does not by itself mean free. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
+| SHW-6 | poster image and original page | A show can have a poster image (a link to an image hosted elsewhere) and records the web page it was last extracted from. | v0.1 | Built | A1 | `requirements-initial.md`, Show |
+| SHW-7 | times before 5 AM belong to the night before | A show belongs to the night the venue lists it under, its date. A start or end time before 5:00 AM is after midnight of that night: the show sorts after that evening's shows and displays with the next day ("1:00 AM Sat"). An end time earlier than its start is the next morning. The extractor must not depend on the venue showing the next calendar date. | v0.1 | Built | B3 | Ari, October 10 and decided October 11, 2026 (`requirements-initial.md`, Show) |
+| SHW-8 | each show block leads with venue and artist | A show is shown as a block of its fields, with the venue and the artist name as the focus. | v0.1 | Built | B3 | `requirements-initial.md`, Calendar (Including Home Page) |
+| SHW-9 | artist text shown as the venue wrote it | A listing such as "ABC ft. DEF" is associated with both artists but displayed as the venue wrote it, with each artist name inside the text linking to that artist. This needs a `display_artists` field and the extractor capturing the verbatim artist text. | | Deferred | | Ari, October 10, 2026, a possible enhancement "not adopted yet" (`requirements-initial.md`, Show); [DEF-16: The display_artists field: artist text as written] |
+
+### EVT: Events
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| EVT-1 | festival events group several shows | An event is the parent of several shows (a festival, or anything spanning venues or days). It has a name and a start day and end day taken automatically from its earliest and latest show, and needs more than one show to exist. Its page is not high priority ("perhaps v2"). | | Deferred | | `requirements-initial.md`, Event; [DEF-15: Event (festival) pages and event rows] |
+
+### MET: Metro
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| MET-1 | metro with a name and a time zone | A metro is the parent location of each tenant of the system, with a name and a time zone. The metro's page is the home page for that city. | v0.1 | Built | C4 | `requirements-initial.md`, Metro |
+| MET-2 | show times kept as the venue's local clock | Every show date and time is the venue's local clock in the metro's time zone. What a listing says ("8 pm") is stored as written, and a source that gives times in another zone (UTC, an offset) is converted into the metro's. | v0.1 | Built | C6.1 | `requirements-initial.md`, Metro |
+
+### EXT: Extraction
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| EXT-1 | ignore listings with no artist | A listing with no identifiable performing artist (for example "Karaoke night", "Party", "Open mic") is ignored and not entered as a show. "Hosted by" alone is not an artist performance. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Handling of Entries that don't have performing artists |
+| EXT-2 | named hosts count as acts | In a live music show or series, its named hosts are acts: an "acoustic night" hosted by musicians is a show with those musicians on it. Being hosted by someone does not make an open mic or comedy night a show. (Qualifies [EXT-1: ignore listings with no artist].) | v0.1 | Built | A5 | Ari, October 11, 2026, an amendment inside the same alpha section |
+| EXT-3 | agents leave metadata and events alone | Agents read venue pages and keep show listings current. They do not discover or fill in venue metadata or artist metadata (genre, format, repertoire, members, social links), and they do not detect or assemble events. The show fields inherited from the venue (age restriction, alcohol, setting, seating) stay blank until a human enters venue defaults. | v0.1 | Built | A5 | `requirements-initial.md`, Agentic Workflow Requirements (v1) and Agent Extraction: Fields |
+| EXT-4 | start from one metro and curated venues | At launch the agents are given one metro and a manually curated list of venues, each with a live music calendar URL. No other venue or artist data is assumed to exist. | v0.1 | Built | A1 | `requirements-initial.md`, Agent Starting Data |
+| EXT-5 | each fetch keeps a snapshot of the page | Each fetch captures a point-in-time snapshot of the page content. | v0.1 | Built | C9 | `requirements-initial.md`, Agent Fetch Behavior |
+| EXT-6 | read as far ahead as the page goes | The fetch tries to reach as far into the future as the venue's calendar allows, following the "load more" or "next" links that pages use to show later days. Today a plain fetch reads what the page returns; pages that need a click are waiting on browser fetching. | | Deferred | | `requirements-initial.md`, Agent Fetch Behavior; [DEF-31: Browser fetching, and a sanctioned route for Midway] |
+| EXT-7 | date, times and artists from the page | Each show's date (required), start time, end time (blank if unclear) and performing artists are filled from the venue's page where it gives them, with each artist's own start time and performance order. When the listing doesn't say who plays first, the order is the order the artists are listed. | v0.1 | Built | A2 | `requirements-initial.md`, Agent Extraction: Fields |
+| EXT-8 | times with no AM or PM are PM | A time with no AM or PM is read as PM, because live music is overwhelmingly afternoon and evening and a morning listing says AM. This covers an artist's start time and the end time too. | v0.1 | Built | A2 | `requirements-initial.md`, Agent Extraction: Fields |
+| EXT-9 | how admission prices are filled | A price the page labels advance goes in Admission Advance only, and one it labels door or day of show goes in Admission Day only. A price shown as an online ticket price ("Buy now $15.24") goes in Admission Advance. A single unlabeled price goes in Admission Day, and also in Admission Advance when the listing has a ticket or order link. Free Admission is true only if the listing explicitly says free. Leaving prices and the free flag empty is fine. | v0.1 | Built | C6.1 | Ari, October 10 and November 5, 2026 (`requirements-initial.md`, Agent Extraction: Fields) |
+| EXT-10 | show poster, never an artist photo | The show's poster link is extracted. The artist's image link is not. | v0.1 | Built | A2 | `requirements-initial.md`, Agent Extraction: Fields |
+| EXT-11 | one ticket link is one show | A listing under one time or one ticket link is one multi-artist show, even if it gives several start times. Separately timed or separately ticketed listings are distinct shows. | v0.1 | Built | A2.1 | `requirements-initial.md`, Agent Extraction: One Show or Several? |
+| EXT-12 | extraction accuracy standard | Every run on the sample venues must meet this standard, since an average over runs doesn't count. Date and artists: every show the venue lists is found, 100%, with the right date and artists. No made-up shows, ever. Other fields (start and end time, prices, free admission, image, status): a missed value is tolerated up to about 1 time in 10, a wrong value never. A non-music entry slipping in about once a month per venue is tolerated. | | Deferred | | Ari, October 10, 2026 (`requirements-initial.md`, Agent Extraction: Accuracy Standards); not met today, and Ari accepted the miss ([DEF-67: The accuracy standard is not met], [DEF-61: The labeled accuracy sample, and the snapshot sampler]) |
+| EXT-13 | when in doubt, include the listing | When it is unclear whether a listing is a show, include it, since a missed show hurts the calendar more than a stray non-music listing. A listing that names a performing artist is a show even if it also mentions karaoke, a party or a series. | v0.1 | Built | A2.1 | Ari, October 11, 2026 (`requirements-initial.md`, Agent Extraction: Accuracy Standards) |
+| EXT-14 | recurring listings need no special case | A weekly slot is extracted like any listing: each fetch takes what the page shows for that date, so a recurring slot produces a fresh show each time it is seen. There is no recurring-event concept. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Handling of Recurring Listings |
+
+### VAL: Show validation
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| VAL-1 | every show checked before it is written | Every extracted show is checked before it is written to the calendar for completeness (required fields present), plausibility (the date and times are reasonable) and internal consistency (for example, Free Admission true together with a price is an error, while a missing price does not mean free). | v0.1 | Built | A3 | `requirements-initial.md`, Agent Validation |
+| VAL-2 | date window around the fetch | A date up to 31 days before the fetch date is plausible, because pages keep last week's shows. An earlier date, or one more than 366 days ahead, is not. A structured source's implausible event is left out with a warning; a model's implausible date fails the page and is retried. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
+| VAL-3 | end times that don't make sense are dropped | An end time equal to the start time is dropped (a zero-length show), and so is an end time with no start time. An end time earlier than the start is the next morning and stays. A value that fails verification is dropped, never moved or rewritten: missing is tolerated, wrong is not. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
+| VAL-4 | no act, no show | A listing that names no act isn't a show, so it is left out of what is written and reported as a warning, not as a failure. Left out does not mean confirmed not music, so each one is recorded with its title for a person to look at. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
+| VAL-5 | ambiguity never fails a page | `is_ambiguous` means "a person may want to look". It never changes whether a page passes. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
+| VAL-6 | an empty page isn't trusted when dates appear | A page the model calls readable with no shows, whose text names three or more upcoming dates, is not a confirmed empty calendar, because an empty list would make reconciliation remove every stored show. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
+| VAL-7 | a failing page is retried, then escalated | When validation fails, the system retries a bounded number of times, then escalates rather than writing the failing result. | v0.1 | Built | A3 | `requirements-initial.md`, Agent Validation |
+| VAL-8 | a failed show is never silently dropped | A show that fails validation is always visible somewhere as needing attention and flagged for human review. Today a failure is recorded in the audit trail only, with no review screen. | | Deferred | | `requirements-initial.md`, Agent Validation; [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
+
+### REC: Show reconciliation
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| REC-1 | cancelled listings extracted, not displayed | A listing the page marks cancelled or postponed is not a show to display, but it is still extracted with its status, so the agent can match it to the stored record from an earlier scan and update it. Only on a venue's very first scan can a cancelled listing simply be ignored. | v0.1 | Built, until [SHW-1: cancelled shows displayed with status] is built | A5 | Ari, October 10, 2026 (`requirements-initial.md`, "no performing artists" section). Stored by reusing `removed` [A5-D6: cancelled or postponed shows stored as removed] |
+| REC-2 | each fetch adds, updates or leaves a show | On each fetch every show on the venue's page is compared with what is stored for that venue. A show that matches and hasn't changed is left alone, one that matches with different details (time, lineup) updates that record, and one with no match is added as new. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Reconciliation |
+| REC-3 | vanished shows are marked removed | A stored show that is no longer on the page, and falls within the date range that fetch actually covered, is marked removed. It is not deleted, so the record and its history are kept. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Reconciliation |
+| REC-4 | a show is the same show by date and time | A show is matched to a stored one by date and time first, not by its exact set of artists. The same date and time with a different lineup updates the show. A time that changes reads as the old show removed and a new one added. | v0.1 | Built | A5 | `requirements-initial.md`, Agent Reconciliation |
+
+### AUD: Audit trail
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| AUD-1 | every agent action recorded under its run | Every agent action, automatic or manually triggered, is recorded in the audit trail and tied to the specific run that produced it. | v0.1 | Built | A4 | `requirements-initial.md`, Manual & Flagged Re-processing |
+
+### CMT: Community edits and flags
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| CMT-1 | any visitor can edit a venue or artist | Any user can edit the fields of a venue or an artist page and save. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Main Views & URL Scheme, Venue; [DEF-11: Public edit and flag endpoints, with Turnstile and Resend] |
+| CMT-2 | visitor flags build toward a re-fetch | Any user can flag a specific show or venue as incorrect. Flags accumulate toward triggering a re-fetch and re-extraction of that item, without an admin acting. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Manual & Flagged Re-processing; DEF-11 |
+
+### ADM: Operator tools
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| ADM-1 | admin can trigger a full run | An admin can trigger a full run on demand. Today that is a command (`--trigger manual`), not an admin screen. | v0.1 | Built | C8 | `requirements-initial.md`, Manual & Flagged Re-processing; [DEF-20: The MCP admin server, and the purpose of apps/admin] for the screen |
+| ADM-2 | admin can re-run a specific attempt | An admin can re-run a specific prior attempt on demand. | | Deferred | | `requirements-initial.md`, Manual & Flagged Re-processing; DEF-20 |
+
+### OPS: Scheduled runs, hosting and release
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| OPS-1 | every venue fetched daily | Agents run once a day (about 4 AM local time), fetching every venue that has a live music calendar URL. | v0.1 | Built | C8 | `requirements-initial.md`, Agentic Workflow Requirements (v1), Agent Fetch Behavior. Production runs it at 10:00 UTC (`c11-go-live.md`); [DEF-26: Metro-aware fetch scheduling] covers a second metro's time zone |
+
+`SEC` has no rows because the alpha had no requirement in that capability.
+
+## 4. Change log
+
+Every change to a requirement's meaning gets a row here, newest at the bottom. Wording fixes that don't change
+meaning don't. Old wording is quoted, so history is readable without git.
+
+| ID | Gloss | Date | Decided by | Requirement | Was | Now | Why |
+|---|---|---|---|---|---|---|---|
+| LOG-1 | cancelled shows move from hidden to shown | December 4, 2026 | Ari put [DEF-10: Showing cancelled and postponed shows with their status] in Beta (December 3, 2026); the new wording is not set | [REC-1: cancelled listings extracted, not displayed], [SHW-1: cancelled shows displayed with status] | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown with their status. **Wording: Ari** (stub) | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
+
+**ID form:** `Req-LOG-<n>`, numbered in order, with a gloss like any requirement. **When a requirement is overwritten:** (1) add a row here with the old
+wording quoted; (2) either edit the requirement in place (same ID, the row's `Source` cites the
+`Req-LOG-<n>`), or, when the meaning is different enough that the old ID would mislead, add a new ID and mark the old
+one `Superseded`; (3) follow the ripple checklist in §6.
+
+## 5. Backfill status
+
+The alpha requirements move in from `requirements-initial.md` in slices. A slice is done when every requirement in its
+sections has an ID, a state and a source, and `requirements-initial.md` is not edited to match.
+
+| Slice | Alpha sections | State |
+|---|---|---|
+| Trial | Global Requirements; the "no performing artists" section (the "hosted by" amendment and the cancelled-listings paragraph) | Done December 4, 2026, reviewed by Ari |
+| Rest | Every other section of `requirements-initial.md` | Done December 7, 2026, awaiting Ari's review of the states |
+
+**Where each state came from.** Built means the app does it today, checked against the code and the plan that built it
+(routes and components, columns, the worker's options). The `Built by` milestone is where to look, not a test. Anything
+the app doesn't do yet is `Planned` (a Beta milestone is named) or `Deferred` (a `DEF-<n>` is named). Rows whose
+state is a judgment, so worth Ari's check:
+
+- [EXT-6: read as far ahead as the page goes] is `Deferred`: a plain fetch reads what the page returns, and click-driven "load more" waits on browser fetching ([DEF-31: Browser fetching, and a sanctioned route for Midway]).
+- [EXT-12: extraction accuracy standard] is `Deferred`, because the standard is not met and Ari accepted the miss ([DEF-67: The accuracy standard is not met]).
+- [VAL-8: a failed show is never silently dropped] is `Deferred`: a failure is in the audit trail, but no screen shows it ([DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions]).
+- [ADM-1: admin can trigger a full run] is `Built` as a command; [ADM-2: admin can re-run a specific attempt] is `Deferred`, as the worker has no option for re-running one attempt.
+- The alpha's "later", "possible v2" and "perhaps v2" items are rows too, `Deferred` to their `DEF-<n>`: [CAL-7: past dates, genre and text filters], [ART-7: unenriched artist stubs and merging duplicates], [EVT-1: festival events group several shows], [SHW-9: artist text shown as the venue wrote it].
+- Statements that were not requirements (for example "we may do a city directory page down the road") have no row.
+
+**What the trial found** (to settle before the rest runs):
+
+- **An inline dated amendment became its own row** ([EXT-2: named hosts count as acts]), because it qualifies another requirement and has its own
+  source. A date inside a row's `Source` was enough for [GLB-2: WCAG 2.2 AA on every screen].
+- **A paragraph with several clauses** (cancelled listings) fit one row, because the clauses are one rule. The "first scan
+  only" exception stayed in the row, since splitting it would give an ID to something nobody tests alone.
+- **A Beta change** needed the pair [REC-1: cancelled listings extracted, not displayed] and [SHW-1: cancelled shows displayed with status] and one log row, as designed. The pair sits in two capabilities, since one is agent behavior and the other what a visitor sees. Without the stub row the doc would
+  claim cancelled shows are displayed.
+- **Built-by** is only as reliable as the plan it names. [GLB-1: responsive layout across devices] cites B3 because B3's responsive-layout item built the
+  date-row scroller. Nobody has checked every viewport claim, so treat it as "where to look", not a test.
+- **The `Req-LOG-<n>` form** is written `LOG-1` inside the doc, as `Req-LOG-1` elsewhere.
+- **Regrouping:** the trial first put its rows under one `AGT` area. Ari asked for capabilities instead, grouped by use
+  (fetch with extraction, validation named for what it checks), and the rows were re-coded the same day.
+- **Gloss column:** writing 7 short labels was quick, and the checker caught the one paraphrase of a plan's gloss
+  (A5-D6's). The labels for the other alpha sections should be written as each slice runs, not afterwards.
+
+The backfill is finished, so a change to any alpha requirement is made here: edit or supersede its row and add a
+`Req-LOG-<n>` row (§4).
+
+## 6. Ripple checklist: when a requirement changes
+
+A changed requirement usually has consequences in other documents. Check each and write down the ones that apply
+(in the change-log row, or the plan that carries the work):
+
+- [ ] `arch-initial.md`: does the design still deliver it?
+- [ ] `data-model-initial.md`: a new field, constraint or table?
+- [ ] `api-contract.md` and `app/schemas.py`: a changed response shape (then `make types`)?
+- [ ] `deferred.md`: does it close or reopen a `DEF-<n>`?
+- [ ] The build plan or milestone plan that builds it: does it cite the `Req-` ID with a gloss?
+- [ ] The evaluation labels and accuracy standard, if it changes what counts as a correct extraction.
+- [ ] `project-overview.md`: only if the vision itself moved.

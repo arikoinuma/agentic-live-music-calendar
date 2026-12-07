@@ -10,6 +10,8 @@
 
 **Designations:** the plan's own IDs (decisions, deferred items) use the scope `Beta` (`Beta-D1`, `Beta-DF1`), as `Dep` does for the deployment plan. Each milestone, when planned, gets its own scope `Beta<n>` (`Beta1-D2`, `Beta3-K1`); the hyphen tells the two apart. Bare IDs appear only inside the document that defines them. See `conventions.md`.
 
+**Requirements:** Beta's requirement changes are recorded in `docs/arch/requirements-master.md` (the one current requirements document, with `Req-` IDs and a change log), not in this plan. A milestone here cites the requirement it builds as `Req-<AREA>-<n>` with a gloss, and does not restate it. `requirements-initial.md` is frozen.
+
 **Purpose:** The alpha is live at `msp.pebblebeats.com` and its worker runs daily. Beta adds the functionality that makes the application ready to start production usage.
 
 Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha left open, and `deferred.md` for the register this scope was chosen from.
@@ -24,16 +26,9 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 
 ## 2. Workstreams and milestones
 
-A **workstream** is an area of the code and the services around it. Milestones in different workstreams can run in parallel, except where §4 says they can't.
+A **workstream** is an area of the code and the services around it. The six workstreams (Pipeline, Product, Platform, Operations, Admin, Quality), what each one is and where it lives are defined in `conventions.md` ("Terms"), because they outlast Beta and other documents use them. This plan assigns each milestone to the workstream where most of its work lands, with a secondary one where it reaches into another. Milestones in different workstreams can run in parallel, except where §4 says they can't.
 
-| Workstream | What it is | Where it lives |
-|---|---|---|
-| **Pipeline** | The agent worker: fetch, extract, validate, reconcile, commit | `apps/api/agent_worker/` |
-| **Product** | The data model, API and public calendar | `apps/api/app/`, `apps/calendar/`, `app/schemas.py` and the generated contract |
-| **Platform** | Security and access for anonymous users | The API and the Next.js request path |
-| **Operations** | Hosted services, CI and runbooks | Railway, Vercel, Neon, R2, `.github/`, `Makefile` |
-| **Admin** | The operator-facing surface | `apps/admin/` (an untouched template today, `arch-initial.md` §7) and the MCP admin server |
-| **Quality** | Conventions and review findings that cut across the repo | The whole repo |
+A workstream is not a requirement **capability** (`requirements-master.md`, "Capabilities"): a capability says what the app must do, a workstream says where the work happens, and one requirement can span workstreams. A requirement never records its workstream, because its ID is permanent while the code that builds it can be reorganized; follow its `Built by` milestone to the table below.
 
 | Milestone | Name | Workstream | Covers |
 |---|---|---|---|
@@ -43,7 +38,7 @@ A **workstream** is an area of the code and the services around it. Milestones i
 | Beta4 | Hardening for anonymous users | Platform | [DEF-5: Rate limiting, and the unused dependencies], [DEF-48: Authenticating /docs: identity, sessions and CSRF], [DEF-52: PQR1-5's id-list length cap], [DEF-51: Review findings that belong before anonymous users] (part: PQR1-20, PQR1-21, PQR1-22) |
 | Beta5 | Community edits and flags | Product, with Platform | [DEF-11: Public edit and flag endpoints, with Turnstile and Resend], [DEF-14: Protection tiers and a contributor trust tier] |
 | Beta6 | Run health and review queues | Admin | [DEF-21: Production run-health monitoring in the admin app], [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
-| Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], DEF-16, [DEF-46: Running B6's end-to-end suite against a deployed staging] |
+| Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], [DEF-1: Lifespan startup failure on a Railway deploy (unverified)], [DEF-46: Running B6's end-to-end suite against a deployed staging] |
 | Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), [DEF-54: American spelling: labeled] |
 
 ## 3. Milestones
@@ -351,9 +346,9 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 - **What.** The hosted phase "may want the same suite against a deployed preview". The harness takes `E2E_BASE_URL`-style configuration, but B6 built it for the local stack only: the real FastAPI app serving `sample_data.py`, started by Playwright's `webServer` on dedicated ports (API 8101, proxy 8102, Next 3100), with a pinned test clock.
 - **Open point.** The suite relies on deterministic sample data, so what a deployed staging must hold for it to pass is part of this item (see §4).
 
-#### DEF-16 — C10-U3: a lifespan startup failure on Railway
+#### DEF-1 — C10-U3: a lifespan startup failure on Railway
 
-**Gloss:** The display_artists field: artist text as written
+**Gloss:** Lifespan startup failure on a Railway deploy (unverified)
 *Source: `c10-wiring-and-guard-rails.md` ([C10-U3: lifespan failure keeps old deployment]); `environments.md`.*
 
 - **The check.** Delete `API_SHARED_SECRET` on staging and watch the redeploy fail while the old deploy keeps serving.
@@ -429,6 +424,7 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 - Richer listings is **not** split.
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
+- Requirements live in one current document, `docs/arch/requirements-master.md`, with the alpha's frozen in `requirements-initial.md` and every change logged with the old wording quoted.
 
 **Decided December 3, 2026:** [DEF-21: Production run-health monitoring in the admin app] joins Beta ([DEF-22: Review flag and surface for uncertain act splits] and [DEF-23: needs_review queue for reconcile's flagged decisions] build on it); [DEF-5: Rate limiting, and the unused dependencies], [DEF-14: Protection tiers and a contributor trust tier] and [DEF-48: Authenticating /docs: identity, sessions and CSRF] join Beta (the public edit and flag endpoints trigger them).
 
