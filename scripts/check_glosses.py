@@ -226,7 +226,7 @@ def main(argv):
     for g in CODE_GLOBS:
         code += glob.glob(g, recursive=True)
     # The two DOC_ROOTS globs overlap (docs/arch/*.md), so de-duplicate before reading.
-    files = sorted(set(f for f in files if f not in EXCLUDE))
+    files = sorted({f for f in files if f not in EXCLUDE})
 
     definitions = {}
     texts = {}
