@@ -18,6 +18,12 @@ own file takes that file's scope; a scoped token is used as written.
 
 Run `python3 scripts/check_glosses.py` for a report (exit 0). `--strict` exits 1 on any problem.
 Until the documentation sweep is finished this is a report, not a gate: it is not part of `make check`.
+
+`--first-mentions` adds a second report for docs: a bare mention of an ID that is defined in another file,
+where it is the first mention in its section (a heading starts a section) and no bracketed citation of it
+came earlier. Convention: the first mention per section carries the gloss, and later mentions stay bare.
+The check skips fenced code and the defining file, and it is not part of the exit status unless `--strict`
+is also given. Code comments are not checked yet.
 """
 
 import glob
@@ -175,15 +181,52 @@ def citations_in(path, lines):
             yield i, key_for(m.group(1), scope), m.group(2)
 
 
+# A bare ID in running text: not inside a citation, not part of a longer word, and not a path segment.
+BARE = re.compile(r"(?<![\w\-\[])(" + ID + r")(?![\w-])")
+
+
+def first_mention_misses(path, lines, definitions):
+    """Return (line number, key) for each bare first mention of a defined ID in a section of this doc.
+
+    A section starts at every heading. Within one, a citation `[ID: gloss]` counts as the gloss-carrying
+    mention; the first bare mention of an ID that has no such citation before it is reported. The
+    defining file is skipped, because its own mentions are the definitions.
+    """
+    scope = scope_of(path)
+    misses = []
+    seen = set()
+    in_fence = False
+    for i, line in enumerate(lines, 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if line.startswith("#"):
+            seen = set()  # a heading starts a new section
+        for m in CITATION.finditer(line):
+            seen.add(key_for(m.group(1), scope))
+        # Blank out the citations so the gloss text inside them is not read as bare mentions.
+        bare_text = CITATION.sub(lambda m: " " * len(m.group(0)), line)
+        for m in BARE.finditer(bare_text):
+            key = key_for(m.group(1), scope)
+            if key in definitions and definitions[key][1] != path and key not in seen:
+                misses.append((i, key))
+                seen.add(key)
+    return misses
+
+
 def main(argv):
     strict = "--strict" in argv
+    first_mentions = "--first-mentions" in argv
     files = []
     for g in DOC_ROOTS:
         files += glob.glob(g, recursive=True)
     code = []
     for g in CODE_GLOBS:
         code += glob.glob(g, recursive=True)
-    files = sorted(f for f in files if f not in EXCLUDE)
+    # The two DOC_ROOTS globs overlap (docs/arch/*.md), so de-duplicate before reading.
+    files = sorted(set(f for f in files if f not in EXCLUDE))
 
     definitions = {}
     texts = {}
@@ -218,7 +261,18 @@ def main(argv):
     )
     for p in problems:
         print(p)
-    return 1 if (strict and problems) else 0
+
+    misses = []
+    if first_mentions:
+        for path in files:  # docs only: code comments are not checked yet
+            for ln, key in first_mention_misses(path, texts[path], definitions):
+                misses.append(f"{path}:{ln}  {key}: first mention in its section has no gloss")
+        print(f"first mentions without a gloss: {len(misses)}")
+        for m in misses:
+            print(m)
+
+    failed = bool(problems) or bool(misses)
+    return 1 if (strict and failed) else 0
 
 
 if __name__ == "__main__":
