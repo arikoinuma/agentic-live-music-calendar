@@ -1,6 +1,6 @@
 # Beta2 — Add venues
 
-**Status:** Survey run on December 8, 2026. Ari has decided on DICE and the iCal reader; the other decisions are open ("Decisions for Ari" below). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
+**Status:** Survey run on December 8, 2026, and Ari has decided which readers Beta2 builds ("Decisions for Ari" below). Open: which gate pages are held out. Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
 **Date:** December 8, 2026
 **Author model:** Claude Sonnet 5.5 (venue list, survey procedure and survey)
 **Reviewer model:** none yet
@@ -117,30 +117,30 @@ Fill one row per venue as the survey goes. The columns:
 | Fine Line Cafe | Plain GET works | HTML only | Needed for door and show time | **Readable now**, without times. Trial (model): all 10 dates; one headliner replaced by its tour name; a themed dance night came back as two acts | `fine_line-2026-12-08.html` |
 | Turf Club | Plain GET works | HTML only | Needed for door and show time | **Readable now**, without times. Trial (model): every listed night found; one headliner (Temples) missed; a cancelled event came back twice with the venue as its act; a private event is listed with no act | `turf_club-2026-12-08.html` |
 | First Avenue | Plain GET works | HTML only | Needed for door and show time | **Readable now** from `?venues=26150`, without times. Trial (model, on the all-rooms page): 77 entries where the page states 71, not checked one by one; 3 two-word act names split in two; merch pop-ups came back as shows; cancelled entries came back a second time | `first_avenue-2026-12-08.html` |
-| Cloudland | Plain GET works; dates only, no act names | Poster images; each date links to a DICE page with JSON-LD | Needed for acts, time and price (on DICE) | **Readable after** a DICE venue-page reader (new). Model route not tried (gate venue). | `cloudland-2026-12-08.html` |
-| Schooner Tavern | Thin page | Images only (one image of the month) | None exist | **Readable after** [DEF-29: Image-based show listings, a third route]. | `schooner-2026-12-08.html` |
+| Cloudland | Plain GET works; dates only, no act names | Poster images; each date links to a DICE page with JSON-LD | Needed for acts, time and price (on DICE) | **Readable after** [DEF-71: A reader for DICE venue pages]. Model route not tried (gate venue). | `cloudland-2026-12-08.html` |
+| Schooner Tavern | Thin page | Images only (one image of the month) | None exist | **Readable after** the browser reader ([DEF-31: Browser fetching, and a sanctioned route for Midway]) with image reading ([DEF-29: Image-based show listings, a third route]). | `schooner-2026-12-08.html` |
 | Bunker's Music Bar & Grill | Thin page (the site is drawn by script) | Google Calendar; public `.ics`, id found in the site's script | Not needed | **Readable after** an iCal reader ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]). | `bunkers-2026-12-08.html` |
 | Driftwood Char Bar | Plain GET works; no listings in the page | Google Calendar; public `.ics` | Not needed | **Readable after** an iCal reader ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]). Model route not tried (gate venue). | `driftwood-2026-12-08.html` |
 | Uptown Arthouse Theater & Gallery | Plain GET works; no listings in the page | Google Calendar; public `.ics` | Not needed | **Readable after** an iCal reader ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]). | `uptown_arthouse-2026-12-08.html` |
 | 331 Club | Plain GET works | HTML only | None exist | **Readable now.** Model route not tried (gate venue). | `331-2026-12-08.html` |
-| Green Room | Plain GET works; no listings in the page | VenuePilot widget, which calls `venuepilot.co/graphql` | Not checked | **Readable after** a VenuePilot reader (new) or [DEF-31: Browser fetching, and a sanctioned route for Midway]. Model route not tried (gate venue). | `green_room-2026-12-08.html` |
-| The Dubliner Pub | Plain GET works | HTML only | Not needed | **Readable after a long-answer fix** (new). Trial (model): failed twice, the answer ran past the output limit; the cut-off answer also gave descriptions as titles | `dubliner-2026-12-08.html` |
+| Green Room | Plain GET works; no listings in the page | VenuePilot widget, which calls `venuepilot.co/graphql` | Not checked | **Readable after** the browser reader ([DEF-31: Browser fetching, and a sanctioned route for Midway]). Model route not tried (gate venue). | `green_room-2026-12-08.html` |
+| The Dubliner Pub | Plain GET works | HTML only | Not needed | **Readable after a long-answer fix** ([DEF-72: Calendar pages that overrun the model's output limit]). Trial (model): failed twice, the answer ran past the output limit; the cut-off answer also gave descriptions as titles | `dubliner-2026-12-08.html` |
 | Amsterdam Bar and Grill | Plain GET works | HTML only (JSON-LD on detail pages) | Not needed | **Readable now.** Model route not tried (gate venue). | `amsterdam-2026-12-08.html` |
-| Underground Music Venue | Plain GET works; no listings in the page | DICE widget; DICE's two venue pages carry JSON-LD | Not needed | **Readable after** a DICE venue-page reader (new) or [DEF-31: Browser fetching, and a sanctioned route for Midway]. | `underground-2026-12-08.html` |
+| Underground Music Venue | Plain GET works; no listings in the page | DICE widget; DICE's two venue pages carry JSON-LD | Not needed | **Readable after** [DEF-71: A reader for DICE venue pages]. | `underground-2026-12-08.html` |
 | The Hook & Ladder | Plain GET works | Embedded events (`<astro-island>`) | Not needed | **Readable now.** Model route not tried (gate venue). | `hook_ladder-2026-12-08.html` |
-| Zhora Darling | Thin page | DICE widget; DICE's venue page carries JSON-LD | Not needed | **Readable after** a DICE venue-page reader (new) or [DEF-31: Browser fetching, and a sanctioned route for Midway]. Model route not tried (gate venue). | `zhora-2026-12-08.html` |
-| The Midway Saloon | Thin page (no bot check today) | Popmenu widget, which calls the site's `/graphql` | Not checked | **Readable after** [DEF-31: Browser fetching, and a sanctioned route for Midway]. | `midway-2026-12-08.html` |
+| Zhora Darling | Thin page | DICE widget; DICE's venue page carries JSON-LD | Not needed | **Readable after** [DEF-71: A reader for DICE venue pages]. Model route not tried (gate venue). | `zhora-2026-12-08.html` |
+| The Midway Saloon | Thin page (no bot check today) | Popmenu widget, which calls the site's `/graphql` | Not checked | **Readable after** the browser reader ([DEF-31: Browser fetching, and a sanctioned route for Midway]). | `midway-2026-12-08.html` |
 | MetroNOME Brewery | Plain GET works; the age check does not block it | JSON-LD and `.ics` | Not needed | **Readable now**, one week only; an iCal reader reads further. Model route not tried (gate venue). | `metronome-2026-12-08.html` |
 | Minnesota Music Cafe | Plain GET works | HTML only (a table) | None exist | **Readable now.** Trial (model): every listed night found; 2 holiday greetings came back as shows; the New Year's Eve band was missed; one name respelled | `mn_music_cafe-2026-12-08.html` |
-| Blues Saloon | Plain GET works; no acts or dates in the text | Banner images; each links to `Act_YYYY-M-D.html` | Detail pages hold the date and times | **Readable after** a link-address reader (new) or [DEF-29: Image-based show listings, a third route]. | `blues_saloon-2026-12-08.html` |
+| Blues Saloon | Plain GET works; no acts or dates in the text | Banner images; each links to `Act_YYYY-M-D.html` | Detail pages hold the date and times | **Readable after** the browser reader ([DEF-31: Browser fetching, and a sanctioned route for Midway]) with image reading ([DEF-29: Image-based show listings, a third route]). | `blues_saloon-2026-12-08.html` |
 | Padraigs Brewery | Plain GET works; the age check does not block it | HTML month grid, from a Google Calendar with a public `.ics` | None exist | **Readable now**, current month only. Trial (model): all 5 "Live Music" nights right with times; the other 15 entries (trivia, games, sessions, a watch party) came back as shows with no act | `padraigs-2026-12-08.html` |
 | Dakota | Plain GET works | JSON-LD and `.ics` | Needed for price | **Readable now.** Model route not tried (gate venue). | `dakota-2026-12-08.html` |
 | Icehouse | Plain GET works | HTML only (JSON-LD on detail pages) | Not needed (they add the age limit) | **Readable now.** Model route not tried (gate venue). | `icehouse-2026-12-08.html` |
 | The Cedar Cultural Center | Plain GET works | HTML only (an `.ics` link per event) | Needed for door time and seating | **Readable now.** Model route not tried (gate venue). | `cedar-2026-12-08.html` |
 | The Cabooze | Plain GET works | HTML only | Not needed | **Readable now.** Trial (model): all 9 dates and times right; 7 are named nights and came back with no act | `cabooze-2026-12-08.html` |
-| Berlin | Plain GET works | HTML only (JSON-LD on detail pages) | Not needed | **Readable after a long-answer fix** (new). Trial (model): failed twice, the answer ran past the output limit | `berlin-2026-12-08.html` |
-| Crooners Supper Club | Plain GET works; the page says "No events found" | The site's own JSON endpoint, named in the page | Needed for door time only | **Readable after** a Crooners JSON reader (new). | `crooners-2026-12-08.html` |
-| The Aster Cafe | Plain GET works; no listings in the page | EventsCalendar.com widget (JSON) | Not needed | **Readable after** an EventsCalendar reader (new) or [DEF-31: Browser fetching, and a sanctioned route for Midway]. | `aster-2026-12-08.html` |
+| Berlin | Plain GET works | HTML only (JSON-LD on detail pages) | Not needed | **Readable after a long-answer fix** ([DEF-72: Calendar pages that overrun the model's output limit]). Trial (model): failed twice, the answer ran past the output limit | `berlin-2026-12-08.html` |
+| Crooners Supper Club | Plain GET works; the page says "No events found" | The site's own JSON endpoint, named in the page | Needed for door time only | **Readable after** the browser reader ([DEF-31: Browser fetching, and a sanctioned route for Midway]). | `crooners-2026-12-08.html` |
+| The Aster Cafe | Plain GET works; no listings in the page | EventsCalendar.com widget (JSON) | Not needed | **Readable after** the browser reader ([DEF-31: Browser fetching, and a sanctioned route for Midway]). | `aster-2026-12-08.html` |
 | Shamrocks | Plain GET works | HTML only | None exist | **Readable now.** Trial (model): all 10 shows right | `shamrocks-2026-12-08.html` |
 | The Mudd Room | Plain GET works | HTML only | Not needed | **Readable now.** Trial (model): all 6 music nights right (one duo split in two); 3 non-music entries came back as shows with no act | `mudd_room-2026-12-08.html` |
 | The Dog House | Plain GET works | JSON-LD and `.ics` | Not needed | **Readable now.** Trial (structured route): 50 events with exact dates, past days included; 6 bands named; 2 music nights got no act; bingo, poker and karaoke are included | `dog_house-2026-12-08.html` |
@@ -208,23 +208,19 @@ Fill one row per venue as the survey goes. The columns:
 | Reader | Item | Venues it unlocks | Count (gate) |
 |---|---|---|---|
 | None: the pipeline as it stands | — | First Avenue, Fine Line, Turf Club, 331 Club, Amsterdam, Hook & Ladder, Minnesota Music Cafe, Padraigs, MetroNOME, Dakota, Icehouse, Cedar, Cabooze, Shamrocks, Mudd Room, Dog House, Ginkgo | 17 (7) |
-| Long-answer fix (no new reader) | new | Dubliner, Berlin | 2 (0) |
+| Long-answer fix (no new reader) | [DEF-72: Calendar pages that overrun the model's output limit] | Dubliner, Berlin | 2 (0) |
 | iCal reader, with recurrence rules | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader] | Bunker's, Driftwood, Uptown Arthouse; also lengthens Padraigs and MetroNOME | 3 (1) |
-| DICE venue-page reader | new | Cloudland, Zhora Darling, Underground | 3 (2) |
-| VenuePilot reader | new, or [DEF-31: Browser fetching, and a sanctioned route for Midway] | Green Room | 1 (1) |
-| Crooners JSON reader | new | Crooners | 1 (0) |
-| EventsCalendar reader | new, or [DEF-31: Browser fetching, and a sanctioned route for Midway] | Aster Cafe | 1 (0) |
-| Browser fetching | [DEF-31: Browser fetching, and a sanctioned route for Midway] | Midway | 1 (0) |
-| Link-address reader | new, or [DEF-29: Image-based show listings, a third route] | Blues Saloon | 1 (0) |
-| Image route | [DEF-29: Image-based show listings, a third route] | Schooner | 1 (0) |
+| DICE venue-page reader | [DEF-71: A reader for DICE venue pages] | Cloudland, Zhora Darling, Underground | 3 (2) |
+| Browser reader, with image reading | [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route] | Green Room, Crooners, Aster Cafe, Midway, Schooner, Blues Saloon | 6 (1) |
 
 **What each choice costs and gives**
 
 - **Long-answer fix.** Needed before Dubliner and Berlin can be read at all; find where the output limit goes first. **Cedar and Dakota may hit it too:** their page text (57,000 and 29,000 characters) is longer than Berlin's (24,000). As gate venues they were not tried. Length alone does not decide it: First Avenue's page (23,000) went through.
 - **iCal reader.** The clearest case: three venues cannot be read without it, the feeds are public, and it needs no model for dates and times. The work is recurrence rules, UTC times, all-day events with the time in the title (Driftwood), and telling music from trivia. Each venue's feed address has to be stored with the venue.
 - **DICE venue-page reader.** Small: DICE's venue page lists its events as schema.org data inside a `Place` object, which today's JSON-LD reader does not look into. It gives name, start, price and image on a plain GET, and no list was cut off. It reads **dice.fm rather than the venue's site**, which Ari has approved (decision 2 below).
-- **Browser fetching.** One build would cover Green Room, Midway, Aster, Crooners, Zhora and Underground (6), with the model reading the rendered text. It does not help the three Google Calendar venues (the calendar sits in a frame from another site), Cloudland or Schooner. It needs Chromium in the worker image.
-- **Single-venue readers.** Crooners is a plain GET with 101 events, rooms and prices. Green Room is a gate venue, and its reader would POST to VenuePilot's API, which the survey did not try. Aster is a GET with two parameters.
+- **Browser reader** (decisions 3 and 4). For Green Room, Crooners, Aster and Midway the model reads the rendered text. **A browser alone reads nothing new at Schooner and Blues Saloon:** their listings are pictures, so the model has to read a screenshot. The image call exists (`extract_image`); the route around it does not. Blues Saloon's banners print the date, time, act and price (seen in Chrome, December 8). The worker image needs Chromium.
+- **Not yet checked for the browser reader:** no model has read any of these six rendered pages. Crooners holds 101 events, so it may overrun the output limit ([DEF-72: Calendar pages that overrun the model's output limit]). Whether the hosted model reads images was not checked. If Midway's bot check comes back, it is not worked around.
+- **Plain feeds found, not used:** Crooners' JSON endpoint, Green Room's VenuePilot API (untried) and Aster's widget endpoint are the fallback if the browser reads one of these badly.
 - **Detail pages** ([DEF-39: The detail-page fetch], [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing]) matter most for the First Avenue family: no times without them, at four venues counting 7th St Entry ([A2.1-E9: First Avenue detail pages for times]). Cedar (doors), Dakota and Ginkgo (price) are smaller cases.
 
 **Coverage that is thinner than "Readable now" suggests**
@@ -234,7 +230,7 @@ Fill one row per venue as the survey goes. The columns:
 - Cedar and Berlin list 30 past events on the same page, which the reader or the reconcile step has to leave out.
 - Dog House, Padraigs, MetroNOME, Dubliner and the feed venues mix in trivia, poker, karaoke and the like.
 
-**Candidates for listing without a calendar** ([Req-VEN-11: a venue with no readable calendar is still listed]): Schooner (an image route for one venue), Blues Saloon (a reader that fits one site's link names) and Midway (a browser for a handful of mostly weekly entries).
+**Venues listed without a calendar:** none planned. [Req-VEN-11: a venue with no readable calendar is still listed] applies to any venue whose reader does not work out.
 
 ### Decisions for Ari
 
@@ -242,11 +238,11 @@ Fill one row per venue as the survey goes. The columns:
 2. **May the worker read a venue's DICE page** instead of the venue's own site? **Decided: yes (Ari, December 8, 2026).** So Beta2 builds the DICE venue-page reader, for Cloudland, Zhora Darling and Underground (two pages, one per room). Checked the same day:
    - `https://dice.fm/robots.txt` allows every path to a general user agent, which the worker's is. It signals `search=yes, ai-train=no, use=reference` and says nothing about `ai-input`; it blocks named AI crawlers. The structured route still sends event titles to the model to split out the acts.
    - **DICE's terms of use were not read.** The page the venue pages link to is behind a bot check, which was not worked around: <https://dicefm.zendesk.com/hc/sections/4412940081425-Terms-of-Use>.
-3. **Green Room, Crooners, Aster, Midway: single-venue readers, a browser, or no calendar?** Recommended: the Crooners and Green Room readers now; Aster and Midway wait. A browser becomes the better choice if more venues of this kind turn up.
-4. **Do Schooner and Blues Saloon stay listed without a calendar for now?** Recommended: yes.
+3. **Green Room, Crooners, Aster, Midway: single-venue readers, a browser, or no calendar?** **Decided: one browser fetch for all four (Ari, December 8, 2026).**
+4. **Do Schooner and Blues Saloon stay listed without a calendar for now?** **Decided: no (Ari, December 8, 2026): "the browser reader should read both".** That takes image reading as well as a browser (see "Browser reader" above).
 5. **Which gate pages are held out?** The 11 gate captures have had no model run on them. For Cloudland, Zhora, Driftwood and Green Room, the page to hold out is the new reader's source, not this capture.
 
-Still to do after these: update the build plan's Beta2 items and `docs/dev/deferred.md` for the new readers, then `/plan-milestone Beta2`.
+The build plan's Beta2 section and `docs/dev/deferred.md` carry these decisions. Next: `/plan-milestone Beta2`.
 
 ## Not in the survey
 

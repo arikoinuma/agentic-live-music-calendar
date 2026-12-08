@@ -33,7 +33,7 @@ A workstream is not a requirement **capability** (`requirements-master.md`, "Cap
 | Milestone | Name | Workstream | Covers |
 |---|---|---|---|
 | Beta1 | Richer listings | Product, with Pipeline | [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-39: The detail-page fetch], [DEF-16: The display_artists field: artist text as written], [DEF-33: Per-act start times on the title-split route], [DEF-10: Showing cancelled and postponed shows with their status] |
-| Beta2 | Venue coverage | Pipeline, with Operations | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route] |
+| Beta2 | Venue coverage | Pipeline, with Operations | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route], [DEF-71: A reader for DICE venue pages], [DEF-72: Calendar pages that overrun the model's output limit] |
 | Beta3 | Extraction accuracy | Pipeline | [DEF-67: The accuracy standard is not met], [DEF-61: The labeled accuracy sample, and the snapshot sampler], [DEF-38: Revisiting confidence-based routing], [DEF-35: A2.1's remaining explorations] |
 | Beta4 | Hardening for anonymous users | Platform | [DEF-5: Rate limiting, and the unused dependencies], [DEF-48: Authenticating /docs: identity, sessions and CSRF], [DEF-52: PQR1-5's id-list length cap], [DEF-51: Review findings that belong before anonymous users] (part: [PQR1-20: List endpoints are unpaginated and sorted in Python], [PQR1-21: The fetch trusts venue.calendar_url completely], [PQR1-22: Prompt injection is accepted by design, with one edge remaining]) |
 | Beta5 | Community edits and flags | Product, with Platform | [DEF-11: Public edit and flag endpoints, with Turnstile and Resend], [DEF-14: Protection tiers and a contributor trust tier] |
@@ -152,6 +152,16 @@ Venues the alpha's fetch and extraction can't read yet. A2.1 found each case in 
 
 **The venue list, the survey procedure and its results** are in the milestone's plan file, `docs/dev/implementations/beta/beta2-add-venues.md`. The list has 31 venues in 10 categories (the category is a guess from Ari's notes until the survey), and Ari chose which of them gate Beta3's accuracy check: one or two per category, with First Avenue's three covered by 7th St Entry.
 
+**What Beta2 builds (Ari, December 8, 2026, after the survey).** 17 of the 31 venues are read by the pipeline as it stands. The other 14 need the following. The evidence is in the milestone's plan file.
+
+| Build | Venues | Item |
+|---|---|---|
+| A fix for long answers | Dubliner, Berlin | [DEF-72: Calendar pages that overrun the model's output limit] |
+| An iCal reader | Bunker's, Driftwood, Uptown Arthouse | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], the iCal part ([A2.1-E11: iCal reader for calendar feeds]) |
+| A DICE venue-page reader | Cloudland, Zhora Darling, Underground | [DEF-71: A reader for DICE venue pages] |
+| A browser reader | Green Room, Crooners, Aster Cafe, Midway | [DEF-31: Browser fetching, and a sanctioned route for Midway] |
+| The browser reader, plus image reading | Schooner, Blues Saloon | [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route] |
+
 #### DEF-30 — Deeper venue sources
 
 **Gloss:** Deeper venue sources: detail pages, Mortimer's data, an iCal reader
@@ -178,6 +188,7 @@ No trigger was recorded; it is Ari's call, and Beta is the trigger.
   **Gloss:** a sanctioned route for Midway
 
   Midway answers the plain fetch with a Cloudflare bot challenge, which this project will not try to get past ([A2.1-D3: unreachable venues stay out of A2.1]). The way back is a sanctioned route: asking the venue, or a public feed.
+- **After the Beta2 survey (December 8, 2026).** Zhora no longer needs a browser ([DEF-71: A reader for DICE venue pages]), and Midway answered a plain fetch with a 200 and no bot challenge, though its listings are drawn by script. Ari chose one browser reader for Green Room, Crooners, Aster Cafe, Midway, Schooner and Blues Saloon.
 - **What a browser costs the worker.** C8-D2 chose `python:3.13-slim` with `uv` for the worker image and installed **no browser**. When a venue needs one, that milestone adds the base image or `playwright install --with-deps chromium`, and a test that the browser starts. (The `playwright` Python package is already a dependency.)
 - **A related, larger idea not in Beta** (`arch-initial.md` §11): fetching every page through a headless browser set to the metro timezone, comparing extraction with the rendered page, and a screenshot audit. Found on Hook & Ladder, whose page states evening dates one day late in the fetched HTML; C6.1 reads the embedded events instead. It is [DEF-32: Metro-timezone browser fetch, compared with the rendered page] in the register and waits for a second venue with a rendering-dependent error.
 
@@ -192,7 +203,25 @@ No trigger was recorded; it is Ari's call, and Beta is the trigger.
   2. **One vision call per poster.** About 15 for Terminal Bar's October page: slow on the development laptop, cheap on hosted inference (DeepInfra).
   3. **Merge with the text listings.** Where the text already gives dates and acts, a poster supplies the fields the text lacks, mainly start times. Match it to its listing by date and identifying words of its acts, like the cancelled-listing merge (`agent_worker/status_check.py`): no match means no new show unless the page supports it. A venue that lists shows *only* as images skips the merge, and its posters become the listings.
   4. **Validate the image route on its own.** A poster's "9PM" has landed in `end_time` ([A2-F6: invented values in new fields], seen again in A2.1), a wrong value under the accuracy standard. Add a check for it before the route's output is trusted.
-- **Reopens when** more venues turn out to need it (Ari, October 11, 2026), which is what Beta's venue additions will show. Evidence: [A2.1-E6: group a date's lines before the model] and [A2.1-E7: shows listed only in images] in `a2.1-extraction-reliability.md`.
+- **Reopened (December 8, 2026).** The Beta2 survey found two venues whose listings are only pictures, Schooner and Blues Saloon, and Ari wants both read. The picture can come from the browser reader's screenshot.
+- **Reopens when** (the condition that was recorded) more venues turn out to need it (Ari, October 11, 2026), which is what Beta's venue additions will show. Evidence: [A2.1-E6: group a date's lines before the model] and [A2.1-E7: shows listed only in images] in `a2.1-extraction-reliability.md`.
+
+#### DEF-71 — DICE venue pages
+
+**Gloss:** A reader for DICE venue pages
+*Source: `implementations/beta/beta2-add-venues.md`, decision 2.*
+
+- **The problem.** Cloudland, Zhora Darling and Underground show their listings through DICE, so their own pages give a plain fetch no usable shows.
+- **The build.** DICE's venue page (`dice.fm/venue/...`) lists the events as schema.org data under a `Place` object's `event` key, which `sources/jsonld.py` does not look into. Underground has two pages, one per room.
+- **Decided (Ari, December 8, 2026):** the worker may read dice.fm instead of the venue's own site. DICE's `robots.txt` allows the pages to a general user agent. Its terms of use were not read (behind a bot check).
+
+#### DEF-72 — Long answers
+
+**Gloss:** Calendar pages that overrun the model's output limit
+*Source: `implementations/beta/beta2-add-venues.md`, "How the survey was run"; `notes.md`.*
+
+- **The problem.** Dubliner and Berlin fail with `IncompleteOutputException`: all 16,000 output tokens (`RequestOptions.max_tokens`) are used after 49 and 44 listings. Cedar and Dakota have longer pages and were not tried.
+- **First step:** find out what uses the limit, since those answers are far shorter than 16,000 tokens should give. The fix is not designed.
 
 ### Beta3 — Extraction accuracy (Pipeline)
 
@@ -475,6 +504,7 @@ Ari's order for the first three is Beta1, Beta2, Beta3 (December 8, 2026; on Dec
 - The new Beta1 fields fall under [Req-EXT-12: extraction accuracy standard]'s "other fields" rule (a missed value is tolerated, a wrong one never). Ari: "generally yes", and the accuracy rule itself is to be revisited (December 8, 2026).
 - Beta2 and Beta3 swapped: venues are added before the accuracy work, so each venue's accuracy is handled once, at the end (December 8, 2026). A new Beta9 covers usage analytics. Venue submissions from visitors are suggestions the operator reviews, never automatic additions.
 - Beta1's requirements are written as rows in `requirements-master.md`, one statement a reader could test, with the design detail kept in this plan (December 7, 2026).
+- Beta2's readers, after its venue survey (December 8, 2026): an iCal reader, a DICE venue-page reader and one browser reader, which also has to read the two venues whose listings are pictures.
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
 - Requirements live in one current document, `docs/arch/requirements-master.md`, with the alpha's frozen in `requirements-initial.md` and every change logged with the old wording quoted.
