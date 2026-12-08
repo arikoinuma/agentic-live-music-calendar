@@ -52,13 +52,32 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 
 **Requirements (Ari, December 7, 2026).** Beta1 changes or adds these rows in `requirements-master.md`; the design detail below stays here, and each row names the item that carries it.
 
-| Change | Rows |
-|---|---|
-| Shows cancelled and postponed shows | [Req-SHW-1: cancelled shows displayed with status] (reworded; [Req-REC-1: cancelled listings extracted, not displayed] is superseded once built). The postponed-to-rescheduled link is deferred: [Req-SHW-17: postponed show links to its new date] |
-| Visitor-facing fields | [Req-SHW-10: ticket link shown], [Req-SHW-11: door time shown], [Req-SHW-12: listing description shown], [Req-SHW-13: room shown inside the venue's column], [Req-SHW-15: pricing shown as the venue wrote it], [Req-SHW-16: pricing shown as tiers] |
-| Rooms | [Req-VEN-7: venue lists its rooms]; [Req-SHW-14: show details inherited from room, then venue] replaces [Req-SHW-4: show details inherited from the venue] |
-| Extraction | [Req-EXT-15: ticket link extracted], [Req-EXT-16: door time only from an explicit field], [Req-EXT-17: description copied, not summarized], [Req-EXT-18: room chosen from the venue's own list], [Req-EXT-19: pricing words copied as written], [Req-EXT-20: pricing tiers only where the text states them], [Req-EXT-21: a listing's detail page followed for richer fields], [Req-EXT-22: per-act start times on every route], [Req-EXT-23: artist text captured as the venue wrote it] |
-| `display_artists` | [Req-SHW-9: artist text shown as the venue wrote it] moves from `Deferred` to `Planned` |
+- **Cancelled and postponed shows**
+  - [Req-SHW-1: cancelled shows displayed with status] (reworded)
+  - [Req-REC-1: cancelled listings extracted, not displayed] is superseded once SHW-1 is built
+  - [Req-SHW-17: postponed show links to its new date] is deferred
+- **Visitor-facing fields**
+  - [Req-SHW-10: ticket link shown]
+  - [Req-SHW-11: door time shown]
+  - [Req-SHW-12: listing description shown]
+  - [Req-SHW-13: room shown inside the venue's column]
+  - [Req-SHW-15: pricing shown as the venue wrote it]
+  - [Req-SHW-16: pricing shown as tiers]
+- **Rooms**
+  - [Req-VEN-7: venue lists its rooms]
+  - [Req-SHW-14: show details inherited from room, then venue] replaces [Req-SHW-4: show details inherited from the venue]
+- **Extraction**
+  - [Req-EXT-15: ticket link extracted]
+  - [Req-EXT-16: door time only from an explicit field]
+  - [Req-EXT-17: description copied, not summarized]
+  - [Req-EXT-18: room chosen from the venue's own list]
+  - [Req-EXT-19: pricing words copied as written]
+  - [Req-EXT-20: pricing tiers only where the text states them]
+  - [Req-EXT-21: a listing's detail page followed for richer fields]
+  - [Req-EXT-22: per-act start times on every route]
+  - [Req-EXT-23: artist text captured as the venue wrote it]
+- **`display_artists`**
+  - [Req-SHW-9: artist text shown as the venue wrote it] moves from `Deferred` to `Planned`
 
 #### DEF-9 — The richer fields
 
