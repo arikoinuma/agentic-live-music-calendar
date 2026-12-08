@@ -127,7 +127,7 @@ mypy, pytest) and is not in the pipeline.
 ## Current phase
 
 **Beta is being built.** Its plan is `docs/dev/beta-build-plan.md` (a draft so far: the scope, milestones Beta1 to
-Beta8 and their dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
+Beta9 and their dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
 `docs/dev/implementations/` before any code), and its scope came from the deferred register, `docs/dev/deferred.md`.
 
 Production is public at `msp.pebblebeats.com` and its worker runs daily at 10:00 UTC. Merging to `main` deploys

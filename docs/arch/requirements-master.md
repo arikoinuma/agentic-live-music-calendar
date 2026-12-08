@@ -59,7 +59,7 @@ should survive a change in how it is built.
 | `GLB` | Global | Responsive layout, accessibility | Global Requirements |
 | `NAV` | Views and URL scheme | Which views exist and their URLs | Main Views & URL Scheme |
 | `CAL` | Calendar | The calendar, its filters, the day view | Calendar; /Day view |
-| `VEN` | Venues | Venue pages and data, and submitting a new venue | Venue; Venues; New Venue Submission Workflow |
+| `VEN` | Venues | Venue pages and data, which venues are covered, and suggesting a new venue | Venue; Venues; New Venue Submission Workflow |
 | `ART` | Artists | Artist pages and data, and how artist records are created and matched | Artist; Artists; Agent Artist Creation & Matching |
 | `SHW` | Shows | Show fields, and how a show is displayed | Show |
 | `EVT` | Events | Events (festivals) | Event |
@@ -72,6 +72,7 @@ should survive a change in how it is built.
 | `CMT` | Community edits and flags | Public edits and flags, protection tiers, flags that trigger a re-fetch. Beta5 brings them | Manual & Flagged Re-processing (the flag bullet); `project-overview.md` |
 | `ADM` | Operator tools | Triggering and re-running runs, run health, review queues. Beta6 brings the rest | Manual & Flagged Re-processing (the admin bullet) |
 | `OPS` | Scheduled runs, hosting and release | The daily run, and how releases reach production | Agentic Workflow Requirements (v1) ("run once a day") |
+| `ANL` | Usage analytics | Measuring how visitors use the app: page views, visitors, clicks, and which venues and artists get attention. Beta9 brings it | — |
 
 `LOG` is not a capability: it is the form of a change-log row (§4).
 
@@ -141,9 +142,12 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | VEN-2 | venue social accounts by type | A venue can have many social accounts, each with a type (Instagram, YouTube, TikTok and so on). | | Deferred | | `requirements-initial.md`, Venue; [DEF-12: Genre, instrument and member vocabularies, and socials on venues and artists] |
 | VEN-3 | venue page includes its calendar | A venue page contains the default calendar filtered to that venue. Doing more than moving back and forth in time on it means leaving for the calendar page. | v0.1 | Built | B4 | `requirements-initial.md`, Venue |
 | VEN-4 | venues list sorted by name | A venues page lists all venues alphabetically by name, each linking to its venue page. | v0.1 | Built | B2 | `requirements-initial.md`, Venues |
-| VEN-5 | any visitor can submit a venue | Any user can submit a new venue, with at least a name and a live music calendar URL. | v0.2 | Planned | Beta5 | `requirements-initial.md`, Venue and New Venue Submission Workflow; [DEF-11: Public edit and flag endpoints, with Turnstile and Resend] |
-| VEN-6 | submission fetched and checked before scheduling | Before a submitted venue joins the fetch schedule, the system fetches its URL and confirms it contains show listings. If the scan produces credible shows, the venue is added automatically; if not, the submission is marked invalid. The attempt has its own audit trail entries and likely its own review queue. | v0.2 | Planned | Beta5 | `requirements-initial.md`, New Venue Submission Workflow; DEF-11 |
+| VEN-5 | any visitor can suggest a venue | Any user can suggest a new venue, with at least a name and a live music calendar URL. A suggestion is reviewed by the operator and is never added automatically. | v0.2 | Planned | Beta5 | [LOG-4: venue submissions become suggestions]; `requirements-initial.md`, Venue and New Venue Submission Workflow; DEF-11 |
+| VEN-6 | suggestion fetched and checked for the operator | When a venue is suggested, the system fetches its URL and reports whether it contains show listings, to help the operator decide. The attempt has its own audit trail entries and likely its own review queue. | v0.2 | Planned | Beta5 | [LOG-4: venue submissions become suggestions]; `requirements-initial.md`, New Venue Submission Workflow; DEF-11 |
 | VEN-7 | venue lists its rooms | A venue can list its rooms, each with a name and optionally a capacity, seating, setting and age restriction. | v0.2 | Planned | Beta1 | Ari, November 4, 2026 (`beta-build-plan.md`, Beta1); [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing] |
+| VEN-8 | venues chosen by the operator | The venues on the calendar are selected by the operator by hand, not added automatically. | v0.1 | Built | A1 | Ari, December 8, 2026 (`requirements-initial.md`, Agent Starting Data, already works this way) |
+| VEN-9 | a venue needs a website with a calendar page | A venue is added only if it has its own website with a calendar page. A venue known only through Facebook or Instagram is not added, for now. | v0.1 | Built | A1 | Ari, December 8, 2026. The curated list follows it today, since VEN-1 makes the calendar URL required |
+| VEN-10 | the calendar covers the metro's selected venues | The calendar covers all the live music venues the operator has selected for the metro, so a visitor can find shows across the metro. | v0.2 | Planned | Beta2 | Ari, December 8, 2026; `beta-build-plan.md`, Beta2 |
 
 ### ART: Artists
 
@@ -268,6 +272,15 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 |---|---|---|---|---|---|---|
 | OPS-1 | every venue fetched daily | Agents run once a day (about 4 AM local time), fetching every venue that has a live music calendar URL. | v0.1 | Built | C8 | `requirements-initial.md`, Agentic Workflow Requirements (v1), Agent Fetch Behavior. Production runs it at 10:00 UTC (`c11-go-live.md`); [DEF-26: Metro-aware fetch scheduling] covers a second metro's time zone |
 
+### ANL: Usage analytics
+
+| ID | Gloss | Requirement | Version | State | Built by | Source |
+|---|---|---|---|---|---|---|
+| ANL-1 | visitor usage measured | The app measures how visitors use it with standard web analytics: page views, visitors, referrers and device types. | v0.2 | Planned | Beta9 | Ari, December 8, 2026 |
+| ANL-2 | every clickable element tracked | Every clickable element on screen is tracked individually, so each click can be counted and told apart from the others. | v0.2 | Planned | Beta9 | Ari, December 8, 2026 |
+| ANL-3 | venue and artist attention counted | How often each venue and each artist is viewed and clicked is counted, so it is known which ones are getting attention. | v0.2 | Planned | Beta9 | Ari, December 8, 2026 |
+| ANL-4 | analytics privacy stance | **Wording: Ari** (open). What the analytics may collect about a visitor, and whether it needs a consent notice, is decided when the analytics service is chosen. | v0.2 | Planned | Beta9 | Ari, December 8, 2026 |
+
 `SEC` has no rows because the alpha had no requirement in that capability.
 
 ## 4. Change log
@@ -280,6 +293,7 @@ meaning don't. Old wording is quoted, so history is readable without git.
 | LOG-1 | cancelled shows move from hidden to shown | December 4, 2026 | Ari put [DEF-10: Showing cancelled and postponed shows with their status] in Beta (December 3, 2026); Ari set the wording December 7, 2026 | [REC-1: cancelled listings extracted, not displayed], [SHW-1: cancelled shows displayed with status] | "Cancelled or postponed listings … are not shows to display, but they are still extracted, with their status" | Shown everywhere any other show is, with a label saying cancelled or postponed. A postponed show linking to its rescheduled show is a separate, deferred requirement [SHW-17: postponed show links to its new date] | Today a cancelled show is stored as `removed` and the read API hides it; visitors can't see that a show was cancelled (`beta-build-plan.md`, DEF-10) |
 | LOG-2 | per-act times lost on the title-split route | December 7, 2026 | Ari put [DEF-33: Per-act start times on the title-split route] in Beta1 (December 4, 2026) and agreed to state it (December 7, 2026) | [EXT-7: date, times and artists from the page], [EXT-22: per-act start times on every route] | "… with each artist's own start time and performance order" | EXT-7 is unchanged. EXT-22 says it holds on every route | EXT-7 was marked `Built`, but the route that splits a title into acts returns no per-act times, which Ari accepted for the alpha (`beta-build-plan.md`, DEF-33). EXT-7 stays `Built` for the routes where it is true |
 | LOG-3 | show details inherited from room, then venue | December 7, 2026 | Ari, in Beta1 scoping | [SHW-4: show details inherited from the venue], [SHW-14: show details inherited from room, then venue] | "The fields below are inherited by default from venue but can be overridden" | A show takes them from its room, then from its venue | A venue's rooms differ in seating, setting and age restriction, so a show in a room should take its room's values before the venue's. SHW-4 stays `Built` until SHW-14 is built, then becomes `Superseded` |
+| LOG-4 | venue submissions become suggestions | December 8, 2026 | Ari, in Beta scoping: relevant venues are always manually selected | [VEN-5: any visitor can suggest a venue], [VEN-6: suggestion fetched and checked for the operator] | "Any user can submit a new venue … If the agent scan of the live music URL produces credible Shows, automatically add to our DB. If not, we mark the submission as invalid." | A user suggests a venue and the operator reviews it. A scan result helps the decision but never adds the venue | Venues are chosen by hand (VEN-8), and each needs a website with a calendar page (VEN-9). Both rows were `Planned` and never built, so they were edited in place. The Beta5 text on `venue_submission` statuses and the automatic acceptance is updated (`beta-build-plan.md`, DEF-11) |
 
 **ID form:** `Req-LOG-<n>`, numbered in order, with a gloss like any requirement. **When a requirement is overwritten:** (1) add a row here with the old
 wording quoted; (2) either edit the requirement in place (same ID, the row's `Source` cites the
