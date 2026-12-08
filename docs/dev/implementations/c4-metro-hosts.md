@@ -4,7 +4,7 @@
 **Date:** October 29, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Claude Opus 5.5 (plan review round 1; code review round 1)
-**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C4 (and §2 point 6; §3 Dep-D2, Dep-D3, Dep-D4, Dep-D7, Dep-D8, Dep-D11, Dep-D12, Dep-D15; §4.2 hostnames; §5.2 traps "Attaching the production domain early" and "No domain chosen when C4's DNS step or C11 arrives"), `docs/dev/implementations/c3-environments-and-deploy.md` ([C3-D7: server-only getAppEnv helper] `getAppEnv()`, [C3-D11: preview variables, three meanings] previews, `environments.md`), `docs/dev/implementations/c2-api-reads-database.md` ([C2-D5: read rules for show queries], `current_metro`), `docs/arch/arch-initial.md` §4, §11, `docs/arch/data-model-initial.md` (`metro`), `docs/dev/api-contract.md` §2, §6, `docs/references/nextjs-style-guide.md` (Routing, `proxy.ts`, Anti-patterns), `docs/references/fastapi-style-guide.md`, `apps/calendar/AGENTS.md`, `apps/api/AGENTS.md`
+**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C4 (and §2 point 6; §3 [Dep-D2: One domain, with a host per environment], [Dep-D3: Three-letter metro slugs], [Dep-D4: Non-production environments gated by an app-level password], [Dep-D7: DNS host: nameservers pointed at Vercel], [Dep-D8: Branch mapping: main deploys staging, the production branch deploys production], [Dep-D11: Attaching the production domain makes the site public], [Dep-D12: Production shows an empty calendar until a worker run fills it], [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review]; §4.2 hostnames; §5.2 traps "Attaching the production domain early" and "No domain chosen when C4's DNS step or C11 arrives"), `docs/dev/implementations/c3-environments-and-deploy.md` ([C3-D7: server-only getAppEnv helper] `getAppEnv()`, [C3-D11: preview variables, three meanings] previews, `environments.md`), `docs/dev/implementations/c2-api-reads-database.md` ([C2-D5: read rules for show queries], `current_metro`), `docs/arch/arch-initial.md` §4, §11, `docs/arch/data-model-initial.md` (`metro`), `docs/dev/api-contract.md` §2, §6, `docs/references/nextjs-style-guide.md` (Routing, `proxy.ts`, Anti-patterns), `docs/references/fastapi-style-guide.md`, `apps/calendar/AGENTS.md`, `apps/api/AGENTS.md`
 
 **Designations.** Inside this plan the decisions are [D1: gate applies to staging]–`D11`, the tests [T1: host parsing table]–[T9: e2e stack ungated, noindex sent], and the two fill-in key points [K1: host to metro conversion] (host parsing: strip the environment's zone on a label boundary) and [K2: proxy decision order] (the proxy's decision order: the gate before the liveness check). Elsewhere they are written `C4-D1`, `C4-T1`, `C4-K1` and so on (`docs/dev/conventions.md`); code, tests, comments and other documents must use the scoped form, and the build step copies from this file, so copy the scoped form. Review items are `C4-PR<round>-<n>` for the plan review and `C4-CR<round>-<n>` for the code review. The `TODO(Ari)` blocks cite their key points as `C4-K1` and `C4-K2`. The deployment plan's decisions keep their own scope (`Dep-D2`), and other plans' IDs carry theirs (`C3-D7`, `C2-D5`, [B2-D1: no persistent caching in B2]). Adding `C4` to the scope table in `docs/dev/conventions.md` is a step below.
 
@@ -29,7 +29,7 @@
 
 ### What this milestone is
 
-Dep-D2 makes each metro its own subdomain of an environment's zone (`msp.<domain>`, `msp.staging.<domain>`, `msp.dev.<domain>`). C4 pulls the **minimum** of multi-metro forward: a slug on the metro, resolving the metro from the request host, an apex that sends visitors to the live metro, the non-production gate (Dep-D4) and `noindex`. It does **not** scope queries by metro (`arch-initial.md` §11, "Multi-metro scoping enforcement" stays deferred) and does not attach the production domain (C11, Dep-D11).
+[Dep-D2: One domain, with a host per environment] makes each metro its own subdomain of an environment's zone (`msp.<domain>`, `msp.staging.<domain>`, `msp.dev.<domain>`). C4 pulls the **minimum** of multi-metro forward: a slug on the metro, resolving the metro from the request host, an apex that sends visitors to the live metro, the non-production gate ([Dep-D4: Non-production environments gated by an app-level password]) and `noindex`. It does **not** scope queries by metro (`arch-initial.md` §11, "Multi-metro scoping enforcement" stays deferred) and does not attach the production domain (C11, [Dep-D11: Attaching the production domain makes the site public]).
 
 The milestone has three halves with different handling, as C3 did:
 
@@ -37,7 +37,7 @@ The milestone has three halves with different handling, as C3 did:
 |---|---|---|---|
 | **Code and tests** | Claude (cloud-suited; the host parsing, the gate and the decision order are pure and test-first) | `metro.slug` and its migration, `GET /metro` carrying it, host parsing, `proxy.ts`, the gate, `noindex`, canonical and JSON-LD URLs | `make check`, tests written first |
 | **Dashboards** | Ari, with Claude walking through | Vercel variables (gate password, zone) and, once a domain is chosen, the two hosts and their DNS | A runbook (below), a check after every step |
-| **The domain** | Ari | Choosing and registering a name (Dep-D7) | Blocks one step only: the DNS and hosts step |
+| **The domain** | Ari | Choosing and registering a name ([Dep-D7: DNS host: nameservers pointed at Vercel]) | Blocks one step only: the DNS and hosts step |
 
 ### What is true today (from C2, C3 and the repo, October 29, 2026)
 
@@ -46,7 +46,7 @@ The milestone has three halves with different handling, as C3 did:
 - **`getAppEnv()` exists** (`lib/app-env.ts`, [C3-D7: server-only getAppEnv helper]), validated against Vercel's own variables, written so that C4's `proxy.ts` reuses it. It throws when called, never at import.
 - **Previews are live** (C3): the Vercel Preview environment holds `API_BASE_URL` and `APP_ENV=staging` for all branches. The `dev` branch does not exist yet, and **dev has no Railway service** ([C3-D1: cost finding and its effect]: on demand), so there is no dev API for a dev host to read ([D10: dev out of scope for C4]).
 - **A custom domain makes a host public.** Vercel's protection covers `*.vercel.app` only (`alpha-deployment-plan.md` §1.1, "Vercel protection"). The moment `msp.staging.<domain>` is added, the app-level gate is the **only** thing between the internet and staging (and the Railway API stays public until C10). So the gate must be built and proven on the `*.vercel.app` URL **before** any domain is attached (an ordering trap, Step 5).
-- **No domain is chosen.** Dep-D7: Ari registers at Namecheap and points the nameservers at Vercel when he settles on a name. Everything except Step 6 runs without one.
+- **No domain is chosen.** [Dep-D7: DNS host: nameservers pointed at Vercel]: Ari registers at Namecheap and points the nameservers at Vercel when he settles on a name. Everything except Step 6 runs without one.
 - **Dev's database is stamped at `67609c405218`, not head** (`environments.md`, C3 Step 3): the new migration's `upgrade` runs the C3 `app_env` migration first when `dev` is next migrated. That is correct but unrehearsed; Step 1's check covers it.
 
 ### What C4 delivers
@@ -90,9 +90,9 @@ Recommended; Ari approves them by approving the plan. The rows marked ★ need A
 **Gloss:** slug change is its own early PR
 
 Recommended; one PR is acceptable.
-4. **[C4-K1: host to metro conversion] and `C4-K2`: are two fill-in gaps the right number?** Dep-D15 says most infrastructure milestones are `[written]` with no gap. These two are the places in C4 where the design lives, are pure and fully testable, and are small (about ten lines each). Re-mark them `[written]` if you would rather not.
+4. **[C4-K1: host to metro conversion] and `C4-K2`: are two fill-in gaps the right number?** [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review] says most infrastructure milestones are `[written]` with no gap. These two are the places in C4 where the design lives, are pure and fully testable, and are small (about ten lines each). Re-mark them `[written]` if you would rather not.
 5. **The reserved-slug list** ([D2: hosts from one configured zone]): `www`, `api`, `admin`, `dev`, `staging`, `app`, `mail`, `ftp`, `status` (and, added in PR review by Ari, `prod` and `production`). Add any word you want held back; it costs one line in a JSON file.
-6. ~~**The domain name** (Dep-D7) blocks only Step 6.~~ **Answered (Ari, October 29, 2026): `pebblebeats.com`, registered at Namecheap; DNS can be set at any time.** Step 6 is unblocked.
+6. ~~**The domain name** ([Dep-D7: DNS host: nameservers pointed at Vercel]) blocks only Step 6.~~ **Answered (Ari, October 29, 2026): `pebblebeats.com`, registered at Namecheap; DNS can be set at any time.** Step 6 is unblocked.
 
 **Ari's answers, October 29, 2026:** approved the plan and every recommendation (D4 the API check, [D11: slug change is its own early PR] the separate slug PR, the two gaps `C4-K1` and `C4-K2`, the reserved list as written); chose to skip dev (D10) and to add the glossary above.
 
@@ -173,7 +173,7 @@ On staging's `*.vercel.app` URL **and on a PR preview's** (which must show the g
 
 ### Step 6 — DNS and hosts (Ari; needs the chosen domain) [written]
 
-The domain is registered at Namecheap (`pebblebeats.com`); Ari points its nameservers at Vercel (Dep-D7; Vercel requires its nameservers for wildcard domains) and can do the DNS at any time, so this step is not blocked. Then, in the Vercel project: add **`msp.staging.pebblebeats.com`**, the zone apex **`staging.pebblebeats.com`** and the wildcard **`*.staging.pebblebeats.com`**, bound to branch `main`, and set Preview `SITE_ZONE=staging.pebblebeats.com` for `main`. **Whether Hobby allows a wildcard bound to a branch is unverified (Dep-D7): check it here.** Without the apex and a wildcard, a request for an unknown slug or an apex never reaches the project, and the Done-when's "an unknown slug lands on the chooser" cannot be met ([C4-PR1-2: new hosts cannot receive unknown slugs]). **If Hobby refuses the wildcard**, add the apex and one deliberate decoy host (`zzz.staging.pebblebeats.com`) so the bad-host redirect is still exercised, and record that real unknown slugs wait for a plan that allows wildcards (the redirect in the code is the same either way). Dev hosts are not added ([D10: dev out of scope for C4]). Record the limits found in `notes.md`. **Do not add `msp.pebblebeats.com` or the production apex to Production** (Dep-D11, C11): attaching the production domain makes that host public, and that is C11's last step. Checks: the matrix in Verification 5.
+The domain is registered at Namecheap (`pebblebeats.com`); Ari points its nameservers at Vercel ([Dep-D7: DNS host: nameservers pointed at Vercel]; Vercel requires its nameservers for wildcard domains) and can do the DNS at any time, so this step is not blocked. Then, in the Vercel project: add **`msp.staging.pebblebeats.com`**, the zone apex **`staging.pebblebeats.com`** and the wildcard **`*.staging.pebblebeats.com`**, bound to branch `main`, and set Preview `SITE_ZONE=staging.pebblebeats.com` for `main`. **Whether Hobby allows a wildcard bound to a branch is unverified (Dep-D7): check it here.** Without the apex and a wildcard, a request for an unknown slug or an apex never reaches the project, and the Done-when's "an unknown slug lands on the chooser" cannot be met ([C4-PR1-2: new hosts cannot receive unknown slugs]). **If Hobby refuses the wildcard**, add the apex and one deliberate decoy host (`zzz.staging.pebblebeats.com`) so the bad-host redirect is still exercised, and record that real unknown slugs wait for a plan that allows wildcards (the redirect in the code is the same either way). Dev hosts are not added ([D10: dev out of scope for C4]). Record the limits found in `notes.md`. **Do not add `msp.pebblebeats.com` or the production apex to Production** ([Dep-D11: Attaching the production domain makes the site public], C11): attaching the production domain makes that host public, and that is C11's last step. Checks: the matrix in Verification 5.
 
 ### Step 7 — Close (Claude) [written]
 
@@ -181,13 +181,13 @@ Fills `environments.md`'s current-state section from what Ari recorded; Implemen
 
 ## `TODO(Ari)` gaps
 
-Two, [C4-K1: host to metro conversion] and [C4-K2: proxy decision order]. Everything else in C4 is `[written]` (Dep-D15). Both are pure functions with red tests; neither is called at import, so unlike [C3-K1: is the fill-in gap right] they use the usual `throw new Error("TODO(Ari)")` placeholder.
+Two, [C4-K1: host to metro conversion] and [C4-K2: proxy decision order]. Everything else in C4 is `[written]` ([Dep-D15: TODO(Ari) gaps only where key code needs Ari's review]). Both are pure functions with red tests; neither is called at import, so unlike [C3-K1: is the fill-in gap right] they use the usual `throw new Error("TODO(Ari)")` placeholder.
 
 **`C4-K1` — host to metro: strip the environment's zone on a label boundary**
 **Gloss:** host to metro conversion
 
 (`lib/metro-host.ts`, `parseHost`).
-- **Key point of interest:** the environment is the *parent zone*, and the remainder after removing it is the slug (`Dep-D2`, `alpha-deployment-plan.md` §4.2). The match must be on a **label boundary**: `endsWith("." + zone)` or equal to the zone, never a bare `endsWith(zone)`, or `xdev.example.com` parses as the dev zone. What is left must be exactly one valid, non-reserved label; anything else inside the zone is "bad", and anything outside the zone (or with no zone configured) is "outside", left alone.
+- **Key point of interest:** the environment is the *parent zone*, and the remainder after removing it is the slug ([Dep-D2: One domain, with a host per environment], `alpha-deployment-plan.md` §4.2). The match must be on a **label boundary**: `endsWith("." + zone)` or equal to the zone, never a bare `endsWith(zone)`, or `xdev.example.com` parses as the dev zone. What is left must be exactly one valid, non-reserved label; anything else inside the zone is "bad", and anything outside the zone (or with no zone configured) is "outside", left alone.
 - **Code (near-exact, for the scaffold's comment):**
   ```ts
   const h = host.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");

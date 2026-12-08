@@ -4,7 +4,7 @@
 **Date:** October 12, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, October 12, 2026; plan review round 2, October 12, 2026; code review round 1, October 12, 2026)
-**Spec:** `docs/dev/alpha-build-plan.md` §5 A3 (gaps v0.1-G2–v0.1-G6, v0.1-G25; the A2/A2.1 items it absorbed), `docs/arch/arch-initial.md` §7 ("Validation and retry", the reliability-risk paragraph), `docs/arch/requirements-initial.md` ("Agent Validation", "Agent Extraction: Accuracy Standards", Show › "Times after midnight"), `docs/dev/implementations/a2.1-extraction-reliability.md` ([A2.1-E3: check that acts appear in the title], [A2.1-E16: validation guards on the JSON-LD route], [D10: unreadable pages are not confirmed empty], [D12: image links kept behind a switch, off by default], [D13: out-of-window JSON-LD events excluded with a warning]; "Deferred explorations"), `docs/references/fastapi-style-guide.md`
+**Spec:** `docs/dev/alpha-build-plan.md` §5 A3 (gaps [v0.1-G2: extract_node has no error handling]–[v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key], [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]; the A2/A2.1 items it absorbed), `docs/arch/arch-initial.md` §7 ("Validation and retry", the reliability-risk paragraph), `docs/arch/requirements-initial.md` ("Agent Validation", "Agent Extraction: Accuracy Standards", Show › "Times after midnight"), `docs/dev/implementations/a2.1-extraction-reliability.md` ([A2.1-E3: check that acts appear in the title], [A2.1-E16: validation guards on the JSON-LD route], [D10: unreadable pages are not confirmed empty], [D12: image links kept behind a switch, off by default], [D13: out-of-window JSON-LD events excluded with a warning]; "Deferred explorations"), `docs/references/fastapi-style-guide.md`
 
 ## Decisions for Ari (read first)
 
@@ -31,25 +31,25 @@ gets built are **[D1: escalation covers the whole page]** and **[D5: the larger-
 ## Context
 
 A2 and A2.1 made *extraction* good enough: the pipeline reads a page and returns shows with typed
-fields. What the graph still does around that is a skeleton. `extract_node` has no error handling (v0.1-G2), so
+fields. What the graph still does around that is a skeleton. `extract_node` has no error handling ([v0.1-G2: extract_node has no error handling]), so
 the failure Phase 5 documented kills the graph before `attempt_count` ever increments. `validate_node` checks
-only the model's own confidence and treats an empty page as a failure (v0.1-G3), never reading `page_readable`.
+only the model's own confidence and treats an empty page as a failure ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]), never reading `page_readable`.
 The three checks `requirements-initial.md` names (completeness, plausibility, internal consistency) don't
-exist (v0.1-G4). A retry repeats the identical call (v0.1-G5), and at the adopted temperature 0 an identical call is
+exist ([v0.1-G4: Validation checks only confidence, not the three checks the requirements name]). A retry repeats the identical call ([v0.1-G5: Retries are identical re-calls, not escalating approaches]), and at the adopted temperature 0 an identical call is
 deterministic: A2.1's `a21-confirm` ran five times with identical output. So the retry loop, as built, can
 never help. The router compares `float | None` and returns a different enum than its path map is keyed on
-(v0.1-G6). This milestone is where the "validation approach for agentic outputs" requirement gets answered.
+([v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]). This milestone is where the "validation approach for agentic outputs" requirement gets answered.
 
 ### What A3 delivers
 
 | Piece | Where | Closes |
 |---|---|---|
-| Errors in the model call become recorded failed attempts; fetch errors become a routed escalation | `nodes.py` | v0.1-G2, [D6: fetch failures retried, then recorded] |
-| Pure check functions: completeness, plausibility, consistency, repairs, JSON-LD guards; `validate_extraction(...)` returns a `ValidationResult` (outcome, findings, repairs, excluded shows, verdict) | new `validation.py` | v0.1-G3, v0.1-G4, [A2.1-E16: validation guards on the JSON-LD route] |
+| Errors in the model call become recorded failed attempts; fetch errors become a routed escalation | `nodes.py` | [v0.1-G2: extract_node has no error handling], [D6: fetch failures retried, then recorded] |
+| Pure check functions: completeness, plausibility, consistency, repairs, JSON-LD guards; `validate_extraction(...)` returns a `ValidationResult` (outcome, findings, repairs, excluded shows, verdict) | new `validation.py` | [v0.1-G3: An empty shows list sets confidence to 0 and burns every retry], [v0.1-G4: Validation checks only confidence, not the three checks the requirements name], [A2.1-E16: validation guards on the JSON-LD route] |
 | One routing signal: the **verdict**, with confidence and findings kept beside it, not folded into a float | `validation.py`, `state.py` | the "collapsing into one float" worry |
-| Escalating attempts: tier 1 as adopted; tier 2 narrows with a hint built from what failed (and falls back from JSON-LD to the model route when JSON-LD under-reports); tier 3 is a larger model if one is configured | new `policy.py`, `extraction.py`, `act_split.py` | v0.1-G5 |
-| Named, injectable `RetryPolicy`; a router that cannot hit the `None` or two-enums collisions | `policy.py`, `graph.py`, `constants.py` | v0.1-G6 |
-| Image links survive cleaning behind a switch | `extraction.py` | v0.1-G25 |
+| Escalating attempts: tier 1 as adopted; tier 2 narrows with a hint built from what failed (and falls back from JSON-LD to the model route when JSON-LD under-reports); tier 3 is a larger model if one is configured | new `policy.py`, `extraction.py`, `act_split.py` | [v0.1-G5: Retries are identical re-calls, not escalating approaches] |
+| Named, injectable `RetryPolicy`; a router that cannot hit the `None` or two-enums collisions | `policy.py`, `graph.py`, `constants.py` | [v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key] |
+| Image links survive cleaning behind a switch | `extraction.py` | [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] |
 | `max_retries` revisited | `llm.py` | [D7: lower max retries from 3 to 1] |
 | Per-attempt history on the state (what A4 will persist and A8 will measure) | `state.py` | feeds A4, A8 |
 
@@ -97,7 +97,7 @@ design answers by not collapsing:
 - `state.confidence` stays a `float | None` and stays in the state, unchanged in meaning from today
   except that it is now `None` where no model judged the record (below). It is an input to the verdict,
   and an input to A8's calibration question. It is not the router's input.
-- The router reads the verdict and `attempt_count` only. It never compares a float, so v0.1-G6's `None`
+- The router reads the verdict and `attempt_count` only. It never compares a float, so [v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]'s `None`
   comparison cannot happen, and it returns `NodeOutcomes` members only.
 
 **Evidence kinds don't mix.** A deterministic error ("free admission *and* a $15 price") is a fact about the
@@ -113,7 +113,7 @@ the audit trail can say why.
 takes from `state.fetched_on`, not from the wall clock; `local_test.py` replays an August capture and would
 otherwise flag every show as past). Check functions take a show (or the page) and return `Finding`s.
 
-**Page outcome** (v0.1-G3, [K2: classify_page in validation.py]), from `page_readable` and `shows`:
+**Page outcome** ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry], [K2: classify_page in validation.py]), from `page_readable` and `shows`:
 
 | `page_readable` | `shows` | Outcome | Meaning |
 |---|---|---|---|
@@ -178,7 +178,7 @@ or `image`; `None` for `jsonld` (the `confidence=1.0` the JSON-LD route stamps o
 placeholder, `extraction.py` says so, and is now ignored here), shows the **status merge added** are also
 excluded from the minimum (they carry the same placeholder `1.0`; `status_check.apply` records their
 positions in its notes as `added_indices`; round 2 #11), and `None` for any page with **no kept shows**
-(`min([])` raises, and would do it in `validate_node`, outside [K1: model call as a recorded attempt]'s catch: v0.1-G2 again one node later;
+(`min([])` raises, and would do it in `validate_node`, outside [K1: model call as a recorded attempt]'s catch: [v0.1-G2: extract_node has no error handling] again one node later;
 round 1, finding 4). Threshold in `RetryPolicy`, 0.8 as today. Low confidence adds the `low_confidence` reason only if
 `confidence is not None`.
 
@@ -234,7 +234,7 @@ START → fetch ──ok──────────────► extract �
   attempt_count, state.policy)`: `PASSED` and `CONFIRMED_EMPTY` → `PASS`; `FAILED` and
   `attempt_count < policy.max_attempts` → `RETRY`; otherwise `ESCALATE`. A `None` verdict (validate never ran)
   raises `ValueError`: a wiring bug should be loud, not routed.
-- v0.1-G6, both halves: the router returns **only** `NodeOutcomes`, annotated `-> NodeOutcomes` (the string
+- [v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key], both halves: the router returns **only** `NodeOutcomes`, annotated `-> NodeOutcomes` (the string
   annotation hid the collision from mypy), and the path map is keyed on the same type. The old
   `return NodeNames.ESCALATE` worked only because `"escalate" == "escalate"` across two `StrEnum`s. A test
   asserts `type(result) is NodeOutcomes` for every branch (a `==` assertion cannot catch it) and a graph-level
@@ -319,11 +319,11 @@ each:
 
 | Build-plan bullet | Verdict |
 |---|---|
-| Wrap the model call (v0.1-G2) | **[K1: model call as a recorded attempt].** The lesson is real: failure as data, count first. |
-| Three outcomes from `page_readable` (v0.1-G3) | **[K2: classify_page in validation.py].** The truth table above. |
+| Wrap the model call ([v0.1-G2: extract_node has no error handling]) | **[K1: model call as a recorded attempt].** The lesson is real: failure as data, count first. |
+| Three outcomes from `page_readable` ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]) | **[K2: classify_page in validation.py].** The truth table above. |
 | The three checks, as functions | **[K3: date window and next-morning end time]**, on the one check whose rule is subtle: the plausibility date window and the next-morning end time. The completeness and consistency checks are one-line comparisons: written. |
-| Combine checks with confidence | **[K4: verdict and router in policy].** The precedence is the design decision. Includes the router (v0.1-G6). |
-| Escalate each attempt (v0.1-G5) | **[K5: tier mapping in plan_for_attempt].** The tier mapping. |
+| Combine checks with confidence | **[K4: verdict and router in policy].** The precedence is the design decision. Includes the router ([v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]). |
+| Escalate each attempt ([v0.1-G5: Retries are identical re-calls, not escalating approaches]) | **[K5: tier mapping in plan_for_attempt].** The tier mapping. |
 | The router's `None` and enum collision (v0.1-G6) | Part of K4: the router is three lines once the verdict exists. |
 | Allow `end_time < time` | Inside K3. |
 | Image URL, misplaced start, `is_ambiguous` | **Proposed [written] ([D8: re-mark three fill-in bullets as written]).** A lookup against the page with one escaping gotcha; no concept line. |
@@ -411,7 +411,7 @@ Sections: page outcome · completeness · plausibility · consistency · repairs
   all that apply, in order.
 - **`decide_route`:** a table of verdict × `attempt_count` 1..3 with cap 3 and also cap 5 (the cap is read from
   the policy, not a literal): pass → `PASS`; failed at 1, 2 → `RETRY`; failed at 3 → `ESCALATE`.
-  `type(result) is NodeOutcomes` for every row (v0.1-G6). Unrun validation (`None`) raises.
+  `type(result) is NodeOutcomes` for every row ([v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]). Unrun validation (`None`) raises.
 - **`plan_for_attempt`:** attempt 1 equals the pipeline config exactly; attempt 2 has a non-empty hint
   built from attempt 1's finding *messages* and the same model; a failed JSON-LD attempt (non-`SPLITTER`
   reason) flips `route` to `"model"`, even though its `source` is `None`; attempt 3's hint carries both attempt
@@ -436,7 +436,7 @@ Sections: page outcome · completeness · plausibility · consistency · repairs
   log. The failing state before the change is the missing `hint` parameter.
 - A non-empty page hint reaches the page instruction and nothing else; a non-empty splitter hint reaches the
   splitter's instruction and nothing else; a date-only hint leaves the splitter request byte-identical (#5).
-- `clean_text(..., keep_image_urls=True)` (v0.1-G25): an `<img src>` becomes a `[image: URL]` line at its position;
+- `clean_text(..., keep_image_urls=True)` ([v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]): an `<img src>` becomes a `[image: URL]` line at its position;
   `data-src` is used when `src` is a placeholder or absent; a `data:` URI and an `<img>` with no usable source
   produce nothing; HTML entities in the attribute are unescaped; the default (`False`) output is unchanged.
 - **The eval's image check** (round 1 #11): `run_eval`'s `invented_image_urls` skips `jsonld`-source runs and
@@ -458,13 +458,13 @@ local-fixture branch, no network), pass `fetched_on`. Each test asserts attempts
 final node reached.
 
 1. **Happy path** (JSON-LD page, splitter answers): one attempt, reaches reconcile, history has one row.
-2. **Model call raises once, then answers** (v0.1-G2): `attempt_count == 2`, a recorded `extract_failed` row, then pass,
+2. **Model call raises once, then answers** ([v0.1-G2: extract_node has no error handling]): `attempt_count == 2`, a recorded `extract_failed` row, then pass,
    and `extract_error is None` afterwards (the per-attempt reset; #15). *Red today:* the exception escapes `invoke`.
 3. **Model call always raises:** exactly `max_attempts` calls; ends at escalate; `escalation_reason` names the error.
-4. **Confirmed empty** (v0.1-G3): `page_readable=True, shows=[]` on a page with no dates → one attempt, reconcile.
+4. **Confirmed empty** ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]): `page_readable=True, shows=[]` on a page with no dates → one attempt, reconcile.
 5. **Unreadable twice, then readable:** two retries, recovers; the history shows two `FAILED` rows.
 6. **A check error at confidence 0.99 retries** (the precedence, end to end).
-7. **A retry sends a different request** (v0.1-G5): attempt 2's message is not equal to attempt 1's and contains the
+7. **A retry sends a different request** ([v0.1-G5: Retries are identical re-calls, not escalating approaches]): attempt 2's message is not equal to attempt 1's and contains the
    hint; with a policy whose `escalation_model` is set, attempt 3's `model` differs. *This is the test that
    fails if someone reverts to identical re-calls.*
 8. **Fetch failure → escalate** ([D6: fetch failures retried, then recorded]): a missing local path and an empty page each end at escalate;
@@ -535,7 +535,7 @@ Markings follow "Why five gaps": **[written]** complete; **[fill-in]** scaffold 
    threaded to `_from_jsonld` / `_shows_from_listings`; `split_titles(..., hint="")`; `request_kwargs` unchanged;
    `RequestOptions.max_retries = 1` ([D7: lower max retries from 3 to 1]) with its comment updated to the measured evidence; `normalize._YEAR_LOOKBACK`
    renamed `YEAR_LOOKBACK` (it is now shared with `validation.py`, and only `normalize.py` uses it today). Eval harness:
-   the hints are not exposed (retries are pipeline-only); add `--image-urls` for the v0.1-G25 rung, **and make
+   the hints are not exposed (retries are pipeline-only); add `--image-urls` for the [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] rung, **and make
    `invented_image_urls` source-aware** (skip `jsonld` runs, check the rest against the unescaped HTML, the
    pipeline's rule) so [D12: image links kept behind a switch, off by default]'s adopt-or-reject rule reads a meaningful number (round 1 #11). **Before touching any
    code in this step, pin today's request hashes** (test approach §3).
@@ -564,7 +564,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
 - **K1 — the model call as a recorded attempt, `extract_node` in `nodes.py`**
   **Gloss:** model call as a recorded attempt
 
-  (step 6; v0.1-G2).
+  (step 6; [v0.1-G2: extract_node has no error handling]).
   *Lesson:* a failed model call is an **outcome**, not a crash. The retry loop was built to handle exactly
   this failure and could never fire, because the exception skipped the increment and killed the graph
   (`alpha-build-plan.md` v0.1-G2; `arch-initial.md` §7). Two things carry it: count the attempt *before* the
@@ -579,7 +579,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
 - **K2 — `classify_page` in `validation.py`**
   **Gloss:** classify_page in validation.py
 
-  (step 2; v0.1-G3).
+  (step 2; [v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]).
   *Lesson:* the three outcomes the `page_readable` field exists for: a confirmed-empty page is a *pass*, an
   unreadable one a *failure*, and unreadable wins even when shows came back (`schemas.py`'s own comment:
   without this validate "would have no way to tell those two apart").
@@ -590,7 +590,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
 - **K3 — the date window and the next-morning end time, `check_plausibility` in `validation.py`**
   **Gloss:** date window and next-morning end time
 
-  (step 2; v0.1-G4).
+  (step 2; [v0.1-G4: Validation checks only confidence, not the three checks the requirements name]).
   *Lesson:* plausibility is relative to *when the page was fetched* and to the *venue's night*, not to the
   data alone. The window is `fetched_on − 31 days … fetched_on + 366 days` ([D2: dates near the fetch date are plausible], sharing `YEAR_LOOKBACK`);
   and an `end_time` earlier than `time` is **not** a finding, because "9:00 pm – 12:00 am" ends the next
@@ -607,7 +607,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
   **Gloss:** verdict and router in policy
 
   (step 3; the combination
-  bullet, v0.1-G6).
+  bullet, [v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]).
   *Lesson:* a deterministic error and a model's self-reported confidence are different *kinds* of evidence, so
   the router gets a **verdict**, not a float: errors fail whatever the confidence; low confidence fails only
   when nothing else has; `None` confidence is "no evidence", not zero. And the router returns only
@@ -624,7 +624,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
 - **K5 — the tier mapping, `plan_for_attempt` in `policy.py`**
   **Gloss:** tier mapping in plan_for_attempt
 
-  (step 3; v0.1-G5).
+  (step 3; [v0.1-G5: Retries are identical re-calls, not escalating approaches]).
   *Lesson:* a retry must change the request or it is a loop, and at temperature 0 an identical call returns an
   identical answer (A2.1's `a21-confirm` ran five times with byte-identical output). `arch-initial.md` §7 gives
   the order: narrow the task or name the ambiguity first, a larger model second.
@@ -648,7 +648,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
 - **Modified:** `agent_worker/{nodes,graph,state,constants,extraction,act_split,llm,status_check,normalize}.py`, `agent_worker/tests/test_extraction.py`
   (additions only), `agent_worker/eval/run_eval.py` (`--image-urls`), `agent_worker/local_test.py` (print the
   verdict and history), `app/config.py` (`escalation_model_name`), `apps/api/.env.example`
-- **Docs:** `docs/dev/alpha-build-plan.md` (tick A3; mark the A7 items pulled forward; v0.1-G2–v0.1-G6, v0.1-G25; re-marks per [D8: re-mark three fill-in bullets as written]),
+- **Docs:** `docs/dev/alpha-build-plan.md` (tick A3; mark the A7 items pulled forward; [v0.1-G2: extract_node has no error handling]–[v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key], [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]; re-marks per [D8: re-mark three fill-in bullets as written]),
   `docs/arch/arch-initial.md` §7 (verdict, tiers, fetch retry: where the reasoning lives),
   `docs/arch/requirements-initial.md` "Agent Validation" (excluded vs error; recent-past; `is_ambiguous`),
   `apps/api/AGENTS.md` (the G-list pointer), `docs/dev/notes.md` (if a real surprise turns up: candidates are the
@@ -658,8 +658,8 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
 
 ## Docs and bookkeeping
 
-- Tick A3 in `alpha-build-plan.md`; note which bullets were re-marked [written] and why ([D8: re-mark three fill-in bullets as written]); update v0.1-G2–v0.1-G6
-  and v0.1-G25 with "closed in A3"; in A7, tick "unit tests for the validation checks" and "for the routing
+- Tick A3 in `alpha-build-plan.md`; note which bullets were re-marked [written] and why ([D8: re-mark three fill-in bullets as written]); update [v0.1-G2: extract_node has no error handling]–[v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]
+  and [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] with "closed in A3"; in A7, tick "unit tests for the validation checks" and "for the routing
   function" with "(done in A3)" and note `fakes.py` as the first piece of the fake client.
 - `arch-initial.md` §7: add a short paragraph after "Validation and retry" recording the verdict design, the
   three tiers and [D5: the larger-model escalation tier]'s honesty about tier 3 locally. "When a design decision gets made, record it where the
@@ -683,7 +683,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
    A3 writes or rewrites are additionally type-checked: `uv run mypy --follow-imports=silent
    agent_worker/validation.py agent_worker/policy.py agent_worker/graph.py agent_worker/nodes.py
    agent_worker/state.py agent_worker/constants.py` reports **no issues** (round 1 #12). Today `graph.py` and
-   `nodes.py` report 4 errors, including `graph.py:90`, v0.1-G6's `float <= None`; clearing them is part of this
+   `nodes.py` report 4 errors, including `graph.py:90`, [v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]'s `float <= None`; clearing them is part of this
    milestone. `make check` itself still scopes mypy to `app/` until A7.
 3. **`local_test.py`** against the White Squirrel capture still runs end to end through the real Ollama model
    and prints a `PASSED` verdict, one attempt, `source: jsonld`.
@@ -696,7 +696,7 @@ Each has Lesson / Code / Check. All sit in pure functions with tests, except K1'
    unchanged by construction (the pinned-hash test); [D7: lower max retries from 3 to 1] changes only the instructor re-ask budget
    (`max_retries`), which a run with no parse failures never reaches. This run is the check that the tests
    aren't wrong about that.
-6. **v0.1-G25:** one gated run with `--image-urls`, label `a3-image-urls`. [D12: image links kept behind a switch, off by default]'s rule: adopt only if still 56/60
+6. **[v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]:** one gated run with `--image-urls`, label `a3-image-urls`. [D12: image links kept behind a switch, off by default]'s rule: adopt only if still 56/60
    with no wrong field and at least one model-route show gets a verbatim image URL; otherwise leave off and
    record the numbers. The result goes in the Implementation log either way.
 7. **Visual check by Ari:** read one `local_test_output.json` including `validation` and `attempt_history`,
@@ -716,7 +716,7 @@ needs; per-act start-time validation; duplicate-show detection; relative-URL res
 verification), checked cold against the docs it cites and the code at `b445e6f`.
 
 **What was checked and how.** Read `AGENTS.md`, `apps/api/AGENTS.md`, the FastAPI style guide's
-Anti-patterns table, build plan §1.3 (v0.1-G2–v0.1-G6, v0.1-G25) and §5 A3/A5/A7/A8, `arch-initial.md` §7 ("Validation
+Anti-patterns table, build plan §1.3 ([v0.1-G2: extract_node has no error handling]–[v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key], [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]) and §5 A3/A5/A7/A8, `arch-initial.md` §7 ("Validation
 and retry", the reliability-risk paragraph), `requirements-initial.md` (Show, "Agent Extraction: Fields",
 Accuracy Standards, Agent Validation), A2.1's "Deferred explorations" ([A2.1-E3: check that acts appear in the title], [A2.1-E16: validation guards on the JSON-LD route], [A2.1-E17: persisting each extraction's audit record]), and the code the plan
 changes: `nodes.py`, `graph.py`, `state.py`, `constants.py`, `extraction.py`, `act_split.py`, `llm.py`,
@@ -830,7 +830,7 @@ cycle to settle before step 1.
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | date_implausible fallback to model route | should-fix | **Falling back to the model route on `date_implausible` turns a flagged date into a wrong one that passes.** The model route runs the year rule, and `infer_year` puts *every* month/day in `[fetched_on − 31, fetched_on + 334]`. So the event the JSON-LD route correctly flagged can't keep its real date on the model route. A festival 400 days out is re-dated to next month; a stale event 40 days back becomes a show next September. Both then pass the window check, which they now sit inside. `test_graph` #11 asserts exactly this outcome ("attempt 2 … passes"). Suggested: drop `date_implausible` from `ROUTE_FALLBACK_CODES`. On the JSON-LD route an out-of-window show is **excluded with a warning** (`date_out_of_window`, title and date in the message): round 1 #2's option (c). The date is the source's own, a retry can't change it, and no model route can represent it. Rewrite `test_graph` #11 to match. If Ari prefers escalation, make it an immediate escalate, not a fallback. | `normalize.py:155-176`; scratch: `infer_year(2026-10-12 + 400d) = 2026-11-16`, `infer_year(2026-10-12 − 40d) = 2027-09-02` (CONFIRMED); plan §2 "JSON-LD route: findings on code-derived fields", `test_graph` #11 | A wrong date reaches A5 as a confirmed pass. The Accuracy Standards call a wrong field never acceptable, and this one arrives with a clean validation record, so nobody looks. | **Fixed (new [D13: out-of-window JSON-LD events excluded with a warning]).** On the JSON-LD source an out-of-window event is *excluded with a `date_out_of_window` warning*, not retried and not sent to the model route; on the model route it stays an error. `date_implausible` leaves the fallback set; `test_graph` #11 rewritten (one attempt, show excluded, no retry). Added to the Decisions table because it changes behaviour Ari may want the other way (immediate escalate is the alternative). |
 | 2 | upcoming-pairs rule filters wrongly | should-fix | **The "upcoming pairs only" rule (round 1 #20's fix) filters nothing as written.** §2 says a pair is "placed in a year as the next occurrence on or after `fetched_on`, and a pair that falls before it is ignored". The next occurrence on or after a date can never fall before it, so every pair counts. That includes 7th St Entry's Oct 1–9, the example the fix names. The synthetic archive test ("extra dates all fall *before* `fetched_on` → no finding") then contradicts the rule, and the implementer has to guess which one is right. Round 1 #20's wording was "pairs that `infer_year` places on or after `fetched_on`". Use that: place with `infer_year`, ignore if the result is before `fetched_on`. Say that this drops only the past 31 days; an archive older than that still counts. Make the synthetic archive's dates fall inside the 31 days. | Plan §2 under-report bullet; scratch over `seventh_st_entry-2026-10-10.html`: plan's rule keeps 28/28 pairs, the `infer_year` rule keeps 20 and drops (10,1)…(10,9) (CONFIRMED) | `empty_but_dated` and `jsonld_under_reported` count past listings and posted-on dates, which is the noise #20 meant to remove. The archive test can't go green against the rule as written. | **Fixed.** The rule is now `infer_year(pair, fetched_on)`, ignored if before `fetched_on` (measured on 7th St Entry: 20 of 28 kept). §2 says it drops only the past 31 days; the synthetic archive test uses dates inside that window plus one older case that does count. |
-| 3 | JSON-LD failures retry identically | should-fix | **Some JSON-LD-route failures still retry with a byte-identical request, and the sticky fallback can't see a failed JSON-LD attempt.** (a) The page hint has no consumer on the JSON-LD route: `_from_jsonld` calls only the splitter. A `PAGE`-target error outside `ROUTE_FALLBACK_CODES` therefore leaves attempts 2 and 3 identical to attempt 1. One example is `empty_but_dated` when the splitter excluded every event on a dated page. Another is `extract_failed` from a malformed `startDate`, a deterministic `ValueError` in `fromisoformat` that §6 itself names. At temperature 0 that is v0.1-G5 again. (b) §5 resets `extraction_source` to `None` when the attempt fails, so the `AttemptRecord` of a failed JSON-LD attempt has `source=None`. [K5: tier mapping in plan_for_attempt]'s `r.source == "jsonld"` then can't trigger a fallback for it. Suggested: record the **route attempted** on each attempt (e.g. `AttemptRecord.route`: whether `extract_page` found usable events, or `last_plan` plus a cheap `find_events` pre-check), not only the source produced. On a JSON-LD-route attempt, any `FAILED` verdict with no `SPLITTER`-target reason falls back. Add a `test_graph` row: malformed `startDate` → attempt 2 on the model route. | `extraction.py:219-259` (no page-model call on the JSON-LD route), `jsonld.py:126` (`fromisoformat`), plan §5 reset paragraph, K5 *Code* (CONFIRMED by reading; how often it happens is PLAUSIBLE) | Three identical calls and a daily escalation for a venue whose JSON-LD has one malformed event: the "costs tokens without recovering" outcome A3 exists to remove. `test_graph` #7 only checks the model route, so it wouldn't notice. | **Fixed.** Replaced the fixed code set with one rule: a failed JSON-LD-route attempt with any non-`SPLITTER`-targeted reason falls back to the model route (covers `extract_failed` from a malformed `startDate`, `empty_but_dated`, `jsonld_under_reported`, consistency errors). `AttemptRecord.route` records the route used even when the attempt fails (via a shared `extraction.usable_events(html)` helper); K5 keys on it. `test_graph` #13 added. |
+| 3 | JSON-LD failures retry identically | should-fix | **Some JSON-LD-route failures still retry with a byte-identical request, and the sticky fallback can't see a failed JSON-LD attempt.** (a) The page hint has no consumer on the JSON-LD route: `_from_jsonld` calls only the splitter. A `PAGE`-target error outside `ROUTE_FALLBACK_CODES` therefore leaves attempts 2 and 3 identical to attempt 1. One example is `empty_but_dated` when the splitter excluded every event on a dated page. Another is `extract_failed` from a malformed `startDate`, a deterministic `ValueError` in `fromisoformat` that §6 itself names. At temperature 0 that is [v0.1-G5: Retries are identical re-calls, not escalating approaches] again. (b) §5 resets `extraction_source` to `None` when the attempt fails, so the `AttemptRecord` of a failed JSON-LD attempt has `source=None`. [K5: tier mapping in plan_for_attempt]'s `r.source == "jsonld"` then can't trigger a fallback for it. Suggested: record the **route attempted** on each attempt (e.g. `AttemptRecord.route`: whether `extract_page` found usable events, or `last_plan` plus a cheap `find_events` pre-check), not only the source produced. On a JSON-LD-route attempt, any `FAILED` verdict with no `SPLITTER`-target reason falls back. Add a `test_graph` row: malformed `startDate` → attempt 2 on the model route. | `extraction.py:219-259` (no page-model call on the JSON-LD route), `jsonld.py:126` (`fromisoformat`), plan §5 reset paragraph, K5 *Code* (CONFIRMED by reading; how often it happens is PLAUSIBLE) | Three identical calls and a daily escalation for a venue whose JSON-LD has one malformed event: the "costs tokens without recovering" outcome A3 exists to remove. `test_graph` #7 only checks the model route, so it wouldn't notice. | **Fixed.** Replaced the fixed code set with one rule: a failed JSON-LD-route attempt with any non-`SPLITTER`-targeted reason falls back to the model route (covers `extract_failed` from a malformed `startDate`, `empty_but_dated`, `jsonld_under_reported`, consistency errors). `AttemptRecord.route` records the route used even when the attempt fails (via a shared `extraction.usable_events(html)` helper); K5 keys on it. `test_graph` #13 added. |
 | 4 | end_equals_start as error too broad | should-fix | **`end_equals_start` as an *error* sends any venue whose plugin writes `endDate == startDate` to the fallback on every run.** `jsonld._end_time` accepts a zero-length show, and `end_time_is_stated` vouches for 20:00 because the page states the 20:00 *start* next to the title. Every such show fails `end_equals_start`, which is in `ROUTE_FALLBACK_CODES`. So the page always loses attempt 1 and is read by the less precise model route, and every run is recorded as a failure first. Under [D4: a repair drops a failed value, never rewrites it] this is a value that fails verification, which the plan elsewhere **drops** rather than routes (the misplaced-start repair is the same family). Suggested: make it a **repair on all sources** (drop `end_time`, record a `Repair`) and remove it from `ROUTE_FALLBACK_CODES`. Optionally also make `_end_time` require `end > start`, recorded under [A2.1-D10: JSON-LD end times] where that guard lives. [K3: date window and next-morning end time]'s lesson keeps its point: `<` is never a finding. | `jsonld.py:193` (`timedelta(0) <= end_at - start_at`), `jsonld.py:198-238`; scratch `to_structured_show` → `time 20:00, end_time 20:00` (CONFIRMED). No fixture has the pattern (0/48 events), so its frequency in the wild is PLAUSIBLE | Wasted attempts and noisy failure history for a common plugin habit, and the JSON-LD route's exact dates and prices are swapped for a model's reading on every run. | **Fixed.** `end_time == time` is a repair on all sources, not an error, and not a route trigger (§2, K3 code, tests, `test_graph` #14). Tightening `jsonld._end_time` itself is left alone (A2.1-D10's code, no fixture has the pattern). |
 | 5 | validation and policy import each other | should-fix | **`validation.py` and `policy.py` import each other.** Step 2 has `validate_extraction` assemble the verdict "via [K4: verdict and router in policy]'s function in `policy.py`" (`combine`). Step 3's `policy.py` needs `validation.py`'s types: `Verdict`, `PageOutcome`, `FailureReason` for `combine`, `CheckCode` for `ROUTE_FALLBACK_CODES` and the hint targets. A module-level `from … import` each way fails with "partially initialized module" in step 1, when the stubs are first imported. Pick the layout in the plan, because it decides which file K4's `TODO(Ari)` sits in. Options: (a) `validate_extraction` returns findings and outcome, and `validate_node` calls `policy.combine`; (b) `combine` moves into `validation.py`, with `policy.py` importing from `validation.py` only. Also say where `AttemptRecord` lives (`state.py` needs `RetryPolicy` at runtime for the Pydantic field, and `policy.py` reads `AttemptRecord`). | Plan steps 2–3, §5 (CONFIRMED by reading the planned layout; the import failure is PLAUSIBLE, since an implementer could dodge it with function-level imports) | Step 1's "fail by assertion, not by import error" check fails for a structural reason, and the fix moves a gap between files without Ari or the reviewer having agreed to it. | **Fixed.** §5 "Module layout": `validation.py` ← `policy.py` ← `state.py` ← nodes/graph. `validation.py` owns all types and the checks and returns a result with no verdict; `policy.py` owns `RetryPolicy`, `AttemptPlan`, `AttemptRecord`, `combine` (K4), `decide_route`, `plan_for_attempt` (K5). K4 stays in `policy.py`. Steps 2 and 3 updated. |
 | 6 | hint built from wrong record | should-fix | **K5's pasteable code builds the hint from an `AttemptRecord`, which doesn't carry what the hint is built from.** §3 says the hints come from "the failed findings' own messages" ("A show was dated 2026-03-01, more than a month before today…"). §5's `AttemptRecord` holds reasons, finding **codes** and counts, but no messages. `retry_hint(history[-1])` can only produce the fixed per-code sentences. Also, §3's table says tier 3 uses "tier 2's hints", while the code rebuilds from `history[-1]` (attempt **2's** findings), which drops attempt 1's reason if attempt 2 failed for another one. Fix: have `AttemptRecord` keep the error findings (code, target, message, show index), or pass the last `ValidationResult` to `plan_for_attempt`. Then state which findings tier 3 hints from: the last attempt's, or the union of the history's. | Plan §3 "Two hints", §5 `AttemptRecord`, K5 *Code* (CONFIRMED by reading) | Ari pastes K5's code and it doesn't type-check against the record it's given, or it silently sends only generic sentences, which weakens the one thing that changes a temperature-0 retry. | **Fixed.** `AttemptRecord` keeps the error findings (code, target, message, show index); `retry_hint(history)` builds tier 2's hints from attempt 1's findings and tier 3's from the deduplicated union across attempts; §3 table, §5 and K5 code updated, with a test row. |
@@ -856,7 +856,7 @@ Rejected: none. All 11 findings were accepted. Round 2's size (it reworked the J
 
 1. **Tests were written after the module code, not before it** (the plan and `AGENTS.md` say tests first). The types and scaffolds came first because the tests need the signatures; I then wrote every test against them. To show the tests aren't tautological I ran **ten mutations** on a scratch copy (route fallback never happens, a 4xx retried, image check on JSON-LD, `data-src` ignored, the naive `end <= start` check, an unguarded `min([])`, one hint sent to both calls, a non-sticky fallback, a last attempt that adds nothing, `shows` tested before `page_readable`): **all ten are caught**. One real defect was found by a test, not by me: see 3.
 2. **`test_retry_plumbing.py` instead of additions to `test_extraction.py`**: the hint, image-link, status-merge, fetch and eval tests live in their own file, so A2.1's closed test file stays untouched. Same content as plan §3.
-3. **A last-attempt sentence.** `test_graph`'s different-request test showed that when attempt 2 fails the same check as attempt 1, the union of findings is the same text, so on a machine with no larger model attempt 3 was **byte-identical to attempt 2**: v0.1-G5 again. `retry_hint(history, final=True)` now adds a conservative sentence of its own to both hints ("leave a field null rather than guess"; "never add a name the title doesn't contain"). Plan §3's table and [K5: tier mapping in plan_for_attempt]'s code are updated to say so; the finding is in `notes.md`.
+3. **A last-attempt sentence.** `test_graph`'s different-request test showed that when attempt 2 fails the same check as attempt 1, the union of findings is the same text, so on a machine with no larger model attempt 3 was **byte-identical to attempt 2**: [v0.1-G5: Retries are identical re-calls, not escalating approaches] again. `retry_hint(history, final=True)` now adds a conservative sentence of its own to both hints ("leave a field null rather than guess"; "never add a name the title doesn't contain"). Plan §3's table and [K5: tier mapping in plan_for_attempt]'s code are updated to say so; the finding is in `notes.md`.
 4. **Gap scaffolds differ from the plan's sketches in shape, not in lesson:** [K3: date window and next-morning end time] returns a `PlausibilityFlags` (two booleans) instead of appending findings (so `end_equals_start` can be a repair, round 2 #4); [K4: verdict and router in policy] is split across `combine` and `decide_route` (two `raise` sites, one lesson); K5 uses a written `route_falls_back(record)` helper and passes `final=attempt >= 3`; **[K1: model call as a recorded attempt]'s scaffold keeps today's unguarded call** (with the increment after it) so the happy path and A2.1's existing node tests still run, and only the error-path tests are red. The pasted `Code` in each scaffold is authoritative (noted in the plan).
 5. **`route_falls_back`** is the rule "a JSON-LD attempt that failed with any reason that is not solely splitter-targeted" (round 2 #3), checked on `AttemptRecord.route`, `.verdict`, `.reasons` and `.findings`. The plan's inline code (`r.route == "jsonld" and any(f.target is not SPLITTER ...)`) would have missed `extract_failed`, which has no finding.
 6. **`validate_extraction` returns `(result, kept_shows)`**, not a result holding the shows, so `ValidationResult` stays small enough to live on the state.
@@ -871,7 +871,7 @@ Rejected: none. All 11 findings were accepted. Round 2's size (it reworked the J
 |---|---|---|
 | B | `validation.py:191` (`classify_page`) | readability is asked first: unreadable beats empty and beats "returned a stray show" |
 | C | `validation.py:256` (`check_plausibility`) | the date window is relative to the fetch date; an end *earlier* than the start is the next morning, only an *equal* end is wrong |
-| D | `policy.py:115` (`combine`) and `policy.py:148` (`decide_route`) | a verdict, not a float: errors fail whatever the confidence; `None` confidence is no evidence; the router returns `NodeOutcomes` only (v0.1-G6) |
+| D | `policy.py:115` (`combine`) and `policy.py:148` (`decide_route`) | a verdict, not a float: errors fail whatever the confidence; `None` confidence is no evidence; the router returns `NodeOutcomes` only ([v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]) |
 | E | `policy.py:262` (`plan_for_attempt`, attempts 2 and 3) | a retry must change the request; the route fallback is sticky; tier 3 says whether it really escalated the model |
 | A | `nodes.py:206` (`extract_node`) | count the attempt before the call; catch a named tuple, never `Exception` |
 
@@ -885,7 +885,7 @@ Command: `cd apps/api && uv run pytest agent_worker/tests/test_validation.py age
 - **`local_test`** on the White Squirrel capture, real Ollama, gaps filled on the scratch copy: `verdict: passed after 1 attempt(s); source: jsonld`, 71 s.
 - **The loop on a real failure.** I did not stop your Ollama; on the scratch copy I pointed the client at a closed port (`localhost:9`). Result: three attempts, all `extract_failed`; attempt 1 on `jsonld`, attempts 2 and 3 on `model` (the fallback, sticky); tiers `initial`, `narrowed`, `larger_model` with no larger model configured; escalated with `...the last model call failed with InstructorRetryException: Connection error.; it failed on the jsonld and model routes both`, no traceback.
 - **No regression (Verification 5), `a3-confirm`**, gated set, one run each (temperature 0, deterministic), 15 minutes: **56 of 60, the same per page as `a21-review2`** (the post-review run): Mortimer's 7 returned / 1 act wrong, 7th St Entry 2 acts wrong, White Squirrel (Oct) 1 missed, White Squirrel (Aug) clean. No invented show, no wrong field, 0 invented image URLs. Mortimer's used 2 instructor attempts (one re-ask, recovered), which [D7: lower max retries from 3 to 1]'s `max_retries=1` still allows.
-- **v0.1-G25 (Verification 6), `a3-image-urls`**: model-route shows now carry image URLs (Mortimer's: **17**, **0 invented**), but act splitting got worse on the model route: Mortimer's 1 missed + 1 act wrong (was 1 wrong), 7th St Entry 3 wrong (was 2), and 7th St Entry returned 31 shows (was 30). Per [D12: image links kept behind a switch, off by default]'s rule (adopt only if 56/60 holds) **not adopted: `keep_image_urls` stays off**. White Squirrel (Oct) differing between the two runs is not this change (the JSON-LD route never reads the switch): `a21-confirm` and `a21-review2` flip the same way, and `notes.md` already records that the Ollama app can change under an eval. Image links therefore remain null on text pages; an alternative (a separate image-extraction call, not text for the page model) is for H1 (now C6) or later.
+- **[v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] (Verification 6), `a3-image-urls`**: model-route shows now carry image URLs (Mortimer's: **17**, **0 invented**), but act splitting got worse on the model route: Mortimer's 1 missed + 1 act wrong (was 1 wrong), 7th St Entry 3 wrong (was 2), and 7th St Entry returned 31 shows (was 30). Per [D12: image links kept behind a switch, off by default]'s rule (adopt only if 56/60 holds) **not adopted: `keep_image_urls` stays off**. White Squirrel (Oct) differing between the two runs is not this change (the JSON-LD route never reads the switch): `a21-confirm` and `a21-review2` flip the same way, and `notes.md` already records that the Ollama app can change under an eval. Image links therefore remain null on text pages; an alternative (a separate image-extraction call, not text for the page model) is for H1 (now C6) or later.
 
 **Where to look hardest:**
 
@@ -936,7 +936,7 @@ rounds, and every A3 file in full or by diff. Commands, results observed:
 - Eval results: `a3-confirm.json` per page equals `a21-review2.json` (White Squirrel Aug 0/0, Mortimer's 0 missed / 1
   act wrong, 7th St Entry 0 / 2, White Squirrel Oct 1 / 0) with `max_retries: 1` recorded, and `invented_image_urls`
   0 (CONFIRMED, Verification 5). `a3-image-urls.json` shows Mortimer's 1 / 1 and 7th St Entry 0 / 3, so not adopting
-  v0.1-G25 is right (CONFIRMED, Verification 6).
+  [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] is right (CONFIRMED, Verification 6).
 - Replayed `a3-confirm`'s model-route runs through `check_act_in_title`: on 7th St Entry (30 titles, 30 shows, so
   aligned) it fires on `'Devilsoundguy' not found in its title` (the title says "Evilsoundguy"), a real wrong act
   (CONFIRMED; see nit 9).
@@ -958,7 +958,7 @@ promised test that doesn't exist although a comment says it does.
 | 5 | hint reaches model in two details | nit | **Two details in how the hint reaches the model.** (a) Several finding messages, which are sent verbatim as hints, identify the show only by its internal index: "show 0 is marked free but also has an admission price", "show 3 has an act with no name". The model was never shown those numbers, and on the title-split route a status merge can shift them. `DATE_IMPLAUSIBLE` already names the date. Adding the date (or the title from `notes["titles"]`) to `FREE_WITH_PRICE` and `BLANK_ACT_NAME` would give the hint something the model can find. (b) The page hint ends with a single `"\n"` and the page text follows straight after it (`extraction.py:157`). An unhinted request keeps the instruction's blank line before the page, but the hinted one runs the last hint line into the first page line. An extra `"\n"` after the hint keeps the separation. | `validation.py:221,232`; worktree: `repr(instruction_for(replace(PIPELINE_CONFIG, retry_hint=…))[-120:])` ends `"…avoid them this time:\n- show 0 is marked free but also has an admission price\n"` (CONFIRMED) | A weaker tier-2 request than the design intends: A8 then measures a hint the model can't act on. No effect on attempt 1 (pinned). | **Fixed.** (a) The `FREE_WITH_PRICE` and `BLANK_ACT_NAME` messages name the show by its date, not by an index the model was never shown (`DATE_IMPLAUSIBLE` already did); test asserts it. (b) The hinted page instruction keeps the blank line before the page text (`"\n\n"` after the hint); test asserts the message ends `"\n\n" + page text`. |
 | 6 | test file conventions | nit | **Test-file conventions (`AGENTS.md`, "Tests state what they prove").** `test_a_server_error_then_a_page_is_a_page` and `test_a_missing_local_file_is_a_fetch_error` (`test_retry_plumbing.py:302,334`) have no `Proves:` comment. Helpers with neither a docstring nor a comment: `sha`, `run`, `model_route`, `fetch`, `_extraction_dump` (`test_retry_plumbing.py`); `page`, `validate`, `codes` (`test_validation.py`); `error`, `evidence`, `record` (`test_policy.py`); `reached_reconcile`, `reached_escalate` (`test_graph.py`; the module docstring does explain these two); `run_zero_per_fixture`, `replay` (`test_validation_on_real_pages.py`); and `scripted_client`, `completions`, `message_text`, `listings_answer` in `fakes.py`. | AST scan of the five test files for a `Proves` line and for helper docstrings or comments (CONFIRMED) | Small. These are the "explain each helper and fixture in plain terms" the convention asks for. | **Fixed.** `Proves:` comments on the two named tests, and a plain-terms docstring on every helper the scan listed (`test_retry_plumbing`, `test_validation`, `test_policy`, `test_graph`, `test_validation_on_real_pages`, `fakes`: 19 in all). |
 | 7 | D7 comment cites stale evidence | nit | **[D7: lower max retries from 3 to 1]'s comment cites stale evidence.** `llm.py:43-46` justifies `max_retries=1` by "the 45 `a21-confirm` runs used 0 re-asks". The *current* pipeline (`a21-review2`, `a3-confirm`) uses one re-ask on Mortimer's on every run (`attempts_used: 2`, `parse_failures: 1`, deterministic at temperature 0). The decision still holds, since one re-ask is kept and the log says so. But the comment should state that Mortimer's spends that one re-ask every time, so `max_retries=1` leaves it no slack, and a change that adds a second schema failure there becomes a failed attempt. | `a3-confirm.json` and `a21-review2.json` runs: Mortimer's `attempts_used` 2; aggregate `parse_failures` 1 (CONFIRMED) | Someone who later lowers this to 0, trusting the comment, breaks Mortimer's on every run. | **Fixed.** `llm.py`'s comment now says Mortimer's spends the one re-ask on every run of the current pipeline (2 attempts, 1 parse failure, deterministic), so 1 is the minimum, not a margin. |
-| 8 | G25 closure wording in build plan | nit | **The build plan says v0.1-G25 closes when the gaps are filled.** `alpha-build-plan.md:194`: "Gaps v0.1-G2–v0.1-G6 and v0.1-G25 are closed once the gaps are filled." v0.1-G25 is built but **not adopted**, so `image_url` stays null on text pages whatever Ari fills, and the v0.1-G25 bullet itself says so (line 207). Say "v0.1-G2–v0.1-G6 close once the gaps are filled; v0.1-G25's mechanism is built and was measured not adoptable ([D12: image links kept behind a switch, off by default])". | `alpha-build-plan.md:194,207` (CONFIRMED by reading) | A reader of the build plan expects image URLs after Ari's fill-in. | **Fixed.** `alpha-build-plan.md`: "Gaps v0.1-G2–v0.1-G6 are closed once the gaps are filled. v0.1-G25's mechanism is built but was measured not adoptable (D12), so `image_url` stays null on text pages whatever is filled in." |
+| 8 | G25 closure wording in build plan | nit | **The build plan says v0.1-G25 closes when the gaps are filled.** `alpha-build-plan.md:194`: "Gaps [v0.1-G2: extract_node has no error handling]–[v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key] and v0.1-G25 are closed once the gaps are filled." v0.1-G25 is built but **not adopted**, so `image_url` stays null on text pages whatever Ari fills, and the v0.1-G25 bullet itself says so (line 207). Say "v0.1-G2–v0.1-G6 close once the gaps are filled; v0.1-G25's mechanism is built and was measured not adoptable ([D12: image links kept behind a switch, off by default])". | `alpha-build-plan.md:194,207` (CONFIRMED by reading) | A reader of the build plan expects image URLs after Ari's fill-in. | **Fixed.** `alpha-build-plan.md`: "Gaps v0.1-G2–v0.1-G6 are closed once the gaps are filled. v0.1-G25's mechanism is built but was measured not adoptable (D12), so `image_url` stays null on text pages whatever is filled in." |
 | 9 | act_not_in_title on real data | nit | **`act_not_in_title` is now exercised on real data, and the real-page layer doesn't know.** `test_validation_on_real_pages.py:16-20` says the rule is not exercised on real data (7th St Entry's titles don't align in `a21-confirm`). In `a3-confirm`, the current pipeline, they align (30 and 30), and the warning catches a real wrong act: `'Devilsoundguy' not found in its title` against "Evilsoundguy". This is the first real-data evidence for [A2.1-E3: check that acts appear in the title] guard. Consider replaying `a3-confirm` instead of, or as well as, `a21-confirm`, with a literal expecting that warning. At least correct the docstring, and record it in the log for A8. | Replay of `a3-confirm.json` model-route runs through `validation.check_act_in_title` (CONFIRMED) | The one deterministic guard on the 100%-accuracy field has real evidence that nothing pins, and the docstring understates the coverage. | **Fixed.** New local-only test `test_act_not_in_title_catches_a_real_wrong_act_in_the_current_pipelines_run` reads `a3-confirm.json` (30 titles, 30 shows on 7th St Entry) and expects exactly the `Devilsoundguy` / `Evilsoundguy` warning and no error; the module docstring now says which rule is not exercised on real data (only the title-scoped end-time repair). First real-data evidence for A2.1-E3, recorded here for A8. |
 
 Rejected: none. All 9 findings were accepted.

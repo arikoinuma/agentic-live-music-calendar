@@ -5,7 +5,7 @@
 **Author model:** Claude Sonnet 5.5 (plan, October 29, 2026; written in a cloud session)
 **Approval:** Ari, October 29, 2026: accepted the recommendations on [D1: one harness or two] to [D7: per-attempt scoring of final state] and invoked `/build-milestone` (so Status went from `Awaiting approval` to `Approved` to `Code review` in one session; recorded here at code review, [C5-CR1-10: approval missing from header]).
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, October 29, 2026; code review round 1, October 29, 2026; code review round 2, November 5, 2026)
-**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C5 (and Dep-D5, Dep-D15, Dep-D16, §5.2 "Labelling twice"); `docs/dev/alpha-build-plan.md` §5 A8
+**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C5 (and [Dep-D5: A1b and A8 moved into the hosted plan], [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review], [Dep-D16: One venue list for every environment, production's], §5.2 "Labelling twice"); `docs/dev/alpha-build-plan.md` §5 A8
 (the pointer; the items migrated to C5 and C7); `docs/dev/implementations/a2.1-extraction-reliability.md` ([A2.1-D1: accuracy standard and how it is scored] the tiered standard,
 [A2.1-D11: hand-labelling the gated pages] the labelling fill-in, [A2.1-D13: supplying the year in code] the year rule); `docs/dev/implementations/a3-validation-and-retry.md` (the verdict, the
 retry policy, [A3-D5: the larger-model escalation tier]); `docs/dev/implementations/a4-auditability.md` (the staging document per attempt, the `ainvoke`-only graph);
@@ -17,7 +17,7 @@ precision and recall definitions, [K3: what database holds after scenarios] the 
 checks [M1: ReturnedShow index taken after filter]–[M8: headline rates divide by zero]; elsewhere they are written `C5-D1`, `C5-K1`, `C5-M1` and so on (`docs/dev/conventions.md`). **Code, tests, code
 comments and every other document write the scoped form, never the bare one**, and the build step copies from this file, so a
 `TODO(Ari)` block cites `C5-K3`, never `K3`. Review items are `C5-PR<round>-<n>` for the plan review and `C5-CR<round>-<n>` for the
-code review. Other plans' IDs carry their scope (`A2.1-D1`, `A3-D5`, `Dep-D15`, `v0.1-G6`). `C5` is a new scope: the build adds a
+code review. Other plans' IDs carry their scope (`A2.1-D1`, `A3-D5`, `Dep-D15`, [v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]). `C5` is a new scope: the build adds a
 `C5` row to the scope table in `docs/dev/conventions.md`.
 
 ## Context
@@ -42,7 +42,7 @@ confidence check) have a before to compare with.
 
 ### What C5 delivers
 
-Items are the five in `alpha-deployment-plan.md` §6 C5, in its order. Markings follow Dep-D15 and the "Respect the marking" rule in
+Items are the five in `alpha-deployment-plan.md` §6 C5, in its order. Markings follow [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review] and the "Respect the marking" rule in
 `AGENTS.md`; [D6: re-mark second item] asks Ari to move the gaps of the second item onto the items that carry the design weight.
 
 | Item (deployment plan C5) | Marking | Where it lands |
@@ -76,7 +76,7 @@ is written in the cloud, so every fact that only the local model can produce is 
   `PIPELINE_OPTIONS` sets `temperature=0.0`). Repeated runs of a page are therefore mostly one sample, as `run_eval`'s `runs_identical`
   already records; the harness reports the same flag and defaults to one run.
 - **Fixtures and results are gitignored** (`apps/api/.gitignore`); `eval/fixtures/` holds only `.gitkeep` in a cloud checkout.
-- **Dep-D16:** Ari assembles more venues and calendar URLs himself; those venues are the candidates for C5's labels.
+- **[Dep-D16: One venue list for every environment, production's]:** Ari assembles more venues and calendar URLs himself; those venues are the candidates for C5's labels.
 
 ### Departures from the plan (to apply to `alpha-deployment-plan.md` when implementing)
 
@@ -383,7 +383,7 @@ and any difference is reported, not asserted by the harness (the tests assert it
 
 ### Step 7 — labelling [fill-in, C5-K1]
 
-*Capture is local: the cloud has no route to venue websites.* Ari captures with `eval/capture.py` (the pipeline's own fetch; Dep-D16's venue list; blocked venues such as the Midway stay out, [A2.1-D3: unreachable venues stay out of A2.1]), then labels in `labels.py`.
+*Capture is local: the cloud has no route to venue websites.* Ari captures with `eval/capture.py` (the pipeline's own fetch; [Dep-D16: One venue list for every environment, production's]'s venue list; blocked venues such as the Midway stay out, [A2.1-D3: unreachable venues stay out of A2.1]), then labels in `labels.py`.
 
 Written around the gap:
 
@@ -484,7 +484,7 @@ These facts need the laptop; the build marks each one as it is checked, and the 
 
 ## Not doing in C5
 
-- **No change to the thresholds, the cap, the retry tier or the confidence policy.** Measuring them is C7, on the model that ships (Dep-D5).
+- **No change to the thresholds, the cap, the retry tier or the confidence policy.** Measuring them is C7, on the model that ships ([Dep-D5: A1b and A8 moved into the hosted plan]).
 - **No larger model or hosted inference.** That is C6; the harness uses the pipeline's client, so it follows C6's configurable endpoint with no change, and its provenance block gains a hosted form then.
 - **No change to validation, reconcile or commit behaviour**, including closing any gap the baseline exposes. Findings go in the Implementation log and become their own work.
 - **No R2 snapshots, no Mongo requirement** (staging is in memory for the harness).
@@ -500,8 +500,8 @@ These facts need the laptop; the build marks each one as it is checked, and the 
 **Scope:** the plan body as of this round (the file was untracked in the working tree; `main` at `4131ddc`). Plan review only:
 no code exists yet.
 
-**What was checked and how.** Read `AGENTS.md`, `apps/api/AGENTS.md`, `alpha-deployment-plan.md` §6 C5 (and Dep-D5, Dep-D15,
-Dep-D16, §5.2), and `docs/dev/conventions.md`'s designation rule. I checked every code claim the plan makes against the source:
+**What was checked and how.** Read `AGENTS.md`, `apps/api/AGENTS.md`, `alpha-deployment-plan.md` §6 C5 (and [Dep-D5: A1b and A8 moved into the hosted plan], [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review],
+[Dep-D16: One venue list for every environment, production's], §5.2), and `docs/dev/conventions.md`'s designation rule. I checked every code claim the plan makes against the source:
 `eval/scoring.py` (all of it), `eval/labels.py`, `eval/run_eval.py` (the helpers the plan reuses), `validation.py` (types,
 `validate_extraction`, `aggregate_confidence`), `policy.py` (`RetryPolicy`, `AttemptRecord`, `combine`, `decide_route`),
 `nodes.py` `validate_node`, `graph.py`, `state.py`, `main.run_venue`, `staging.document_for`, `audit.entry_for` (validate
@@ -520,7 +520,7 @@ No worktree was needed and nothing in the repo was changed apart from this round
 **What holds up.** Departure 3 (`run_venue(..., policy=)`, Dep-D5's knobs) is sound. `state.policy` is the only policy that
 `graph.route_after_validate`, `nodes` (`plan_for_attempt`, `combine`) and `decide_route` read, so the two-line change does reach
 every consumer (CONFIRMED by grep). Running the real graph through `run_venue` with a real `WorkerContext` matches [A4-D1: async graph, sync node bodies] and
-A4-K1.
+[A4-K1: run lifecycle in main.py].
 **Gloss:** run lifecycle in main.py
 
 Building the DB tests on the savepoint `async_sessionmaker(bind=db_conn, join_transaction_mode="create_savepoint")` pattern
@@ -687,7 +687,7 @@ Findings fired: `excluded_no_acts` 14 (mostly correct exclusions of non-music en
 - **F4. A reverse title check is the obvious candidate for validation.**
   **Gloss:** reverse title check not usable
 
-  The existing `act_not_in_title` asks whether each returned act is in the title; nothing asks whether the title's text is explained by an act ("The Suburbs" is in the title and in no returned act). It would have false positives (tour and night names), so it may belong as a warning or a retry hint. That is a C7 question, and this harness can measure its precision and recall on the labelled pages before it ships. C6's larger splitter model ([A2.1-E1: larger model for the act splitter only]) is the other candidate fix. *(C7, November 6, 2026: not built, [C7-D8: validation ideas handed on from C5]. The forced-retry runs found no tier that recovers act errors on net (C7-R3), so a check that triggers a retry could not help either; the signal's home is the review flag (`arch-initial.md` §11), as a validation milestone of its own. `docs/dev/implementations/c7-pipeline-eval.md`, Implementation log Round 4.)*
+  The existing `act_not_in_title` asks whether each returned act is in the title; nothing asks whether the title's text is explained by an act ("The Suburbs" is in the title and in no returned act). It would have false positives (tour and night names), so it may belong as a warning or a retry hint. That is a C7 question, and this harness can measure its precision and recall on the labelled pages before it ships. C6's larger splitter model ([A2.1-E1: larger model for the act splitter only]) is the other candidate fix. *(C7, November 6, 2026: not built, [C7-D8: validation ideas handed on from C5]. The forced-retry runs found no tier that recovers act errors on net ([C7-R3: The reading for Q3, whether a retry helps on a page]), so a check that triggers a retry could not help either; the signal's home is the review flag (`arch-initial.md` §11), as a validation milestone of its own. `docs/dev/implementations/c7-pipeline-eval.md`, Implementation log Round 4.)*
 - **F5. The model is not repeatable at temperature 0.**
   **Gloss:** model not repeatable at temperature 0
 

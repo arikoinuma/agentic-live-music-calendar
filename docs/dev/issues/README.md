@@ -13,7 +13,7 @@ holds the record template.
 | Rule | Why |
 |---|---|
 | **One run, one record, one branch, one PR.** The issues Ari names at the start of a run are its scope, whether that's one or five. | Ari decides the batching up front. A PR that matches what was asked for is easier to review than one the agent grouped on its own. |
-| **The issue keeps its source's ID.** A review finding stays `PQR1-4`. A GitHub issue is `GH-<its number>`. An issue Ari describes gets the next free `ISS-<n>` (`ISS-1`, `ISS-2`, …). | The ID is how the source doc, the record, the code comments and the PR find each other. Renumbering would break that link. |
+| **The issue keeps its source's ID.** A review finding stays [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched]. A GitHub issue is `GH-<its number>`. An issue Ari describes gets the next free `ISS-<n>` (`ISS-1`, `ISS-2`, …). | The ID is how the source doc, the record, the code comments and the PR find each other. Renumbering would break that link. |
 | **Risk sets the amount of process (tiers T0–T2), not the source of the issue and not the file count.** | `ruff format` touches 125 files and carries almost no risk. A URL check that blocks SSRF touches two files and is a security design decision. Counting files would get both of these wrong. |
 | **Always required: a test or check that fails first, an Implementation log, a code review by a different model, and closing the loop with the source.** | These are what make the change auditable, and auditability is one of the project's goals (`docs/arch/project-overview.md`). The gates are what got lighter, not the record. |
 | **The PR opens automatically after the code review is resolved. Merging it is Ari's sign-off.** | There's no separate `Done` status. The merge state lives on GitHub. |
@@ -32,7 +32,7 @@ The record's tier is the highest tier among its issues. Write the reason in one 
 
 Two conditions stop the run whatever the tier:
 
-- **A decision that belongs to Ari.** The source says so (for example `PQR1-10`), or a design choice comes up with no doc that settles it.
+- **A decision that belongs to Ari.** The source says so (for example [PQR1-10: Comment density and internal plan IDs make the code hard to read]), or a design choice comes up with no doc that settles it.
 - **Verification that needs the local machine** (the model, the network to venue sites, or gitignored eval fixtures; see
   `AGENTS.md`, "Cloud sessions"). The run doesn't stop. It writes the cloud-checkable part (for example a
   `MockTransport` test), marks the rest **local check pending** in the log and the PR, and doesn't call it verified.
@@ -45,7 +45,7 @@ Two conditions stop the run whatever the tier:
 
 A record defines its own review items. They are bare inside the record (`CR1-2`, `PR1-1`). Everywhere else they carry
 the record's **lead issue** (the first issue in its scope) as the scope: `PQR1-4-CR1-2`, `GH-17-CR1-1`, `ISS-2-CR1-3`. The
-issue IDs themselves (`PQR1-4`, `GH-17`, `ISS-2`) are already scoped and are written the same everywhere. See
+issue IDs themselves ([PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched], `GH-17`, `ISS-2`) are already scoped and are written the same everywhere. See
 `docs/dev/conventions.md`.
 
 ## File names
