@@ -1,6 +1,6 @@
 # Beta2 — Add venues
 
-**Status:** Survey run on December 8, 2026. Ari has decided on DICE; the other decisions are open ("Decisions for Ari" below). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
+**Status:** Survey run on December 8, 2026. Ari has decided on DICE and the iCal reader; the other decisions are open ("Decisions for Ari" below). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
 **Date:** December 8, 2026
 **Author model:** Claude Sonnet 5.5 (venue list, survey procedure and survey)
 **Reviewer model:** none yet
@@ -238,7 +238,7 @@ Fill one row per venue as the survey goes. The columns:
 
 ### Decisions for Ari
 
-1. **Build the iCal reader?** Recommended: yes.
+1. **Build the iCal reader?** **Decided: yes (Ari, December 8, 2026).** Beta2 builds it for Bunker's, Driftwood and Uptown Arthouse; Padraigs and MetroNOME can use their feeds through it too.
 2. **May the worker read a venue's DICE page** instead of the venue's own site? **Decided: yes (Ari, December 8, 2026).** So Beta2 builds the DICE venue-page reader, for Cloudland, Zhora Darling and Underground (two pages, one per room). Checked the same day:
    - `https://dice.fm/robots.txt` allows every path to a general user agent, which the worker's is. It signals `search=yes, ai-train=no, use=reference` and says nothing about `ai-input`; it blocks named AI crawlers. The structured route still sends event titles to the model to split out the acts.
    - **DICE's terms of use were not read.** The page the venue pages link to is behind a bot check, which was not worked around: <https://dicefm.zendesk.com/hc/sections/4412940081425-Terms-of-Use>.
