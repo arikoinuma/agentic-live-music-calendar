@@ -322,7 +322,7 @@ state is a judgment, so worth Ari's check:
 - **Regrouping:** the trial first put its rows under one `AGT` area. Ari asked for capabilities instead, grouped by use
   (fetch with extraction, validation named for what it checks), and the rows were re-coded the same day.
 - **Gloss column:** writing 7 short labels was quick, and the checker caught the one paraphrase of a plan's gloss
-  (A5-D6's). The labels for the other alpha sections should be written as each slice runs, not afterwards.
+  ([A5-D6: cancelled or postponed shows stored as removed]'s). The labels for the other alpha sections should be written as each slice runs, not afterwards.
 
 The backfill is finished, so a change to any alpha requirement is made here: edit or supersede its row and add a
 `Req-LOG-<n>` row (§4).

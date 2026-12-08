@@ -4,7 +4,7 @@
 **Date:** October 14, 2026
 **Author model:** Claude Opus 5.5 (plan, plan-review resolution, October 14, 2026); Claude Sonnet 5.5 (implementation, from October 14, 2026)
 **Reviewer model:** Claude Sonnet 5.5 (plan review round 1); Claude Opus 5.5 (code review round 1, October 14, 2026)
-**Spec:** `docs/dev/alpha-build-plan.md` §5 A4 (and gap v0.1-G12, [A2.1-E17: persisting each extraction's audit record]), §2 point 3; `docs/arch/arch-initial.md` §6
+**Spec:** `docs/dev/alpha-build-plan.md` §5 A4 (and gap [v0.1-G12: structlog is installed but unused; the nodes use print()], [A2.1-E17: persisting each extraction's audit record]), §2 point 3; `docs/arch/arch-initial.md` §6
 (MongoDB raw staging, `AsyncMongoClient`) and §7 (the audit trail, `parent_run_id`, append-only);
 `docs/arch/data-model-initial.md` §3 (`agent_run`, `audit_log`); `docs/references/fastapi-style-guide.md`;
 `apps/api/AGENTS.md`
@@ -32,7 +32,7 @@ debugged by querying it, not by reading `print()` output.
 
 | Item (build plan A4) | Marking | Where it lands |
 |---|---|---|
-| `structlog` configured once: readable locally, JSON otherwise (v0.1-G12) | [written] | `app/log_config.py`; the worker's `print()`s become log lines |
+| `structlog` configured once: readable locally, JSON otherwise ([v0.1-G12: structlog is installed but unused; the nodes use print()]) | [written] | `app/log_config.py`; the worker's `print()`s become log lines |
 | An `agent_run` per venue cycle, its id carried in the graph state | [fill-in] | `agent_worker/main.py` (`run_venue`), `state.run_id` — **[K1: run lifecycle in main.py]** |
 | An `audit_log` row from each of the six nodes | [written] *(re-marked by Ari, see Approval)* | `agent_worker/audit.py` (what each step records), wired in `graph.py` |
 | The MongoDB raw-staging write on extract | [fill-in] | `agent_worker/staging.py`, called from the extract step — **[K3: stage every extract attempt]** |
@@ -140,7 +140,7 @@ the ones that change what gets built if you choose differently.
   - A worker run with no `MONGODB_URI` refuses to start (fail fast). An audit trail that silently skips its
     raw record isn't auditable.
   - *Alternative:* point local runs at Atlas now, which drops the "no hosted service" property.
-- **D4 — A2.1-E17 extraction record lives in the Mongo staging document, not in Postgres.**
+- **D4 — [A2.1-E17: persisting each extraction's audit record] extraction record lives in the Mongo staging document, not in Postgres.**
   **Gloss:** extraction record lives in Mongo staging
 
   That
@@ -544,7 +544,7 @@ Verification 5).
 |---|---|
 | `apps/api/app/db/models/audit.py`, `migrations/versions/<new>.py` | `detail` JSONB ([D2: audit_log.detail JSONB column]) |
 | `apps/api/app/config.py`, `apps/api/.env.example` | Mongo URL and database, log format |
-| `apps/api/app/log_config.py` (new) | structlog (v0.1-G12) |
+| `apps/api/app/log_config.py` (new) | structlog ([v0.1-G12: structlog is installed but unused; the nodes use print()]) |
 | `apps/api/agent_worker/audit.py` (new) | Entries, writer, wrapper — [K2: Decimal storage and null confidence], [K3: stage every extract attempt] |
 | `apps/api/agent_worker/staging.py` (new) | [A2.1-E17: persisting each extraction's audit record] document, Mongo stager |
 | `apps/api/agent_worker/context.py` (new) | `WorkerContext` |

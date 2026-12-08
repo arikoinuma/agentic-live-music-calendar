@@ -22,7 +22,7 @@ editing `apps/api/.env`, and use the `postgresql+asyncpg://` prefix without the
 | GitHub ruleset | Verified | `main` requires all five checks |
 | DeepInfra | Verified | Account created |
 | Cloudflare (R2) | Deferred | Not needed until C9 |
-| Domain | Deferred | Not chosen (Dep-D7); everything proceeds on `*.vercel.app` |
+| Domain | Deferred | Not chosen ([Dep-D7: DNS host: nameservers pointed at Vercel]); everything proceeds on `*.vercel.app` |
 
 ## Neon
 
@@ -39,14 +39,14 @@ Checked October 22, 2026.
 - **Consequence:** the production API's `/health/db` passing says nothing about
   the schema, because it only runs `SELECT 1`. C2's pre-merge step has to run
   `alembic upgrade head` and the seed against the right Neon branch before the
-  routers move onto Postgres (`alpha-deployment-plan.md` §5.2, C2). Dep-D12's
+  routers move onto Postgres (`alpha-deployment-plan.md` §5.2, C2). [Dep-D12: Production shows an empty calendar until a worker run fills it]'s
   expectation of "an empty calendar until a worker run populates Neon" holds,
   with the added fact that there is no schema at all yet.
 - **Credentials:** the database password was pasted into a chat session during
   this check. Reset it in Neon (Roles → reset password) before C2 puts data
   there, then update Railway's `DATABASE_URL`.
 - **Open:** compute hours used, branch count and the plan's limits (free tier),
-  and whether idle pooled connections keep the compute awake (Dep-D9).
+  and whether idle pooled connections keep the compute awake ([Dep-D9: Cost and cron: persistent dev and staging on Railway, only production scheduled]).
 - **C2, October 27, 2026 (reported by Ari; `c2-api-reads-database.md`, step 10):** the production Neon
   branch was migrated and seeded with the one-command override from the C2 branch (`alembic upgrade head`,
   then `scripts.seed`), and the seed data is present. This branch's API, run locally against Neon, answered
@@ -69,7 +69,7 @@ Checked October 22, 2026.
 - **Free-tier limits (M0):** 512 MB storage, shared RAM and vCPU, 500 maximum
   connections, no auto-scaling, no backups unless added at $3.00/month, no
   uptime SLA. Flex (from $0.011/hour, capped at $30/month, 5 GB) is the next
-  tier up and not needed. Dep-D10's database-per-environment on one cluster
+  tier up and not needed. [Dep-D10: One account per provider, with separate resources per environment]'s database-per-environment on one cluster
   fits if the total stays under 512 MB (raw staging documents only, no page
   snapshots; those go to R2 in C9).
 
@@ -123,7 +123,7 @@ have no domain.
   attempt on October 22, 2026 did not take because the browser session was not
   fully signed in to GitHub; the second did (updated 22:36, read back with
   `gh api repos/<owner>/<repo>/rulesets/25204705`). It still has no `production`
-  branch rule; that is C3's (Dep-D8).
+  branch rule; that is C3's ([Dep-D8: Branch mapping: main deploys staging, the production branch deploys production]).
 
 ## Free-tier limits
 
@@ -133,7 +133,7 @@ have no domain.
 - **Atlas M0:** see Atlas above.
 - **Railway Hobby:** $5.00 usage included, 8 GB RAM, 8 vCPU, 100 GB shared disk.
 - **R2:** deferred to C9. *Read from Cloudflare's pricing page for C9 (November 18 and 19, 2026; fetched and summarized by a small model, so as summarized):* 10 GB-month Standard storage, 1 million Class A and 10 million Class B operations a month, egress free; usage past that is billed ($0.015 per GB-month), and the page does not say writes are rejected. Per account, not per bucket. A payment method on file may be required to enable R2 ([C9-U2: Cloudflare needs payment method], unverified). Checked against the real account at C9's Step 9.
-- **Dep-D9's open question (idle connections): Verified, October 22, 2026.**
+- **[Dep-D9: Cost and cron: persistent dev and staging on Railway, only production scheduled]'s open question (idle connections): Verified, October 22, 2026.**
   100 compute hours is about four days of one always-on compute at 1 CU, so
   it mattered whether the API's pooled asyncpg connections keep Neon's compute
   awake. They don't. After a `/health/db` call on the Railway API, Neon's
@@ -179,6 +179,6 @@ about 100 MB, each API is about $10 a month and three do not fit. The worker's
 cost is unmeasured. Railway's serverless (sleep when idle) setting is unchecked
 and could lower the figure.
 
-**Shape (Dep-D9):** all three hosted environments fit the budget on this baseline.
+**Shape ([Dep-D9: Cost and cron: persistent dev and staging on Railway, only production scheduled]):** all three hosted environments fit the budget on this baseline.
 Re-read this page a week after staging exists and drop `dev` to on demand
 ([C3-D1: cost finding and its effect]) if memory per API is climbing.

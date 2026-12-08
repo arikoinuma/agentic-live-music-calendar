@@ -4,7 +4,7 @@
 **Date:** October 20, 2026
 **Author model:** Claude Sonnet 5.5 (plan, October 20, 2026)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, October 20, 2026; code review round 1, October 20, 2026)
-**Spec:** `docs/dev/alpha-build-plan.md` §5 A7 (gaps v0.1-G14, v0.1-G15, v0.1-G16) and §2 point 5; `AGENTS.md`
+**Spec:** `docs/dev/alpha-build-plan.md` §5 A7 (gaps [v0.1-G14: pytest testpaths excludes agent_worker tests], [v0.1-G15: mypy checks app/ only, though agent_worker has known errors], [v0.1-G16: One test in the repo, and none touches the graph, nodes, routing or schemas]) and §2 point 5; `AGENTS.md`
 ("Conventions": *Tests state what they prove*, *Comment-only passes must not change code*);
 `docs/references/fastapi-style-guide.md` ("Testing", "Linting", Anti-patterns); `apps/api/AGENTS.md`
 
@@ -32,14 +32,14 @@ start of this plan (HEAD `bc1308c`, in the cloud sandbox with Postgres up, no Mo
 
 So A7's job is to **finish and lock in**, not to build:
 
-1. **The collection setting is fragile** (v0.1-G14, what is left). `testpaths` lists `agent_worker/tests` only, and the file
+1. **The collection setting is fragile** ([v0.1-G14: pytest testpaths excludes agent_worker tests], what is left). `testpaths` lists `agent_worker/tests` only, and the file
    name `local_test.py` matches pytest's default `*_test.py` glob. Widening `testpaths` to the whole package, which is the
    obvious fix for "a test dropped in `eval/` is never collected", makes pytest **import `local_test.py` on every run**
    (CONFIRMED in a scratch copy with a one-line probe: it prints during `--collect-only -s`; the file imports Postgres,
    MongoDB and the worker, and it has no import-time side effect only because A4 moved its work under `if __name__`).
    Narrowing `python_files` to `test_*.py` fixes both at once. And nothing today notices if a test file lands somewhere
    pytest doesn't look.
-2. **mypy stops at `app/`** (v0.1-G15). The worker is 22 modules of the most consequential logic in the repo and the gate that
+2. **mypy stops at `app/`** ([v0.1-G15: mypy checks app/ only, though agent_worker has known errors]). The worker is 22 modules of the most consequential logic in the repo and the gate that
    catches `None`-vs-`int` slips doesn't cover it. Nothing in the 75 errors is a behavior bug, but one of them is a design
    decision to record (`run_eval.py:171`), and 57 are one wrong annotation.
 3. **A handful of documented behaviors have no test.** The coverage run lists 27 uncovered statements across `app/` and
@@ -57,12 +57,12 @@ model. All of A7 is deterministic and runs in a cloud session; the 15 skips are 
 
 | Item (build plan A7) | Marking | Where it lands |
 |---|---|---|
-| Fix `testpaths` so `agent_worker/` tests are collected (v0.1-G14) | [written] | `pyproject.toml`: `testpaths = ["app", "agent_worker"]`, `python_files = ["test_*.py"]`; a guard test `app/tests/test_pytest_config.py` |
+| Fix `testpaths` so `agent_worker/` tests are collected ([v0.1-G14: pytest testpaths excludes agent_worker tests]) | [written] | `pyproject.toml`: `testpaths = ["app", "agent_worker"]`, `python_files = ["test_*.py"]`; a guard test `app/tests/test_pytest_config.py` |
 | Unit tests for the validation checks | [fill-in] (done) | A3: `tests/test_validation.py`. **Ticked, no work** |
 | Unit tests for the routing function | [fill-in] (done) | A3: `tests/test_policy.py`, `tests/test_graph.py`. **Ticked, no work** |
 | Unit tests for reconcile against a seeded database | [fill-in] (done) | A5: `tests/test_reconcile_*.py`, `test_calendar_reader.py`. **Ticked, no work** |
 | A fake model client | [written] | Exists (A3, extended in A5). **Ticked**, with the stale `ScriptedClient` name corrected in the docs and in `fakes.py`'s docstring; two other fakes deliberately left alone (Settled details) |
-| Widen mypy to `agent_worker/` in CI and clear the errors (v0.1-G15) | [written] | `[tool.mypy] files`, 75 errors cleared, `make typecheck` and the CI step both run `uv run mypy` |
+| Widen mypy to `agent_worker/` in CI and clear the errors ([v0.1-G15: mypy checks app/ only, though agent_worker has known errors]) | [written] | `[tool.mypy] files`, 75 errors cleared, `make typecheck` and the CI step both run `uv run mypy` |
 | *(added)* Close the six groups of unpinned rules (eight tests) | [written] | New tests in the existing files for each module |
 | *(added, [D1: coverage tool without threshold])* A report-only coverage target | [written] | `coverage` dev dependency, `make coverage`, `.gitignore` |
 | *(added, [D2: which older tests get Proves comments])* `Proves:` comments on the 14 older tests that lack one | [written] | `app/tests/` — which of the 14 is D2 |
@@ -171,7 +171,7 @@ These follow from the build plan or from the decisions above. Listed so nothing 
 - **`[tool.mypy] files = ["app", "agent_worker"]` is the single source of truth.** `make typecheck` and the CI step both run
   bare `uv run mypy`. `mypy app/` as an explicit argument still works (an argument overrides `files`).
 - **`scripts/` and `migrations/` stay out of the gate.** `scripts/` is clean today (CONFIRMED) and `migrations/env.py` has 22
-  errors from Alembic's template (a `**dict` into `context.configure`). Neither is named by v0.1-G15; adding `scripts/` is free
+  errors from Alembic's template (a `**dict` into `context.configure`). Neither is named by [v0.1-G15: mypy checks app/ only, though agent_worker has known errors]; adding `scripts/` is free
   later.
 - **The one new `# type: ignore` is `run_eval.py:171`** (`[arg-type]`, with a two-line reason). The `--legacy` path wraps the
   frozen pre-A2 `VenuePageExtraction` (`eval/legacy.py`, a *different class on purpose*) in a `PageExtractionResult` typed for
@@ -210,7 +210,7 @@ code being guarded.
 
 - `test_every_test_module_is_inside_a_test_path` — walks `apps/api` for `test_*.py` (skipping `.venv`, `node_modules`,
   `__pycache__`, hidden directories) and asserts none lies outside `testpaths`. **Proves:** a test file added under `scripts/`
-  or a new top-level package is not silently never run (v0.1-G14's original failure). Green today and after.
+  or a new top-level package is not silently never run ([v0.1-G14: pytest testpaths excludes agent_worker tests]'s original failure). Green today and after.
 - `test_the_file_pattern_matches_only_test_modules` — walks the **same tree as the location test** (`pytestconfig.rootpath`,
   minus `.venv`, `node_modules`, `__pycache__` and hidden directories), not just `testpaths`, and asserts that any `.py` file
   whose name matches an effective `python_files` glob is named `test_*.py`. **Proves:** a manual script such as `local_test.py`
@@ -460,7 +460,7 @@ exists yet. The `*(none yet)*` placeholder under this heading was replaced by th
 
 **What was checked and how.**
 - **Docs read:** `AGENTS.md` ([fill-in] tasks; Implementation plans; Conventions); `apps/api/AGENTS.md`;
-  `docs/references/fastapi-style-guide.md` (Testing, Linting, Anti-patterns); build plan §1.3 (v0.1-G14–v0.1-G16), §2
+  `docs/references/fastapi-style-guide.md` (Testing, Linting, Anti-patterns); build plan §1.3 ([v0.1-G14: pytest testpaths excludes agent_worker tests]–[v0.1-G16: One test in the repo, and none touches the graph, nodes, routing or schemas]), §2
   point 5, §3, §5 A7; `docs/dev/conventions.md` (scope table, forms); `docs/dev/env-setup.md:230`.
 - **Code read:** `apps/api/pyproject.toml`, `conftest.py`, `Makefile` (`typecheck`, `test`, `check`), `.github/workflows/ci.yml`,
   `.gitignore`, `agent_worker/act_split.py`, `sources/jsonld.py`, `status_check.py`, `normalize.py`, `reconcile.py`

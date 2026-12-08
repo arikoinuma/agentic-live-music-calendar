@@ -5,7 +5,7 @@
 **Date:** October 23, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, October 23, 2026); Claude Opus 5.5 (code review round 1, October 27, 2026)
-**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C2 (and §1.1 rows "API data source", "Sample window", "What C2 changes", "E2E stack", "Schema on Neon"; §5.2 traps "Merging C2 before Neon is migrated" and "C2 breaking B6's end-to-end job"; Dep-D12, Dep-D15, Dep-D16), `docs/dev/alpha-build-plan.md` §2 points 2 and 4 and the A1b pointer, `docs/dev/api-contract.md` §2–§5 and §8, `docs/dev/implementations/b6-accessibility-and-e2e.md` "Follow-ups for other milestones", `docs/dev/implementations/c1-env-revalidation.md` (Neon), `docs/arch/data-model-initial.md` (show, soft delete), `docs/references/fastapi-style-guide.md`, `apps/api/AGENTS.md`
+**Spec:** `docs/dev/alpha-deployment-plan.md` §6 C2 (and §1.1 rows "API data source", "Sample window", "What C2 changes", "E2E stack", "Schema on Neon"; §5.2 traps "Merging C2 before Neon is migrated" and "C2 breaking B6's end-to-end job"; [Dep-D12: Production shows an empty calendar until a worker run fills it], [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review], [Dep-D16: One venue list for every environment, production's]), `docs/dev/alpha-build-plan.md` §2 points 2 and 4 and the A1b pointer, `docs/dev/api-contract.md` §2–§5 and §8, `docs/dev/implementations/b6-accessibility-and-e2e.md` "Follow-ups for other milestones", `docs/dev/implementations/c1-env-revalidation.md` (Neon), `docs/arch/data-model-initial.md` (show, soft delete), `docs/references/fastapi-style-guide.md`, `apps/api/AGENTS.md`
 
 **Designations.** Inside this plan the decisions are [D1: sample world stays typed Python]–[D11: cancelled shows display deferred] and the mutation checks [M1: removed-show filter drop breaks tests]–[M10: e2e database name not guarded], and the fill-in key points [K1: shows filter predicate gap] (the `/shows` filter predicate) and [K2: eager loads gap] (the eager loads). Elsewhere they are written `C2-D1`, `C2-M1`, `C2-K1` and so on (`docs/dev/conventions.md`); code, tests, comments and other documents must use the scoped form, and the build step copies from this file, so copy the scoped form. Review items are `C2-PR<round>-<n>` for the plan review and `C2-CR<round>-<n>` for the code review. The `TODO(Ari)` blocks cite their key point as `C2-K1` / `C2-K2`. The deployment plan's decisions keep their own scope (`Dep-D12`), the build plan's catalogue is `v0.1-G<n>`, and other plans' IDs carry theirs ([B6-D2: test-only clock preload pins time], [A6-M2: audit rows roll back with the write]).
 
@@ -29,7 +29,7 @@ C2 swaps the bodies for queries and keeps what a client can see: every URL, resp
 | Dependencies | `app/db/session.py`, `app/clock.py`, `app/dependencies.py` (new) | `get_db`; `get_now` and the pure `metro_today`; `current_metro`. |
 | Relationships | `app/db/models/calendar.py` | `Show.venue`, `Show.event` (for `ShowDetail.event`), `Show.lineup`, `ShowArtist.artist`, `Venue.metro`: read-only, never lazy ([D4: relationships read-only, lazy raise]). |
 | Sample world | `app/testing/sample_data.py` (moved) | Becomes test and e2e data, plus a loader into Postgres and the fixture payload builder ([D1: sample world stays typed Python]). Deleted from `app/` proper. |
-| Seed | `app/db/seed.py` | Dep-D16's venue list ([D8: seed's provisional venue list]). |
+| Seed | `app/db/seed.py` | [Dep-D16: One venue list for every environment, production's]'s venue list ([D8: seed's provisional venue list]). |
 | End-to-end job | `app/testing/e2e_database.py`, `app/testing/e2e_app.py` (new), `playwright.config.ts`, `e2e/support/clock.ts`, `ci.yml`, `Makefile` | A Postgres service, a throwaway `calendar_e2e` database loaded with the sample world, and a frozen API clock ([D2: clock injected, not frozen by env], [D7: e2e job gets own database]). |
 | Tests | `app/tests/` | `test_routers.py` moves to `httpx.AsyncClient` + `ASGITransport` with `dependency_overrides`, onto a real database. |
 | Worker harness | `agent_worker/local_test.py` | Accepts a fixture path and a fetch date, so Ari's laptop can replay two captures of one venue ([D10: local verification replays two captures]). |
@@ -290,7 +290,7 @@ Two ([D9: two fill-in steps with gaps]). Per `AGENTS.md`, the build delivers the
 | `apps/api/app/clock.py`, `app/dependencies.py`, `app/db/session.py` | The clock, the metro, `get_db` |
 | `apps/api/app/db/models/calendar.py` | Relationships |
 | `apps/api/app/testing/sample_data.py` (moved), `app/testing/e2e_database.py`, `app/testing/e2e_app.py` | The shared world and the harness that loads it |
-| `apps/api/app/db/seed.py` | Dep-D16's list |
+| `apps/api/app/db/seed.py` | [Dep-D16: One venue list for every environment, production's]'s list |
 | `apps/api/app/tests/*` | The migrated and new tests |
 | `apps/api/scripts/generate_fixtures.py` | Becomes a writer over `fixture_payloads()` |
 | `apps/calendar/playwright.config.ts`, `e2e/support/clock.ts`, `clock.test.ts` | The API's start command and the two pins |
@@ -316,7 +316,7 @@ Two ([D9: two fill-in steps with gaps]). Per `AGENTS.md`, the build delivers the
 | `GET /metro` | 200, `Minneapolis/St. Paul`, `America/Chicago` |
 | `GET /venues` | 200, the [D8: seed's provisional venue list] list, alphabetical |
 | `GET /venues/{id of a seeded venue}` | 200 |
-| `GET /shows` | 200, `shows: []`, `start` = today in Minneapolis (Dep-D12: empty until a worker run) |
+| `GET /shows` | 200, `shows: []`, `start` = today in Minneapolis ([Dep-D12: Production shows an empty calendar until a worker run fills it]: empty until a worker run) |
 | `GET /calendar/months` | 200, `months: []` |
 | `GET /artists` | 200, `artists: []` |
 | `GET /venues/9999`, `/artists/9999`, `/shows/9999` | 404 |
@@ -364,7 +364,7 @@ Two ([D9: two fill-in steps with gaps]). Per `AGENTS.md`, the build delivers the
 
 **Run:** a throwaway `git worktree` at `HEAD` (removed afterwards; `git worktree list` shows only the main tree) with a probe test on the existing `db_session` fixture against the sandbox's Postgres: (a) insert a `Show` with `admission_day=Decimal("10")`, flush, re-select it in the same session: it comes back as the *same object* with `Decimal('10')`; after `expire_all()` the re-select gives `Decimal('10.00')`; (b) `setval` on `venue_id_seq` inside one test's rolled-back transaction is still `500` in the next test. Also: `grep -c` of test functions in `test_routers.py` (22, matches the plan), the order of ids in `lib/fixtures/shows.json`, the capture dates in `labels.py`, and `alembic` revisions (`67609c405218` is head, matches). Nothing in the repo was written except this round and the header lines.
 
-**What holds up:** [D2: clock injected, not frozen by env]'s split pins are the status quo (the API is pinned to `START` today and Next to October 7), so B6's specs really are unaffected; [D4: relationships read-only, lazy raise], [D6: inherited fields resolved with is None] and the [D5: read rules for show queries] rules match the contract; the test approach is test-first with stated sources and a mutation table; the Neon steps match `c1-env-revalidation.md` (no tables, password reset first); no `TODO(Ari)` gap is the right call under Dep-D15, and the named fallback candidate is where the concept lives.
+**What holds up:** [D2: clock injected, not frozen by env]'s split pins are the status quo (the API is pinned to `START` today and Next to October 7), so B6's specs really are unaffected; [D4: relationships read-only, lazy raise], [D6: inherited fields resolved with is None] and the [D5: read rules for show queries] rules match the contract; the test approach is test-first with stated sources and a mutation table; the Neon steps match `c1-env-revalidation.md` (no tables, password reset first); no `TODO(Ari)` gap is the right call under [Dep-D15: TODO(Ari) gaps only where key code needs Ari's review], and the named fallback candidate is where the concept lives.
 
 **Counts:** 1 blocker, 3 should-fix, 8 nits. **Verdict:** proceed after fixes.
 

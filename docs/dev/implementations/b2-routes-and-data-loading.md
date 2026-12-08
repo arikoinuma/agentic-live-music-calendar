@@ -4,7 +4,7 @@
 **Date:** October 8, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Claude Opus 5.5 (plan review round 1; code review round 1) — findings and resolutions under [Plan review](#plan-review); code review under [Code review](#code-review)
-**Spec:** `docs/dev/alpha-build-plan.md` §6 B2 (and gaps v0.1-G23, v0.1-G24), `docs/dev/api-contract.md`, `docs/arch/arch-initial.md` §4, `docs/arch/requirements-initial.md` "Main Views & URL Scheme", `docs/references/nextjs-style-guide.md`
+**Spec:** `docs/dev/alpha-build-plan.md` §6 B2 (and gaps [v0.1-G23: No API client layer, and no shared types between FastAPI and the frontend], [v0.1-G24: The metro name is hard-coded in the root layout]), `docs/dev/api-contract.md`, `docs/arch/arch-initial.md` §4, `docs/arch/requirements-initial.md` "Main Views & URL Scheme", `docs/references/nextjs-style-guide.md`
 
 ## Context
 
@@ -29,7 +29,7 @@ possible.
 | `/venues` | `GET /venues` | Alphabetical list, links to `/venue/[id]` |
 | `/artist/[id]` | `GET /artists/{id}` | Metadata only. Upcoming-shows list is B4 |
 | `/artists` | `GET /artists` | Alphabetical list, links to `/artist/[id]` |
-| layout | `GET /metro` | Replaces the hard-coded metro name (`TODO(v0.1-G24)`) in the footer and `description` |
+| layout | `GET /metro` | Replaces the hard-coded metro name (`TODO([v0.1-G24: The metro name is hard-coded in the root layout])`) in the footer and `description` |
 
 Plus: header nav links to `/venues` and `/artists` (deferred from B1 because the routes 404'd),
 `not-found.tsx`, `error.tsx`, and the `server-only` guard that `apps/calendar/AGENTS.md` said
@@ -51,7 +51,7 @@ to add "in B2 along with the API client".
    shipped the routes: `app/routers/` serves `sample_data.py` over real HTTP, and
    `apps/calendar/AGENTS.md` says "prefer real HTTP … for anything else". The client calls the
    API; fixtures are used **only in tests**.
-2. **The v0.1-G24 item I wrote ("cache the fetch with `force-cache` and a long `revalidate`") is wrong
+2. **The [v0.1-G24: The metro name is hard-coded in the root layout] item I wrote ("cache the fetch with `force-cache` and a long `revalidate`") is wrong
    for this phase** — see Decision [D1: no persistent caching in B2]. Revise that wording.
 3. B2's route list names six routes. `/show/[id]` is in the contract (`GET /shows/{id}`) and in the
    requirements' view list but is **not** in B2's list; see [D3: show page stays out of B2].
@@ -304,7 +304,7 @@ Vitest can't render, so their Check is a command or an HTTP response (D5).
 - **K3 — `getMetroOrNull` in `lib/metro.ts`**
   **Gloss:** getMetroOrNull in metro.ts
 
-  (step 8, the v0.1-G24 item).
+  (step 8, the [v0.1-G24: The metro name is hard-coded in the root layout] item).
   *Lesson:* every page renders the root layout, so a failed metro call must not fail the shell —
   but a blanket `catch` also swallows Next's internal control-flow errors (the dynamic-usage signal
   `fetch` throws during prerender), which turns a working build into a failing one. `unstable_rethrow`
@@ -436,11 +436,11 @@ Replace each placeholder with real loading, one at a time, keeping pages **plain
   returns. Comment it that way.
 - **The shell must never fail because of the metro call** — handled by `getMetroOrNull`, not by an
   ad hoc `try/catch` in the layout.
-- Remove both `TODO(v0.1-G24)` comments.
+- Remove both `TODO([v0.1-G24: The metro name is hard-coded in the root layout])` comments.
 
 ### 9. Docs and plan bookkeeping (written)
 - `alpha-build-plan.md`: tick the B2 boxes; fix the stale "reading from the JSON fixtures" line and
-  the v0.1-G24 caching wording (departures 1–2).
+  the [v0.1-G24: The metro name is hard-coded in the root layout] caching wording (departures 1–2).
 - **Correct the B1 comments that become false** (review #4): `layout.tsx` ("lets Next.js prerender
   it once and reuse it") and `app/page.tsx` ("Next.js prerenders it to static HTML at build")
   both assume a static root layout. After B2 every route is dynamic, and the comments should say

@@ -18,6 +18,13 @@ own file takes that file's scope; a scoped token is used as written.
 
 Run `python3 scripts/check_glosses.py` for a report (exit 0). `--strict` exits 1 on any problem.
 Until the documentation sweep is finished this is a report, not a gate: it is not part of `make check`.
+
+`--first-mentions` adds a second report for docs: a bare mention of an ID that is defined in another file,
+where it is the first mention in its section (a heading starts a section) and no bracketed citation of it
+came earlier. Convention: the first mention per section carries the gloss, and later mentions stay bare.
+Headings are not scanned: a heading keeps its own text and carries no gloss, so the first mention in the
+body text does. The check skips fenced code and the defining file, and it is not part of the exit status
+unless `--strict` is also given. Code comments are not checked yet.
 """
 
 import glob
@@ -32,9 +39,10 @@ SCOPE_RULES = [
     (r"alpha-deployment-plan\.md$", lambda m: "Dep"),
     (r"beta-build-plan\.md$", lambda m: "Beta"),
     (r"review/2026-11-06", lambda m: "PQR1"),
+    # An issue record scopes its designations by its lead issue (issues/README.md, "Designations inside a record").
+    (r"issues/(gh-\d+|pqr1-\d+|iss-\d+)-", lambda m: m.group(1).upper()),
     (r"requirements-master\.md$", lambda m: "Req"),
 ]
-
 
 
 def requirement_codes():
@@ -56,14 +64,18 @@ def requirement_codes():
 
 
 # A token is an ID: an optional scope, then a letter form and a number, or a review item.
-ID = r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUG])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|v0\.1-G\d+|(?:Req-)?(?:" + requirement_codes() + r")-\d+"
+ID = (
+    r"(?:[A-Za-z0-9.]+-)?(?:DF|PR|CR|[DEFSKMTUGQR])\d+(?:-(?:PR|CR)?\d+)*|DEF-\d+|PQR\d+-\d+(?:-(?:PR|CR)?\d+)*|v0\.1-G\d+|(?:Req-)?(?:"
+    + requirement_codes()
+    + r")-\d+"
+)
 CITATION = re.compile(r"\[(" + ID + r"): ([^\]\n]+)\]")
 # A lead starts a definition: a heading, a bold or bullet lead, or a plain bullet/paragraph whose ID is
 # followed by a dash, colon, full stop or bold marker (so "Dep-D9's open question" is prose, not a lead).
 LEAD = re.compile(
     r"^(?:#{1,6}\s+|- \*\*|\*\*|\d+\.\s+\*\*|- |\d+\.\s+)?`?("
     + ID
-    + r")`?(?=\*\*|\s*(?:[—–.:-]|$))"
+    + r")`?(?=\*\*|\s*(?:[—–.:]|$)|\s*-(?!\d))"
 )
 GLOSS_LINE = re.compile(r"^\s*(?:- )?\*\*Gloss:\*\*\s*(.+?)\s*$")
 GAP = re.compile(
@@ -90,8 +102,9 @@ def key_for(token, scope):
     """Normalise a token from a file with `scope` to the key the definition is stored under."""
     # DEF-<n> is the deferred register's own scope (conventions.md): one ID for the whole repo,
     # so a citation of it from any file keys the same way as its row in deferred.md.
-    if token.startswith(("v0.1-", "DEF-", "Req-")) or re.match(
-        r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUG])\d", token
+    # PQR<round>-<n> is the code-quality review's own scope (conventions.md): global, like DEF-<n>.
+    if token.startswith(("v0.1-", "DEF-", "Req-", "PQR")) or re.match(
+        r"^[A-Za-z0-9.]+-(?:DF|PR|CR|[DEFSKMTUGQR])\d", token
     ):
         return token
     return f"{scope}-{token}" if scope else token
@@ -169,15 +182,60 @@ def citations_in(path, lines):
             yield i, key_for(m.group(1), scope), m.group(2)
 
 
+# A bare ID in running text: not inside a citation, not part of a longer word, and not a path segment.
+BARE = re.compile(r"(?<![\w\-\[])(" + ID + r")(?![\w-])")
+
+
+def first_mention_misses(path, lines, definitions):
+    """Return (line number, key) for each bare first mention of a defined ID in a section of this doc.
+
+    A section starts at every heading, and headings themselves are not scanned. Within a section, a
+    citation `[ID: gloss]` counts as the gloss-carrying mention; the first bare mention of an ID that has no
+    such citation before it is reported. The defining file is skipped, because its own mentions are the
+    definitions.
+    """
+    scope = scope_of(path)
+    misses = []
+    seen = set()
+    in_fence = False
+    for i, line in enumerate(lines, 1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if line.startswith("#"):
+            seen = set()  # a heading starts a new section
+            continue  # a heading keeps its own text and is not scanned for mentions
+        if line.startswith("|"):
+            cells = split_row(line)
+            if cells and TABLE_ID.match(cells[0]):
+                continue  # a table row whose first cell is an ID defines it; it is not a mention
+        if GLOSS_LINE.match(line):
+            continue  # a **Gloss:** line is the definition's own gloss, not a mention
+        for m in CITATION.finditer(line):
+            seen.add(key_for(m.group(1), scope))
+        # Blank out the citations so the gloss text inside them is not read as bare mentions.
+        bare_text = CITATION.sub(lambda m: " " * len(m.group(0)), line)
+        for m in BARE.finditer(bare_text):
+            key = key_for(m.group(1), scope)
+            if key in definitions and definitions[key][1] != path and key not in seen:
+                misses.append((i, key))
+                seen.add(key)
+    return misses
+
+
 def main(argv):
     strict = "--strict" in argv
+    first_mentions = "--first-mentions" in argv
     files = []
     for g in DOC_ROOTS:
         files += glob.glob(g, recursive=True)
     code = []
     for g in CODE_GLOBS:
         code += glob.glob(g, recursive=True)
-    files = sorted(f for f in files if f not in EXCLUDE)
+    # The two DOC_ROOTS globs overlap (docs/arch/*.md), so de-duplicate before reading.
+    files = sorted({f for f in files if f not in EXCLUDE})
 
     definitions = {}
     texts = {}
@@ -212,7 +270,18 @@ def main(argv):
     )
     for p in problems:
         print(p)
-    return 1 if (strict and problems) else 0
+
+    misses = []
+    if first_mentions:
+        for path in files:  # docs only: code comments are not checked yet
+            for ln, key in first_mention_misses(path, texts[path], definitions):
+                misses.append(f"{path}:{ln}  {key}: first mention in its section has no gloss")
+        print(f"first mentions without a gloss: {len(misses)}")
+        for m in misses:
+            print(m)
+
+    failed = bool(problems) or bool(misses)
+    return 1 if (strict and failed) else 0
 
 
 if __name__ == "__main__":

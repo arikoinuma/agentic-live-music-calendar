@@ -13,7 +13,7 @@ Creation & Matching", "Show", "Times after midnight", "Cancelled or postponed li
 **Designations.** Inside this plan the decisions are [D1: how far the page reaches]–[D12: how similar artist names are measured] and the fill-in key points [K1: composite-key match of listings to stored shows]–[K5: model decides ambiguous artist]; elsewhere they
 are written `A5-D1`, `A5-K1` and so on (`docs/dev/conventions.md`). Review items are `A5-PR<round>-<n>` (plan
 review) and `A5-CR<round>-<n>` (code review). Other plans' IDs carry their scope ([A4-D1: async graph, sync node bodies], [A3-D9: confidence signal], [A2.1-D12: cancelled and postponed listings],
-`v0.1-G6`).
+[v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]).
 
 **Branch.** `AGENTS.md` names the branch `a5-reconcile`. This session was assigned `claude/vigilant-keller-858dzn`,
 so the plan, and later the code, land there. Rename on merge if you want the milestone name.
