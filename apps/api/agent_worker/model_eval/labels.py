@@ -102,7 +102,7 @@ VENUE_FACTS: dict[str, VenueFacts] = {
     "midway": VenueFacts(
         "The Midway Saloon",
         "https://www.themidwaysaloon.com/events",
-        blocked="HTTP 403 Cloudflare bot challenge; not to be worked around (D3)",  # designation-ok: string literal, a known exception (docs/dev/conventions.md)
+        blocked="listings drawn client-side by the site's Popmenu script (an HTTP 403 bot challenge until the Beta2 survey)",
     ),
     "seventh_st_entry": VenueFacts("7th St Entry", "https://first-avenue.com/shows/?venues=59161"),
     "mortimers": VenueFacts("Mortimer's", "https://www.mortimerscalendar.com/"),
@@ -123,11 +123,8 @@ VENUE_FACTS: dict[str, VenueFacts] = {
         "https://www.cloudlandtheater.com/",
         blocked="show details are in poster images; image route deferred (arch-initial.md §11)",
     ),
-    "331": VenueFacts(
-        "331 Club",
-        "https://331club.com/",
-        blocked="show details load via JavaScript on the home page, will be tricky to read the calendar",
-    ),
+    # The Beta2 survey found the whole calendar in the plain fetch, so 331 is no longer marked blocked.
+    "331": VenueFacts("331 Club", "https://331club.com/"),
     "hook_ladder": VenueFacts(
         "The Hook & Ladder",
         "https://thehookmpls.com/events/",
@@ -136,10 +133,68 @@ VENUE_FACTS: dict[str, VenueFacts] = {
     "green_room": VenueFacts(
         "Green Room",
         "https://www.greenroommn.com/events",
-        blocked="show details load via JavaScript on the home page, will be tricky to read the calendar",
+        blocked="listings drawn client-side by the VenuePilot widget",
     ),
     "dakota": VenueFacts("Dakota", "https://www.dakotacooks.com/events/"),
     "icehouse": VenueFacts("Icehouse", "https://www.icehousempls.com/shows/"),
+    # The rest of Beta2's venue list, registered for the survey
+    # (docs/dev/implementations/beta/beta2-add-venues.md, "Per venue" step 1).
+    "fine_line": VenueFacts("Fine Line Cafe", "https://first-avenue.com/shows/?venues=26148"),
+    "first_avenue": VenueFacts("First Avenue", "https://first-avenue.com/shows/"),
+    "schooner": VenueFacts(
+        "Schooner Tavern",
+        "https://www.schoonertavern.com/live-music",
+        blocked="the month's listings are one calendar image",
+    ),
+    "bunkers": VenueFacts(
+        "Bunker's Music Bar & Grill",
+        "https://bunkersmusic.com/calendar",
+        feed_url="https://calendar.google.com/calendar/ical/js94epu90r2et31aopons1ifm8%40group.calendar.google.com/public/basic.ics",
+    ),
+    "driftwood": VenueFacts(
+        "Driftwood Char Bar",
+        "https://driftwoodcharbar.com/",
+        feed_url="https://calendar.google.com/calendar/ical/7be563a45df7d460b3e027d7a90862a3c3e8720a13618ceee46f62dd43808420%40group.calendar.google.com/public/basic.ics",
+    ),
+    "dubliner": VenueFacts("The Dubliner Pub", "https://thedublinerpub.com/"),
+    "amsterdam": VenueFacts("Amsterdam Bar and Grill", "https://events.amsterdambarandhall.com/"),
+    "underground": VenueFacts(
+        "Underground Music Venue",
+        "https://www.undergroundmusicvenue.com/events",
+        blocked="listings drawn client-side by the DICE widget",
+    ),
+    "metronome": VenueFacts(
+        "MetroNOME Brewery",
+        "https://metronomebrewery.com/live-music/",
+        feed_url="https://metronomebrewery.com/live-music/?ical=1",
+    ),
+    "mn_music_cafe": VenueFacts("Minnesota Music Cafe", "http://minnesotamusiccafe.com/Home/calendar"),
+    "blues_saloon": VenueFacts(
+        "Blues Saloon",
+        "https://www.bluessaloon.org/Schedule.html",
+        blocked="the schedule is banner images; act and date appear only in each banner's link address",
+    ),
+    "padraigs": VenueFacts(
+        "Padraigs Brewery",
+        "https://www.padraigs.com/events/",
+        feed_url="https://calendar.google.com/calendar/ical/lahoj4gu6ghvcnsqd2j16mrnjk%40group.calendar.google.com/public/basic.ics",
+    ),
+    "cedar": VenueFacts("The Cedar Cultural Center", "https://www.thecedar.org/events"),
+    "cabooze": VenueFacts("The Cabooze", "https://cabooze.com/events/"),
+    "berlin": VenueFacts("Berlin", "https://www.berlinmpls.com/calendar"),
+    "crooners": VenueFacts(
+        "Crooners Supper Club",
+        "https://www.croonersmn.com/calendar/",
+        blocked="listings drawn by script from the site's own JSON endpoint",
+    ),
+    "aster": VenueFacts(
+        "The Aster Cafe",
+        "https://astercafe.com/live-music-calendar/",
+        blocked="listings drawn client-side by the EventsCalendar.com widget",
+    ),
+    "shamrocks": VenueFacts("Shamrocks", "https://www.crshamrocks.com/live-music"),
+    "mudd_room": VenueFacts("The Mudd Room", "https://www.themuddroom.com/music"),
+    "dog_house": VenueFacts("The Dog House", "https://thedoghousebarandgrill.com/events-calendar/"),
 }
 
 # The August fixtures were saved from a browser on this date (their files' dates; the White

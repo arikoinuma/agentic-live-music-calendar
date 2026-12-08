@@ -139,6 +139,44 @@ UNLABELLED_ON_PURPOSE: set[str] = {
     "zhora-2026-10-10.html",  # Zhora is JS driven site
 }
 
+# Beta2's venue survey captured every venue on its list to see which reader each one needs, not to score it
+# (docs/dev/implementations/beta/beta2-add-venues.md, "Not in the survey"). Beta3 labels the accuracy-gate pages;
+# take a key out of this list when its December 8 page gets a label.
+_BETA2_SURVEY = [
+    "331",
+    "amsterdam",
+    "aster",
+    "berlin",
+    "blues_saloon",
+    "bunkers",
+    "cabooze",
+    "cedar",
+    "cloudland",
+    "crooners",
+    "dakota",
+    "dog_house",
+    "driftwood",
+    "dubliner",
+    "fine_line",
+    "first_avenue",
+    "ginkgo_coffee",
+    "green_room",
+    "hook_ladder",
+    "icehouse",
+    "metronome",
+    "midway",
+    "mn_music_cafe",
+    "mudd_room",
+    "padraigs",
+    "schooner",
+    "shamrocks",
+    "turf_club",
+    "underground",
+    "uptown_arthouse",
+    "zhora",
+]
+UNLABELLED_ON_PURPOSE |= {f"{venue}-2026-12-08.html" for venue in _BETA2_SURVEY}
+
 
 def labels_fixtures_dir() -> Path:
     return run_eval.CAPTURED_PAGES_DIR
