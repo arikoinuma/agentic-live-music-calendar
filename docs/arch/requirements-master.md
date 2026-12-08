@@ -148,6 +148,7 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | VEN-8 | venues chosen by the operator | The venues on the calendar are selected by the operator by hand, not added automatically. | v0.1 | Built | A1 | Ari, December 8, 2026 (`requirements-initial.md`, Agent Starting Data, already works this way) |
 | VEN-9 | a venue needs a website with a calendar page | A venue is added only if it has its own website with a calendar page. A venue known only through Facebook or Instagram is not added, for now. | v0.1 | Built | A1 | Ari, December 8, 2026. The curated list follows it today, since VEN-1 makes the calendar URL required |
 | VEN-10 | the calendar covers the metro's selected venues | The calendar covers all the live music venues the operator has selected for the metro, so a visitor can find shows across the metro. | v0.2 | Planned | Beta2 | Ari, December 8, 2026; `beta-build-plan.md`, Beta2 |
+| VEN-11 | a venue with no readable calendar is still listed | A venue whose calendar the system can't read stays on the venues list, with a note that its calendar can't be read by AI agents. None of its shows appear on the calendar, so a visitor reaches it only through the venues list. | v0.2 | Planned | Beta2 | Ari, December 8, 2026; `beta-build-plan.md`, Beta2 |
 
 ### ART: Artists
 

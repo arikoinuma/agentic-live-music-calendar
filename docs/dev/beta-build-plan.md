@@ -144,44 +144,48 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 
 Venues the alpha's fetch and extraction can't read yet. A2.1 found each case in October 2026.
 
-**Scope (Ari, December 8, 2026).** Beta2 adds the metro's venues, a list of about 6 to 10 that Ari supplies, and builds only the readers those sites need. The items below stay as written, but each is built only when a venue on the list needs it. Rules for the list, from the requirements ([Req-VEN-8: venues chosen by the operator], [Req-VEN-9: a venue needs a website with a calendar page]): venues are selected by hand, each needs its own website with a calendar page, and a venue known only through Facebook or Instagram is out for now. The first task is a survey, in a local session, that captures each venue's page and records what reading it takes (plain fetch, structured data, detail pages, a browser or images). Accuracy work for the new venues is not done here: it waits for Beta3.
+**Scope (Ari, December 8, 2026).** Beta2 adds every venue on the list below, 31 so far, because Ari checked by hand that each has live music on a regular basis. It builds only the readers those sites need. The items below stay as written, but each is built only when a venue on the list needs it. Rules for the list, from the requirements ([Req-VEN-8: venues chosen by the operator], [Req-VEN-9: a venue needs a website with a calendar page]): venues are selected by hand, each needs its own website with a calendar page, and a venue known only through Facebook or Instagram is out for now. The list is a one-time job: for another metro, venues would come in through suggestions ([Req-VEN-5: any visitor can suggest a venue]) and the agentic process, not a list like this one.
+
+- **First task: a survey, in a local session.** It captures each venue's page and records what reading it takes (plain fetch, structured data, detail pages, a browser, images, an age-verification gate). The results go in the list below, as extra columns.
+- **A venue that can't be read.** The plan makes a reasonable effort to read each site. If a site can't be read, Ari may still include the venue: it appears on the venues list with a note that its calendar can't be read by AI agents, and none of its shows appear on the calendar ([Req-VEN-11: a venue with no readable calendar is still listed]).
+- **Accuracy is not checked venue by venue.** Accuracy work waits for Beta3, and Beta3 gates on the harder sites, with the simpler lower-tier venues assumed accurate enough (see Beta3). This milestone only has to get each venue reading.
 
 Here are the venues to be added:
 
 
-| Venue Name              | Website                              | Calendar URL                                | Notes                                     |
-| ----------------------- | ------------------------------------ | ------------------------------------------- | ----------------------------------------- |
-| Minnesota Music Cafe    | http://minnesotamusiccafe.com/       | http://minnesotamusiccafe.com/Home/calendar | Very archaic looking site                 |
-| Dakota                  | https://www.dakotacooks.com/         | https://www.dakotacooks.com/events/         |                                           |
-| Amsterdam Bar and Grill | https://www.amsterdambarandhall.com/ | https://events.amsterdambarandhall.com/     | has room, door & show times, details page |
-| Green Room | https://www.greenroommn.com/ | https://www.greenroommn.com/events#/events | Has "events" and "calendar" pages, which look like two different ways to visualize same information |
-| Fine Line Cafe | https://first-avenue.com/venue/fine-line/ | https://first-avenue.com/shows/?venues=26148 | One of First Avenue's venues |
-| Underground Music Venue | https://www.undergroundmusicvenue.com/ | https://www.undergroundmusicvenue.com/events | has rooms |
-| Icehouse | https://www.icehousempls.com/ | https://www.icehousempls.com/shows/ | |
-| Zhora Darling | https://www.zhoradarling.com/ | https://www.zhoradarling.com/events | |
-| The Midway Saloon | https://www.themidwaysaloon.com/ | https://www.themidwaysaloon.com/events | |
-| Uptown Arthouse Theater & Gallery | https://uptownarthousetheater.org/ | https://uptownarthousetheater.org/shows-events.html | |
-| The Cedar Cultural Center | https://www.thecedar.org/ | https://www.thecedar.org/events | |
-| 1st Avenue | https://first-avenue.com/ | https://first-avenue.com/shows/ | |
-| Turf Club | https://first-avenue.com/venue/turf-club/ | https://first-avenue.com/shows/?venues=26147 | |
-| The Hook & Ladder | https://thehookmpls.com/ | https://thehookmpls.com/events/ | has rooms |
-| The Cabooze | https://cabooze.com/ | https://cabooze.com/events/ | |
-| Cloudland | https://www.cloudlandtheater.com/ | https://www.cloudlandtheater.com/ | there is no separate calendar page. It mostly relies on images |
-| Berlin | https://www.berlinmpls.com/ | https://www.berlinmpls.com/calendar | |
-| Bunker's Music Bar & Grill | https://bunkersmusic.com/ | https://bunkersmusic.com/calendar | Google calendar embed |
-| Crooners Supper Club | https://www.croonersmn.com/ | https://www.croonersmn.com/calendar/ | |
-| Blues Saloon | https://www.bluessaloon.org/ | https://www.bluessaloon.org/Schedule.html | really archaic looking, plain HTML site?|
-| 331 Club | https://331club.com/ | https://331club.com/#calendar | No dedicated calendar page, just a section on the home. Looks like all future dates get loaded via JavaScript | 
-| Driftwood Char Bar | https://driftwoodcharbar.com/ | https://driftwoodcharbar.com/ | Calendar is Google embed on the home page | 
-| The Aster Cafe | https://astercafe.com/ | https://astercafe.com/live-music-calendar/ | |
-| Schooner Tavern | https://www.schoonertavern.com/ | https://www.schoonertavern.com/live-music | the calendar is a bunch of images | 
-| MetroNOME Brewery | https://metronomebrewery.com/ | https://metronomebrewery.com/live-music/ | home page has an age verification first |
-| Padraigs Brewery | https://www.padraigs.com/ | https://www.padraigs.com/events/ | Calendar is mostly not live music but listings that are are prefixed with "live music"|
-| The Dubliner Publ | https://thedublinerpub.com/ | https://thedublinerpub.com/ | home page is the event page |
-| Shamrocks | https://www.crshamrocks.com/ | https://www.crshamrocks.com/live-music | simple text listing | 
-| The Mudd Room | https://www.themuddroom.com/ | https://www.themuddroom.com/music | calendar is below other featured listings |
-| The Dog House | https://thedoghousebarandgrill.com/ | https://thedoghousebarandgrill.com/events-calendar/ | |
-| Ginkgo Coffee | https://ginkgocoffee.com/ | https://ginkgocoffee.com/events/ | |
+| Venue Name                        | Website                                   | Calendar URL                                        | Notes                                                                                                                           |
+| --------------------------------- | ----------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Minnesota Music Cafe              | http://minnesotamusiccafe.com/            | http://minnesotamusiccafe.com/Home/calendar         | Very archaic looking site                                                                                                       |
+| Dakota                            | https://www.dakotacooks.com/              | https://www.dakotacooks.com/events/                 |                                                                                                                                 |
+| Amsterdam Bar and Grill           | https://www.amsterdambarandhall.com/      | https://events.amsterdambarandhall.com/             | has room, door & show times, details page                                                                                       |
+| Green Room                        | https://www.greenroommn.com/              | https://www.greenroommn.com/events#/events          | Has "events" and "calendar" pages, which look like two different ways to visualize same information                             |
+| Fine Line Cafe                    | https://first-avenue.com/venue/fine-line/ | https://first-avenue.com/shows/?venues=26148        | One of First Avenue's venues                                                                                                    |
+| Underground Music Venue           | https://www.undergroundmusicvenue.com/    | https://www.undergroundmusicvenue.com/events        | has rooms                                                                                                                       |
+| Icehouse                          | https://www.icehousempls.com/             | https://www.icehousempls.com/shows/                 |                                                                                                                                 |
+| Zhora Darling                     | https://www.zhoradarling.com/             | https://www.zhoradarling.com/events                 |                                                                                                                                 |
+| The Midway Saloon                 | https://www.themidwaysaloon.com/          | https://www.themidwaysaloon.com/events              |                                                                                                                                 |
+| Uptown Arthouse Theater & Gallery | https://uptownarthousetheater.org/        | https://uptownarthousetheater.org/shows-events.html |                                                                                                                                 |
+| The Cedar Cultural Center         | https://www.thecedar.org/                 | https://www.thecedar.org/events                     |                                                                                                                                 |
+| First Avenue                      | https://first-avenue.com/                 | https://first-avenue.com/shows/                     |                                                                                                                                 |
+| Turf Club                         | https://first-avenue.com/venue/turf-club/ | https://first-avenue.com/shows/?venues=26147        |                                                                                                                                 |
+| The Hook & Ladder                 | https://thehookmpls.com/                  | https://thehookmpls.com/events/                     | has rooms                                                                                                                       |
+| The Cabooze                       | https://cabooze.com/                      | https://cabooze.com/events/                         |                                                                                                                                 |
+| Cloudland                         | https://www.cloudlandtheater.com/         | https://www.cloudlandtheater.com/                   | there is no separate calendar page. It mostly relies on images                                                                  |
+| Berlin                            | https://www.berlinmpls.com/               | https://www.berlinmpls.com/calendar                 |                                                                                                                                 |
+| Bunker's Music Bar & Grill        | https://bunkersmusic.com/                 | https://bunkersmusic.com/calendar                   | Google calendar embed                                                                                                           |
+| Crooners Supper Club              | https://www.croonersmn.com/               | https://www.croonersmn.com/calendar/                |                                                                                                                                 |
+| Blues Saloon                      | https://www.bluessaloon.org/              | https://www.bluessaloon.org/Schedule.html           | really archaic looking, plain HTML site?                                                                                        |
+| 331 Club                          | https://331club.com/                      | https://331club.com/#calendar                       | No dedicated calendar page, just a section on the home. Looks like all future dates get loaded via JavaScript                   |
+| Driftwood Char Bar                | https://driftwoodcharbar.com/             | https://driftwoodcharbar.com/                       | Calendar is Google embed on the home page                                                                                       |
+| The Aster Cafe                    | https://astercafe.com/                    | https://astercafe.com/live-music-calendar/          |                                                                                                                                 |
+| Schooner Tavern                   | https://www.schoonertavern.com/           | https://www.schoonertavern.com/live-music           | the calendar is a bunch of images                                                                                               |
+| MetroNOME Brewery                 | https://metronomebrewery.com/             | https://metronomebrewery.com/live-music/            | home page has an age verification first                                                                                         |
+| Padraigs Brewery                  | https://www.padraigs.com/                 | https://www.padraigs.com/events/                    | Calendar is mostly not live music but listings that are are prefixed with "live music"; home page has an age verification first |
+| The Dubliner Pub                  | https://thedublinerpub.com/               | https://thedublinerpub.com/                         | home page is the event page                                                                                                     |
+| Shamrocks                         | https://www.crshamrocks.com/              | https://www.crshamrocks.com/live-music              | simple text listing                                                                                                             |
+| The Mudd Room                     | https://www.themuddroom.com/              | https://www.themuddroom.com/music                   | calendar is below other featured listings                                                                                       |
+| The Dog House                     | https://thedoghousebarandgrill.com/       | https://thedoghousebarandgrill.com/events-calendar/ |                                                                                                                                 |
+| Ginkgo Coffee                     | https://ginkgocoffee.com/                 | https://ginkgocoffee.com/events/                    |                                                                                                                                 |
 
 
 
@@ -229,7 +233,7 @@ No trigger was recorded; it is Ari's call, and Beta is the trigger.
 
 ### Beta3 — Extraction accuracy (Pipeline)
 
-The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60]). This milestone measures it across the fields Beta1 added and the venues Beta2 added, and works on it.
+The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60]). This milestone measures it across the fields Beta1 added and the venues Beta2 added, and works on it. **Which venues gate it (Ari, December 8, 2026).** Not every venue needs to pass an accuracy check. The more complex sites are the gate; for lower-tier venues, whose sites are simple, accuracy is assumed to be good enough. Ari picks the gate venues when the labeled sample is chosen ([DEF-61: The labeled accuracy sample, and the snapshot sampler]).
 
 #### DEF-67 — The accuracy standard is not met
 
@@ -476,7 +480,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 | 2 | Beta1 (Product, Pipeline) | The generated contract rebuilt | A change to `app/schemas.py` regenerates `lib/api-types.ts` and the fixtures. `AGENTS.md` says to keep schema changes in their own early PR so the frontend branches can rebase onto them. Beta1 changes the schema for [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-10: Showing cancelled and postponed shows with their status] and [DEF-16: The display_artists field: artist text as written] (and likely needs a migration). |
 | 3 | Beta3 (Pipeline) | Beta1 and Beta2 first, then new baselines | The fields in Beta1 change the extraction schema and prompt, so the A2.1 and C5 baselines stop being comparable (`arch-initial.md` §11). Beta2's new venues add pages the old baselines never covered. Beta3 therefore takes new baselines **after** Beta1 and Beta2, with labels for every new field and every new venue in `model_eval/labels.py` and entries in `model_eval/scoring.py` (a field the scorer does not count is not measured). Any edit to `labels.py` changes `labels_sha`, so the label work should be batched. This is the reason for the order Ari chose (December 8, 2026: venues before accuracy, so each venue's accuracy work is done once, at the end). |
 | 4 | Beta1 ([DEF-39: The detail-page fetch]) and Beta2 ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages), so one fetch design should serve both: Beta2 should reuse what Beta1 builds. |
-| 5 | Beta3 | Beta2's venues, then the measurement ([DEF-61: The labeled accuracy sample, and the snapshot sampler]) | The labeled sample covers every venue, so it is built after the venues are added. DEF-61's own trigger names "Beta's venue additions". Beta2 captures each new venue's page while it surveys what the site needs; labeling those captures is Beta3's work. |
+| 5 | Beta3 | Beta2's venues, then the measurement ([DEF-61: The labeled accuracy sample, and the snapshot sampler]) | The labeled sample covers the gate venues (the complex sites Ari picks), so it is built after the venues are added. DEF-61's own trigger names "Beta's venue additions". Beta2 captures each new venue's page while it surveys what the site needs; labeling those captures is Beta3's work. |
 | 6 | Beta2 (Pipeline) | Operations: worker image and cost | [DEF-31: Browser fetching, and a sanctioned route for Midway] needs a Chromium in the worker image ([C8-D2: base image from Playwright] left one out), which changes the image the `Worker image` CI check builds. [DEF-29: Image-based show listings, a third route] adds one vision call per poster to the DeepInfra bill. Confirm both against C8 and `arch-initial.md` §10. |
 | 7 | Beta6 (Admin) | A gate, no sessions | Decided: a simple gate. `apps/admin/` is an untouched template with no v1 role (`arch-initial.md` §7), so what the gate is, and whether the MCP admin server (which `arch-initial.md` §7 says is served over the same service-to-service auth) or the Next.js admin app is the surface, are for Beta6's plan. It does **not** wait on Beta4's sessions. |
 | 8 | Beta6 (Admin) | Beta5's flags, possibly | Community flags ([DEF-11: Public edit and flag endpoints, with Turnstile and Resend]) may want to land in the same review queue as [DEF-23: needs_review queue for reconcile's flagged decisions]. Confirm; it decides whether the queue is built once or twice. |
