@@ -433,6 +433,7 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 - Richer listings comes **before** extraction accuracy, so accuracy is checked and improved after the new fields exist.
 - [PQR1-22: Prompt injection is accepted by design, with one edge remaining] and [PQR1-20: List endpoints are unpaginated and sorted in Python] join Beta4.
 - Richer listings is **not** split.
+- The new Beta1 fields fall under [Req-EXT-12: extraction accuracy standard]'s "other fields" rule (a missed value is tolerated, a wrong one never). Ari: "generally yes", and the accuracy rule itself is to be revisited (December 8, 2026).
 - Beta1's requirements are written as rows in `requirements-master.md`, one statement a reader could test, with the design detail kept in this plan (December 7, 2026).
 - Beta6's admin access starts with a simple gate.
 - The details of each deferred item are copied into this plan.
@@ -441,8 +442,6 @@ Ari's order for the first three (December 4, 2026) is Beta1, Beta2, Beta3. The r
 **Decided December 3, 2026:** [DEF-21: Production run-health monitoring in the admin app] joins Beta ([DEF-22: Review flag and surface for uncertain act splits] and [DEF-23: needs_review queue for reconcile's flagged decisions] build on it); [DEF-5: Rate limiting, and the unused dependencies], [DEF-14: Protection tiers and a contributor trust tier] and [DEF-48: Authenticating /docs: identity, sessions and CSRF] join Beta (the public edit and flag endpoints trigger them).
 
 **Open points (none decided):**
-
-- The new Beta1 fields are assumed to fall under [Req-EXT-12: extraction accuracy standard]'s "other fields" rule (a missed value is tolerated, a wrong one never). The description field is the riskiest under it. Ari to confirm before Beta2 labels them.
 
 - **[DEF-33: Per-act start times on the title-split route] (per-act start times) is in Beta1**
   **Gloss:** Per-act start times on the title-split route
