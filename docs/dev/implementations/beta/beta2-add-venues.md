@@ -76,8 +76,12 @@ Work through the list in the build plan, one venue at a time. Start with one ven
 | 3 | **Read** the page: `uv run python -m agent_worker.model_eval.label_draft <file> --all`. | Whether the shows are in the visible text, and whether each has a date, the acts and a time. |
 | 4 | **Look for structure**: JSON-LD (`agent_worker/sources/jsonld.py`), an embedded event list (`sources/embedded_events.py`, as Hook & Ladder's `<astro-island>`), a calendar feed link (`.ics`, a Google Calendar embed's calendar id), a "next" link or a month parameter. | Whether a structured source exists. Structured data is read without the model, so it is the cheapest and most exact route. |
 | 5 | **Look past the list page**: does each listing link to a detail page that holds what the list lacks (time, price, room, description)? Open two or three. | Whether [DEF-39: The detail-page fetch] or [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader] is needed. Note which fields are only on the detail page. |
-| 6 | **Try the model route** on the capture: `uv run python -m agent_worker.local_test --fixture <file> --fetched-on <capture date>`. Read what it produced against the page. | A rough "yes, these are the shows" or "it missed or invented some", not a score. If the page needs no new reader, this is the evidence for "Readable now". |
+| 6 | **Try the model route** on the capture (**skip this step for the 11 accuracy-gate venues**, see "Held-out pages" below): `uv run python -m agent_worker.local_test --fixture <file> --fetched-on <capture date>`. Read what it produced against the page. | A rough "yes, these are the shows" or "it missed or invented some", not a score. If the page needs no new reader, this is the evidence for "Readable now". |
 | 7 | **Record** the row in the results table below, and keep the capture (they are gitignored; the file name is the record). | |
+
+### Held-out pages
+
+Ari decides which gate pages are held out **after the survey** (December 8, 2026). The eval harness asks that the choice be made before any model has run on the page (`docs/dev/adding-eval-venues.md`, step 5: choosing afterwards defeats the purpose). So the survey must not run the model on a gate venue's capture. For those 11 venues, decide the verdict from steps 1 to 5 alone (the page text, the structure and the detail pages), and mark it "model route not tried (gate venue)". Beta3 confirms them under the harness. The other venues, and 7th St Entry's family, may use step 6 freely.
 
 ### What to look for, by the categories in the list
 
