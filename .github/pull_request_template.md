@@ -35,6 +35,7 @@ Repo conventions this follows: AGENTS.md ("Implementation plans" and
      checks you ran. "Passes CI" is not a substitute for running it. -->
 
 - [ ] `make check` passes locally (paste summary below)
+- [ ] Or, if every changed file is `.md`: `make check-docs` passes locally (it refuses otherwise), and this PR says so
 - [ ] Tests added or updated, and each new test has a `Proves:` comment
 - [ ] Manual check in the running app, if the change is user-visible
 

@@ -22,7 +22,8 @@ is an optional title. Work through these steps in order and stop at the end.
    tree is dirty, stop and list what is uncommitted. Don't commit on your own.
 
 3. **Run the checks.** Run `make check` and keep the summary lines (ruff, pytest, vitest, e2e, and
-   contract). If the plan has a milestone, also run `make designation-check BASE=<diff base>`, using the
+   contract). If every file the branch changed is Markdown, run `make check-docs` instead (its first step
+   fails if that is not so) and say in Verification that it was the docs-only check. If the plan has a milestone, also run `make designation-check BASE=<diff base>`, using the
    base named in the Implementation log. If anything fails, stop and report it. Don't open a PR on a red
    check.
 
