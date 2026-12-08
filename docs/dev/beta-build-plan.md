@@ -181,7 +181,7 @@ Here are the venues to be added:
 | Shamrocks | https://www.crshamrocks.com/ | https://www.crshamrocks.com/live-music | simple text listing | 
 | The Mudd Room | https://www.themuddroom.com/ | https://www.themuddroom.com/music | calendar is below other featured listings |
 | The Dog House | https://thedoghousebarandgrill.com/ | https://thedoghousebarandgrill.com/events-calendar/ | |
-
+| Ginkgo Coffee | https://ginkgocoffee.com/ | https://ginkgocoffee.com/events/ | |
 
 
 
