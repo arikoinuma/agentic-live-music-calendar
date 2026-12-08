@@ -1,6 +1,6 @@
 # Beta2 — Add venues
 
-**Status:** Survey run on December 8, 2026; its decisions are open ("Survey summary" below). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
+**Status:** Survey run on December 8, 2026. Ari has decided on DICE; the other decisions are open ("Decisions for Ari" below). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
 **Date:** December 8, 2026
 **Author model:** Claude Sonnet 5.5 (venue list, survey procedure and survey)
 **Reviewer model:** none yet
@@ -222,7 +222,7 @@ Fill one row per venue as the survey goes. The columns:
 
 - **Long-answer fix.** Needed before Dubliner and Berlin can be read at all; find where the output limit goes first. **Cedar and Dakota may hit it too:** their page text (57,000 and 29,000 characters) is longer than Berlin's (24,000). As gate venues they were not tried. Length alone does not decide it: First Avenue's page (23,000) went through.
 - **iCal reader.** The clearest case: three venues cannot be read without it, the feeds are public, and it needs no model for dates and times. The work is recurrence rules, UTC times, all-day events with the time in the title (Driftwood), and telling music from trivia. Each venue's feed address has to be stored with the venue.
-- **DICE venue-page reader.** Small: DICE's venue page lists its events as schema.org data inside a `Place` object, which today's JSON-LD reader does not look into. It gives name, start, price and image on a plain GET, and no list was cut off. It reads **dice.fm rather than the venue's site**, and DICE's terms and `robots.txt` were not checked.
+- **DICE venue-page reader.** Small: DICE's venue page lists its events as schema.org data inside a `Place` object, which today's JSON-LD reader does not look into. It gives name, start, price and image on a plain GET, and no list was cut off. It reads **dice.fm rather than the venue's site**, which Ari has approved (decision 2 below).
 - **Browser fetching.** One build would cover Green Room, Midway, Aster, Crooners, Zhora and Underground (6), with the model reading the rendered text. It does not help the three Google Calendar venues (the calendar sits in a frame from another site), Cloudland or Schooner. It needs Chromium in the worker image.
 - **Single-venue readers.** Crooners is a plain GET with 101 events, rooms and prices. Green Room is a gate venue, and its reader would POST to VenuePilot's API, which the survey did not try. Aster is a GET with two parameters.
 - **Detail pages** ([DEF-39: The detail-page fetch], [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing]) matter most for the First Avenue family: no times without them, at four venues counting 7th St Entry ([A2.1-E9: First Avenue detail pages for times]). Cedar (doors), Dakota and Ginkgo (price) are smaller cases.
@@ -239,7 +239,9 @@ Fill one row per venue as the survey goes. The columns:
 ### Decisions for Ari
 
 1. **Build the iCal reader?** Recommended: yes.
-2. **May the worker read a venue's DICE page** instead of the venue's own site? If yes, the DICE reader is recommended: 3 venues, 2 of them gate venues. If no, Zhora and Underground need a browser and Cloudland needs the image route.
+2. **May the worker read a venue's DICE page** instead of the venue's own site? **Decided: yes (Ari, December 8, 2026).** So Beta2 builds the DICE venue-page reader, for Cloudland, Zhora Darling and Underground (two pages, one per room). Checked the same day:
+   - `https://dice.fm/robots.txt` allows every path to a general user agent, which the worker's is. It signals `search=yes, ai-train=no, use=reference` and says nothing about `ai-input`; it blocks named AI crawlers. The structured route still sends event titles to the model to split out the acts.
+   - **DICE's terms of use were not read.** The page the venue pages link to is behind a bot check, which was not worked around: <https://dicefm.zendesk.com/hc/sections/4412940081425-Terms-of-Use>.
 3. **Green Room, Crooners, Aster, Midway: single-venue readers, a browser, or no calendar?** Recommended: the Crooners and Green Room readers now; Aster and Midway wait. A browser becomes the better choice if more venues of this kind turn up.
 4. **Do Schooner and Blues Saloon stay listed without a calendar for now?** Recommended: yes.
 5. **Which gate pages are held out?** The 11 gate captures have had no model run on them. For Cloudland, Zhora, Driftwood and Green Room, the page to hold out is the new reader's source, not this capture.
