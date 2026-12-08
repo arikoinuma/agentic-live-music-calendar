@@ -15,7 +15,7 @@ They are not here. They live at the root of `agent_worker/`:
 | `reconcile.py`, `commit.py` | What changes in the calendar, the guard that holds back a mass removal, and the writes. |
 | `trace.py`, `audit.py` | The audit trail of every step. |
 
-Those checks can only judge whether output *looks* right; they have no answer key. This folder has one (`labels.py`), so it can say how often the output is *actually* right, and how often the every-run checks notice when it is not. (The first baseline found they noticed 0 of 24 errors: `docs/dev/implementations/c5-pipeline-eval-harness.md`.) Surfacing the every-run signals to a person is a deferred decision: `docs/arch/arch-initial.md` §11, "Production run-health monitoring".
+Those checks can only judge whether output *looks* right; they have no answer key. This folder has one (`labels.py`), so it can say how often the output is *actually* right, and how often the every-run checks notice when it is not. (The first baseline found they noticed 0 of 24 errors: `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`.) Surfacing the every-run signals to a person is a deferred decision: `docs/arch/arch-initial.md` §11, "Production run-health monitoring".
 
 ## What is in the folder
 
@@ -57,4 +57,4 @@ The order to run things in, and how to read a report, is `docs/dev/evaluating-mo
 
 ## Where the reasoning is
 
-`docs/dev/implementations/c5-pipeline-eval-harness.md` (what the harness measures and what the first baseline found) and `docs/dev/implementations/c5.1-model-eval-layout.md` (why the folders are laid out this way, with the old-to-new name table).
+`docs/dev/implementations/alpha/c5-pipeline-eval-harness.md` (what the harness measures and what the first baseline found) and `docs/dev/implementations/alpha/c5.1-model-eval-layout.md` (why the folders are laid out this way, with the old-to-new name table).

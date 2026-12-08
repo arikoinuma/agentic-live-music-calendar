@@ -50,7 +50,7 @@ from agent_worker.validation import ValidationResult, Verdict, validate_extracti
 # The model client, the request options (Mode.JSON, max_tokens, num_ctx, max_retries) and
 # the page cleaning used to live here. A2.1 moved them to `llm.py` and `extraction.py`,
 # which the eval harness calls too, so the eval measures exactly what this pipeline sends
-# (docs/dev/implementations/a2.1-extraction-reliability.md, Design §1). `instructor_client`
+# (docs/dev/implementations/alpha/a2.1-extraction-reliability.md, Design §1). `instructor_client`
 # is imported by name so a test can swap it for a fake.
 
 log = structlog.get_logger()

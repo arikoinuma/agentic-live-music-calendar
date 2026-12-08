@@ -1,6 +1,6 @@
 """Tests for the soft delete: which stored shows a run may remove because the page no longer lists them.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, Test approach §2). The risk in this half of reconcile is
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, Test approach §2). The risk in this half of reconcile is
 silent and destructive: a show removed because the page was short, not because the show is gone. Each test pins one
 way that could happen. Sources of the expected values: `requirements-initial.md` ("A previously stored show no
 longer on the page, and falling within the date range that fetch actually covered, is marked removed"; "an empty

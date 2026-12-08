@@ -20,7 +20,7 @@ HOW TO READ THIS
   are T1 and the `_raises_snapshot_error` tests, named so a single `-k` selects each one's tests (pytest keeps only
   the LAST `-k`, C9-PR1-9).
 
-docs/dev/implementations/c9-r2-snapshots.md, C9-D1, C9-D4, C9-D5, C9-D6, C9-D7, C9-D8, C9-D14; C9-T1 to C9-T7, C9-T15.
+docs/dev/implementations/alpha/c9-r2-snapshots.md, C9-D1, C9-D4, C9-D5, C9-D6, C9-D7, C9-D8, C9-D14; C9-T1 to C9-T7, C9-T15.
 """
 
 import ast

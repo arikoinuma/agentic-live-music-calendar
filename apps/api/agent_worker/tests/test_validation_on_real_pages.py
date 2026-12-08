@@ -1,6 +1,6 @@
 """The validation, replayed over real extractions — local only, skipped when the data is absent.
 
-Milestone A3 (docs/dev/implementations/a3-validation-and-retry.md, test approach §5; A3-PR1-10).
+Milestone A3 (docs/dev/implementations/alpha/a3-validation-and-retry.md, test approach §5; A3-PR1-10).
 The eval harness calls `extract_page`, not the graph, so nothing else would notice a check that
 misfires on a real page (an error that escalates White Squirrel every day, or a repair that drops a
 correct value) until `local_test` or production did. The stored extractions in

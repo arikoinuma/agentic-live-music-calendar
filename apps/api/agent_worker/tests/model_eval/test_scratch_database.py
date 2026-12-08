@@ -1,6 +1,6 @@
 """Tests for the guard in front of the evaluation harness's scratch database (`model_eval/labeled_page_runs/scratch_database.py`).
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, C5-D2). The harness creates and drops a database called
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, C5-D2). The harness creates and drops a database called
 `calendar_eval` and truncates tables in it, so, like the test fixtures (`app/testing/db.py`), it refuses to touch anything else. It
 cannot reuse those helpers: `app/tests/test_no_testing_imports.py` scans `agent_worker/model_eval/` and forbids `app.testing` imports,
 so the guard is its own small copy and these are its tests. No database is involved: the guard is pure.

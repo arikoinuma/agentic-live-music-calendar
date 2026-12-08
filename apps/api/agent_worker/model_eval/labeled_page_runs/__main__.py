@@ -4,7 +4,7 @@ What this is: the entry point `make eval-graph`, `eval-report`, `eval-compare` a
 `run_labeled_pages.py` (`main` parses the flags and dispatches to a run, a rescore, a report, a comparison or a snapshot); this file
 only lets the package itself be run, so the command names the folder and not one of its modules.
 
-docs/dev/implementations/c5.1-model-eval-layout.md (C5.1-D2).
+docs/dev/implementations/alpha/c5.1-model-eval-layout.md (C5.1-D2).
 """
 
 import sys

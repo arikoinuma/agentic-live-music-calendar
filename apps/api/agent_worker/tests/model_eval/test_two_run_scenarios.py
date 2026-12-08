@@ -1,7 +1,7 @@
 """Tests for the database scenarios and scoring the rows they leave (`model_eval/labeled_page_runs/two_run_scenarios.py`, with the `model_eval/labeled_page_runs/scratch_calendar_rows.py` helpers they
 rely on), against a real Postgres.
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §5). The harness runs the graph on a page, then
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §5). The harness runs the graph on a page, then
 again, and holds the rows left behind to what a perfect pipeline would have left. These tests use the real reader, writer and
 audit writer on the `calendar_test` database (the savepoint pattern of test_run_venue.py), the real compiled graph, and a
 scripted model: JSON-LD pages, so the act splitter is the only call.
@@ -14,7 +14,7 @@ factory and page-building helpers, which need the scenarios' machinery):
   3. `scratch_calendar_rows.reset`, the one destructive statement the harness runs.
   4. `expected_rows` (C5-K3): what the database SHOULD hold after the second run.
 
-Expected values are the literal pages, the scripted answers, and the rules of reconcile (docs/dev/implementations/a5-reconcile.md:
+Expected values are the literal pages, the scripted answers, and the rules of reconcile (docs/dev/implementations/alpha/a5-reconcile.md:
 the window is the second fetch's date to the latest date the page evidences; a changed non-null time is a remove plus an insert;
 a time that appears later is an update). Dates are 2026; JSON-LD events are 9 PM Central.
 """

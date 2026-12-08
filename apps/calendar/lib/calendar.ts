@@ -2,7 +2,7 @@
  * The calendar's shape: the API's flat list of shows -> date rows, each
  * holding one column per venue that has a show that day.
  *
- * Plan B3-D1 (docs/dev/implementations/b3-the-calendar.md): a row lists only
+ * Plan B3-D1 (docs/dev/implementations/alpha/b3-the-calendar.md): a row lists only
  * the venues with a show that date, alphabetically — not every venue on
  * every date. A real metro has tens of venues and most are dark on most
  * nights, so an aligned grid would be mostly empty cells; this is the

@@ -28,7 +28,7 @@ WHY IT'S SHAPED THIS WAY
     evidence: validate's verdict and reasons, fetch's error, extract's route and staging id, escalate's
     reason. The keys are what `docs/dev/audit-queries.sql` reads; change one in both places.
 
-docs/dev/implementations/a4-auditability.md.
+docs/dev/implementations/alpha/a4-auditability.md.
 """
 
 import dataclasses

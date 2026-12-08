@@ -12,6 +12,6 @@ How to read the folder:
 - `labeled_page_runs/` runs the real extraction pipeline on the labelled pages against a scratch database. Needs the model and Postgres.
 - `saved_run_reports/` reads what a run saved: totals, a Markdown report, a comparison, a committable snapshot. Needs only a file.
 
-docs/dev/evaluating-model-performance.md says when to run it and how to read it. docs/dev/implementations/c5.1-model-eval-layout.md
+docs/dev/evaluating-model-performance.md says when to run it and how to read it. docs/dev/implementations/alpha/c5.1-model-eval-layout.md
 says why the folders are named this way (C5.1-D1 to C5.1-D3).
 """

@@ -1,6 +1,6 @@
 """Tests for the calendar writer: one show per transaction, with its audit rows inside it, and what survives a failure.
 
-Milestone A6 (docs/dev/implementations/a6-commit.md, Test approach §3). `PostgresCalendarWriter.write_show` is the only
+Milestone A6 (docs/dev/implementations/alpha/a6-commit.md, Test approach §3). `PostgresCalendarWriter.write_show` is the only
 code that writes `show`, `show_artist` and `artist`, so it is tested against the real `calendar_test` schema rather than
 a mock (style guide: "Mocking the database in integration tests" is an anti-pattern). Each test rides on the rolled-back
 transaction of `db_conn` (app/testing/db.py); a session factory bound to that connection in savepoint mode makes the

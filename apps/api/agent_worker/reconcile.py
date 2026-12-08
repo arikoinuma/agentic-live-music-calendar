@@ -36,7 +36,7 @@ WHY IT'S SHAPED THIS WAY
   match), and the idempotency property (feeding a plan's own result back in must give all no-ops, or a show
   flips every night).
 
-docs/dev/implementations/a5-reconcile.md.
+docs/dev/implementations/alpha/a5-reconcile.md.
 """
 
 import datetime

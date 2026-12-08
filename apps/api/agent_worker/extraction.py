@@ -4,7 +4,7 @@
 (or `extract_image` for a poster), so the eval always measures exactly what the pipeline
 sends. A2 learned this the hard way with the instruction text (prompts.py); A2.1 adds a
 routing decision, a second model call and a set of experiment switches, so the whole request
-lives here now (docs/dev/implementations/a2.1-extraction-reliability.md, Design §1).
+lives here now (docs/dev/implementations/alpha/a2.1-extraction-reliability.md, Design §1).
 
 How to read it:
 - `ExtractionConfig` holds the switches A2.1's experiment ladder flips one at a time. Each

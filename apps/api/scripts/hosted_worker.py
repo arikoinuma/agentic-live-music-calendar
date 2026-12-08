@@ -38,7 +38,7 @@ output, `run` starts the child and returns its exit status, `say` prints, `confi
 `scripts/tests/test_hosted_worker.py` runs the whole sequence with no Railway account; the command-line entry point at
 the bottom supplies the real ones. It lives in `scripts/` because it is a development chore, not part of the service.
 
-docs/dev/implementations/c8-worker-on-railway.md, C8-D1, C8-D3, C8-D14, C8-PR1-3, C8-PR1-4.
+docs/dev/implementations/alpha/c8-worker-on-railway.md, C8-D1, C8-D3, C8-D14, C8-PR1-3, C8-PR1-4.
 """
 
 import argparse

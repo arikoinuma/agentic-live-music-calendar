@@ -4,7 +4,7 @@
 **Date:** December 2, 2026
 **Scope:** GH-130
 **Sources:** GH-130 → https://github.com/arikoinuma/agentic-live-music-calendar/issues/130 (no comments); found by C11 [D1: Whether this record gates go-live, which the issue leaves to Ari] and
-Step 9, `docs/dev/implementations/c11-go-live.md` (D1, Step 9(a) and 9(e), [C11-PR1-8: resolve-issue hand-offs under-scoped] (b) and (c))
+Step 9, `docs/dev/implementations/alpha/c11-go-live.md` (D1, Step 9(a) and 9(e), [C11-PR1-8: resolve-issue hand-offs under-scoped] (b) and (c))
 **Tier:** T1 — a contained behavior change in one area (two new metadata routes and the pure function behind them); no
 change to `app/schemas.py` or the API contract, no migration, no security design choice (a public crawl policy), and no
 repo-wide convention
@@ -122,7 +122,7 @@ bullet) and this record.
   - The first `next build` of each `make e2e` run stopped with a `SecurityFatalError` from the installed Next 16.4.1
     ("affected by a known security vulnerability"; it recommends `next upgrade --agent=security`) and passed on an
     immediate retry of the same command. Not caused by this change; recorded because it reappears on every build.
-  - **Local check skipped; proven on the live site instead (C11 Step 9(e), December 3, 2026; `docs/dev/implementations/c11-go-live.md`, Implementation log, row 9(e)).**
+  - **Local check skipped; proven on the live site instead (C11 Step 9(e), December 3, 2026; `docs/dev/implementations/alpha/c11-go-live.md`, Implementation log, row 9(e)).**
     At the time of this record, the production-with-a-zone behavior was proven by the unit tests only: nothing here had
     run `APP_ENV=prod` with `SITE_ZONE` set against a real API, and a local run was planned. It was skipped because the
     real site gave a stronger proof: after the promotion and Step 9(d),

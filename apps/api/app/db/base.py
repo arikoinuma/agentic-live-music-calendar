@@ -49,7 +49,7 @@ class TimestampMixin:
 
     Section 1 puts these on every table "unless noted". The tables that
     skip them skip them on purpose, each recorded as a departure in
-    docs/dev/implementations/a1-data-layer.md: `show_artist` (a pure join),
+    docs/dev/implementations/alpha/a1-data-layer.md: `show_artist` (a pure join),
     `audit_log` (append-only; `created_at` only, as section 3 specifies) and
     `agent_run` (its own `started_at` / `finished_at` are the lifecycle
     timestamps; a second pair would duplicate them).

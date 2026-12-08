@@ -285,7 +285,7 @@ split to 0 in every run. The richer schema was measured for completions and leak
 slipped past because nobody compared act counts across labels. Takeaway for schema changes: when a
 field's *shape* changes, re-check the field's own content, not just whether the output parses.
 Cause not yet isolated (the shape or the lost "name(s)"); A2.1 tests it
-(`docs/dev/implementations/a2-extraction-schema.md`, Eval results › Addendum).
+(`docs/dev/implementations/alpha/a2-extraction-schema.md`, Eval results › Addendum).
 
 ---
 
@@ -490,7 +490,7 @@ changes.
 
 ## Component tests: five things that cost time, found while setting up B5
 
-All verified, not assumed (`docs/dev/implementations/b5-frontend-testing.md`, "Checked").
+All verified, not assumed (`docs/dev/implementations/alpha/b5-frontend-testing.md`, "Checked").
 
 **A `.test.tsx` file fails to parse: `Unexpected JSX expression`.** The app's tsconfig sets `"jsx": "preserve"`
 (Next compiles JSX itself), Vite 8 transforms with Oxc and honours that, so JSX reaches Node untouched.

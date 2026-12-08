@@ -4,7 +4,7 @@ WHAT THIS IS FOR
   The API has no users. Its one caller is the Next.js server, and everything it serves is public calendar data, but
   the API is reachable from the whole internet once it is hosted (a Railway URL), so without a check anyone could read
   it directly, bypass the staging gate (C4-D6) and wake the database. The check is one shared secret, sent by the Next.js
-  server in a header and compared here (docs/dev/implementations/c10-wiring-and-guard-rails.md, C10-D6 to C10-D9;
+  server in a header and compared here (docs/dev/implementations/alpha/c10-wiring-and-guard-rails.md, C10-D6 to C10-D9;
   arch-initial.md section 5).
 
 HOW TO READ IT

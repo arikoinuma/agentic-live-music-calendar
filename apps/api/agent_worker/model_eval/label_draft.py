@@ -10,7 +10,7 @@ output (`labels.py` docstring), or the score would measure agreement with the mo
 
     uv run python -m agent_worker.model_eval.label_draft agent_worker/model_eval/captured_pages/<capture>.html [--all]
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 7 (A2.1-D11 asked for "the page's entry lines pasted as `source_line`
+docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 7 (A2.1-D11 asked for "the page's entry lines pasted as `source_line`
 candidates"; this is that as a tool).
 """
 

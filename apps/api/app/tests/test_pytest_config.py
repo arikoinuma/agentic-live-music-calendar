@@ -18,7 +18,7 @@ HOW TO READ THIS FILE
   but import nothing from `agent_worker/`: they only look at file names (`apps/api/AGENTS.md`: `app/` never
   imports from the worker).
 
-Source: docs/dev/implementations/a7-testing.md, "Test approach" section 1.
+Source: docs/dev/implementations/alpha/a7-testing.md, "Test approach" section 1.
 """
 
 import fnmatch

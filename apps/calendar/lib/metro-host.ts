@@ -20,7 +20,7 @@
  * The reserved words are one JSON file shared with the API's tests (`reserved-slugs.json`, C4-D2), because the API's
  * deploy root cannot read a file outside `apps/api`; app/tests/test_metro_slug.py checks the seed against it.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D2, C4-D5, C4-K1.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D2, C4-D5, C4-K1.
  */
 
 import reserved from "./reserved-slugs.json";

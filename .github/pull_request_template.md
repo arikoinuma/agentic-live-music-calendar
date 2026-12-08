@@ -10,7 +10,7 @@ Repo conventions this follows: AGENTS.md ("Implementation plans" and
 ## Summary
 
 <!-- What changed and why, in two or three sentences. Link the design doc or
-     plan file if one exists (docs/dev/implementations/<milestone>-<slug>.md). -->
+     plan file if one exists (docs/dev/implementations/<phase>/<milestone>-<slug>.md). -->
 
 ## Milestone / plan
 

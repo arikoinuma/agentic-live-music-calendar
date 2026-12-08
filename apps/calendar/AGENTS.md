@@ -203,7 +203,7 @@ orderings, and the new `/show/[id]` with Event JSON-LD; `/venues` and `/artists`
   with the WCAG 2.2 AA tags on every screen and popup, held to a **ratchet baseline** (`e2e/support/a11y-baseline.ts`: the
   known problems, which the scan must match exactly, so anything new fails and each fix is "delete the row, watch it go red,
   fix it"). Locate by role and name, never a class; the one exception is the ARIA state `aria-busy`. In a sandbox set
-  `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium`. Plan: `docs/dev/implementations/b6-accessibility-and-e2e.md`.
+  `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium`. Plan: `docs/dev/implementations/alpha/b6-accessibility-and-e2e.md`.
 - Shared-package imports go through `packages/ui/package.json` `exports`, not its
   tsconfig `paths` — a new folder of `.ts` files under `packages/ui/src` needs its own
   `exports` entry (`docs/dev/notes.md`).

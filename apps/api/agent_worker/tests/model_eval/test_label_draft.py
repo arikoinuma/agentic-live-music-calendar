@@ -1,6 +1,6 @@
 """Tests for the labelling helper (`model_eval/label_draft.py`): candidate source lines, and nothing that answers the question.
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Step 7, C5-K1). A label is what a PERFECT run would produce,
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 7, C5-K1). A label is what a PERFECT run would produce,
 read from the page text; it must not be read from JSON-LD or a model's output (`labels.py` docstring). The helper exists to save
 the copying, so it prints the page's visible lines, numbered, with the ones that look dated flagged, and it must never print an
 act name from structured data.

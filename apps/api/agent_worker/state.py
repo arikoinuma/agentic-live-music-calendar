@@ -133,7 +133,7 @@ class VenueGraphState(BaseModel):
     escalation_reason: str | None = None
 
     # ---------------------------------------------------------------------
-    # A4: auditability (docs/dev/implementations/a4-auditability.md)
+    # A4: auditability (docs/dev/implementations/alpha/a4-auditability.md)
     # ---------------------------------------------------------------------
 
     # run_id — the `agent_run.id` of this venue's processing cycle: the `parent_run_id` of
@@ -149,7 +149,7 @@ class VenueGraphState(BaseModel):
     extraction_sent_text: str | None = None
 
     # ---------------------------------------------------------------------
-    # A5: reconcile (docs/dev/implementations/a5-reconcile.md)
+    # A5: reconcile (docs/dev/implementations/alpha/a5-reconcile.md)
     # ---------------------------------------------------------------------
 
     # stored_shows / known_artists — the calendar as it stands, read by `trace.audited` just before reconcile runs
@@ -166,7 +166,7 @@ class VenueGraphState(BaseModel):
     reconcile_plan: ReconcilePlan | None = None
 
     # ---------------------------------------------------------------------
-    # A6: commit (docs/dev/implementations/a6-commit.md)
+    # A6: commit (docs/dev/implementations/alpha/a6-commit.md)
     # ---------------------------------------------------------------------
 
     # commit_ops — the writes reconcile's plan asks for, in the order to do them (`commit.build_ops`). Set by

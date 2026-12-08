@@ -1,7 +1,7 @@
 """metro slug
 
 Adds `metro.slug` (String, NOT NULL, unique, format-checked): the metro's short code in its web address
-(`msp.<domain>`). C4, decision C4-D3: docs/dev/implementations/c4-metro-hosts.md.
+(`msp.<domain>`). C4, decision C4-D3: docs/dev/implementations/alpha/c4-metro-hosts.md.
 
 One migration, not expand-then-contract (C4-D3): the column is added nullable, the one existing metro is given
 `msp`, and only then is the column made NOT NULL. That is safe for a deploy where the API and the worker do not

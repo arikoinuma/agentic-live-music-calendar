@@ -1,6 +1,6 @@
 """Tests for the schema.org JSON-LD reader (`agent_worker/sources/jsonld.py`).
 
-The JSON-LD route (A2.1-D4 of docs/dev/implementations/a2.1-extraction-reliability.md) reads a
+The JSON-LD route (A2.1-D4 of docs/dev/implementations/alpha/a2.1-extraction-reliability.md) reads a
 venue's own structured event data instead of asking a model to read the page. Field names are
 schema.org's published vocabulary, so they are mapped in code; what varies between sites is
 the *shape* (an object or a list, `image` as a string or an object, `Z` or an offset), and

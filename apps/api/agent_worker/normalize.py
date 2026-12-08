@@ -1,6 +1,6 @@
 """Turn the sloppy time strings a model emits into real `datetime.time` values.
 
-Why this exists (docs/dev/implementations/a2-extraction-schema.md, Design › "Time
+Why this exists (docs/dev/implementations/alpha/a2-extraction-schema.md, Design › "Time
 normalizer"): Pydantic's own `datetime.time` parsing is strict. It rejects "7pm",
 "7:30 PM", "8:00pm" and "24:00", and it *accepts* an integer like 68400 as a
 timezone-aware 19:00 that would never compare equal to the database's naive `time`
@@ -26,7 +26,7 @@ a validation error, so `instructor` re-asks exactly as it did before.
 A2.1 added three small helpers at the end of the file, each a rule that code applies to
 what the model returns rather than trusting the model with it: `false_to_none` (A2-F1),
 `infer_year` (A2.1-D13: the year comes from the fetch date) and `fold_text` (one comparison form
-for names). docs/dev/implementations/a2.1-extraction-reliability.md says why each exists.
+for names). docs/dev/implementations/alpha/a2.1-extraction-reliability.md says why each exists.
 """
 
 import datetime
@@ -124,7 +124,7 @@ def _build(hour: int, minute: int, second: int, original: Any, microsecond: int 
 
 
 # ---------------------------------------------------------------------------
-# A2.1 additions (docs/dev/implementations/a2.1-extraction-reliability.md)
+# A2.1 additions (docs/dev/implementations/alpha/a2.1-extraction-reliability.md)
 # ---------------------------------------------------------------------------
 
 

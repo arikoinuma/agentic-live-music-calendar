@@ -39,13 +39,13 @@ approach — most "what should we do about X" questions have an answer with reas
 | What did the local alpha build (A1–A7, B1–B6) cover? | `docs/dev/alpha-build-plan.md` |
 | How was the environment set up? | `docs/dev/env-setup.md` |
 | How do I add, read, set or remove a feature flag? (and what is a "feature flag", versus a user flagging a listing) | `docs/dev/environments.md` "Feature flags" |
-| What does each hosted service actually look like today? | `docs/dev/implementations/c1-env-revalidation.md` |
+| What does each hosted service actually look like today? | `docs/dev/implementations/alpha/c1-env-revalidation.md` |
 | What non-obvious thing bit us before? | `docs/dev/notes.md` |
 | How is a given milestone being implemented? | `docs/dev/implementations/` |
 | How was a review finding, GitHub issue or reported bug resolved? (one record per `/resolve-issue` run) | `docs/dev/issues/` (rules and template in its `README.md`) |
 | What did a code quality review find, and which findings are resolved? | `docs/dev/review/` (each doc ends with a Resolution tracker) |
 | What does a designation like `A2.1-D5` or `v0.1-G6` mean, and how do I write one? | `docs/dev/conventions.md` |
-| How do I survey what each new Beta2 venue's site needs, and where do the results go? | `docs/dev/beta2-venue-survey.md` |
+| How do I survey what each new Beta2 venue's site needs, and where do the results go? | `docs/dev/implementations/beta/beta2-add-venues.md` |
 | How do I add a venue, or a new capture, to the hand-labelled evaluation pool (and mark pages held out)? | `docs/dev/adding-eval-venues.md` |
 | How do I measure the model and the pipeline, read the results, and compare runs (local now, hosted in C6)? | `docs/dev/evaluating-model-performance.md` |
 | Which code runs on every fetch, and which only measures a model? What is in `agent_worker/model_eval/`? | `apps/api/agent_worker/model_eval/README.md` |
@@ -133,7 +133,7 @@ Beta9 and their dependencies, with no approved milestone plan yet, so each miles
 
 Production is public at `msp.pebblebeats.com` and its worker runs daily at 10:00 UTC. Merging to `main` deploys
 staging; production moves only when Ari fast-forwards the `production` branch ("Later promotions" in
-`docs/dev/implementations/c11-go-live.md`).
+`docs/dev/implementations/alpha/c11-go-live.md`).
 
 Hosted services (Vercel, Railway, Neon, Atlas) hold real state that the local suite never
 sees, so check `docs/dev/environments.md` ("Current state") for what a service actually looks like before
@@ -232,7 +232,7 @@ the reviewer can check that the gaps are the right ones.
 
 Before non-trivial implementation work (any milestone in the build plan), **do not start
 coding from a plan that only exists in a chat or a scratch file.** The plan file,
-`docs/dev/implementations/<milestone>-<slug>.md` (e.g. `a1-data-layer.md`), is also **the only
+`docs/dev/implementations/<phase>/<milestone>-<slug>.md` (e.g. `alpha/a1-data-layer.md`, `beta/beta2-add-venues.md`; the phase folder is `alpha` or `beta`), is also **the only
 channel between author and reviewer**: each one reads the file, does its part, writes the result
 into the file, updates the header `Status`, and stops. Ari's prompts can then be one line ("review
 `b2-…md`", "resolve the review in `b2-…md`") with nothing pasted between models.

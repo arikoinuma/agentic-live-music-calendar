@@ -1,6 +1,6 @@
 # Adding a venue (or a new capture) to the evaluation pool
 
-How to put a venue's calendar page into the hand-labelled pool that the evaluation harness scores (`make eval-graph`, `agent_worker/model_eval/run_eval.py`). This is the procedure behind the [C5-K1: which lines are shows and acts] gap in `docs/dev/implementations/c5-pipeline-eval-harness.md`, and the labelling half of C6's held-out set (`docs/dev/alpha-deployment-plan.md`, C5 and C6). Everything below runs on a machine that can reach the venue's website (a laptop; the cloud sandbox cannot), from `apps/api`.
+How to put a venue's calendar page into the hand-labelled pool that the evaluation harness scores (`make eval-graph`, `agent_worker/model_eval/run_eval.py`). This is the procedure behind the [C5-K1: which lines are shows and acts] gap in `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`, and the labelling half of C6's held-out set (`docs/dev/alpha-deployment-plan.md`, C5 and C6). Everything below runs on a machine that can reach the venue's website (a laptop; the cloud sandbox cannot), from `apps/api`.
 
 **Two cases, one procedure.** A *new venue* needs steps 1 to 7. A *new capture of a venue we already have* (say, Mortimer's again, a month later) skips steps 1 and 2: it is a new page and gets its own label entry. Re-capturing a venue is useful twice over: it is a fresh page to score, and two captures of one venue are what the `sequence` and `overlap` scenarios need.
 
@@ -107,7 +107,7 @@ The local guard `test_every_captured_fixture_is_labelled` fails if a file in `mo
 
 ## After labelling
 
-Run the harness over the new pages (`make eval-graph LABEL=<name> ONLY=<key>`). Held-out pages are excluded unless `SET=held_out`. `docs/dev/implementations/c5-pipeline-eval-harness.md` (Step 8) says how the baseline is recorded.
+Run the harness over the new pages (`make eval-graph LABEL=<name> ONLY=<key>`). Held-out pages are excluded unless `SET=held_out`. `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md` (Step 8) says how the baseline is recorded.
 
 ## Checklist
 

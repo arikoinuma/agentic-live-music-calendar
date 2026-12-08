@@ -1,6 +1,6 @@
 """Tests for `commit.py`: what to write, as a pure function of reconcile's plan.
 
-Milestone A6 (docs/dev/implementations/a6-commit.md, Test approach §1). `commit.build_ops` turns a `ReconcilePlan`
+Milestone A6 (docs/dev/implementations/alpha/a6-commit.md, Test approach §1). `commit.build_ops` turns a `ReconcilePlan`
 into the list of writes (`ShowOp`s) the calendar writer executes, and `snapshot_of` turns a row into the JSON a
 revert would restore. Neither touches a database, so every rule is tested here with plans reconcile itself builds
 from small, readable inputs (`reconcile_support.plan_for`).

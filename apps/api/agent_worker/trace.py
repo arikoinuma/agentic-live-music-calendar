@@ -40,7 +40,7 @@ THE PAGE SNAPSHOT (C9)
   re-raised so the venue's run stops (C9-D1): a page that cannot be audited is not carried forward, and the trail says why
   instead of only a log line that Railway's dashboard may show blank.
 
-docs/dev/implementations/a4-auditability.md, A4-D1; A4-K3; c9-r2-snapshots.md, C9-D1, C9-D6.
+docs/dev/implementations/alpha/a4-auditability.md, A4-D1; A4-K3; c9-r2-snapshots.md, C9-D1, C9-D6.
 """
 
 import asyncio

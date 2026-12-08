@@ -149,8 +149,8 @@ jobs:
     # The suite takes about two minutes; a hang outside Playwright's own timeouts (an install, a
     # server that never answers) would otherwise hold the runner for the 6-hour default.
     timeout-minutes: 20
-    # B6 (docs/dev/implementations/b6-accessibility-and-e2e.md, B6-D1 and B6-D4), moved onto a database
-    # by C2 (docs/dev/implementations/c2-api-reads-database.md, C2-D7). Playwright starts the whole stack
+    # B6 (docs/dev/implementations/alpha/b6-accessibility-and-e2e.md, B6-D1 and B6-D4), moved onto a database
+    # by C2 (docs/dev/implementations/alpha/c2-api-reads-database.md, C2-D7). Playwright starts the whole stack
     # itself (apps/calendar/playwright.config.ts): it rebuilds a throwaway `calendar_e2e` database on this
     # service and loads the sample world into it, then starts the real FastAPI app on a frozen clock, a
     # pass-through proxy and `next start` on a production build. A separate job from `js` so a JS-only
@@ -226,7 +226,7 @@ jobs:
           retention-days: 7
 
   worker-image:
-    # C8 (docs/dev/implementations/c8-worker-on-railway.md, C8-D2, C8-D4). Builds the agent worker's container image
+    # C8 (docs/dev/implementations/alpha/c8-worker-on-railway.md, C8-D2, C8-D4). Builds the agent worker's container image
     # exactly as Railway does (`apps/api` is the build context, `Dockerfile.worker` the file) and runs it twice, so an
     # image that cannot build, import or start is found here and not by Railway on the first deploy. NOT a required
     # check yet: adding it to the `main` ruleset is C10's "update the required checks" item, and its name is then a

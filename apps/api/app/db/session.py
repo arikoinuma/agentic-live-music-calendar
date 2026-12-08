@@ -3,7 +3,7 @@
 One engine for the process, used by `app/main.py` (health check), the seed CLI,
 the worker (from A4) and, from C2, the read routes through `get_db` below.
 
-Resolved in A4 (docs/dev/implementations/a4-auditability.md, A4-D1): this engine
+Resolved in A4 (docs/dev/implementations/alpha/a4-auditability.md, A4-D1): this engine
 is pooled and async, and asyncpg connections are bound to the event loop that
 created them, so calling `asyncio.run()` once per node against it would fail
 on the second node. The worker therefore runs ONE event loop per process

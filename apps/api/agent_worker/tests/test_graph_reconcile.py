@@ -1,6 +1,6 @@
 """Tests for reconcile inside the real compiled graph: what it reads, what it decides, and what the trail records.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, Test approach §4). The pure rules are tested in
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, Test approach §4). The pure rules are tested in
 test_reconcile_shows.py, test_reconcile_removal.py and test_artist_match.py; these prove the pieces are wired: the
 wrapper reads the stored calendar before the node runs, the plan reaches the state, the audit rows are the ones A5-D11
 describes, and an unreadable calendar stops the run instead of looking empty. The model is `fakes.scripted_client`; the

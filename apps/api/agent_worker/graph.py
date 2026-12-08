@@ -31,7 +31,7 @@ from app.enums import StepType
 #     VenueGraphState(**result) — before treating it as a full state
 #     object again.
 #
-# A4 (docs/dev/implementations/a4-auditability.md, A4-D1): every node is registered through `audited(...)`,
+# A4 (docs/dev/implementations/alpha/a4-auditability.md, A4-D1): every node is registered through `audited(...)`,
 # which makes it `async` from LangGraph's point of view (it awaits the audit write on the event loop that
 # owns the database and MongoDB clients) while the node body stays a plain sync function run in a
 # thread. So this graph is `ainvoke`-only: LangGraph raises `TypeError: No synchronous function provided`
@@ -58,7 +58,7 @@ NODE_FUNCTIONS = {
 for node_name, node_function in NODE_FUNCTIONS.items():
     graph.add_node(node_name, audited(StepType(node_name.value), node_function))
 
-# The shape (docs/dev/implementations/a3-validation-and-retry.md, Design §4):
+# The shape (docs/dev/implementations/alpha/a3-validation-and-retry.md, Design §4):
 #
 #   START -> fetch --ok--------------> extract -> validate --pass--------> reconcile -> commit -> END
 #              |                          ^           |

@@ -4,7 +4,7 @@ Many venue sites embed their listings as schema.org `Event` objects inside
 `<script type="application/ld+json">` blocks — White Squirrel's calendar plugin does, in the
 page the pipeline actually fetches (verified October 10, 2026). Where they exist, dates,
 times, end times, prices and images can be read exactly, with no model involved (A2.1-D4 of
-docs/dev/implementations/a2.1-extraction-reliability.md). The model is still needed for one
+docs/dev/implementations/alpha/a2.1-extraction-reliability.md). The model is still needed for one
 thing JSON-LD doesn't say — which performing acts a title names — and that is `act_split.py`.
 
 Field names are schema.org's published vocabulary (`name`, `startDate`, `endDate`,

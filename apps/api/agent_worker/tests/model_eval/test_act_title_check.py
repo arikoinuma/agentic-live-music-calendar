@@ -1,6 +1,6 @@
 """Tests for the act-in-title measurement (`run_eval.act_title_check`).
 
-Milestone C6, Step 10 (docs/dev/implementations/c6-hosted-inference.md, C6-D6). `validation.check_act_in_title`
+Milestone C6, Step 10 (docs/dev/implementations/alpha/c6-hosted-inference.md, C6-D6). `validation.check_act_in_title`
 (A2.1-E3) warns when an act name is not found in the verbatim title it was split from. C6-D6 asks how many of
 the splitter's labeled mistakes that check would catch before it is promoted from a warning to an error.
 `run_eval` runs no validation, so `act_title_check` replays the check over a saved results file.

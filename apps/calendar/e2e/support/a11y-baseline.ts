@@ -44,7 +44,7 @@ export function compareToBaseline(
 /**
  * The known findings. Rows are added when a scan first finds a problem (and Ari has
  * seen it), and deleted when its fix lands. Each `finding` is an ID in the plan's
- * findings table (docs/dev/implementations/b6-accessibility-and-e2e.md).
+ * findings table (docs/dev/implementations/alpha/b6-accessibility-and-e2e.md).
  */
 export const BASELINE: BaselineEntry[] = [
   // With a popup open (Step 5). The two combobox popups mark the rest of the page aria-hidden

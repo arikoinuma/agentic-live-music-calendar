@@ -25,7 +25,7 @@ THE CHECKS (C3.1-D18)
 
 `--write-ts` is also run by `make types`, and `make contract-check` fails when the committed file is stale (C3.1-D17).
 
-docs/dev/implementations/c3.1-feature-flags.md: C3.1-D17, C3.1-D18.
+docs/dev/implementations/alpha/c3.1-feature-flags.md: C3.1-D17, C3.1-D18.
 """
 
 import argparse

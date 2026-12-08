@@ -1,7 +1,7 @@
 # Environments
 
 What each environment is, which variables it carries, and the procedures that keep the three apart. The plan that
-produced it is `docs/dev/implementations/c3-environments-and-deploy.md`; decisions are cited in the scoped form
+produced it is `docs/dev/implementations/alpha/c3-environments-and-deploy.md`; decisions are cited in the scoped form
 ([C3-D4: refuse versus warn on mismatch]). **No secret values appear here, ever**: names, shapes and where they are set.
 
 ## Current state (read this first)
@@ -106,7 +106,7 @@ Usage page at C11's burn-in.
 
 **Checks recorded (November 24 to December 3, 2026, C11, production).** One entry for the whole go-live, written at its end; the
 step-by-step record, with commit and deployment ids and rollback targets, is the Implementation log in
-`docs/dev/implementations/c11-go-live.md`. *Promotion and first runs (November 24 and 25):* the migrations were rehearsed on a copy and then
+`docs/dev/implementations/alpha/c11-go-live.md`. *Promotion and first runs (November 24 and 25):* the migrations were rehearsed on a copy and then
 run by the API's pre-deploy (`829af2c3f26f` to `d7b3c2a91e45`); the shared-secret proof passed (401 without or with a wrong secret, 200 with
 the right one, `/docs` and `/openapi.json` 404); `worker-prod` first logged a skip with the flag off (C3.1-D20's production proof), then two
 manual runs wrote 59 shows with a snapshot for every fetch, the second over venue 1 changing nothing; Ari checked the shows by hand (one
@@ -186,7 +186,7 @@ Variables the API's `Settings` does not read (the frontend's, and the other side
 
 The API has no users: its one caller is the Next.js server, and everything it serves is public calendar data. But a Railway
 URL is reachable from the whole internet, so without a check anyone could read the API directly, get around the staging
-gate (which protects pages only) and make Neon run queries. C10 adds one shared secret (`docs/dev/implementations/c10-wiring-and-guard-rails.md`,
+gate (which protects pages only) and make Neon run queries. C10 adds one shared secret (`docs/dev/implementations/alpha/c10-wiring-and-guard-rails.md`,
 [C10-D6: guard covers every route but health] to [C10-D10: Next.js header added in one place]).
 
 * **The header.** `X-Api-Secret: <the secret>` (the raw value, not `Bearer`). `lib/api.ts`'s `send()` adds it to every call, in that
@@ -222,7 +222,7 @@ variable per environment. No database table, no vendor, no percentage rollouts, 
 redeploy**: Railway redeploys a service when a variable changes (`notes.md`), and Vercel applies a changed variable to
 new deployments only. A runaway production worker is stopped with Railway's controls, not a flag.
 
-Design record: `docs/dev/implementations/c3.1-feature-flags.md`. The registry is `apps/api/app/flags.py`.
+Design record: `docs/dev/implementations/alpha/c3.1-feature-flags.md`. The registry is `apps/api/app/flags.py`.
 
 ### The flags
 
@@ -534,7 +534,7 @@ Old config files stop being read on 2026-12-01; none exists here.
 
 ## The worker on Railway (C8)
 
-*C8 (`docs/dev/implementations/c8-worker-on-railway.md`). The code (the image, the gate, the laptop command) is in the
+*C8 (`docs/dev/implementations/alpha/c8-worker-on-railway.md`). The code (the image, the gate, the laptop command) is in the
 repository. **Staging has run it hosted since November 12–18, 2026** and **production since November 24, 2026**, as
 `worker-prod` (C11 Step 5); the checks are under "Current state". The [C8-U1: cron service starts outside schedule] to [C8-U9: sleep infinity service runs] labels are the plan's unverified Railway facts; each is
 marked below with what was observed.*

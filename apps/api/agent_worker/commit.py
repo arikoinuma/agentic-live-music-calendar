@@ -25,7 +25,7 @@ WHY IT'S SHAPED THIS WAY
   already in `ShowDecision.changes`; `changed_values` applies `changes` as given and does not re-derive them. The
   decisions that ARE commit's (A6-D1 to A6-D3) are cited where they apply.
 
-docs/dev/implementations/a6-commit.md.
+docs/dev/implementations/alpha/a6-commit.md.
 """
 
 import datetime

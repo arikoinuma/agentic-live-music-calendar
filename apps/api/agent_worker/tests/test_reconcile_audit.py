@@ -1,6 +1,6 @@
 """Tests for what reconcile's audit rows contain: the summary row and one row per model decision about an artist.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, A5-D11 and Test approach §4). `audit.entry_for` and
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, A5-D11 and Test approach §4). `audit.entry_for` and
 `audit.model_decision_entries` are pure functions of the state, so the rules about what is recorded are tested here
 without a graph or a database, as test_audit_entries.py does for the other steps. The keys of the summary row's
 `detail` are read by `docs/dev/audit-queries.sql`; changing one means changing both.

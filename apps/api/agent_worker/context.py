@@ -15,7 +15,7 @@ HOW TO READ THIS
   kept) as the one field WITH a default, `NoSnapshotStore`, which writes nothing, so every place that builds a context
   without one (the eval harness, `local_test.py`, the tests) is unchanged.
 
-docs/dev/implementations/a4-auditability.md, decision A4-D1; c9-r2-snapshots.md, C9-D2, C9-D6.
+docs/dev/implementations/alpha/a4-auditability.md, decision A4-D1; c9-r2-snapshots.md, C9-D2, C9-D6.
 """
 
 from dataclasses import dataclass, field

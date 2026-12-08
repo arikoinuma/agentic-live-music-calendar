@@ -1,6 +1,6 @@
 """Cancelled and postponed listings, found by a separate narrow question — A2.1-D12 as decided by Ari.
 
-A2.1-D12 (docs/dev/implementations/a2.1-extraction-reliability.md): a cancelled or postponed listing
+A2.1-D12 (docs/dev/implementations/alpha/a2.1-extraction-reliability.md): a cancelled or postponed listing
 is not a show to display, but it must be extracted with its status, because the show was most
 likely stored on an earlier scan and reconcile has to find it and update it. The first attempt
 put a `status` field into the main extraction schema (`a21-cancelled`): the status came back

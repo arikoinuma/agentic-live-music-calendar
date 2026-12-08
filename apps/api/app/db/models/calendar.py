@@ -16,7 +16,7 @@ HOW THE TABLES RELATE (read this first)
 
 Columns, types, nullability and defaults follow docs/arch/data-model-initial.md
 section 2. Departures from it are listed in
-docs/dev/implementations/a1-data-layer.md; the ones that live in this file:
+docs/dev/implementations/alpha/a1-data-layer.md; the ones that live in this file:
 
 * `Numeric(10, 2)` for prices where the doc says plain `Numeric` — an exact
   money type with a sane scale.

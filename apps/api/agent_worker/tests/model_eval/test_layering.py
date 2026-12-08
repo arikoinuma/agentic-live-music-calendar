@@ -1,6 +1,6 @@
 """Tests that the folders of `agent_worker/model_eval/` mean what their names say (C5.1-D6), and that the paths they compute still resolve.
 
-Milestone C5.1 (docs/dev/implementations/c5.1-model-eval-layout.md). The model evaluation lives inside `agent_worker/` but must stay
+Milestone C5.1 (docs/dev/implementations/alpha/c5.1-model-eval-layout.md). The model evaluation lives inside `agent_worker/` but must stay
 apart from the code that runs on every scheduled fetch, and its two halves must stay apart from each other: `saved_run_reports/` only
 reads saved results, so it must work without the model or the database that `labeled_page_runs/` needs. Both rules are checked by
 reading the imports of every source file with `ast` (the way `app/tests/test_no_testing_imports.py` does), so a violation fails here

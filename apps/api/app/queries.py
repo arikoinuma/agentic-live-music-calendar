@@ -6,7 +6,7 @@ the contract defines (`docs/dev/api-contract.md`), so the routers stay thin: the
 database row becomes a response, in one place per shape: `_summary` for a show, `_venue_detail`,
 `_artist_detail`.
 
-Three rules shape every query (C2-D5, `docs/dev/implementations/c2-api-reads-database.md`):
+Three rules shape every query (C2-D5, `docs/dev/implementations/alpha/c2-api-reads-database.md`):
 
 * **Scoped to the live metro.** Venues, shows and months belong to one metro; artists are global. The
   routes pass the metro in, so a second metro's rows never appear.

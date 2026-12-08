@@ -1,6 +1,6 @@
 """Tests for the worker's entry point: loading venues, and `run_venue`'s run lifecycle.
 
-Milestone A4 (docs/dev/implementations/a4-auditability.md, step 7, A4-D6 and A4-D8; A4-K1). `run_venue` opens an
+Milestone A4 (docs/dev/implementations/alpha/a4-auditability.md, step 7, A4-D6 and A4-D8; A4-K1). `run_venue` opens an
 `agent_run`, runs the graph with the run's id in the state, and closes the run in a `finally`. These tests use
 the real Postgres writer (so the rows are real), the real graph, the scripted model, and a recording stager.
 

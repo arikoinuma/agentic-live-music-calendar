@@ -13,7 +13,7 @@ HOW TO READ THIS FILE
   in test_db_schema.py, against a real Postgres.
 
 WHY THE EXPECTED VALUES ARE TYPED OUT BY HAND
-  Written before the models (docs/dev/implementations/a1-data-layer.md,
+  Written before the models (docs/dev/implementations/alpha/a1-data-layer.md,
   "Test approach", layer 1). The expected values below are transcribed from
   docs/arch/data-model-initial.md on purpose rather than derived from the
   models: a test that reads its expectations from the code under test can't
@@ -41,7 +41,7 @@ TABLES = Base.metadata.tables
 # --- The spec, transcribed ---------------------------------------------------
 
 # Column lists transcribed from data-model-initial.md sections 2-3, with the
-# departures recorded in docs/dev/implementations/a1-data-layer.md:
+# departures recorded in docs/dev/implementations/alpha/a1-data-layer.md:
 # audit_log has no contributor_id / session_hash, agent_run has no
 # triggered_by (their targets or purpose are deferred), and agent_run /
 # audit_log / show_artist skip created_at/updated_at.
@@ -119,7 +119,7 @@ EXPECTED_COLUMNS: dict[str, set[str]] = {
         "new_value",
         "snapshot_key",
         "created_at",
-        # A4 (docs/dev/implementations/a4-auditability.md, A4-D2): the evidence behind a step.
+        # A4 (docs/dev/implementations/alpha/a4-auditability.md, A4-D2): the evidence behind a step.
         "detail",
     },
 }

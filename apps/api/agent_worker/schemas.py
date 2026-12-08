@@ -9,7 +9,7 @@ required) and each `Field(description=…)` text.
 
 Where the field list comes from: docs/arch/requirements-initial.md "Agent Extraction:
 Fields". (docs/arch/arch-initial.md §7's shorter list is superseded by it; A2 closed the
-gaps v0.1-G7/v0.1-G8 between the two — docs/dev/implementations/a2-extraction-schema.md.)
+gaps v0.1-G7/v0.1-G8 between the two — docs/dev/implementations/alpha/a2-extraction-schema.md.)
 
 How to read it, and the conventions that hold throughout:
 
@@ -225,7 +225,7 @@ class VenuePageExtraction(BaseModel):
 # ---------------------------------------------------------------------------
 # A2.1 schema variants — one per experiment switch
 # ---------------------------------------------------------------------------
-# A2.1 measures one change per eval label (docs/dev/implementations/a2.1-extraction-reliability.md,
+# A2.1 measures one change per eval label (docs/dev/implementations/alpha/a2.1-extraction-reliability.md,
 # "Experiment protocol"). Two of its changes are to the schema the model is sent, so the
 # schema has to be switchable: `page_model(status=…, split_acts=…)` builds the variant a
 # configuration asks for, as a subclass of the classes above, with the same class names so

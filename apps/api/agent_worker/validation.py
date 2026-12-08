@@ -6,7 +6,7 @@ Validation") names — completeness, plausibility, internal consistency — plus
 A3, and returns a `ValidationResult`: what the page was, every finding, every repair, which shows were
 excluded, and the model's confidence. It does **not** decide pass or fail: `policy.combine` does that,
 so the evidence (here) and the decision (there) stay separate and a router never reads a bare float
-(docs/dev/implementations/a3-validation-and-retry.md, Design §1).
+(docs/dev/implementations/alpha/a3-validation-and-retry.md, Design §1).
 
 How to read it, top to bottom:
 1. The types. `Finding` (something noticed, error or warning), `Repair` (a value dropped because it

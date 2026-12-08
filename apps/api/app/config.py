@@ -10,7 +10,7 @@ HOW TO READ THIS
   * `settings = Settings()` runs at import, so a bad configuration fails at startup for every entry point:
     the API, the worker, Alembic and the tests.
 
-docs/dev/implementations/c3-environments-and-deploy.md, C3-D3, C3-D4, C3-K1; c3.1-feature-flags.md, C3.1-D12.
+docs/dev/implementations/alpha/c3-environments-and-deploy.md, C3-D3, C3-D4, C3-K1; c3.1-feature-flags.md, C3.1-D12.
 """
 
 import os
@@ -154,7 +154,7 @@ class Settings(BaseSettings):
     escalation_model_name: str | None = None
 
     # MongoDB, where the worker stages each extraction attempt's raw record before validation judges it
-    # (arch-initial.md §6; docs/dev/implementations/a4-auditability.md, A4-D3 and A4-D4). Locally this is the
+    # (arch-initial.md §6; docs/dev/implementations/alpha/a4-auditability.md, A4-D3 and A4-D4). Locally this is the
     # docker-compose `mongo` service; Atlas is C3's (the databases) and C8's (the worker). Optional here because the API never uses it; the
     # worker's entry point refuses to start without it, since an audit trail that silently skips its raw
     # record isn't auditable.
@@ -165,7 +165,7 @@ class Settings(BaseSettings):
     # terminal and JSON otherwise, so a cron job on Railway gets JSON without configuration.
     log_format: Literal["auto", "console", "json"] = "auto"
 
-    # Cloudflare R2, where the worker stores each fetched page (C9; docs/dev/implementations/c9-r2-snapshots.md). All four
+    # Cloudflare R2, where the worker stores each fetched page (C9; docs/dev/implementations/alpha/c9-r2-snapshots.md). All four
     # are optional here because the API never uses them. The WORKER's start-up decides what is required
     # (`agent_worker.snapshots.snapshot_config_problem`, C9-D8): a hosted worker needs all four, a laptop none (snapshots
     # off) or all four. The secret is a `SecretStr` so a `Settings` repr, a log line or a validation traceback cannot print it.

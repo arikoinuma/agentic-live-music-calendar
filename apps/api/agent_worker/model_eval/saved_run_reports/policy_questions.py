@@ -11,7 +11,7 @@ records into the tables that answer the four questions the plan names:
     C7-Q2  is 3 the right cap?                                  `page_effects` on attempt 3, `r4_verdict`                 -> C7-R4
 
 The readings (C7-R1 to C7-R4) were fixed before any C7 run, so the numbers cannot choose their own interpretation
-(docs/dev/implementations/c7-pipeline-eval.md, "The readings"). Three definitions are used everywhere below, and C7-K1 and C7-K2
+(docs/dev/implementations/alpha/c7-pipeline-eval.md, "The readings"). Three definitions are used everywhere below, and C7-K1 and C7-K2
 decide the first two: a WRONG SHOW (a kept, model-judged show carrying an error that should not be in the calendar as written), a page-run
 that SHOULD RETRY (its attempt 1 fails the A2.1-D1 standard as `scoring.gate` judges it), and an ERROR COUNT (every error item but
 `field_missing`).

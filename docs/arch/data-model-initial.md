@@ -1,6 +1,6 @@
 # Agentic Live Music Calendar — Data Model
 
-**Status:** Implemented — the schema is built and migrated (A1, `docs/dev/implementations/a1-data-layer.md`); the models in `apps/api/app/db/` win where the two differ
+**Status:** Implemented — the schema is built and migrated (A1, `docs/dev/implementations/alpha/a1-data-layer.md`); the models in `apps/api/app/db/` win where the two differ
 **Date:** August 14, 2026
 **Purpose:** Canonical Postgres schema for the application, derived from `requirements-initial.md` (screen-by-screen functional requirements), `arch-initial.md` Section 6 (data architecture) and Section 7 (agent workflow and auditability), and `project-overview.md` (problem statement). This document assumes familiarity with all three.
 
@@ -319,14 +319,14 @@ Backs the anonymous-session-first, optional-email identity model in `arch-initia
 ### Departures made when this was implemented (milestone A1)
 
 The migration `5e652b75cd03` follows the sections above except for the following. Reasoning and
-the two review rounds are in `docs/dev/implementations/a1-data-layer.md`.
+the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 
 - **`agent_run.triggered_by` and `audit_log.contributor_id` are omitted.** Their FK target,
   `contributor`, is deferred, so they can't be created as specified. Add them with that table.
 - **`audit_log.session_hash` is omitted.** It is populated only for `source = 'user'` rows, and user
   edits are deferred; an always-NULL column is worse than its absence. `snapshot_key` was the one
   always-NULL column that *was* kept, because the R2 snapshot write had a defined place in A4; C9 writes it
-  (`docs/dev/implementations/c9-r2-snapshots.md`).
+  (`docs/dev/implementations/alpha/c9-r2-snapshots.md`).
 - **`created_at` / `updated_at`** are on `metro`, `venue`, `event`, `show` and `artist`, but not on
   `show_artist` (pure join), `audit_log` (append-only; `created_at` only) or `agent_run` (its own
   `started_at` / `finished_at`). `updated_at`'s refresh-on-update is SQLAlchemy-side only; no trigger.

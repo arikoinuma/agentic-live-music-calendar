@@ -1,6 +1,6 @@
 """The whole loop against a real database: fetch to commit, with the real reader and the real writer; only the model is scripted.
 
-Milestone A6 (docs/dev/implementations/a6-commit.md, Test approach §5). This is the test A5 could not write ("a real
+Milestone A6 (docs/dev/implementations/alpha/a6-commit.md, Test approach §5). This is the test A5 could not write ("a real
 database round trip is A6's test"): reconcile's plan is committed for real, then read back, and a second run proves the
 property that stops a show flipping every night. It uses the seeded calendar of test_reconcile_db.py, a venue "after
 weeks of runs": an unchanged show (Oct 20), a show that gains an opener (Oct 22), one absent from the page (Oct 23), a

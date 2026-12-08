@@ -1,6 +1,6 @@
 """Tests for how reconcile decides what happens to each SHOW: pairing, cancellations, changes, lineups.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, Test approach §1). Everything here is a pure function of
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, Test approach §1). Everything here is a pure function of
 hand-built data (`reconcile_support.py`): no database, no model. Reading order follows the plan: the composite key
 and its null-time rules (A5-K1, A5-D3), cancelled and postponed listings (A5-K3, A5-D6, A5-D7), what counts as a change (A5-D4, A5-D5),
 lineups, and the idempotency property.

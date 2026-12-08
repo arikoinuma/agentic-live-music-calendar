@@ -5,7 +5,7 @@ make three of A2's questions countable — "did a non-music entry leak into `sho
 "did the model invent an end time?", "did it invent a start time the page never
 states?". It is written once, by reading each fixture, *before* the baseline run, so the
 baseline and every later run are scored against the same thing. The same facts are
-tabled in docs/dev/implementations/a2-extraction-schema.md under "Eval reference".
+tabled in docs/dev/implementations/alpha/a2-extraction-schema.md under "Eval reference".
 
 How to read it: one `FixtureReference` per fixture, keyed by `fixture_key()` (a short
 name derived from the file name, since the saved-page names contain spaces and dashes).

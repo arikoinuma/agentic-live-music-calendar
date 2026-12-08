@@ -1,6 +1,6 @@
 """Read the events a venue page embeds in its own markup (an Astro `<astro-island>`), instead of asking a model to read the page.
 
-Hook & Ladder's site is the first one that needs this (C6.1, `docs/dev/implementations/c6.1-embedded-events-reader.md`).
+Hook & Ladder's site is the first one that needs this (C6.1, `docs/dev/implementations/alpha/c6.1-embedded-events-reader.md`).
 The page the worker fetches shows each evening show's date one day late in its visible text (a UTC
 rendering that a script corrects in the live browser), so no model can read the right date from that text.
 The same page carries the right ones, with the metro's offset, in one `<astro-island>` element whose `props`

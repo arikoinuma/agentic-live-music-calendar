@@ -8,7 +8,7 @@
  *
  * The origin comes from configuration (`siteOrigin`: the zone and the slug), never from the `Host` header.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D8.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D8.
  */
 
 import "server-only";

@@ -23,7 +23,7 @@ THE EVENT LOOP
   write; asyncpg connections and the Mongo client are bound to the loop that created them, which is why the
   graph is `ainvoke`-only (plan A4-D1; graph.py).
 
-docs/dev/implementations/a4-auditability.md, A4-D1, A4-D3, A4-D6, A4-D7, A4-D8; c3.1-feature-flags.md, C3.1-D1, C3.1-D13, C3.1-D14, C3.1-D15;
+docs/dev/implementations/alpha/a4-auditability.md, A4-D1, A4-D3, A4-D6, A4-D7, A4-D8; c3.1-feature-flags.md, C3.1-D1, C3.1-D13, C3.1-D14, C3.1-D15;
 c8-worker-on-railway.md, C8-D6, C8-D8; c9-r2-snapshots.md, C9-D1, C9-D2, C9-D8.
 """
 

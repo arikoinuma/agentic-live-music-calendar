@@ -17,7 +17,7 @@ HOW TO READ THIS
   * The id `stage` returns is stored on the extract audit row as `detail.staging_id`, which is how the two
     stores join (plan A4-D4).
 
-docs/dev/implementations/a4-auditability.md, decisions A4-D3 and A4-D4; A4-PR1-1 and A4-PR1-6.
+docs/dev/implementations/alpha/a4-auditability.md, decisions A4-D3 and A4-D4; A4-PR1-1 and A4-PR1-6.
 """
 
 import dataclasses

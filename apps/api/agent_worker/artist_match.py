@@ -20,7 +20,7 @@ WHY IT'S SHAPED THIS WAY
   (A5-D12): no new dependency and no migration at alpha size. Import order: this module sits below `state.py`
   (reconcile.py and the state import it), so it takes `EXTRACTION_ERRORS` from llm.py, not nodes.py.
 
-docs/dev/implementations/a5-reconcile.md, A5-D8, A5-D9, A5-D12; A5-K4, A5-K5.
+docs/dev/implementations/alpha/a5-reconcile.md, A5-D8, A5-D9, A5-D12; A5-K4, A5-K5.
 """
 
 import difflib

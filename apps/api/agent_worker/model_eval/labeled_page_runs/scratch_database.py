@@ -9,7 +9,7 @@ The guard mirrors the test fixtures' (`app/testing/db.py`): the database name is
 variable cannot aim a `DROP DATABASE` at something real, and the host must be this machine. It is a small copy, not an import:
 `app/tests/test_no_testing_imports.py` scans `agent_worker/model_eval/` and forbids importing `app.testing`.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-M7).
+docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-M7).
 """
 
 from pathlib import Path

@@ -18,7 +18,7 @@
  * API has its own shared-secret guard since C10, and a Server Action POSTs to the page that renders it, so nothing here
  * authorizes anything that matters.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D1, C4-D5, C4-D6, C4-D7, C4-D8.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D1, C4-D5, C4-D6, C4-D7, C4-D8.
  */
 
 import { NextResponse, type NextRequest } from "next/server";

@@ -279,7 +279,7 @@ Every extracted Show is checked before being written to the calendar:
 
 If validation fails, the system retries a bounded number of times before giving up and flagging the item for human review. A show that fails validation is never silently dropped — it's always visible somewhere as needing attention.
 
-*(Settled while building A3, October 12, 2026 — `docs/dev/implementations/a3-validation-and-retry.md`.)*
+*(Settled while building A3, October 12, 2026 — `docs/dev/implementations/alpha/a3-validation-and-retry.md`.)*
 
 * A listing that names **no act** isn't a show, so it is left out of what is written and reported as a warning, not failed. *Left out does not mean confirmed not music*: the act splitter returns no acts for real shows too (Mortimer's, two of them on every run), so each one is recorded with its title for a person to look at.
 * A date up to 31 days before the fetch date is plausible (pages keep last week's shows); one earlier, or more than 366 days ahead, is not. A structured source's implausible event is left out with a warning; a model's implausible date fails the page and is retried.

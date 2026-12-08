@@ -61,7 +61,7 @@ Don't "fix" these. Each is a decision with a reason.
 
 The routes read Postgres. `app/routers/` is thin: it checks the request (a 422 for a bad range), calls one function in
 `app/queries.py`, and turns a miss into a 404. `queries.py` is where an ORM row becomes a `schemas.py` response. Four things
-to know before touching it (decisions in `docs/dev/implementations/c2-api-reads-database.md`):
+to know before touching it (decisions in `docs/dev/implementations/alpha/c2-api-reads-database.md`):
 
 - **Relationships are read-only and never lazy** (`viewonly=True, lazy="raise"`, C2-D4). A query must name what it loads
   (`joinedload` for a to-one side, `selectinload` for the lineup); touching an unloaded relationship raises in the first
@@ -75,7 +75,7 @@ to know before touching it (decisions in `docs/dev/implementations/c2-api-reads-
 
 ## The shared secret (C10)
 
-Every route but `GET /health` needs the header `X-Api-Secret` (`app/security.py`; plan `docs/dev/implementations/c10-wiring-and-guard-rails.md`;
+Every route but `GET /health` needs the header `X-Api-Secret` (`app/security.py`; plan `docs/dev/implementations/alpha/c10-wiring-and-guard-rails.md`;
 how to set and rotate it: `docs/dev/environments.md` "The shared secret (C10)"). Things to know before touching it:
 
 - **Guard by default.** `app/main.py` includes the five routers into ONE `protected` router that carries `require_shared_secret`; a router
@@ -101,7 +101,7 @@ command that reads it (`FLAG_WORKER_SCHEDULED_RUNS=true make worker`), never for
 `--trigger scheduled` run is gated by `worker.scheduled_runs` (`agent_worker/main.py`, after the endpoint and
 `MONGODB_URI` checks, before the Atlas ping), and `--trigger` accepts only `scheduled` and `manual`. `make flags` lists
 them; adding one is in `docs/dev/environments.md` "Feature flags". Do not hand-edit `apps/calendar/lib/flag-registry.ts`
-(`make types` generates it). Plan: `docs/dev/implementations/c3.1-feature-flags.md`.
+(`make types` generates it). Plan: `docs/dev/implementations/alpha/c3.1-feature-flags.md`.
 
 ## Database and migrations
 
@@ -134,7 +134,7 @@ them; adding one is in `docs/dev/environments.md` "Feature flags". Do not hand-e
 **Run it:** `make worker` (or `VENUE=1 make worker`) = `python -m agent_worker.main`: needs `make db-up`
 (Postgres *and* MongoDB), `MONGODB_URI` in `.env` (the worker refuses to start without it), and Ollama.
 
-**The graph is `ainvoke`-only** (A4, `docs/dev/implementations/a4-auditability.md` A4-D1). Each node is registered
+**The graph is `ainvoke`-only** (A4, `docs/dev/implementations/alpha/a4-auditability.md` A4-D1). Each node is registered
 through `trace.audited(step, node)`, which is `async`: it runs the sync node body in a thread, then writes the
 node's audit row (and, for extract, the MongoDB staging document) on the process's one event loop. Calling
 `compiled_graph.invoke(...)` raises `TypeError: No synchronous function provided`. The stores reach the wrapper
@@ -171,8 +171,8 @@ gitignored, so CI never runs it.
 
 **`agent_worker/model_eval/` is the measurement of a model, not part of the pipeline.** Nothing that runs on a scheduled fetch
 imports it (`tests/model_eval/test_layering.py` enforces that); a person runs it, with the model available, to see whether the
-extraction process works with a given model (C5, `docs/dev/implementations/c5-pipeline-eval-harness.md`; the layout is C5.1,
-`docs/dev/implementations/c5.1-model-eval-layout.md`). **`agent_worker/model_eval/README.md` maps every file to its group** and says where the
+extraction process works with a given model (C5, `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`; the layout is C5.1,
+`docs/dev/implementations/alpha/c5.1-model-eval-layout.md`). **`agent_worker/model_eval/README.md` maps every file to its group** and says where the
 checks that do run every time live. It runs labelled pages through the real graph and scores the model's raw
 answer, the validated extraction and the rows left in the database with the same scorer and labels (`model_eval/scoring.py`).
 `make eval-graph LABEL=<name>` (see `make help` for its options) is **local only and not in `make check` or CI**: it calls the
@@ -235,5 +235,5 @@ preflight (`store.check()`, after the Atlas ping) stops a wrong token or bucket 
 botocore's `Stubber`, which rejects a request that does not match the S3 service model. Tests that drive `main` pin the four `R2_*`
 settings (`main_stubs.configure_worker`), and the ones about snapshots replace `snapshot_store_from_settings` and `check()` with
 stand-ins, so no unit test reaches a bucket whatever a laptop's `.env` holds. mypy ignores boto3's missing types through one override in `pyproject.toml`. Plan:
-`docs/dev/implementations/c9-r2-snapshots.md`; what is deliberately not built (retry, circuit breaker, outbox, retention) is its
+`docs/dev/implementations/alpha/c9-r2-snapshots.md`; what is deliberately not built (retry, circuit breaker, outbox, retention) is its
 "Deferred" section.

@@ -1,6 +1,6 @@
 """Tests for the aggregate: the numbers the C5 report is built from (`model_eval/saved_run_reports/aggregate_scores.py`).
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §3). `run_one_page.py` runs one page; the aggregate
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §3). `run_one_page.py` runs one page; the aggregate
 turns many `PageRun` records into the numbers the milestone reports (shows found, field accuracy, the retry loop, validation recall,
 repeatability, the gate). No database, model or file is involved.
 
@@ -291,7 +291,7 @@ def test_the_cost_by_route_reads_a_stored_old_route_name_as_structured() -> None
 
 
 # ---------------------------------------------------------------------------
-# C7 (docs/dev/implementations/c7-pipeline-eval.md, Step 2): `stopped` (C7-D8, C5-F14) and the confidence self-check (C7-PR1-4)
+# C7 (docs/dev/implementations/alpha/c7-pipeline-eval.md, Step 2): `stopped` (C7-D8, C5-F14) and the confidence self-check (C7-PR1-4)
 # ---------------------------------------------------------------------------
 
 

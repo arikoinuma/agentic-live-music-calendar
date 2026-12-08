@@ -1,6 +1,6 @@
 # Evaluating model performance: the sequence of checks
 
-How to measure the pipeline with the C5 harness, in an order that gives the same answers for the local model today and for the hosted model in C6 and C7. The tools are `make eval-graph` (run), `make eval-report` (read one run), `make eval-compare` (line runs up), all on a machine with the labelled fixtures (a laptop; the cloud has none). Design and findings: `docs/dev/implementations/c5-pipeline-eval-harness.md`. How the labels get made: `docs/dev/adding-eval-venues.md`.
+How to measure the pipeline with the C5 harness, in an order that gives the same answers for the local model today and for the hosted model in C6 and C7. The tools are `make eval-graph` (run), `make eval-report` (read one run), `make eval-compare` (line runs up), all on a machine with the labelled fixtures (a laptop; the cloud has none). Design and findings: `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`. How the labels get made: `docs/dev/adding-eval-venues.md`.
 
 **The point of a fixed sequence** is comparison. A number only means something against another number measured the same way, so the sequence changes the *model* and keeps everything else still.
 

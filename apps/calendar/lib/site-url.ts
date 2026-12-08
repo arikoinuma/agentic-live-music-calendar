@@ -11,7 +11,7 @@
  * rendering a layout: the canonical is only set when an origin exists (Next fails the build on a relative metadata
  * URL with no `metadataBase`, C4-PR1-16), and `robots` is `noindex` everywhere but production (C4-D7).
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D7, C4-D8.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D7, C4-D8.
  */
 
 import type { Metadata } from "next";

@@ -12,7 +12,7 @@ import {
 } from "./params";
 
 // Every expected value in this file is written out by hand from the plan
-// (docs/dev/implementations/b2-routes-and-data-loading.md, "Test approach
+// (docs/dev/implementations/alpha/b2-routes-and-data-loading.md, "Test approach
 // §2") or from calendar arithmetic. None are read back from params.ts, so
 // a wrong implementation can't agree with itself.
 

@@ -1,6 +1,6 @@
 """Tests for commit inside the real compiled graph: what it is given, what the trail records, and how a failure ends.
 
-Milestone A6 (docs/dev/implementations/a6-commit.md, Test approach §4). The rules for WHAT to write are tested in
+Milestone A6 (docs/dev/implementations/alpha/a6-commit.md, Test approach §4). The rules for WHAT to write are tested in
 test_commit_ops.py and the writes themselves in test_calendar_writer.py; these prove the pieces are wired: the node turns
 reconcile's plan into operations, `trace.audited` awaits them through the context's writer, the per-show rows and the run's
 summary row come out in the order the plan says, and a failed show or a lost connection ends the run the way A6-D2 says.

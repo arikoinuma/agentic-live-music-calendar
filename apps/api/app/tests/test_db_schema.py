@@ -15,7 +15,7 @@ HOW TO READ THIS FILE
     5. The destructive migration tests (kept last on purpose).
 
 SETUP YOU DON'T SEE
-  Written before the migration (docs/dev/implementations/a1-data-layer.md,
+  Written before the migration (docs/dev/implementations/alpha/a1-data-layer.md,
   "Test approach", layer 2). The `migrated_engine` fixture
   (app/testing/db.py) has already run upgrade -> downgrade -> upgrade on a
   freshly created `calendar_test` database by the time any test here starts,

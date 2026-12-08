@@ -5,7 +5,7 @@ structured data. What JSON-LD doesn't say is which performing acts a title like 
 Gills, Boomdagger" names, or whether "Open Jam" is a music show at all. That one judgement
 goes to the model here, as a deliberately narrow task: one call per page, all titles at once,
 answer "which acts, or none" per title (A2.1-D4, A2.1-D5 of
-docs/dev/implementations/a2.1-extraction-reliability.md).
+docs/dev/implementations/alpha/a2.1-extraction-reliability.md).
 
 How to read it: the response models (`ActSplitItem`, `ActSplitAnswer`) are what the model
 fills in; `_act_split_instruction` is the instruction (A2.1-K4); `split_titles` numbers

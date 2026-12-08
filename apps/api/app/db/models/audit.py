@@ -13,7 +13,7 @@ docs/arch/data-model-initial.md section 3; the design (why append-only, why
 `parent_run_id`) is arch-initial.md section 7.
 
 Departures from section 3, recorded in
-docs/dev/implementations/a1-data-layer.md:
+docs/dev/implementations/alpha/a1-data-layer.md:
 
 * `agent_run.triggered_by` and `audit_log.contributor_id` are omitted. Their
   FK target, `contributor`, is deferred (alpha-build-plan.md section 8), so they
@@ -120,7 +120,7 @@ class AuditLog(Base):
     # have no place for. Validate's verdict and failure reasons, fetch's error,
     # extract's route and tier and the id of its MongoDB staging document,
     # escalate's reason. A4 departure from data-model-initial.md section 3
-    # (docs/dev/implementations/a4-auditability.md, A4-D2). Deliberately not
+    # (docs/dev/implementations/alpha/a4-auditability.md, A4-D2). Deliberately not
     # `new_value`: that column is what a future revert restores, and mixing
     # evidence into it would make revert guess which keys are the row.
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

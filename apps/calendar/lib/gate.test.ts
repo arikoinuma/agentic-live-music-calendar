@@ -1,7 +1,7 @@
 /**
  * The gate's pure parts (C4-T4): who it applies to, the cookie, the comparisons and the safe redirect.
  *
- * Expected values come from the rules in docs/dev/implementations/c4-metro-hosts.md (C4-D1, C4-D6) and from the
+ * Expected values come from the rules in docs/dev/implementations/alpha/c4-metro-hosts.md (C4-D1, C4-D6) and from the
  * WHATWG URL rules the redirect check depends on, written out below. Nothing here reads an answer from the code under
  * test, except where a test asserts that two outputs differ or agree with each other.
  */

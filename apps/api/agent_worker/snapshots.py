@@ -5,7 +5,7 @@ HOW TO READ THIS
   the moment the process exits, and for a show read straight from the page's structured data the model is sent almost
   nothing, so nothing else records what the page said. C9 writes the page to an R2 bucket and records the object's key
   on the fetch row (`audit_log.snapshot_key`), so a person can go from a calendar row to its audit rows to the page
-  they came from (docs/dev/implementations/c9-r2-snapshots.md, Context).
+  they came from (docs/dev/implementations/alpha/c9-r2-snapshots.md, Context).
 
   The module is small, in this order:
 
@@ -27,7 +27,7 @@ HOW TO READ THIS
   boto3 is synchronous, so each call runs in `asyncio.to_thread`, off the event loop the database and MongoDB
   clients live on (C9-D7; A4-D1).
 
-docs/dev/implementations/c9-r2-snapshots.md, C9-D1, C9-D4, C9-D5, C9-D6, C9-D7, C9-D8, C9-D13, C9-D14.
+docs/dev/implementations/alpha/c9-r2-snapshots.md, C9-D1, C9-D4, C9-D5, C9-D6, C9-D7, C9-D8, C9-D13, C9-D14.
 """
 
 import asyncio

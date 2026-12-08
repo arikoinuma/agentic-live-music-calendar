@@ -4,7 +4,7 @@ A2's fixtures were Chrome "Save Page As" captures: the page *after* JavaScript r
 pipeline fetches with one plain GET, which runs none — and on two of the four venues that
 difference decided everything (Zhora's listings are drawn by a script; Midway answers a bot
 challenge). So A2.1's fixtures are captured with the pipeline's own `nodes.fetch_html`
-(docs/dev/implementations/a2.1-extraction-reliability.md, Context and Step 3).
+(docs/dev/implementations/alpha/a2.1-extraction-reliability.md, Context and Step 3).
 
 How to read it: one capture per venue in `labels.VENUE_FACTS` (or the ones named on the command
 line), saved as `fixtures/<venue>-<YYYY-MM-DD>.html` (git-ignored, like every fixture). A venue

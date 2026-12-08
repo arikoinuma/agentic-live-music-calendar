@@ -1,6 +1,6 @@
 """Tests for the A2.1 helpers in `agent_worker/normalize.py`: the year rule and text folding.
 
-`infer_year` is A2.1-D13 of docs/dev/implementations/a2.1-extraction-reliability.md: the model is
+`infer_year` is A2.1-D13 of docs/dev/implementations/alpha/a2.1-extraction-reliability.md: the model is
 never trusted with a year a page may not state (Mortimer's states none; the model guessed
 2024). Code sets it from the fetch date instead. `fold_text` is the one spelling-normaliser
 shared by the act splitter's title cross-check and the eval's scorer, so "The Dan’s" and

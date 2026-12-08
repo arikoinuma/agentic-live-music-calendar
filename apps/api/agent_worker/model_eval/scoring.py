@@ -1,7 +1,7 @@
 """Score extractions against hand-written labels, by Ari's accuracy standard.
 
 The standard (decided by Ari, October 10, 2026; requirements-initial.md, "Agent Extraction:
-Accuracy Standards"; A2.1-D1 of docs/dev/implementations/a2.1-extraction-reliability.md) is
+Accuracy Standards"; A2.1-D1 of docs/dev/implementations/alpha/a2.1-extraction-reliability.md) is
 tiered, and this module counts exactly its tiers:
 
 - **date and acts: 100%** — `missed` (a labelled show not found on its date) and `acts_wrong`
@@ -18,7 +18,7 @@ string-acts form); `match_shows` pairs labelled and returned shows (A2.1-K2);
 show with `acts: []` is dropped before anything is counted — both routes keep rejected
 non-music entries that way for A3's completeness check to drop (A2.1-PR1-4).
 
-C5 (docs/dev/implementations/c5-pipeline-eval-harness.md) added what the graph-level harness needs and changed none of the
+C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md) added what the graph-level harness needs and changed none of the
 counting: every returned show carries its position in the dump (`ReturnedShow.index`), every counted error also comes out
 as a structured `ErrorItem` (so validation recall can join it to a finding, C5-K4), `scheduled_only` gives the label the
 database can be held to, and `headline_rates` turns a page's counts into precision and recall (C5-K2).

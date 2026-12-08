@@ -1,6 +1,6 @@
 """Tests for the results file: its labels hash, held-out flag, slim snapshot and loading (`model_eval/saved_run_reports/results_file.py`).
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Steps 3 and 8). A run is stored in a gitignored file that holds
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Steps 3 and 8). A run is stored in a gitignored file that holds
 the venues' page text and every extraction; a slim summary of it is what gets committed. These tests pin what the file records,
 what the summary keeps and drops, and that a missing run is reported clearly.
 

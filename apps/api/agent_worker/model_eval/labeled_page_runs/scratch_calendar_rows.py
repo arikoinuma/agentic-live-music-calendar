@@ -10,7 +10,7 @@ which is unrelated to what a scenario does or what it should leave. It is not pa
 the guard that refuses to touch any database but the scratch one and imports no ORM, which keeps it short enough to audit. `reset`
 is destructive and relies on that guard having already run.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-PR1-5, C5-PR1-12); moved out of `two_run_scenarios.py` in code review
+docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-PR1-5, C5-PR1-12); moved out of `two_run_scenarios.py` in code review
 round 2 (C5-CR2-4).
 """
 

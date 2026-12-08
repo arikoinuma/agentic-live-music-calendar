@@ -1,6 +1,6 @@
 """Tests for validation recall: of the errors the labels reveal, which did validation catch (C5-K4).
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §4). An extraction error is `caught` when an
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §4). An extraction error is `caught` when an
 ERROR-severity finding covers it (that is what fails the record and triggers a retry, A3-K4), `flagged` when only a warning does
 (recorded, changes nothing), and `silent` when nothing does.
 

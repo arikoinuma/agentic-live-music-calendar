@@ -27,9 +27,9 @@ which dispatches the subcommands.
 The results file (`model_eval/results/graph-<label>.json`, gitignored) keeps every raw extraction, finding and staged document, so any
 score can be recomputed without a model (`--rescore`).
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Steps 3, 5 and 6 (C5-D1 to C5-D7); split into the modules above in code
+docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Steps 3, 5 and 6 (C5-D1 to C5-D7); split into the modules above in code
 review round 2 (C5-CR2-1 to C5-CR2-6). C7 added `--force-retries`, `--escalation-model` and `--policy-report`
-(docs/dev/implementations/c7-pipeline-eval.md, Steps 3 and 5).
+(docs/dev/implementations/alpha/c7-pipeline-eval.md, Steps 3 and 5).
 """
 
 import argparse

@@ -1,6 +1,6 @@
 /**
  * Playwright configuration for the end-to-end suite (B6 plan,
- * docs/dev/implementations/b6-accessibility-and-e2e.md, "Design of the harness").
+ * docs/dev/implementations/alpha/b6-accessibility-and-e2e.md, "Design of the harness").
  *
  * `playwright test` starts the whole stack itself (the three `webServer`
  * entries below), runs the specs in one real Chromium, and stops the servers.

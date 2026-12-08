@@ -1,6 +1,6 @@
 """Reconcile's decisions against a database seeded the way a venue looks after weeks of runs.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md; the build plan's A7 item "unit tests for reconcile's decision
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md; the build plan's A7 item "unit tests for reconcile's decision
 logic against a seeded database", pulled forward). One venue has stored shows in every state reconcile cares about, and
 one page is run through the REAL graph with the real `PostgresCalendarReader`, so the stored rows, the reader, the
 wrapper that loads them and the decision logic are all exercised together; only the model is scripted.

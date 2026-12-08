@@ -1,6 +1,6 @@
 """Tests for running one labelled page through the real graph and reading what came out (`model_eval/labeled_page_runs/run_one_page.py`).
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §2). The graph is the real compiled graph,
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §2). The graph is the real compiled graph,
 the model is `fakes.scripted_client` (the test decides what the splitter says, so each failure is exact), and the stores are the
 recording fakes, so no database is involved. What the committed rows hold is a database question, answered in
 test_two_run_scenarios.py; here `committed_rows` is a stub.
@@ -191,7 +191,7 @@ def test_the_committed_column_is_held_to_the_scheduled_shows_but_raw_and_validat
 
 
 # ---------------------------------------------------------------------------
-# C7 (docs/dev/implementations/c7-pipeline-eval.md, Test approach §4): what the policy questions read from each attempt
+# C7 (docs/dev/implementations/alpha/c7-pipeline-eval.md, Test approach §4): what the policy questions read from each attempt
 # ---------------------------------------------------------------------------
 
 # A model-route page with a show and a no-acts listing, the real 7th St Entry shape (C7-F3): the model gives the no-acts listing a

@@ -7,7 +7,7 @@ WHAT THIS COVERS
   interesting behaviour is "look up, then insert if missing", which only
   means something with real rows to find.
 
-Written before the seed (docs/dev/implementations/a1-data-layer.md, layer 3).
+Written before the seed (docs/dev/implementations/alpha/a1-data-layer.md, layer 3).
 `seed(session)` takes the session as an argument precisely so this test can
 hand it one inside a rolled-back transaction — if it reached for the
 module-level SessionFactory it would write to calendar_dev.

@@ -1,7 +1,7 @@
 """Tests for the policy questions (`model_eval/saved_run_reports/policy_questions.py`): confidence against correctness, the threshold
 sweep, and what a retry changed.
 
-Milestone C7 (docs/dev/implementations/c7-pipeline-eval.md, Test approach §1 to §3). The module reads run records only, so every test
+Milestone C7 (docs/dev/implementations/alpha/c7-pipeline-eval.md, Test approach §1 to §3). The module reads run records only, so every test
 builds them by hand: attempts, confidences and the scorer's error items written in the test, with the answer that follows from them.
 No test computes its expectation with the function it tests; where an expectation comes from a definition, the comment quotes it
 from the plan's "The readings" section.

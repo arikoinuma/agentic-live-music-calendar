@@ -1,6 +1,6 @@
 """Tests for `agent_worker/validation.py`: the pure checks on an extraction.
 
-Milestone A3 (docs/dev/implementations/a3-validation-and-retry.md, §2). These are the highest-value tests
+Milestone A3 (docs/dev/implementations/alpha/a3-validation-and-retry.md, §2). These are the highest-value tests
 in the worker: pure functions that encode real business rules, with no model, no database and no
 clock — the date is always passed in. They also stand in for the "unit tests for the validation
 checks" the build plan filed under A7, pulled forward because tests come first.

@@ -1,6 +1,6 @@
 """Tests for matching a named act to an artist we already have: exact, ambiguous, new, and the model's part.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, Test approach §3). Sources of the expected values:
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, Test approach §3). Sources of the expected values:
 `requirements-initial.md` ("Agent Artist Creation & Matching": clear matches and clear non-matches resolve
 automatically, ambiguous matches go through a review step; a new artist is created with the name only), decisions A5-D8
 (what counts as exactly the same name), A5-D9 (what to do when the model is unsure) and A5-D12 (how similarity is measured)

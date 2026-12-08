@@ -1,6 +1,6 @@
 """Tests for the scorer behind Ari's accuracy standard (`agent_worker/model_eval/scoring.py`).
 
-The standard (A2.1-D1 of docs/dev/implementations/a2.1-extraction-reliability.md; `requirements-initial.md`,
+The standard (A2.1-D1 of docs/dev/implementations/alpha/a2.1-extraction-reliability.md; `requirements-initial.md`,
 "Agent Extraction: Accuracy Standards") is tiered: date and acts exact, no invented shows,
 other fields may be *missing* now and then but never *wrong*, and a non-music entry may leak
 about once a month per venue. These tests pin how each tier is counted, because a scorer that
@@ -388,7 +388,7 @@ def test_a_failed_page_counts_in_every_route_scope() -> None:
 # C5: structured errors, the dump index, and the committed-column label
 # ---------------------------------------------------------------------------
 #
-# C5-D1 / C5-D7 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §1). The graph-level harness joins
+# C5-D1 / C5-D7 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §1). The graph-level harness joins
 # each counted error to validation's findings by position (C5-K4), so the scorer must say which returned show an error
 # is about, in the positions validation uses: the index in `state.extraction.shows`, the raw list.
 

@@ -1,6 +1,6 @@
 """Tests for `PostgresCalendarReader` against a real database: what reconcile is given to compare the page with.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, Test approach §4, step 4 of the design). The reader is the
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, Test approach §4, step 4 of the design). The reader is the
 only code that reads the stored calendar for reconcile, so its contract is checked against real rows: shows in a
 date range of EVERY status (a returning show is found among the removed ones), each with its lineup in performance
 order, for one venue only, plus every artist.

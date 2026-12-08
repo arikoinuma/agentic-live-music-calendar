@@ -1,6 +1,6 @@
 """Tests for `PostgresAuditWriter` against a real Postgres: runs open and close, audit rows only append.
 
-Milestone A4 (docs/dev/implementations/a4-auditability.md, Test approach §3). The writer is the one place
+Milestone A4 (docs/dev/implementations/alpha/a4-auditability.md, Test approach §3). The writer is the one place
 the audit trail touches the database, so it is tested against the real `calendar_test` schema rather than a
 mock (style guide: "Mocking the database in integration tests" is an anti-pattern). Each test rides on the
 rolled-back transaction of `db_conn` (app/testing/db.py), so nothing persists; a session factory bound to

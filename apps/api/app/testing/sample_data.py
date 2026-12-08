@@ -197,7 +197,7 @@ _SHOW_ROWS: list[tuple] = [
         None,
         None,
     ),
-    # Added for B3 (docs/dev/implementations/b3-the-calendar.md, B3-D5), and
+    # Added for B3 (docs/dev/implementations/alpha/b3-the-calendar.md, B3-D5), and
     # appended so ids 1-21 don't change. The rows above never put two
     # shows at one venue on one date, never run past midnight and never
     # put more than two venues on a date, so the calendar's hardest cases
@@ -229,7 +229,7 @@ _SHOW_ROWS: list[tuple] = [
     #     Thu"), sorting after the evening's shows (requirements-initial.md,
     #     "Times after midnight"):
     (9, "The Midway Saloon", "01:00", None, _lineup("Dead Man Winter"), None, None, True, None),
-    # Added for B4 (B4-D2, docs/dev/implementations/b4-detail-pages.md), and
+    # Added for B4 (B4-D2, docs/dev/implementations/alpha/b4-detail-pages.md), and
     # appended so ids 1-25 don't change. Every show above sits inside the
     # 28-day default window (START..END), so against this data
     # `GET /shows?artist_id=1&upcoming=true` and the plain default window

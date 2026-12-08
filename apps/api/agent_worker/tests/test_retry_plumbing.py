@@ -1,6 +1,6 @@
 """Tests for the plumbing A3 added around extraction, fetch and the eval: retry hints, image links, fetch retries.
 
-Milestone A3 (docs/dev/implementations/a3-validation-and-retry.md, §3 "test_extraction.py additions"; kept in
+Milestone A3 (docs/dev/implementations/alpha/a3-validation-and-retry.md, §3 "test_extraction.py additions"; kept in
 its own file so test_extraction.py, which A2.1 closed, stays untouched). None of this is a decision about
 whether a page passes; it is the wiring that lets a retry change a request, and keeps a first attempt's
 request exactly what scored 56 of 60.

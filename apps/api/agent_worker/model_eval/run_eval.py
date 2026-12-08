@@ -12,7 +12,7 @@ real Fetch step — this script only exercises Extract, the one part of
 the pipeline that's actually in question at this phase.
 
 A2 extended it from "print what came back" into a measurement harness
-(docs/dev/implementations/a2-extraction-schema.md, Step 1): run every fixture
+(docs/dev/implementations/alpha/a2-extraction-schema.md, Step 1): run every fixture
 `--runs N` times under a `--label`, record per-run outcomes, retries by field, latency,
 and what was filled in, and write `model_eval/results/<label>.json` (git-ignored). Scoring
 facts that need a human — which entries are non-music, which pages state an end time —
@@ -21,7 +21,7 @@ live in `reference.py`, written before the baseline so every label is scored the
     uv run python -m agent_worker.model_eval.run_eval --label baseline --runs 3
     uv run python -m agent_worker.model_eval.run_eval --compare baseline schema-only after
 
-A2.1 (docs/dev/implementations/a2.1-extraction-reliability.md) made it measure Ari's accuracy
+A2.1 (docs/dev/implementations/alpha/a2.1-extraction-reliability.md) made it measure Ari's accuracy
 standard: fixtures come from `labels.PAGE_LABELS` (`--set gated|informational|all`), every run
 is scored against hand-written labels by `scoring.py`, and the label's gate line (did every
 run meet every tier?) is recorded and compared. Extraction goes through the pipeline's own

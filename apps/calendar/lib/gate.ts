@@ -19,7 +19,7 @@
  *
  * Node's `node:crypto`: the proxy runs on the Node runtime in Next.js 16, and so does the route handler.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D1, C4-D6.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D1, C4-D6.
  */
 
 import { createHmac, randomBytes, scrypt, timingSafeEqual } from "node:crypto";

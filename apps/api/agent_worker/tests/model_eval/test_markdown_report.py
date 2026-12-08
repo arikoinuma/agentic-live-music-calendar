@@ -344,7 +344,7 @@ def test_a_graph_eval_with_no_model_endpoint_stops_before_running(monkeypatch: p
 
 
 # ---------------------------------------------------------------------------
-# C7 (docs/dev/implementations/c7-pipeline-eval.md, Test approach §5): the policy sections and the forced-retry header
+# C7 (docs/dev/implementations/alpha/c7-pipeline-eval.md, Test approach §5): the policy sections and the forced-retry header
 # ---------------------------------------------------------------------------
 
 

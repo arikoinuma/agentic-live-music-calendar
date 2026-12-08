@@ -3,7 +3,7 @@
 Each `PageLabel` says, for one fixture, which shows the page really lists — date, acts, and
 the fields the page states — and which entries on it are NOT shows (karaoke, comedy, a
 recurring header), so the scorer can tell a tolerated leak from an invented show
-(docs/dev/implementations/a2.1-extraction-reliability.md, A2.1-D1, A2.1-D2, A2.1-D5, A2.1-D11; the standard itself
+(docs/dev/implementations/alpha/a2.1-extraction-reliability.md, A2.1-D1, A2.1-D2, A2.1-D5, A2.1-D11; the standard itself
 is in requirements-initial.md, "Agent Extraction: Accuracy Standards").
 
 How labels were written (so they can be checked):
