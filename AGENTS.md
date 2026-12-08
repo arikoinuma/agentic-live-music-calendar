@@ -59,10 +59,23 @@ When a design decision gets made, record it where the surrounding reasoning live
 ```
 make dev              # Postgres + FastAPI + Next.js together
 make check            # everything CI runs — do this before claiming done
+make check-docs       # light version, ONLY when every changed file is a .md (see below)
 make types            # regenerate lib/api-types.ts after changing app/schemas.py
 make migration m="…"  # autogenerate an Alembic migration
 make db-shell         # psql against local Postgres
 ```
+
+**`make check` or `make check-docs`?** If the change touches anything other than `.md` files, run `make check`.
+If every changed file is Markdown (the docs, `AGENTS.md`, the READMEs, the plan and issue files, `.claude/` skills),
+`make check-docs` is the pre-commit gate instead: a few seconds, no Postgres, browser or Node. It does three things:
+(1) `scripts/check_docs_only.py` refuses to run if the branch changed any non-`.md` file, committed, uncommitted or
+untracked, which is what makes skipping the rest safe; (2) `make designation-check`; (3) the tests and
+`scripts.flags --check` that read a `.md` file as input. That last group exists because `docs/dev/environments.md` is
+compared with code (the settings inventory, the feature-flag inventory and the Railway worker runbook), so a
+documentation-only edit there can still break the full suite. When a new test starts reading a doc, add it to
+`DOC_TESTS` in the Makefile. It is a faster local gate, not a way around CI: the PR still runs everything. Don't use
+it for a comment-only pass over code (that edits `.py`/`.ts`, and the rule there is the syntax-tree comparison and
+then `make check`).
 
 Never hand-edit `apps/calendar/lib/api-types.ts` or `apps/calendar/lib/fixtures/` — both
 are generated from `apps/api/app/schemas.py` and `app/testing/sample_data.py`. `make contract-check`
@@ -379,7 +392,8 @@ the session model is the author, and the reviewer subagent gets a different one,
 2. Open the PR as a **draft**. Ari reviews and merges; don't merge it yourself. **One exception:** Ari has delegated low-risk Dependabot PRs
    (patch/minor, off the hold list, all checks green on a current base) to `/dependabot-triage` step 7, which lists
    the exact conditions; every other PR, including all of your own branches, is still Ari's to merge. Subscribe to the PR right after opening it (`subscribe_pr_activity`). Don't ask first: Ari has asked for this to be automatic.
-3. Run `make check` before pushing and put its result in the PR description. Don't hand-edit
+3. Run `make check` before pushing and put its result in the PR description (a branch that changes only `.md` files
+   runs `make check-docs` instead, and the description says so). Don't hand-edit
    generated files (`lib/api-types.ts`, `lib/fixtures/`); regenerate with `make types` /
    `make fixtures` if you change `schemas.py` or `testing/sample_data.py`.
 4. The plan file stays the only channel between author and reviewer: update its `Status` and
