@@ -112,7 +112,7 @@ def test_every_node_returns_the_state_it_was_given(
 ) -> None:
     # Proves: a node that forgets `return state` returns None, and LangGraph then drops the node's
     # changes: the attempt count never advances and a retrying graph loops until its recursion limit
-    # (10,007 steps, about a minute). It happened once, when the A3-K1 code was replaced and the line below
+    # (10,007 steps, about a minute). It happened once, when the [A3-K1: model call as a recorded attempt] code was replaced and the line below
     # it went with it; only the whole-graph tests noticed, and they were red for other reasons at the
     # time. Calling each node directly makes the failure immediate and says what is wrong.
     path = tmp_path / "page.html"
@@ -145,7 +145,7 @@ async def test_a_clean_json_ld_page_passes_on_the_first_attempt(
 ) -> None:
     # Proves: the happy path on the adopted JSON-LD route — one attempt, a PASSED verdict, reconcile
     # reached, one history row. The confidence is None, not 1.0: the route stamps a placeholder that is
-    # not evidence (A3-D9), and a None here must not crash the router (v0.1-G6). Only the splitter calls a model.
+    # not evidence ([A3-D9: confidence signal]), and a None here must not crash the router ([v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]). Only the splitter calls a model.
     page = jsonld_page(event("Nona", "2026-10-20T21:00:00-05:00"))
     state, client = await run_graph(tmp_path, monkeypatch, page, {SPLITTER: [NONA]})
     assert state.attempt_count == 1 and len(state.attempt_history) == 1
@@ -159,7 +159,7 @@ async def test_a_model_call_that_raises_once_is_a_recorded_failed_attempt_and_th
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-K1, v0.1-G2): the failure Phase 5 documented (a model call that errors) no longer kills the
+    # Proves ([A3-K1: model call as a recorded attempt], [v0.1-G2: extract_node has no error handling]): the failure Phase 5 documented (a model call that errors) no longer kills the
     # graph: attempt 1 is recorded as `extract_failed`, the existing retry edge fires, attempt 2
     # succeeds. The attempt was counted (attempt_count == 2, not 1) and attempt 1's error didn't
     # outlive it (the per-attempt reset). RED today: the exception escapes `invoke`.
@@ -179,7 +179,7 @@ async def test_a_model_call_that_raises_once_is_a_recorded_failed_attempt_and_th
 async def test_a_model_call_that_always_raises_escalates_after_the_cap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (A3-K1, v0.1-G2): a real `openai` connection error on every attempt is retried to the cap (3
+    # Proves ([A3-K1: model call as a recorded attempt], [v0.1-G2: extract_node has no error handling]): a real `openai` connection error on every attempt is retried to the cap (3
     # attempts, arch-initial.md §7) and then escalated, never retried forever and never crashing; the
     # escalation reason says what failed.
     boom = fakes.connection_error()
@@ -193,7 +193,7 @@ async def test_a_model_call_that_always_raises_escalates_after_the_cap(
 async def test_a_page_with_nothing_listed_is_a_confirmed_empty_pass(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (v0.1-G3): `page_readable: true, shows: []` on a page that names no dates is a legitimate
+    # Proves ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]): `page_readable: true, shows: []` on a page that names no dates is a legitimate
     # pass on the first attempt — it does not burn three retries and escalate, which was the bug.
     state, _ = await run_graph(
         tmp_path,
@@ -207,7 +207,7 @@ async def test_a_page_with_nothing_listed_is_a_confirmed_empty_pass(
 
 
 async def test_an_unreadable_page_retries_and_recovers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (v0.1-G3): `page_readable: false` is a failure worth a retry, twice here, and the third attempt
+    # Proves ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]): `page_readable: false` is a failure worth a retry, twice here, and the third attempt
     # (the last the cap allows) recovers.
     state, _ = await run_graph(
         tmp_path,
@@ -224,7 +224,7 @@ async def test_an_unreadable_page_retries_and_recovers(tmp_path: Path, monkeypat
 
 
 async def test_a_check_error_retries_even_at_high_confidence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (A3-K4, end to end): free admission together with a price is a deterministic error; the
+    # Proves ([A3-K4: verdict and router in policy], end to end): free admission together with a price is a deterministic error; the
     # model's 0.99 confidence does not outvote it. Attempt 1 fails with CHECK_ERRORS (not
     # low_confidence) and the page is retried.
     state, _ = await run_graph(
@@ -239,7 +239,7 @@ async def test_a_check_error_retries_even_at_high_confidence(tmp_path: Path, mon
 
 
 async def test_low_confidence_on_the_model_route_retries(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves: low confidence fails a model-route record (below 0.8, plan A3-D9) when nothing deterministic
+    # Proves: low confidence fails a model-route record (below 0.8, plan [A3-D9: confidence signal]) when nothing deterministic
     # has, and the retry recovers.
     unsure = listing("2026-10-20", "Nona", time="20:00", confidence=0.5)
     state, _ = await run_graph(
@@ -253,7 +253,7 @@ async def test_low_confidence_on_the_model_route_retries(tmp_path: Path, monkeyp
 
 
 # ---------------------------------------------------------------------------
-# A retry changes the request (A3-K5)
+# A retry changes the request ([A3-K5: tier mapping in plan_for_attempt])
 # ---------------------------------------------------------------------------
 
 
@@ -261,7 +261,7 @@ async def test_the_shipped_default_makes_two_attempts_then_escalates(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (C7-R4, decided by Ari November 6, 2026; C7-CR2-4, C7-CR2-2): the one configuration production runs. Under
+    # Proves ([C7-R4: The reading for C7-Q2, the attempt cap], decided by Ari November 6, 2026; [C7-CR2-4: no graph test at shipped cap], [C7-CR2-2: last-attempt comments false at cap]): the one configuration production runs. Under
     # `DEFAULT_POLICY` a page that fails the same check every time makes TWO attempts (initial, then narrowed) and escalates;
     # no third attempt, so no larger-model tier. And, as shipped, attempt 2 does not carry the "This is the last attempt"
     # sentence: `retry_hint` adds it from attempt 3 on, not on whichever attempt the cap makes last. That second assertion pins
@@ -285,7 +285,7 @@ async def test_a_retry_sends_a_different_request_and_the_last_one_uses_the_large
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-K5, v0.1-G5): at temperature 0 an identical retry returns an identical answer (A2.1's
+    # Proves ([A3-K5: tier mapping in plan_for_attempt], [v0.1-G5: Retries are identical re-calls, not escalating approaches]): at temperature 0 an identical retry returns an identical answer (A2.1's
     # confirmation run: five byte-identical runs), so each retry must change what is sent. Attempt 2's
     # message is not attempt 1's and names the problem; attempt 3 runs the configured larger model.
     # THIS is the test that fails if someone reverts to identical re-calls. Every attempt here fails the
@@ -335,7 +335,7 @@ async def test_a_json_ld_page_that_under_reports_falls_back_to_the_model_route(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A2.1-E16, plan §2): the text names five upcoming dates the one JSON-LD event doesn't cover, so
+    # Proves ([A2.1-E16: validation guards on the JSON-LD route], plan §2): the text names five upcoming dates the one JSON-LD event doesn't cover, so
     # attempt 1 fails `jsonld_under_reported`; attempt 2 reads the page text with the model route (a page
     # call that attempt 1 never made) and passes. A JSON-LD retry would have been byte-identical.
     state, client = await run_graph(
@@ -354,7 +354,7 @@ async def test_the_route_fallback_is_sticky_and_an_escalation_names_both_routes(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-PR1-1): attempt 1 under-reports on JSON-LD, attempt 2 (model route) fails low
+    # Proves ([A3-PR1-1: JSON-LD to model fallback not sticky]): attempt 1 under-reports on JSON-LD, attempt 2 (model route) fails low
     # confidence, and attempt 3 STAYS on the model route instead of going back to the JSON-LD route that
     # already failed. The escalation reason says both routes failed — what a human needs to know.
     unsure = listing("2026-10-20", "Nona", time="20:00", confidence=0.5)
@@ -373,7 +373,7 @@ async def test_a_malformed_json_ld_date_is_recorded_and_the_retry_uses_the_model
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-K1, A3-PR2-3): a deterministic ValueError from `fromisoformat` is a failed attempt that
+    # Proves ([A3-K1: model call as a recorded attempt], [A3-PR2-3: JSON-LD failures retry identically]): a deterministic ValueError from `fromisoformat` is a failed attempt that
     # records the route it used (`jsonld`, even though `extraction_source` is None for a failed attempt),
     # and — because a JSON-LD retry would raise identically — attempt 2 runs the model route.
     page = jsonld_page(event("Nona", "not-a-date"), body="Nona Oct 20 8 pm")
@@ -392,7 +392,7 @@ async def test_a_malformed_json_ld_date_is_recorded_and_the_retry_uses_the_model
 async def test_a_far_future_json_ld_event_is_excluded_and_not_retried(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (A3-D13): a stale or far-future event is excluded with a warning in ONE attempt; the page passes
+    # Proves ([A3-D13: out-of-window JSON-LD events excluded with a warning]): a stale or far-future event is excluded with a warning in ONE attempt; the page passes
     # and nothing is retried (the model route's year rule would have re-dated it into a wrong date).
     page = jsonld_page(event("Nona", "2026-10-20T21:00:00-05:00"), event("Far Away", "2028-03-01T20:00:00-06:00"))
     state, _ = await run_graph(
@@ -410,7 +410,7 @@ async def test_a_json_ld_page_of_only_stale_events_is_excluded_not_sent_to_the_m
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-CR1-1; A3-D13): every event is more than 31 days back, so each is excluded
+    # Proves ([A3-CR1-1: stale JSON-LD page passes date rule]; [A3-D13: out-of-window JSON-LD events excluded with a warning]): every event is more than 31 days back, so each is excluded
     # with a warning. The page's text names those same dates, which `upcoming_dates` places in NEXT year;
     # the empty-page guard must not read them as dates the extraction ignored. It did, sent the page to
     # the model route, and the year rule committed the shows as 2027-08-01..03 with a clean pass. The
@@ -434,7 +434,7 @@ async def test_an_end_time_equal_to_the_start_is_repaired_and_the_json_ld_route_
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-PR2-4): a plugin that writes endDate == startDate does not send the page to the model
+    # Proves ([A3-PR2-4: end_equals_start as error too broad]): a plugin that writes endDate == startDate does not send the page to the model
     # route on every run: the end time is dropped as a repair, the page passes on attempt 1.
     page = jsonld_page(
         event("Nona", "2026-10-20T20:00:00-05:00", endDate="2026-10-20T20:00:00-05:00"),
@@ -450,7 +450,7 @@ async def test_a_page_whose_every_show_is_excluded_and_undated_passes_without_cr
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-PR1-4): the splitter says the only event isn't music. Nothing is kept, confidence is
+    # Proves ([A3-PR1-4: all shows returned, outcome unstated]): the splitter says the only event isn't music. Nothing is kept, confidence is
     # None (not `min([])`, which would raise in validate_node), the page passes, and the exclusion is on record.
     page = jsonld_page(event("Karaoke Night", "2026-10-20T21:00:00-05:00"), body="Karaoke Night")
     state, _ = await run_graph(tmp_path, monkeypatch, page, {SPLITTER: [split_answer(("Karaoke Night", []))]})
@@ -468,7 +468,7 @@ async def test_a_page_that_cannot_be_read_escalates_without_calling_the_model(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A3-D6): a fetch failure is recorded and routed to escalate (arch-initial.md §7 names it as the
+    # Proves ([A3-D6: fetch failures retried, then recorded]): a fetch failure is recorded and routed to escalate (arch-initial.md §7 names it as the
     # other failure mode), instead of raising out of the graph. The empty script asserts no model call.
     state, client = await run_graph(tmp_path, monkeypatch, None, {}, url=str(tmp_path / "missing.html"))
     assert reached_escalate(state) and state.attempt_count == 0
@@ -479,7 +479,7 @@ async def test_a_page_that_cannot_be_read_escalates_without_calling_the_model(
 async def test_an_empty_page_escalates_instead_of_reaching_the_model(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (A3-PR1-3): arch-initial.md §7 counts an "empty response" as a fetch failure. A model handed
+    # Proves ([A3-PR1-3: empty HTTP 200 treated as confirmed empty]): arch-initial.md §7 counts an "empty response" as a fetch failure. A model handed
     # a blank page can answer `page_readable: true, shows: []`, which would pass as a confirmed-empty
     # calendar. The empty script asserts the model is never called.
     state, client = await run_graph(tmp_path, monkeypatch, "<html><body>  </body></html>", {})

@@ -9,22 +9,22 @@ HOW TO READ THIS
   * `load_venues` reads the venue list and each venue's metro timezone from the database, so the worker no
     longer needs a caller to supply them (build plan A4; a small piece of A5's "read the venue list from
     Postgres on every run", arch-initial.md §7).
-  * `run_venue` is one venue's cycle: **A4-K1** lives in it.
+  * `run_venue` is one venue's cycle: **[A4-K1: run lifecycle in main.py]** lives in it.
   * `run_all` loops the venues sequentially, as arch-initial.md §7 says (one process, every venue, no
     per-venue scheduling), and keeps going when one venue hits an infrastructure error.
   * `main` wires the stores (Postgres engine, MongoDB client, and since C9 the R2 page-snapshot store), configures logging, applies the scheduled-run gate
-    (a `--trigger scheduled` run exits 0 when the feature flag `worker.scheduled_runs` is off, C3.1-D1), and calls `run_all`.
+    (a `--trigger scheduled` run exits 0 when the feature flag `worker.scheduled_runs` is off, [C3.1-D1: who builds the scheduled-run gate]), and calls `run_all`.
     A run that does work logs one start line (after MongoDB has answered) and one finish line, so a run on Railway can
-    be read from its log without a database query (C8-D8's wording for an unreachable MongoDB is `mongo_unreachable_message`).
+    be read from its log without a database query ([C8-D8: Atlas pause handled by runbook]'s wording for an unreachable MongoDB is `mongo_unreachable_message`).
 
 THE EVENT LOOP
   Everything here runs on ONE event loop, created by `asyncio.run(main())`. The shared pooled engine
   (`app.db.session.engine`) and the one `AsyncMongoClient` are created on it and used by every node's audit
   write; asyncpg connections and the Mongo client are bound to the loop that created them, which is why the
-  graph is `ainvoke`-only (plan A4-D1; graph.py).
+  graph is `ainvoke`-only (plan [A4-D1: async graph, sync node bodies]; graph.py).
 
-docs/dev/implementations/a4-auditability.md, A4-D1, A4-D3, A4-D6, A4-D7, A4-D8; c3.1-feature-flags.md, C3.1-D1, C3.1-D13, C3.1-D14, C3.1-D15;
-c8-worker-on-railway.md, C8-D6, C8-D8; c9-r2-snapshots.md, C9-D1, C9-D2, C9-D8.
+docs/dev/implementations/a4-auditability.md, A4-D1, [A4-D3: Mongo runs locally in docker compose], [A4-D6: worker entry point reads Postgres venues], [A4-D7: log format depends on terminal], [A4-D8: crashed run still closed]; c3.1-feature-flags.md, C3.1-D1, [C3.1-D13: skipped run opens nothing], [C3.1-D14: order inside main], [C3.1-D15: what is recorded, and when];
+c8-worker-on-railway.md, [C8-D6: order inside main], C8-D8; c9-r2-snapshots.md, [C9-D1: unstorable page fails its venue], [C9-D2: laptop runs without a bucket], [C9-D8: two checks in fixed order].
 """
 
 import argparse
@@ -69,12 +69,12 @@ from app.log_config import configure_logging
 
 log = structlog.get_logger()
 
-# The feature flag that gates a `--trigger scheduled` run (C3.1-D1). Named once for the log line and the help text;
+# The feature flag that gates a `--trigger scheduled` run ([C3.1-D1: who builds the scheduled-run gate]). Named once for the log line and the help text;
 # the call in `main` repeats the literal on purpose (see there).
 SCHEDULED_RUNS_FLAG = "worker.scheduled_runs"
 
 # What one venue's run is allowed to fail with and still let the next venue run: the database or the
-# staging store is unreachable, a page that could not be stored (`SnapshotError`, C9-D1: botocore's own errors are NOT
+# staging store is unreachable, a page that could not be stored (`SnapshotError`, [C9-D1: unstorable page fails its venue]: botocore's own errors are NOT
 # in this tuple, which is why the snapshot store translates them), or a file/socket error. A named tuple, never a bare `Exception`
 # (apps/api/AGENTS.md): a KeyError or AttributeError in OUR code is a bug and should stop the process with a
 # traceback and a non-zero exit, not be filed as "venue failed". The run row is closed either way
@@ -121,7 +121,7 @@ async def run_venue(
 
     `calendar_url` and `fetched_on` override the venue's URL and the fetch date; `local_test.py` uses them to
     run a saved fixture through the real cycle. `policy` replaces the default retry policy for this run (the eval harness
-    varies the confidence threshold and the attempt cap this way, C5-D5); None keeps `DEFAULT_POLICY`, so the scheduled
+    varies the confidence threshold and the attempt cap this way, [C5-D5: vary retry policy from harness]); None keeps `DEFAULT_POLICY`, so the scheduled
     worker is unchanged. Exceptions propagate (after the run is closed).
     """
     initial = VenueGraphState(
@@ -137,9 +137,9 @@ async def run_venue(
     #   The run is the parent of every audit row (arch-initial.md §7,
     #   `parent_run_id`). Its id travels IN THE STATE, not in a module global, so each node's row points at
     #   the run that produced it and two runs could never cross. It is closed in a `finally`, because a run
-    #   that crashes must still end (plan A4-D8): otherwise it looks "in progress" forever, and the
+    #   that crashes must still end (plan [A4-D8: crashed run still closed]): otherwise it looks "in progress" forever, and the
     #   `unfinished_runs` query can't tell a crash from a run that is still going. The structlog binding is
-    #   what puts `run_id` and `venue_id` on every log line of the run (A4-D7).
+    #   what puts `run_id` and `venue_id` on every log line of the run ([A4-D7: log format depends on terminal]).
     run_id = await ctx.audit.start_run(venue.id, trigger)
     structlog.contextvars.bind_contextvars(run_id=run_id, venue_id=venue.id)
     try:
@@ -158,7 +158,7 @@ async def run_all(
     trigger: RunTrigger = RunTrigger.MANUAL,
 ) -> int:
     """Process the venues one after another. Returns how many failed: with an infrastructure error, or with a show
-    commit could not write (A6-D2).
+    commit could not write ([A6-D2: other shows still written after one fails]).
 
     Raises `LookupError` before opening any run when `venue_id` names no venue: an `agent_run` needs a real
     venue, and a silent no-op would look like a successful empty cycle.
@@ -178,7 +178,7 @@ async def run_all(
             log.exception("venue run failed", venue=venue.name)
             continue
         if state.commit_result is not None and state.commit_result.failures:
-            # Some shows were refused by the database (A6-D2): the others were written, but a person should look (the
+            # Some shows were refused by the database ([A6-D2: other shows still written after one fails]): the others were written, but a person should look (the
             # `failed_commits` saved query lists them), so the venue counts as failed and the process exits non-zero.
             failed += 1
             log.error(
@@ -197,7 +197,7 @@ async def run_all(
 
 
 def model_endpoint_problem(app_env: AppEnv, provider: str, base_url: str | None, api_key: str) -> str | None:
-    """What is wrong with the worker's model endpoint, as a sentence, or `None` when it can be used (C6-PR1-1).
+    """What is wrong with the worker's model endpoint, as a sentence, or `None` when it can be used ([C6-PR1-1: environment check would refuse hosted API]).
 
     Three mistakes this stops before the first model call turns them into a confusing failure:
       * no endpoint at all: `MODEL_BASE_URL` has no default in code (Ari's comment on PR 80), so a worker started without one
@@ -222,12 +222,12 @@ def model_endpoint_problem(app_env: AppEnv, provider: str, base_url: str | None,
 
 
 def mongo_unreachable_message(app_env: AppEnv) -> str:
-    """What to tell whoever reads the log when MongoDB does not answer, by environment (C8-D8).
+    """What to tell whoever reads the log when MongoDB does not answer, by environment ([C8-D8: Atlas pause handled by runbook]).
 
     A laptop's cause is a stopped Docker container, so it is sent to `make db-up`. A hosted worker has no Docker to
     start: the causes are a PAUSED Atlas free cluster (C1 found one and had to restart it by hand: nothing connects to
     Atlas between C8 and C11 except manual runs, so it can pause unnoticed), a wrong `MONGODB_URI`, or Atlas's
-    Network Access list not allowing Railway, which has no fixed outbound address (C8-U5, C8-U6).
+    Network Access list not allowing Railway, which has no fixed outbound address ([C8-U5: Atlas free cluster pauses], [C8-U6: Railway egress has no fixed IP]).
     """
     if app_env == "local":
         return "MongoDB did not answer; start it with `make db-up` or check MONGODB_URI"
@@ -242,9 +242,9 @@ def snapshot_store_from_settings() -> SnapshotStore:
     """The store `main` hands the graph: the real R2 store when all four R2 settings are set, otherwise the one that writes nothing.
 
     One module-level function so the tests can replace it, as they replace the MongoDB client: no unit test reaches a
-    bucket whatever a laptop's `.env` holds (C9-PR1-2). Building the real store only constructs a boto3 client; nothing
+    bucket whatever a laptop's `.env` holds ([C9-PR1-2: main tests read real settings]). Building the real store only constructs a boto3 client; nothing
     is sent until `check()` (the preflight) or a `put`. `snapshot_config_problem` has already refused a half-set
-    configuration by the time this runs, so "all four set" is the only way to the real R2 store (C9-D2, C9-D8).
+    configuration by the time this runs, so "all four set" is the only way to the real R2 store ([C9-D2: laptop runs without a bucket], [C9-D8: two checks in fixed order]).
     """
     endpoint, key_id, secret, bucket = (
         settings.r2_endpoint_url,
@@ -265,7 +265,7 @@ async def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--trigger",
         type=RunTrigger,
-        # Only the two triggers something starts today (C3.1-D13). `submission` and `flag_threshold` are real
+        # Only the two triggers something starts today ([C3.1-D13: skipped run opens nothing]). `submission` and `flag_threshold` are real
         # `RunTrigger` values with no starter yet, and accepting them here would run every venue with the
         # scheduled-run gate below skipped; widen this list when something starts them, deliberately.
         choices=[RunTrigger.SCHEDULED, RunTrigger.MANUAL],
@@ -278,20 +278,20 @@ async def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     configure_logging()
-    # Fail fast on a model endpoint that cannot work here, before any venue's fetch (C6-PR1-1).
+    # Fail fast on a model endpoint that cannot work here, before any venue's fetch ([C6-PR1-1: environment check would refuse hosted API]).
     endpoint_problem = model_endpoint_problem(
         settings.app_env, settings.model_provider, settings.model_base_url, settings.model_api_key.get_secret_value()
     )
     if endpoint_problem:
         log.error(endpoint_problem)
         return 2
-    # Fail fast (plan A4-D3): an audit trail that silently skips its raw record isn't auditable.
+    # Fail fast (plan [A4-D3: Mongo runs locally in docker compose]): an audit trail that silently skips its raw record isn't auditable.
     if not settings.mongodb_uri:
         log.error("MONGODB_URI is not set; the worker stages every extraction in MongoDB (see .env.example)")
         return 2
-    # The third check with no I/O (C9-D8): a hosted worker needs all four R2 settings, a laptop none or all four. Before
+    # The third check with no I/O ([C9-D8: two checks in fixed order]): a hosted worker needs all four R2 settings, a laptop none or all four. Before
     # the scheduled-run gate for the reason the other two are: a skipped run then still proves the service is configured
-    # completely (C8-D6), so production's skip proof at C11 will exercise it. This is also why C9's variables must be set
+    # completely ([C8-D6: order inside main]), so production's skip proof at C11 will exercise it. This is also why C9's variables must be set
     # on a hosted worker BEFORE this code is merged (the plan's ordering trap).
     r2_problem = snapshot_config_problem(
         settings.app_env,
@@ -304,12 +304,12 @@ async def main(argv: list[str] | None = None) -> int:
         log.error(r2_problem)
         return 2
 
-    # The scheduled-run gate (C3.1-D1, C3.1-D13, C3.1-D14), AFTER the two checks above and BEFORE the Atlas ping:
-    # a skipped run then proves the configuration is complete without opening Neon or Atlas (C8-D6), and a
+    # The scheduled-run gate ([C3.1-D1: who builds the scheduled-run gate], [C3.1-D13: skipped run opens nothing], [C3.1-D14: order inside main]), AFTER the two checks above and BEFORE the Atlas ping:
+    # a skipped run then proves the configuration is complete without opening Neon or Atlas ([C8-D6: order inside main]), and a
     # misconfigured service still fails loudly instead of "skipping" its way past the mistake. The skip opens no
     # run (`agent_run.venue_id` is non-null, so there is no row to write for a run with no venue) and exits 0:
-    # a non-zero exit may be retried by Railway's restart policy (C8-U2). `manual` is never gated (Dep-D12). The
-    # flag name is a string literal because the hygiene check finds reads by scanning for it (C3.1-D18).
+    # a non-zero exit may be retried by Railway's restart policy ([C8-U2: non-zero exit retried by restart policy]). `manual` is never gated ([Dep-D12: Production shows an empty calendar until a worker run fills it]). The
+    # flag name is a string literal because the hygiene check finds reads by scanning for it ([C3.1-D18: hygiene runs as pytest]).
     if args.trigger is RunTrigger.SCHEDULED and not is_enabled("worker.scheduled_runs"):
         log.info(
             "scheduled run skipped: feature flag worker.scheduled_runs is off",
@@ -320,7 +320,7 @@ async def main(argv: list[str] | None = None) -> int:
 
     # A short server-selection timeout: the driver connects lazily, so without the ping below an unreachable
     # server would only show up at the first staging write, after the venue's fetch and model call, and
-    # after a 30 s wait (A4-CR1-3).
+    # after a 30 s wait ([A4-CR1-3: fail-fast covers only unset URI]).
     mongo: AsyncMongoClient = AsyncMongoClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000)
     try:
         try:
@@ -328,7 +328,7 @@ async def main(argv: list[str] | None = None) -> int:
         except PyMongoError as err:
             log.error(mongo_unreachable_message(settings.app_env), error=str(err))
             return 2
-        # The one I/O check on the page-snapshot store (C9-D8), after the Atlas ping and before the start line: a wrong
+        # The one I/O check on the page-snapshot store ([C9-D8: two checks in fixed order]), after the Atlas ping and before the start line: a wrong
         # token, endpoint or bucket stops the worker here, before any venue is fetched, instead of failing every venue's
         # snapshot mid-run. The kind says what to do (an `auth` or `config` failure needs a person).
         snapshots = snapshot_store_from_settings()
@@ -338,21 +338,21 @@ async def main(argv: list[str] | None = None) -> int:
             log.error("page snapshot storage is not usable", error=str(err), kind=err.kind, code=err.code)
             return 2
         # The start line comes only once the run is certain to do work: a skipped run (the gate above) and a run that
-        # stops at the ping log nothing else, which `test_main_gate.py` pins (C3.1-T11). One line says what this run is,
-        # so a deployment's log is readable without opening the database (C8-D6).
+        # stops at the ping log nothing else, which `test_main_gate.py` pins ([C3.1-T11: gate returns zero with flag off]). One line says what this run is,
+        # so a deployment's log is readable without opening the database ([C8-D6: order inside main]).
         log.info(
             "worker run started",
             trigger=args.trigger.value,
             app_env=settings.app_env,
             model=settings.model_name,
             venue=args.venue,
-            # Where page snapshots go: the bucket's name, or "off" on a laptop with no R2 settings (C9-D2). A field on this
-            # line and not a line of its own, so C8-D6's one start line and one finish line still hold.
+            # Where page snapshots go: the bucket's name, or "off" on a laptop with no R2 settings ([C9-D2: laptop runs without a bucket]). A field on this
+            # line and not a line of its own, so [C8-D6: order inside main]'s one start line and one finish line still hold.
             snapshots=settings.r2_bucket or "off",
         )
         started = time.monotonic()
         ctx = WorkerContext(
-            # One snapshot of the feature flags, taken now, goes on every run this process opens (C3.1-D15): the
+            # One snapshot of the feature flags, taken now, goes on every run this process opens ([C3.1-D15: what is recorded, and when]): the
             # environment cannot change under a running process, so it is the run's value.
             audit=PostgresAuditWriter(SessionFactory, app_env=settings.app_env, feature_flags=effective_flags()),
             stager=MongoStager(mongo[settings.mongodb_database][COLLECTION]),

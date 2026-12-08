@@ -179,7 +179,7 @@ def test_validate_records_the_states_confidence_as_a_decimal() -> None:
 
 
 def test_a_json_ld_validate_row_has_confidence_none_not_zero() -> None:
-    # Proves (A3-D9): "no confidence" is no evidence, not zero. The JSON-LD route has no model judgement of
+    # Proves ([A3-D9: confidence signal]): "no confidence" is no evidence, not zero. The JSON-LD route has no model judgement of
     # the record, so the row's confidence is NULL; a 0.000 would read as "the model was certain it was
     # wrong" and corrupt A8's calibration check. The model name is still recorded: the act splitter ran.
     state = base_state(
@@ -194,7 +194,7 @@ def test_a_json_ld_validate_row_has_confidence_none_not_zero() -> None:
 
 
 # ---------------------------------------------------------------------------
-# audit_confidence (written complete: A4-K2 was re-marked [written] at approval)
+# audit_confidence (written complete: [A4-K2: Decimal storage and null confidence] was re-marked [written] at approval)
 # ---------------------------------------------------------------------------
 
 
@@ -222,7 +222,7 @@ def test_audit_confidence_goes_through_str_and_fits_three_places(value: float, e
 
 
 def test_fetch_detail_records_url_date_error_and_size() -> None:
-    # Proves (A4-D2): the fetch row can answer "what was fetched and did it work" from Postgres alone.
+    # Proves ([A4-D2: audit_log.detail JSONB column]): the fetch row can answer "what was fetched and did it work" from Postgres alone.
     ok = entry_for(StepType.FETCH, base_state()).detail
     assert ok == {"url": "https://venue.example/events", "fetched_on": "2026-10-12", "error": None, "text_chars": 120}
     failed = entry_for(StepType.FETCH, base_state(fetch_error="HTTPStatusError: 404", page_content=None)).detail
@@ -230,7 +230,7 @@ def test_fetch_detail_records_url_date_error_and_size() -> None:
 
 
 def test_a_fetch_row_carries_the_snapshot_key_and_its_size_and_hash() -> None:
-    # Proves (C9-T8, C9-D4): given the reference the store returned, the fetch row's `snapshot_key` column is the key
+    # Proves ([C9-T8: fetch row records snapshot key], [C9-D4: what is stored per page]): given the reference the store returned, the fetch row's `snapshot_key` column is the key
     # and `detail.snapshot` is exactly `{"bytes", "sha256"}` (the length and hash of what was uploaded), so a row can be
     # checked against its object without trusting the file name. Values are literals written here. The plain fetch
     # detail keys are unchanged.
@@ -242,7 +242,7 @@ def test_a_fetch_row_carries_the_snapshot_key_and_its_size_and_hash() -> None:
 
 
 def test_a_fetch_row_without_a_snapshot_has_no_key_and_no_snapshot_detail() -> None:
-    # Proves (C9-T8, C9-D6): with no reference (a laptop with snapshots off, a failed fetch) the key is `None` and
+    # Proves ([C9-T8: fetch row records snapshot key], [C9-D6: write lives in trace.audited]): with no reference (a laptop with snapshots off, a failed fetch) the key is `None` and
     # `detail` has no `snapshot` key at all, so every row written before C9 and every row written without a store has
     # the same shape. (The existing detail test above pins the whole dict.)
     row = entry_for(StepType.FETCH, base_state())
@@ -250,7 +250,7 @@ def test_a_fetch_row_without_a_snapshot_has_no_key_and_no_snapshot_detail() -> N
 
 
 def test_a_failed_snapshot_is_recorded_on_the_fetch_row_without_a_key() -> None:
-    # Proves (C9-T8, C9-D1, C9-D14): given the failure's description, the fetch row has a NULL key and
+    # Proves ([C9-T8: fetch row records snapshot key], [C9-D1: unstorable page fails its venue], [C9-D14: failed write says what kind]): given the failure's description, the fetch row has a NULL key and
     # `detail.snapshot_error` is exactly that dict, so the trail says what R2 refused, and what kind of failure it was.
     failure = {"kind": "auth", "code": "AccessDenied", "message": "could not store k: denied"}
     row = entry_for(StepType.FETCH, base_state(), snapshot_error=failure)
@@ -259,7 +259,7 @@ def test_a_failed_snapshot_is_recorded_on_the_fetch_row_without_a_key() -> None:
 
 
 def test_only_a_fetch_row_ever_carries_a_snapshot_key() -> None:
-    # Proves (C9-T8, C9-D6): the other five steps never set a key or the snapshot detail, even if a caller passes a
+    # Proves ([C9-T8: fetch row records snapshot key], [C9-D6: write lives in trace.audited]): the other five steps never set a key or the snapshot detail, even if a caller passes a
     # reference, because no other step has a page behind it. A key on an extract row would send a person to the wrong object.
     ref = SnapshotRef(key="k", bytes=1, sha256="0" * 64)
     for step in (StepType.EXTRACT, StepType.VALIDATE, StepType.RECONCILE, StepType.COMMIT, StepType.ESCALATE):
@@ -269,7 +269,7 @@ def test_only_a_fetch_row_ever_carries_a_snapshot_key() -> None:
 
 
 def test_extract_detail_records_route_tier_error_and_the_staging_id() -> None:
-    # Proves (A4-D4): `detail.staging_id` is what joins the extract row to its MongoDB document, and a failed
+    # Proves ([A4-D4: extraction record lives in Mongo staging]): `detail.staging_id` is what joins the extract row to its MongoDB document, and a failed
     # attempt's error is on the row. The expected keys are the plan's, spelled out.
     state = base_state(
         attempt_count=2,
@@ -403,7 +403,7 @@ def test_a_long_listing_text_is_cut_and_a_missing_extraction_does_not_break_the_
 
 def test_the_commit_summary_names_the_venue_and_has_no_outcome() -> None:
     # Proves (A6 "Audit rows"): the run's commit row is a venue-level summary with no outcome of its own (each
-    # write has its own row); that is what `unfinished_runs` looks for as "commit reached its end" (A6-M5).
+    # write has its own row); that is what `unfinished_runs` looks for as "commit reached its end" ([A6-M5: crashed commit counts as unfinished]).
     entry = entry_for(StepType.COMMIT, base_state(attempt_count=1))
     assert (entry.entity_type, entry.entity_id, entry.outcome) == (EntityType.VENUE, 4, None)
     assert entry.previous_value is None and entry.new_value is None
@@ -415,7 +415,7 @@ def a_commit_state(**result: Any) -> VenueGraphState:
 
 
 def test_the_summary_detail_has_the_five_counts_the_artists_the_failures_and_the_withheld() -> None:
-    # Proves (A6-PR2-8): exactly the keys the plan lists, `counts` with exactly five keys (written: from the result; no_op
+    # Proves ([A6-PR2-8: summary key set stated two ways]): exactly the keys the plan lists, `counts` with exactly five keys (written: from the result; no_op
     # and skip: from reconcile's plan), and failures only in `failed`, never a sixth `counts` key.
     state = a_commit_state(written={"inserted": 1, "updated": 0, "removed": 0}, artists_created=2, total_ops=1)
     detail = entry_for(StepType.COMMIT, state).detail
@@ -425,7 +425,7 @@ def test_the_summary_detail_has_the_five_counts_the_artists_the_failures_and_the
 
 
 def test_a_failed_show_is_listed_with_its_identity_and_the_flag_is_set_for_an_all_fail_run() -> None:
-    # Proves (A6-PR2-3, A6-PR2-2): a failure in the summary says WHICH show (date, time, stored id), its SQLSTATE and
+    # Proves ([A6-PR2-3: failed insert row cannot name show], [A6-PR2-2: A6-D2 claim about bugs stopping run]): a failure in the summary says WHICH show (date, time, stored id), its SQLSTATE and
     # the error; and three writes that all failed set `all_failed`. The keys are the plan's, pinned as a set.
     failures = tuple(
         ShowFailure("insert", datetime.date(2026, 10, 20 + n), datetime.time(21, 0), None, "new show", "22003", "boom")
@@ -494,7 +494,7 @@ def test_a_created_artist_row_is_name_only() -> None:
 
 
 def test_a_failure_row_has_no_outcome_no_snapshots_and_says_which_show_failed() -> None:
-    # Proves (A6-PR2-3): nothing was written, so no outcome and no snapshots; an insert has no id yet, so the show is
+    # Proves ([A6-PR2-3: failed insert row cannot name show]): nothing was written, so no outcome and no snapshots; an insert has no id yet, so the show is
     # identified by `detail`: pinned keys.
     failure = ShowFailure(
         "insert", datetime.date(2026, 10, 20), datetime.time(20, 0), None, "new show", "22003", "boom"
@@ -539,7 +539,7 @@ def test_every_commit_row_is_json_serializable_and_becomes_an_orm_row() -> None:
 
 
 def test_escalate_is_a_real_row_with_the_reason_and_the_escalated_outcome() -> None:
-    # Proves (A4-D5): escalate writes `outcome='escalated'` and the plain-English reason, which is what the
+    # Proves ([A4-D5: placeholder rows for stubs]): escalate writes `outcome='escalated'` and the plain-English reason, which is what the
     # "which runs escalated and why" query reads.
     state = base_state(attempt_count=3, escalation_reason="validation failed after 3 attempt(s)")
     entry = entry_for(StepType.ESCALATE, state)
@@ -594,7 +594,7 @@ def test_every_entrys_detail_is_json_serializable(step: StepType) -> None:
 
 
 def test_the_extract_row_names_the_model_of_each_call_the_route_made() -> None:
-    # Proves (C6-PR1-3): the extract row's detail carries `models` per role (null for a call the route did not
+    # Proves ([C6-PR1-3: audit trail records only one model]): the extract row's detail carries `models` per role (null for a call the route did not
     # make), so a failure can be traced to the model that produced it; `model_used` stays the page model.
     model = extraction.PIPELINE_OPTIONS.model
     entry = entry_for(StepType.EXTRACT, base_state(attempt_count=1, last_plan=PLAN, route_attempted="structured"))
@@ -603,7 +603,7 @@ def test_the_extract_row_names_the_model_of_each_call_the_route_made() -> None:
 
 
 def test_validate_detail_records_the_visible_unmatched_dates_count() -> None:
-    # Proves (C6.1-CR1-1): C6.1-D10 stopped failing an embedded-events page for visible dates with no event and
+    # Proves ([C6.1-CR1-1: C6.1-D10 count never stored]): [C6.1-D10: under-report check not run for embedded] stopped failing an embedded-events page for visible dates with no event and
     # promised to record the count instead. The count must reach the validate row's detail (and so
     # `audit-queries.sql`), or it vanishes when validation returns. Other sources record None, not 0: "not
     # checked" is not "none unmatched".

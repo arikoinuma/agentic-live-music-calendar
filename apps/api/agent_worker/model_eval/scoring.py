@@ -1,7 +1,7 @@
 """Score extractions against hand-written labels, by Ari's accuracy standard.
 
 The standard (decided by Ari, October 10, 2026; requirements-initial.md, "Agent Extraction:
-Accuracy Standards"; A2.1-D1 of docs/dev/implementations/a2.1-extraction-reliability.md) is
+Accuracy Standards"; [A2.1-D1: accuracy standard and how it is scored] of docs/dev/implementations/a2.1-extraction-reliability.md) is
 tiered, and this module counts exactly its tiers:
 
 - **date and acts: 100%** — `missed` (a labelled show not found on its date) and `acts_wrong`
@@ -13,15 +13,15 @@ tiered, and this module counts exactly its tiers:
   non-show entry) at most 1 per page.
 
 How to read it: `ReturnedShow` normalises one returned show (including A2's legacy
-string-acts form); `match_shows` pairs labelled and returned shows (A2.1-K2);
+string-acts form); `match_shows` pairs labelled and returned shows ([A2.1-K2: matching returned shows to labels]);
 `score_page` counts one page; `gate` applies the standard to every run of a label. A returned
 show with `acts: []` is dropped before anything is counted — both routes keep rejected
-non-music entries that way for A3's completeness check to drop (A2.1-PR1-4).
+non-music entries that way for A3's completeness check to drop ([A2.1-PR1-4: zero-act shows counting undefined]).
 
 C5 (docs/dev/implementations/c5-pipeline-eval-harness.md) added what the graph-level harness needs and changed none of the
 counting: every returned show carries its position in the dump (`ReturnedShow.index`), every counted error also comes out
-as a structured `ErrorItem` (so validation recall can join it to a finding, C5-K4), `scheduled_only` gives the label the
-database can be held to, and `headline_rates` turns a page's counts into precision and recall (C5-K2).
+as a structured `ErrorItem` (so validation recall can join it to a finding, [C5-K4: when a finding covers an error]), `scheduled_only` gives the label the
+database can be held to, and `headline_rates` turns a page's counts into precision and recall ([C5-K2: what counts as found]).
 """
 
 import datetime
@@ -73,13 +73,13 @@ class ReturnedShow:
     image_url: str | None = None
     status: str = "scheduled"
     # Position in the dump BEFORE empty-act shows are dropped: the same position validation's findings use
-    # (`Finding.show_index` indexes `state.extraction.shows`), so an error here can be joined to a finding (C5-M1).
+    # (`Finding.show_index` indexes `state.extraction.shows`), so an error here can be joined to a finding ([C5-M1: ReturnedShow index taken after filter]).
     index: int | None = None
 
     @classmethod
     def from_dump(cls, show: dict[str, Any], index: int | None = None) -> "ReturnedShow":
         """From an extraction dump (`model_dump(mode="json")`). A2's `baseline-32k` stored acts
-        as plain strings and has no `status`; both are accepted (A2.1-PR1-13). `index` is the show's
+        as plain strings and has no `status`; both are accepted ([A2.1-PR1-13: rescore overwrites results in place]). `index` is the show's
         position in the dump's `shows` list."""
         acts = tuple((a if isinstance(a, str) else str(a.get("name", ""))).strip() for a in show.get("acts") or [])
         return cls(
@@ -100,14 +100,14 @@ class ReturnedShow:
 def acts_correct(label: LabelledShow, acts: tuple[str, ...]) -> bool:
     """True when the returned acts, as a set, equal the label's or one of its alternatives,
     after folding spelling (case, entities, typographic punctuation, spacing). Order is not
-    compared (A2.1-D1)."""
+    compared ([A2.1-D1: accuracy standard and how it is scored])."""
     returned = {fold_text(a) for a in acts}
     readings = (label.acts, *label.alternatives)
     return any(returned == {fold_text(a) for a in reading} for reading in readings)
 
 
 # ---------------------------------------------------------------------------
-# Matching (A2.1-K2)
+# Matching ([A2.1-K2: matching returned shows to labels])
 # ---------------------------------------------------------------------------
 
 
@@ -122,7 +122,7 @@ class Matching:
 
 def match_shows(labelled: list[LabelledShow], returned: list[ReturnedShow]) -> Matching:
     """Pair each labelled show with at most one returned show on the same date."""
-    # What counts as correct is a design decision. Ari's standard (A2.1-D1) makes a show's IDENTITY its
+    # What counts as correct is a design decision. Ari's standard ([A2.1-D1: accuracy standard and how it is scored]) makes a show's IDENTITY its
     # date and acts, and makes time a field with its own tolerance, so match on date, then judge acts
     # and fields. Matching on (date, time), the key reconcile uses, would turn a found show with a
     # missed time into a missed show AND a fabricated one: the opposite of the tiers. When several
@@ -158,7 +158,7 @@ class FieldTally:
 
 @dataclass(frozen=True)
 class ErrorItem:
-    """One counted error, in a form a program can join to validation's findings (C5-D7).
+    """One counted error, in a form a program can join to validation's findings ([C5-D7: per-attempt scoring of final state]).
 
     `kind` is one of missed, acts_wrong, fabricated, leak, field_wrong, field_missing, image_wrong. `index` is the returned
     show's position in the dump (None for a missed show nothing was returned for). `date` is an ISO string, not a
@@ -174,13 +174,13 @@ class ErrorItem:
 @dataclass
 class PageScore:
     """One page's counts against the standard. `route` is set by the harness from the
-    extraction result, so the gate can be read per route (A2.1-PR1-15)."""
+    extraction result, so the gate can be read per route ([A2.1-PR1-15: pass could read as 95 percent extraction])."""
 
     fixture: str = ""
     route: str = "model"
     labelled: int = 0
     returned: int = 0
-    dropped_empty: int = 0  # returned with acts: [] — not counted (A2.1-PR1-4)
+    dropped_empty: int = 0  # returned with acts: [] — not counted ([A2.1-PR1-4: zero-act shows counting undefined])
     missed: int = 0
     acts_wrong: int = 0
     fabricated: int = 0
@@ -189,12 +189,14 @@ class PageScore:
     order_differs: int = 0  # diagnostic: correct acts in a different order (not gated)
     fields: dict[str, FieldTally] = field(default_factory=lambda: {f: FieldTally() for f in (*FIELDS, "image_url")})
     errors: list[str] = field(default_factory=list)  # human-readable, for reading a run
-    items: list[ErrorItem] = field(default_factory=list)  # the same errors, structured (C5-D7)
+    items: list[ErrorItem] = field(
+        default_factory=list
+    )  # the same errors, structured ([C5-D7: per-attempt scoring of final state])
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "PageScore":
         """Rebuild from `dataclasses.asdict` output, as stored in a results file. A file written before C5 has no `items`
-        (they stay empty); a newer one has them as plain dicts, which are rebuilt into `ErrorItem`s (C5-PR1-12)."""
+        (they stay empty); a newer one has them as plain dicts, which are rebuilt into `ErrorItem`s ([C5-PR1-12: serialisation and policy gaps])."""
         fields = {name: FieldTally(**tally) for name, tally in data.get("fields", {}).items()}
         items = [ErrorItem(**item) for item in data.get("items", [])]
         return cls(**{**data, "fields": fields, "items": items})
@@ -204,7 +206,7 @@ class PageScore:
 class PageFailure:
     """A page whose extraction raised. It fails the gate: a crash can't be skipped. A page that
     never finished took no route, so by default it counts in every route's scope ("any") —
-    `gate [structured]` can't pass a label in which a JSON-LD page crashed (A2.1-CR1-5)."""
+    `gate [structured]` can't pass a label in which a JSON-LD page crashed ([A2.1-CR1-5: raising run attributed to model route])."""
 
     fixture: str
     error: str
@@ -246,7 +248,7 @@ def _is_leak(show: ReturnedShow, non_shows: tuple[NonShow, ...]) -> bool:
     entry's date (or, for a recurring header such as "OPEN MIC Every Monday", its weekday)
     AND sharing an identifying word with its title. Date or weekday alone would let an
     invented band on a Monday, or a duplicate on a night that also lists "Open Jam", pass the
-    "no invented shows, ever" tier (A2.1-CR1-1)."""
+    "no invented shows, ever" tier ([A2.1-CR1-1: extra classed as tolerated leak])."""
     if show.date is None:
         return False
     returned_words = _title_words(" ".join(show.acts))
@@ -258,7 +260,7 @@ def _is_leak(show: ReturnedShow, non_shows: tuple[NonShow, ...]) -> bool:
 
 
 def _unsplit(label: LabelledShow, acts: tuple[str, ...]) -> bool:
-    """Diagnostic for A2-F9: one returned act that contains two or more of the labelled acts."""
+    """Diagnostic for [A2-F9: acts not split]: one returned act that contains two or more of the labelled acts."""
     wanted = [fold_text(a) for a in label.acts]
     return any(sum(w in fold_text(a) for w in wanted) >= 2 for a in acts)
 
@@ -268,9 +270,9 @@ def _dropped_index(dropped: list[ReturnedShow], day: datetime.date) -> int | Non
 
     When the act splitter drops a show it stays in the dump with `acts: []` and validation puts `splitter_dropped` on its
     index. The scorer drops it before matching, so the label it belonged to is `missed`; this lets the missed item carry
-    the dropped show's index, so the error and the finding can meet (C5-PR1-2).
+    the dropped show's index, so the error and the finding can meet ([C5-PR1-2: act splitter drops shows undetected]).
 
-    Known limit (C5-CR1-5): the match is on the date alone and the first show wins. A page that lists a non-music entry (also
+    Known limit ([C5-CR1-5: dropped-index picks wrong show]): the match is on the date alone and the first show wins. A page that lists a non-music entry (also
     `acts: []`, with only an `excluded_no_acts` warning) on the same date as a show the splitter dropped can hand the missed label
     the non-music entry's index, so validation recall reads "flagged" where it should read "caught". A dump carries no title to
     match on; the count of such pages is small and is visible in the per-kind table."""
@@ -338,22 +340,22 @@ def score_page(label: PageLabel, extraction: dict[str, Any], page_html: str = ""
 def scheduled_only(label: PageLabel) -> PageLabel:
     """The label with its cancelled and postponed shows removed: what the DATABASE can be held to.
 
-    A cancelled or postponed listing is labelled with its status (A2.1-D12), but `ShowStatus` has only active and removed,
+    A cancelled or postponed listing is labelled with its status ([A2.1-D12: cancelled and postponed listings]), but `ShowStatus` has only active and removed,
     and reconcile skips such a listing with nothing stored (`reconcile.Action.SKIP`), so the rows left cannot hold it.
     Scored against the full label, every run of a page like 7th St Entry's would report those shows missed for correct
-    behaviour (C5-PR1-5). Used for the committed column and by `C5-K3`."""
+    behaviour ([C5-PR1-5: single-page columns scored against full label]). Used for the committed column and by `[C5-K3: what database holds after scenarios]`."""
     return replace(label, shows=tuple(s for s in label.shows if s.status == "scheduled"))
 
 
 # ---------------------------------------------------------------------------
-# Precision and recall (C5-K2)
+# Precision and recall ([C5-K2: what counts as found])
 # ---------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class Rates:
     """A page's headline numbers. `found` is the shows that were matched with the right acts; `precision` counts every
-    returned show that has acts against it, `precision_lenient` leaves out the tolerated leaks (A2.1-D1)."""
+    returned show that has acts against it, `precision_lenient` leaves out the tolerated leaks ([A2.1-D1: accuracy standard and how it is scored])."""
 
     found: int
     labelled: int
@@ -365,7 +367,7 @@ class Rates:
 
 def summed(scores: list[PageScore]) -> PageScore:
     """One score holding the sum of the counts and field tallies of many pages: rates are divided ONCE from this, never averaged
-    per page (a 5-show page must not weigh as much as a 10-show one; C5-M2). It lists `PageScore`'s count fields by name, so a
+    per page (a 5-show page must not weigh as much as a 10-show one; [C5-M2: aggregate averages per-page rates]). It lists `PageScore`'s count fields by name, so a
     count added to `PageScore` must be added here too."""
     total = PageScore()
     for name in (
@@ -392,8 +394,8 @@ def summed(scores: list[PageScore]) -> PageScore:
 
 def headline_rates(score: PageScore) -> Rates:
     """Precision and recall for one page's counts."""
-    # A show is FOUND when it was matched AND its acts are right (C5-K2). Ari's standard makes a show's identity its date and
-    # acts (A2.1-D1), so a matched show with the wrong acts is an error and not a find: found = labelled - missed - acts_wrong.
+    # A show is FOUND when it was matched AND its acts are right ([C5-K2: what counts as found]). Ari's standard makes a show's identity its date and
+    # acts ([A2.1-D1: accuracy standard and how it is scored]), so a matched show with the wrong acts is an error and not a find: found = labelled - missed - acts_wrong.
     # Recall is found over labelled. Precision's denominator is every show returned with acts. The standard tolerates about one
     # non-music leak per page, but a leak is still a row in the calendar that is not a show, so the strict precision counts it
     # against the pipeline; `precision_lenient` leaves the leaks out. Both are reported so the tolerated case stays visible.
@@ -431,7 +433,7 @@ def gate(
     missing_tolerance: float = MISSING_TOLERANCE,
     leaks_per_page: int = LEAKS_PER_PAGE,
 ) -> GateResult:
-    """Apply the standard to every run (A2.1-D1: every run must pass; an average doesn't count).
+    """Apply the standard to every run ([A2.1-D1: accuracy standard and how it is scored]: every run must pass; an average doesn't count).
 
     Counted per page: missed, acts wrong, fabricated, leaks, and wrong field values. Pooled
     per run across its pages: the missing rate per field, because a 12-show page can't

@@ -9,13 +9,13 @@ HOW TO READ THIS
        does the audit write. A read that fails raises and stops the run: an unreadable calendar must not look
        like an empty one, or reconcile would insert a duplicate of every show;
     1. runs the sync node in a worker thread (`asyncio.to_thread`), so the blocking model call and HTTP fetch
-       don't stall the event loop that the database and MongoDB clients live on (plan A4-D1);
-    2. for an extract step, stages the attempt's raw record in MongoDB (**A4-K3**, below); for a fetch step that read a
+       don't stall the event loop that the database and MongoDB clients live on (plan [A4-D1: async graph, sync node bodies]);
+    2. for an extract step, stages the attempt's raw record in MongoDB (**[A4-K3: stage every extract attempt]**, below); for a fetch step that read a
        page, stores the page in R2 through the context's `SnapshotStore` (C9, below);
     3. for a commit step, awaits the writes the node prepared (A6): `calendar_writer.write_plan`, each show its own
        transaction with its own audit row inside it, so those rows exist before step 4's summary row;
     4. appends this step's audit row through the context's writer, and for reconcile one more row per model
-       decision about an artist (A5-D11).
+       decision about an artist ([A5-D11: reconcile's audit trail]).
 
   Keeping this apart from the node bodies is the point of A4-D1: "do the step" stays a pure state transform that
   existing tests call directly, and "record the step" lives here, one wrapper for all six nodes. The row's
@@ -33,11 +33,11 @@ THE TRAP
 
 THE PAGE SNAPSHOT (C9)
   A fetch that read a page is followed by one `put` of that page to the context's `SnapshotStore`, BEFORE the fetch row is
-  appended, because the row records the key and the object must exist first (C9-D6). It runs only when the fetch
+  appended, because the row records the key and the object must exist first ([C9-D6: write lives in trace.audited]). It runs only when the fetch
   succeeded (`fetch_error is None`; `fetch_node` assigns `page_html` BEFORE it raises on an empty page, so `page_html`
-  alone is not the test, C9-PR1-3) and there is a page (an image file has none). When the store raises `SnapshotError`
+  alone is not the test, [C9-PR1-3: write condition incomplete]) and there is a page (an image file has none). When the store raises `SnapshotError`
   the fetch row is STILL written, with a NULL key and the failure in `detail.snapshot_error`, and then the error is
-  re-raised so the venue's run stops (C9-D1): a page that cannot be audited is not carried forward, and the trail says why
+  re-raised so the venue's run stops ([C9-D1: unstorable page fails its venue]): a page that cannot be audited is not carried forward, and the trail says why
   instead of only a log line that Railway's dashboard may show blank.
 
 docs/dev/implementations/a4-auditability.md, A4-D1; A4-K3; c9-r2-snapshots.md, C9-D1, C9-D6.
@@ -67,7 +67,7 @@ async def read_calendar(state: VenueGraphState, reader: CalendarReader) -> Venue
 
     Which shows to read comes from the validated page (`reconcile.load_request`): the range is wider than the
     removal window on the left, so a listing dated before today still finds its stored twin. Nothing is read when
-    the page gave no dates (a confirmed-empty page): there is nothing to compare, and nothing will be removed (A5-D2).
+    the page gave no dates (a confirmed-empty page): there is nothing to compare, and nothing will be removed ([A5-D2: an empty page removes nothing]).
     """
     inputs = prepare_inputs(
         state.extraction,
@@ -110,12 +110,12 @@ def audited(step: StepType, node: Node) -> Callable[..., Awaitable[VenueGraphSta
             #   on EVERY attempt, unconditionally, failed ones included. A failed call's document (its
             #   error, route and request configuration) is exactly what a person debugging an escalation
             #   needs, and its id goes into this step's audit row, which is what joins the two stores
-            #   (plan A4-D4). `state` is the one the node just returned (line above), because the document
+            #   (plan [A4-D4: extraction record lives in Mongo staging]). `state` is the one the node just returned (line above), because the document
             #   describes what that attempt produced.
             staging_id = await runtime.context.stager.stage(staging.document_for(state))
 
-        # (2b) The fetched page goes to the snapshot store, before the row that records its key (C9-D6; see the module
-        # docstring). `snapshot_failure` is held until the row is written and raised after it (C9-D1).
+        # (2b) The fetched page goes to the snapshot store, before the row that records its key ([C9-D6: write lives in trace.audited]; see the module
+        # docstring). `snapshot_failure` is held until the row is written and raised after it ([C9-D1: unstorable page fails its venue]).
         snapshot: SnapshotRef | None = None
         snapshot_failure: SnapshotError | None = None
         if step is StepType.FETCH and state.fetch_error is None and state.page_html is not None:
@@ -155,11 +155,11 @@ def audited(step: StepType, node: Node) -> Callable[..., Awaitable[VenueGraphSta
             )
         )
         if snapshot_failure is not None:
-            # The fetch row now says what R2 refused; stop the venue's run (C9-D1). `main.RUN_ERRORS` files it as that
+            # The fetch row now says what R2 refused; stop the venue's run ([C9-D1: unstorable page fails its venue]). `main.RUN_ERRORS` files it as that
             # venue's failure and the next venue runs.
             raise snapshot_failure
         if step is StepType.RECONCILE:
-            # One row per model decision about an artist, after the summary row (A5-D11): the one place a model
+            # One row per model decision about an artist, after the summary row ([A5-D11: reconcile's audit trail]): the one place a model
             # makes a database decision is the one that most needs its own audit row.
             for entry in model_decision_entries(state):
                 await runtime.context.audit.record(entry)

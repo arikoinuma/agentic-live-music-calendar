@@ -3,7 +3,7 @@
 HOW TO READ THIS FILE
   The two settings that decide what pytest runs live in `pyproject.toml`: `testpaths` (which directories it
   walks) and `python_files` (which file names it treats as test modules). Both fail quietly. A test file
-  outside `testpaths` (or under a directory `norecursedirs` skips) is never run and nothing says so (v0.1-G14, the
+  outside `testpaths` (or under a directory `norecursedirs` skips) is never run and nothing says so ([v0.1-G14: pytest testpaths excludes agent_worker tests], the
   original gap). A file whose name matches
   `python_files` is *imported* by pytest on every run, even if it holds no tests: `agent_worker/local_test.py`
   is a manual script against a real database, and pytest's default `*_test.py` glob matches it.
@@ -60,7 +60,7 @@ def uncollected(
 
     The second case matters because pytest skips directories such as `build`, `dist` and `*.egg` by default even
     inside `testpaths`, so a test dropped in `agent_worker/build/` would pass a testpaths-only check and still never
-    run (A7-CR1-5).
+    run ([A7-CR1-5: location guard ignores norecursedirs]).
     """
     roots = [root / testpath for testpath in testpaths]
 
@@ -88,7 +88,7 @@ def would_import(name: str, patterns: list[str]) -> str | None:
 
 
 def test_every_test_module_is_inside_a_test_path(pytestconfig: pytest.Config) -> None:
-    # Proves (v0.1-G14): no `test_*.py` file in `apps/api` lies outside `testpaths` or under a directory pytest's
+    # Proves ([v0.1-G14: pytest testpaths excludes agent_worker tests]): no `test_*.py` file in `apps/api` lies outside `testpaths` or under a directory pytest's
     # `norecursedirs` skips (`build`, `dist`, ...). A test added under `scripts/`, a new top-level package or an
     # `agent_worker/build/` would otherwise be written, committed and never run, with a green suite as the only
     # evidence. The expected set is empty by construction, so the failure message names the stray files.
@@ -100,7 +100,7 @@ def test_every_test_module_is_inside_a_test_path(pytestconfig: pytest.Config) ->
 
 
 def test_the_file_pattern_matches_only_test_modules(pytestconfig: pytest.Config) -> None:
-    # Proves (v0.1-G14): the only files pytest's `python_files` globs match are named `test_*.py`. A manual
+    # Proves ([v0.1-G14: pytest testpaths excludes agent_worker tests]): the only files pytest's `python_files` globs match are named `test_*.py`. A manual
     # script such as `agent_worker/local_test.py` (it opens real databases and expects a real model) is therefore
     # never imported by a test run, whatever `testpaths` says. This walks the whole tree rather than `testpaths`,
     # so it is red on a config that only widens `testpaths` and leaves pytest's default `*_test.py` glob in place.
@@ -129,7 +129,7 @@ def test_the_guards_can_fail(tmp_path: Path) -> None:
     assert uncollected([outside, inside], ["app", "agent_worker"], tmp_path) == [outside]
 
     # A file inside `testpaths` but under a directory pytest never recurses into (`build`, by default) is not
-    # collected either: it counts as uncollected too (A7-CR1-5).
+    # collected either: it counts as uncollected too ([A7-CR1-5: location guard ignores norecursedirs]).
     skipped = tmp_path / "agent_worker" / "build" / "test_z.py"
     assert uncollected([skipped, inside], ["app", "agent_worker"], tmp_path, norecursedirs=["build", "*.egg"]) == [
         skipped

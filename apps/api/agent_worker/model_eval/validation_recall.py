@@ -6,13 +6,13 @@ This module asks of each extraction error the scorer found (`scoring.ErrorItem`)
 strong enough to stop the record?
 
 How to read it, top to bottom:
-1. `Coverage` and `coverage` (C5-K4): the classification of one error against one attempt's findings.
+1. `Coverage` and `coverage` ([C5-K4: when a finding covers an error]): the classification of one error against one attempt's findings.
 2. `tally`: counting the classes over many errors, per error kind (so "which layer catches which failure" can be read off).
 3. `recompute_validation` and `recompute_findings`: an attempt's whole validation result, and its full findings (errors AND
    warnings), rebuilt from its staged document. Nothing stores an earlier attempt's warnings (`AttemptRecord.findings` is errors
    only; the audit row keeps a count), but `validate_extraction` is a pure function of inputs the staged document and the fixture
-   still hold, so the harness recomputes them exactly and the production code stays untouched (C5-PR1-6). C7 reads the same
-   result's confidence and exclusions, which the staging document does not carry either (C7-PR1-1).
+   still hold, so the harness recomputes them exactly and the production code stays untouched ([C5-PR1-6: earlier attempts' warnings misplaced]). C7 reads the same
+   result's confidence and exclusions, which the staging document does not carry either ([C7-PR1-1: confidence rows use the wrong confidence]).
 
 Findings travel in results files as plain dicts (`finding_dict`, `findings_from_dicts`), so a --rescore needs neither a model nor
 a fixture to compute coverage.
@@ -49,8 +49,8 @@ class Coverage(StrEnum):
 
 def coverage(error: ErrorItem, findings: Sequence[Finding]) -> Coverage:
     """Classify one error against the findings of the attempt that produced it."""
-    # Validation "catches" an error only if it would make the pipeline act (C5-K4). An ERROR-severity finding fails the record
-    # and triggers a retry (`policy.combine`, A3-K4); a WARNING is recorded and changes nothing. So an error is caught when an
+    # Validation "catches" an error only if it would make the pipeline act ([C5-K4: when a finding covers an error]). An ERROR-severity finding fails the record
+    # and triggers a retry (`policy.combine`, [A3-K4: verdict and router in policy]); a WARNING is recorded and changes nothing. So an error is caught when an
     # error finding sits on that show's index, or a page-level error finding covers a show nothing was returned for; flagged
     # when only a warning covers it; silent when nothing does. Flagged is reported beside caught and never folded into it:
     # "validation noticed" and "validation stopped it" are different claims. (docs/dev/alpha-deployment-plan.md, C5.)
@@ -120,8 +120,8 @@ def recompute_validation(document: dict[str, Any], *, page_html: str, fetched_on
     fetch date, and the page's HTML and cleaned text (empty for an image). The staged document holds the first three
     (`staging.document_for`); the fixture holds the rest. Tests pin that the recomputed ERRORS equal the recorded
     `AttemptRecord.findings`, and the recomputed confidence the recorded `AttemptRecord.confidence`, which guards this against
-    drifting from `validate_node` (C5-PR1-6, C7-PR1-4). The confidence is the minimum over the kept, model-judged shows
-    (`validation.aggregate_confidence`), so C7-Q4 reads the number the router actually saw.
+    drifting from `validate_node` ([C5-PR1-6: earlier attempts' warnings misplaced], [C7-PR1-4: recorded confidence defaults to None]). The confidence is the minimum over the kept, model-judged shows
+    (`validation.aggregate_confidence`), so [C7-Q4: Whether confidence tracks correctness] reads the number the router actually saw.
     """
     extraction = VenuePageExtraction.model_validate(document["raw_extraction"])
     result, _kept = validate_extraction(

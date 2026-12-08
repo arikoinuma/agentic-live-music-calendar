@@ -1,4 +1,4 @@
-"""List a captured page's visible lines as candidate `source_line`s for a hand-written label (C5-K1).
+"""List a captured page's visible lines as candidate `source_line`s for a hand-written label ([C5-K1: which lines are shows and acts]).
 
 What this is: labelling a page means reading it and writing, for each real show, the date, the acts and the line it came from
 (`labels.py`). Finding and copying the lines is the tedious part; deciding what is a show and who the acts are is the part that
@@ -10,7 +10,7 @@ output (`labels.py` docstring), or the score would measure agreement with the mo
 
     uv run python -m agent_worker.model_eval.label_draft agent_worker/model_eval/captured_pages/<capture>.html [--all]
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 7 (A2.1-D11 asked for "the page's entry lines pasted as `source_line`
+docs/dev/implementations/c5-pipeline-eval-harness.md, Step 7 ([A2.1-D11: hand-labelling the gated pages] asked for "the page's entry lines pasted as `source_line`
 candidates"; this is that as a tool).
 """
 

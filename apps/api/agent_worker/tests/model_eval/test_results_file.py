@@ -39,7 +39,7 @@ def test_the_labels_hash_changes_when_a_label_does(tmp_path: Path) -> None:
 
 
 def test_the_file_records_whether_a_held_out_page_was_scored() -> None:
-    # Proves: C5-D3. The first held-out scoring is C6's, so the file says outright whether any held-out page was scored here.
+    # Proves: [C5-D3: held-out pages shared with C6]. The first held-out scoring is C6's, so the file says outright whether any held-out page was scored here.
     held = dataclasses.replace(GATED, held_out=True)
     assert results_file.held_out_scored(["a.html"], {"a.html": GATED}) is False
     assert results_file.held_out_scored(["a.html", "b.html"], {"a.html": GATED, "b.html": held}) is True
@@ -140,7 +140,7 @@ def test_load_results_prefers_the_raw_file_and_says_where_it_looked(
 
 
 # ---------------------------------------------------------------------------
-# Code review round 2 (C5-CR2-2): the file's shape is defined in one place
+# Code review round 2 ([C5-CR2-2: move results-file IO to own module]): the file's shape is defined in one place
 # ---------------------------------------------------------------------------
 
 

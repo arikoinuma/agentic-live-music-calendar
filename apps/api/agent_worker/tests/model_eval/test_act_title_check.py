@@ -1,7 +1,7 @@
 """Tests for the act-in-title measurement (`run_eval.act_title_check`).
 
-Milestone C6, Step 10 (docs/dev/implementations/c6-hosted-inference.md, C6-D6). `validation.check_act_in_title`
-(A2.1-E3) warns when an act name is not found in the verbatim title it was split from. C6-D6 asks how many of
+Milestone C6, Step 10 (docs/dev/implementations/c6-hosted-inference.md, [C6-D6: reuse act-in-title check]). `validation.check_act_in_title`
+([A2.1-E3: check that acts appear in the title]) warns when an act name is not found in the verbatim title it was split from. C6-D6 asks how many of
 the splitter's labeled mistakes that check would catch before it is promoted from a warning to an error.
 `run_eval` runs no validation, so `act_title_check` replays the check over a saved results file.
 
@@ -37,7 +37,7 @@ def run(titles: list[str], shows: list[dict[str, Any]], errors: list[str] | None
 
 
 def test_a_typo_in_an_act_is_caught_and_counted_against_its_label_error() -> None:
-    # Proves: an act the splitter mistyped ("Devilsoundguy" for a title that says "Evilsoundguy", the A3-CR1-9
+    # Proves: an act the splitter mistyped ("Devilsoundguy" for a title that says "Evilsoundguy", the [A3-CR1-9: act_not_in_title on real data]
     # case) produces one finding, and because the label scorer also reported "acts wrong" on that date it is
     # counted as caught. Expected: 1 finding, 1 label error, 1 caught, 0 false alarms.
     results = {
@@ -55,7 +55,7 @@ def test_a_typo_in_an_act_is_caught_and_counted_against_its_label_error() -> Non
 
 def test_a_convention_error_is_not_caught_because_the_name_is_in_the_title() -> None:
     # Proves: a wrong act that IS a substring of its title (an event name kept as an act) passes the check, so
-    # it counts as a label error the check missed. This is the limit C6-D6 needs a number for: the check sees
+    # it counts as a label error the check missed. This is the limit [C6-D6: reuse act-in-title check] needs a number for: the check sees
     # typos and inventions, not convention mistakes. Expected: 0 findings, 1 label error, 0 caught.
     results = {
         "runs": [
@@ -68,7 +68,7 @@ def test_a_convention_error_is_not_caught_because_the_name_is_in_the_title() -> 
 
 def test_a_finding_on_a_correctly_labeled_show_is_a_false_alarm() -> None:
     # Proves: a finding on a date the labels scored as correct is counted as a false alarm. This is what
-    # stops C6-D6 promoting a check that would retry correct pages. Expected: 1 finding, 0 label errors, 1 false alarm.
+    # stops [C6-D6: reuse act-in-title check] promoting a check that would retry correct pages. Expected: 1 finding, 0 label errors, 1 false alarm.
     results = {"runs": [run(["Lent w. Gills"], [show("Gills Band")])]}
     out = run_eval.act_title_check(results)
     assert (out["flagged"], out["label_errors"], out["false_alarms"]) == (1, 0, 1)

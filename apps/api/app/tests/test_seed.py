@@ -2,7 +2,7 @@
 
 WHAT THIS COVERS
   `seed()` (app/db/seed.py) creates the Minneapolis/St. Paul metro and the
-  starting venues (C2-D8). These tests check that it creates the right rows and
+  starting venues ([C2-D8: seed's provisional venue list]). These tests check that it creates the right rows and
   that running it again is harmless. Run against a real database because the
   interesting behaviour is "look up, then insert if missing", which only
   means something with real rows to find.
@@ -26,7 +26,7 @@ from app.db.seed import seed
 
 # What the seed must produce, in insert order: (name, calendar URL,
 # fetch_strategy). Typed out here rather than imported from seed.py so the
-# test is an independent statement of the expectation (C2-D8, Dep-D16): the
+# test is an independent statement of the expectation ([C2-D8: seed's provisional venue list], [Dep-D16: One venue list for every environment, production's]): the
 # White Squirrel and Terminal Bar URLs from each saved fixture's `saved from url`
 # tag, 7th St Entry's and Mortimer's from agent_worker/model_eval/labels.py. The Midway
 # Saloon and Zhora Darling wait until they have a route, so they are absent.
@@ -73,7 +73,7 @@ async def test_seeding_twice_changes_nothing(db_session: AsyncSession) -> None:
 
 
 async def test_the_seed_leaves_out_the_venues_without_a_route(db_session: AsyncSession) -> None:
-    # Proves (C2-D8, Dep-D16): the Midway Saloon and Zhora Darling are not seeded. The venue table has no active flag, so a
+    # Proves ([C2-D8: seed's provisional venue list], [Dep-D16: One venue list for every environment, production's]): the Midway Saloon and Zhora Darling are not seeded. The venue table has no active flag, so a
     # seeded venue is fetched by the worker and listed by the API; they stay out until they have a route.
     await seed(db_session)
     names = set((await db_session.execute(sa.select(Venue.name))).scalars().all())

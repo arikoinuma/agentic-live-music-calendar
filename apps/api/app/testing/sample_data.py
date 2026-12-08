@@ -1,6 +1,6 @@
 """The sample world: one small, deterministic calendar that tests and the end-to-end job share.
 
-What this is (C2-D1). Four venues, ten artists and 26 invented shows, written once as `schemas.py`
+What this is ([C2-D1: sample world stays typed Python]). Four venues, ten artists and 26 invented shows, written once as `schemas.py`
 objects. Three things read it, and nothing under `app/` outside this package may (a test enforces it):
 
   * `scripts/generate_fixtures.py` turns it into the frontend's JSON fixtures, with no database
@@ -22,7 +22,7 @@ that test inserts itself, not here: this world is the shared baseline and changi
 fixtures and the browser specs.
 
 Deterministic on purpose: a fixed START date rather than date.today(), and `FIXED_NOW` for the clock
-the API reads (C2-D2), so the generated JSON fixtures produce an empty diff unless the contract
+the API reads ([C2-D2: clock injected, not frozen by env]), so the generated JSON fixtures produce an empty diff unless the contract
 actually changed.
 """
 
@@ -64,7 +64,7 @@ END = START + datetime.timedelta(days=27)
 
 # The instant the API's clock reads in tests that want the sample's window: noon in Minneapolis
 # (CDT, UTC-5) on START. Noon rather than midnight so no timezone arithmetic can push the metro's
-# date to the neighbouring day (C2-D2). With the API's clock here, the default window is exactly
+# date to the neighbouring day ([C2-D2: clock injected, not frozen by env]). With the API's clock here, the default window is exactly
 # START..END, which is what lib/fixtures/shows.json claims.
 FIXED_NOW = datetime.datetime(2026, 9, 28, 17, 0, tzinfo=datetime.UTC)
 
@@ -197,7 +197,7 @@ _SHOW_ROWS: list[tuple] = [
         None,
         None,
     ),
-    # Added for B3 (docs/dev/implementations/b3-the-calendar.md, B3-D5), and
+    # Added for B3 (docs/dev/implementations/b3-the-calendar.md, [B3-D5: add four sample-data rows]), and
     # appended so ids 1-21 don't change. The rows above never put two
     # shows at one venue on one date, never run past midnight and never
     # put more than two venues on a date, so the calendar's hardest cases
@@ -229,7 +229,7 @@ _SHOW_ROWS: list[tuple] = [
     #     Thu"), sorting after the evening's shows (requirements-initial.md,
     #     "Times after midnight"):
     (9, "The Midway Saloon", "01:00", None, _lineup("Dead Man Winter"), None, None, True, None),
-    # Added for B4 (B4-D2, docs/dev/implementations/b4-detail-pages.md), and
+    # Added for B4 ([B4-D2: artist page lists upcoming shows], docs/dev/implementations/b4-detail-pages.md), and
     # appended so ids 1-25 don't change. Every show above sits inside the
     # 28-day default window (START..END), so against this data
     # `GET /shows?artist_id=1&upcoming=true` and the plain default window
@@ -365,14 +365,14 @@ def calendar_months() -> list[CalendarMonth]:
 
 
 # ---------------------------------------------------------------------
-# The fixtures' bodies (C2-D1)
+# The fixtures' bodies ([C2-D1: sample world stays typed Python])
 # ---------------------------------------------------------------------
 
 
 def _api_order(show: ShowSummary) -> tuple[datetime.date, bool, datetime.time, str, int]:
     """The order `GET /shows` answers in: date, then no-time last, then time, then venue, then id.
 
-    Written out here separately from the router's own key on purpose (C2-PR1-1): a fixture is a
+    Written out here separately from the router's own key on purpose ([C2-PR1-1: C2-T4 cannot pass for shows as written]): a fixture is a
     response body, so it is stored in the order the API returns, and `test_fixtures_agree.py` compares
     the two strictly. If both sides shared one function, a change to the ordering would move both and
     nothing would notice.
@@ -407,7 +407,7 @@ def fixture_payloads() -> dict[str, BaseModel]:
 
 
 # ---------------------------------------------------------------------
-# Loading the world into Postgres (C2-D1)
+# Loading the world into Postgres ([C2-D1: sample world stays typed Python])
 # ---------------------------------------------------------------------
 
 
@@ -421,7 +421,7 @@ async def load_sample_data(session: AsyncSession) -> None:
     Ids are written explicitly, not left to the sequences, because the fixtures and the browser specs
     name them (venue 3 is Zhora Darling, show 2 its September 30 show). Explicit ids do not advance a
     sequence, so each is moved past the highest id afterwards; otherwise the next row the worker
-    inserts would collide with id 1 (C2-M8).
+    inserts would collide with id 1 ([C2-M8: sequence reset skipped in loader]).
 
     Refuses a database with any metro, venue, artist or show row in it: this must never top up a real
     database, and the e2e database and the test database are the only places it is meant to run.

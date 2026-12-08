@@ -263,11 +263,11 @@ async def test_the_same_artist_cannot_be_on_a_show_twice(db_conn: AsyncConnectio
 
 
 async def test_a_malformed_metro_slug_is_rejected_by_the_database(db_conn: AsyncConnection) -> None:
-    # Proves (C4-D3): the database itself refuses a slug that could not be a host label, whatever the application
+    # Proves ([C4-D3: metro slug column rules]): the database itself refuses a slug that could not be a host label, whatever the application
     # code does: a hand-inserted `Bad_Slug` (uppercase, underscore), a two-letter code, a leading or trailing hyphen,
     # a leading digit, a space, a 33-character name. The slug becomes part of a web address (msp.<domain>), so the
     # shape rule is 3 to 32 characters, a letter first, lowercase letters, digits and hyphens, not ending in a hyphen
-    # (C4-D2). The expected values are written out here from that rule, not read from the migration; the constraint
+    # ([C4-D2: hosts from one configured zone]). The expected values are written out here from that rule, not read from the migration; the constraint
     # name is asserted too, so a row that fails for another reason does not pass this test.
     for bad in ["Bad_Slug", "ab", "-abc", "abc-", "1abc", "ms p", "a" * 33]:
         await _violates(
@@ -279,7 +279,7 @@ async def test_a_malformed_metro_slug_is_rejected_by_the_database(db_conn: Async
 
 
 async def test_well_formed_metro_slugs_are_accepted(db_conn: AsyncConnection) -> None:
-    # Proves (C4-D3): the format rule does not refuse the codes the project means to use (C4-D2: three-letter city
+    # Proves ([C4-D3: metro slug column rules]): the format rule does not refuse the codes the project means to use ([C4-D2: hosts from one configured zone]: three-letter city
     # codes where one exists, and a longer alias is allowed), including the 3- and 32-character edges, and a hyphen
     # inside the name. Catches a regex that is too strict (for example one that forbids digits or hyphens).
     for good in ["msp", "chi", "tyo", "chicago", "new-york", "a" + "b" * 30 + "c"]:
@@ -287,7 +287,7 @@ async def test_well_formed_metro_slugs_are_accepted(db_conn: AsyncConnection) ->
 
 
 async def test_two_metros_cannot_share_a_slug(db_conn: AsyncConnection) -> None:
-    # Proves (C4-D3): the slug is unique, because a host names exactly one metro. Without the constraint a second
+    # Proves ([C4-D3: metro slug column rules]): the slug is unique, because a host names exactly one metro. Without the constraint a second
     # metro with `msp` would make `msp.<domain>` ambiguous.
     await _insert(db_conn, "metro", name="One", timezone="UTC", slug="dup")
     await _violates(
@@ -325,7 +325,7 @@ async def test_server_defaults_apply_to_inserts_that_omit_them(db_conn: AsyncCon
 
 
 async def test_agent_run_app_env_is_optional_so_old_writers_still_work(db_conn: AsyncConnection) -> None:
-    # Proves (C3-D5, expand-only): `agent_run.app_env` is nullable with no default, so an INSERT that omits it
+    # Proves ([C3-D5: app_env column on agent runs], expand-only): `agent_run.app_env` is nullable with no default, so an INSERT that omits it
     # (a worker deployed before this migration, a raw SQL tool, every run recorded before C3) still succeeds and
     # reads back NULL. A NOT NULL column would break the deployed worker the moment the API's pre-deploy
     # migration ran, because the API and the worker do not redeploy together (arch-initial.md section 5).
@@ -337,7 +337,7 @@ async def test_agent_run_app_env_is_optional_so_old_writers_still_work(db_conn: 
 
 
 async def test_agent_run_feature_flags_is_optional_jsonb_so_old_writers_still_work(db_conn: AsyncConnection) -> None:
-    # Proves (C3.1-T7, C3.1-D3, expand-only): `agent_run.feature_flags` is a nullable JSONB column with no default,
+    # Proves ([C3.1-T7: run record column exists], [C3.1-D3: where a run's flag record is kept], expand-only): `agent_run.feature_flags` is a nullable JSONB column with no default,
     # so an INSERT that omits it (the worker deployed before this migration, a raw SQL tool, every run recorded
     # before C3.1) still succeeds and reads back NULL, and a dict written to it comes back intact with its
     # booleans still booleans. A NOT NULL column would break the deployed worker the moment the API's pre-deploy
@@ -429,7 +429,7 @@ async def test_upgrade_fails_loudly_if_an_enum_type_already_exists(
         await run_alembic(migrated_engine, "upgrade", "head")
 
 
-# The revision before the slug migration: the shape production and staging have in Neon today (C4-D3).
+# The revision before the slug migration: the shape production and staging have in Neon today ([C4-D3: metro slug column rules]).
 BEFORE_SLUG = "829af2c3f26f"
 
 
@@ -440,10 +440,10 @@ async def _restore_head(engine: AsyncEngine) -> None:
 
 
 async def test_the_slug_migration_backfills_msp_on_the_existing_metro(migrated_engine: AsyncEngine) -> None:
-    # Proves (C4-D3, C4-T8): upgrading a database that already holds the one metro (as Neon production and staging
+    # Proves ([C4-D3: metro slug column rules], [C4-T8: slug column migration round-trips]): upgrading a database that already holds the one metro (as Neon production and staging
     # do) gives that row the slug `msp`, instead of failing on the new NOT NULL column. The row is inserted BEFORE
     # the upgrade, at the previous revision, because a test that only upgrades an empty database would pass even if
-    # the backfill were missing. Expected value: "msp", the host label Dep-D3 names for Minneapolis/St. Paul.
+    # the backfill were missing. Expected value: "msp", the host label [Dep-D3: Three-letter metro slugs] names for Minneapolis/St. Paul.
     await run_alembic(migrated_engine, "downgrade", BEFORE_SLUG)
     try:
         async with migrated_engine.begin() as conn:
@@ -459,7 +459,7 @@ async def test_the_slug_migration_backfills_msp_on_the_existing_metro(migrated_e
 
 
 async def test_the_slug_migration_fails_loudly_for_a_metro_it_cannot_name(migrated_engine: AsyncEngine) -> None:
-    # Proves (C4-D3): a database holding a metro the migration has no slug for stops the upgrade with an error,
+    # Proves ([C4-D3: metro slug column rules]): a database holding a metro the migration has no slug for stops the upgrade with an error,
     # instead of inventing a slug or leaving a metro without a host. Catches a backfill that fills every row with
     # `msp` (two metros would then collide, or one would silently take the wrong address).
     await run_alembic(migrated_engine, "downgrade", BEFORE_SLUG)
@@ -472,12 +472,12 @@ async def test_the_slug_migration_fails_loudly_for_a_metro_it_cannot_name(migrat
         await _restore_head(migrated_engine)
 
 
-# The revision before the feature-flags migration: the shape Neon has after C4 (C3.1-D3).
+# The revision before the feature-flags migration: the shape Neon has after C4 ([C3.1-D3: where a run's flag record is kept]).
 BEFORE_FEATURE_FLAGS = "c4a1e5b7d903"
 
 
 async def test_the_feature_flags_migration_round_trips(migrated_engine: AsyncEngine) -> None:
-    # Proves (C3.1-T7, C3.1-D3): the migration goes down and up cleanly, and the run written BEFORE the upgrade
+    # Proves ([C3.1-T7: run record column exists], [C3.1-D3: where a run's flag record is kept]): the migration goes down and up cleanly, and the run written BEFORE the upgrade
     # (as production's existing runs are) is untouched by it: still there, `feature_flags` NULL. The row is
     # inserted at the previous revision because an upgrade of an empty table would pass even if the migration
     # added the column NOT NULL (which would fail on a table that has rows).

@@ -2,7 +2,7 @@
 
 `/health` is the liveness route (no database access); `/health/db` proves one round trip to Postgres. They are read
 in three sections: what `/health` returns, what `/health/db` returns and does when the database is down (against a
-real test database for success and a stand-in engine for failure), and what the OpenAPI document says about both (PQR1-15).
+real test database for success and a stand-in engine for failure), and what the OpenAPI document says about both ([PQR1-15: The health routes are the least polished code in the app]).
 """
 
 from types import TracebackType
@@ -21,7 +21,7 @@ from app.main import app
 
 async def test_health() -> None:
     # Proves: the app imports and starts, and the liveness route /health answers 200 with {"message": "up"} and the
-    # environment (C3-D6) without touching the database. /health/db, which does, is not unit-tested: it uses the app's own engine, the development
+    # environment ([C3-D6: health reports app_env]) without touching the database. /health/db, which does, is not unit-tested: it uses the app's own engine, the development
     # database, not `calendar_test`. Uses the same async client as the route tests (C2); `TestClient` was the last
     # user of the deprecated httpx-with-Starlette path.
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -32,7 +32,7 @@ async def test_health() -> None:
 
 
 async def test_health_reports_the_configured_environment(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C3-D6): `/health` returns the environment the process was configured with, read when the request
+    # Proves ([C3-D6: health reports app_env]): `/health` returns the environment the process was configured with, read when the request
     # arrives, so a wrong connection string is visible from outside. The value is patched to one `local` never
     # is: a route that hard-coded "local" would pass `test_health` above in every test run and fail here.
     monkeypatch.setattr(settings, "app_env", "staging")
@@ -43,11 +43,11 @@ async def test_health_reports_the_configured_environment(monkeypatch: pytest.Mon
 
 
 async def test_health_lists_the_feature_flags_outside_production(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C3.1-T8, C3.1-D16): outside production `/health` carries the effective flag values, so whoever
+    # Proves ([C3.1-T8: health carries feature flags], [C3.1-D16: health lists flags outside production]): outside production `/health` carries the effective flag values, so whoever
     # checks a deployment can see whether a switch is on without reading the dashboard. The expected dict is a
     # literal for the one registered flag, first at its default (off), then with its variable set (on): a route
     # that cached the dict at import, or hard-coded it, passes the first and fails the second.
-    # Needs `resolve_value` (C3.1-K1) to be filled in.
+    # Needs `resolve_value` ([C3.1-K1: flags.py resolve precedence gap]) to be filled in.
     monkeypatch.setattr(settings, "app_env", "staging")
     monkeypatch.delenv("FLAG_WORKER_SCHEDULED_RUNS", raising=False)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -57,8 +57,8 @@ async def test_health_lists_the_feature_flags_outside_production(monkeypatch: py
 
 
 async def test_health_hides_the_feature_flags_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C3.1-T8, C3.1-D16): in production `feature_flags` is `null`, present but empty of values. `/health`
-    # is public and stays unauthenticated after C10 (C10-D6: the deploy check needs it open), and whether the cron is
+    # Proves ([C3.1-T8: health carries feature flags], [C3.1-D16: health lists flags outside production]): in production `feature_flags` is `null`, present but empty of values. `/health`
+    # is public and stays unauthenticated after C10 ([C10-D6: guard covers every route but health]: the deploy check needs it open), and whether the cron is
     # armed is operational state. The key is still there (null, not absent) so a client tells "hidden" from "an older API". A route that always listed
     # the flags would pass the test above and fail this one. `settings.app_env` is patched, as in the test
     # above, so nothing about the database is involved.
@@ -70,8 +70,8 @@ async def test_health_hides_the_feature_flags_in_production(monkeypatch: pytest.
 
 
 async def test_health_still_answers_with_the_flags_when_nothing_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C3.1-T8): `/health` makes no database call, flags included: the app's engine is replaced by one
-    # that fails on any use, and the route still answers 200. It is Railway's deploy check (C3-D8), so a
+    # Proves ([C3.1-T8: health carries feature flags]): `/health` makes no database call, flags included: the app's engine is replaced by one
+    # that fails on any use, and the route still answers 200. It is Railway's deploy check ([C3-D8: Config as Code dropped]), so a
     # flag lookup that reached for the database would take the deploy check down with the database.
     monkeypatch.setattr(main, "engine", FailingEngine())
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -104,7 +104,7 @@ class FailingEngine:
 async def test_health_db_returns_its_body_after_one_round_trip(
     monkeypatch: pytest.MonkeyPatch, migrated_engine: AsyncEngine
 ) -> None:
-    # Proves (PQR1-15): `/health/db` makes a real round trip and answers 200 with its message. The app's own engine
+    # Proves ([PQR1-15: The health routes are the least polished code in the app]): `/health/db` makes a real round trip and answers 200 with its message. The app's own engine
     # points at the development database, so the suite's `migrated_engine` (on `calendar_test`) is patched in: the
     # route's one job, reaching Postgres, runs against Postgres and not a stand-in. Moving the `return` out of the
     # `async with` block must not drop the body.
@@ -116,7 +116,7 @@ async def test_health_db_returns_its_body_after_one_round_trip(
 
 
 async def test_health_db_lets_a_database_error_through(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (PQR1-15): a database failure is deliberately not caught in the route. It reaches FastAPI, which answers
+    # Proves ([PQR1-15: The health routes are the least polished code in the app]): a database failure is deliberately not caught in the route. It reaches FastAPI, which answers
     # 500, the signal a deploy check needs. A tidy-up that wrapped the block in `try/except` and returned a 200 "down"
     # body would turn that into a passing health check. `raise_app_exceptions=False` makes the client see the 500
     # that a real caller sees, instead of re-raising the error.
@@ -131,7 +131,7 @@ async def test_health_db_lets_a_database_error_through(monkeypatch: pytest.Monke
 
 
 def test_health_declares_the_health_response_model() -> None:
-    # Proves (C3.1-T8, C3.1-D16): `/health` is annotated `-> HealthResponse`, so /openapi.json (the source `make
+    # Proves ([C3.1-T8: health carries feature flags], [C3.1-D16: health lists flags outside production]): `/health` is annotated `-> HealthResponse`, so /openapi.json (the source `make
     # types` turns into the frontend's TypeScript) carries a `HealthResponse` with a string `message` and
     # `app_env` and a `feature_flags` that is a map of booleans or null. Expected shape is written out from the
     # plan's model; an unannotated route or the old `dict[str, str]` fails this.
@@ -148,7 +148,7 @@ def test_health_declares_the_health_response_model() -> None:
 
 
 def test_health_db_declares_a_string_map_response() -> None:
-    # Proves (PQR1-15): `/health/db` is annotated `-> dict[str, str]`, so FastAPI puts a typed 200 schema in
+    # Proves ([PQR1-15: The health routes are the least polished code in the app]): `/health/db` is annotated `-> dict[str, str]`, so FastAPI puts a typed 200 schema in
     # /openapi.json (the source `make types` turns into the frontend's TypeScript) instead of an empty one. Expected
     # value is FastAPI's own rendering of `dict[str, str]`, an object whose additional properties are strings; it is
     # not read from the code under test. An unannotated route fails this with a schema that has no `type`.

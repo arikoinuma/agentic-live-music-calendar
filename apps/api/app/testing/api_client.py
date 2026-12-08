@@ -7,7 +7,7 @@ loop. Two dependencies are replaced for the duration (`app.dependency_overrides`
 
   * `get_db` yields the test's session, which rides on a transaction the fixtures roll back, so a
     test's rows never outlive it and the route sees them without a commit.
-  * `get_now` returns a fixed instant, so "today" is whatever the test says (C2-D2).
+  * `get_now` returns a fixed instant, so "today" is whatever the test says ([C2-D2: clock injected, not frozen by env]).
 """
 
 import datetime

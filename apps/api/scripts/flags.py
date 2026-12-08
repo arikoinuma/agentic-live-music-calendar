@@ -8,13 +8,13 @@ Run from `apps/api` (or `make flags`, which passes `ARGS=` through):
     uv run python -m scripts.flags --write-ts    # regenerate apps/calendar/lib/flag-registry.ts
 
 HOW TO READ THIS
-  The registry itself is `app/flags.py` (C3.1-D6). This file never decides what a flag's value is; it renders the
+  The registry itself is `app/flags.py` ([C3.1-D6: is_enabled interface]). This file never decides what a flag's value is; it renders the
   registry (`registry_table`, `render_ts`), reports (`effective_report`) and checks it (`hygiene_problems`).
   `hygiene_problems` is a pure function of a registry and a source tree, so `app/tests/test_flag_hygiene.py` can run it over
   the real repository and over a synthetic tree that breaks every rule on purpose, which is how that test proves the
   checker is not vacuous (a scan that finds nothing passes by accident).
 
-THE CHECKS (C3.1-D18)
+THE CHECKS ([C3.1-D18: hygiene runs as pytest])
   1. Every `is_enabled(...)` call in `app/` and `agent_worker/` (tests, `app/testing/` and `app/flags.py` excluded) and
      every `isEnabled(...)` call in `apps/calendar` (tests and the two flag modules excluded) has a STRING-LITERAL
      first argument naming a registered flag that this code base reads. A non-literal argument fails, because a
@@ -23,7 +23,7 @@ THE CHECKS (C3.1-D18)
   3. `docs/dev/environments.md`'s feature-flag inventory (between `flags-inventory:start` and `flags-inventory:end`)
      names exactly the registered flags' variables.
 
-`--write-ts` is also run by `make types`, and `make contract-check` fails when the committed file is stale (C3.1-D17).
+`--write-ts` is also run by `make types`, and `make contract-check` fails when the committed file is stale ([C3.1-D17: TypeScript registry generation]).
 
 docs/dev/implementations/c3.1-feature-flags.md: C3.1-D17, C3.1-D18.
 """
@@ -56,7 +56,7 @@ class Read:
     path: Path
     line: int
     name: str | None
-    # How the flag was read. `is_enabled` is the one way the scan can check; anything else is reported (C3.1-CR1-2).
+    # How the flag was read. `is_enabled` is the one way the scan can check; anything else is reported ([C3.1-CR1-2: Python scan sees only one call name]).
     via: str = "is_enabled"
 
 
@@ -108,7 +108,7 @@ def render_ts(flags: Mapping[str, Flag]) -> str:
 
     `WebFlagName` is a union of the literal names whose surfaces include `web`, and `never` when there are none, so
     `isEnabled("worker.scheduled_runs")` does not type-check today: a flag only Python reads must not become callable
-    from the web (C3.1-D8, C3.1-D17).
+    from the web ([C3.1-D8: each flag names its readers], [C3.1-D17: TypeScript registry generation]).
     """
     entries = []
     for flag in flags.values():
@@ -187,7 +187,7 @@ def scan_web_reads(web_root: Path) -> list[Read]:
         if re.search(r"\.(test|spec)\.tsx?$", path.name):
             continue
         # The whole file at once, not line by line: a formatter wraps a call across lines, and the line number is
-        # recovered from the match offset (C3.1-CR1-1).
+        # recovered from the match offset ([C3.1-CR1-1: web scan reads line by line]).
         text = path.read_text()
         for call in _WEB_CALL.finditer(text):
             literal = _WEB_LITERAL.match(call.group("arg"))

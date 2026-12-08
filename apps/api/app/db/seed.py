@@ -13,7 +13,7 @@ The seed only inserts: running it again adds a venue that is new to the list
 and leaves the rest alone, and it never removes one. A database seeded before
 C2 therefore still has the Midway Saloon and Zhora Darling after `make seed`
 (and the worker still fetches them); `make db-reset` is how a developer gets
-the new list (C2-PR1-12).
+the new list ([C2-PR1-12: insert-only seed misses existing databases]).
 
 Flushes but does not commit: the caller owns the transaction, so the seed can
 be part of a larger one (and the tests can roll it back). scripts/seed.py
@@ -36,17 +36,17 @@ from app.enums import FetchStrategy
 # in the viewer's browser's zone (alpha-build-plan.md, B3).
 METRO_NAME = "Minneapolis/St. Paul"
 METRO_TIMEZONE = "America/Chicago"
-# The metro's short code in its web address: msp.<domain> (Dep-D3, C4-D3). Must match the shape rule and avoid the
+# The metro's short code in its web address: msp.<domain> ([Dep-D3: Three-letter metro slugs], [C4-D3: metro slug column rules]). Must match the shape rule and avoid the
 # reserved words (apps/calendar/lib/reserved-slugs.json); app/tests/test_metro_slug.py checks both.
 METRO_SLUG = "msp"
 
-# One venue list for every environment (Dep-D16, C2-D8): production's, and dev and
+# One venue list for every environment ([Dep-D16: One venue list for every environment, production's], C2-D8): production's, and dev and
 # staging hold a copy of it. Insert order assigns the ids, so don't reorder;
 # append new venues at the end.
 #
 # The Midway Saloon and Zhora Darling are out until they have a route: the venue
 # table has no active flag, so a seeded venue is fetched by the worker and listed by
-# the API. The Midway's page answers a bot check this project won't pass (A2.1-D3) and
+# the API. The Midway's page answers a bot check this project won't pass ([A2.1-D3: unreachable venues stay out of A2.1]) and
 # Zhora Darling's widget draws its listings client-side, so neither extracts anything
 # today. Add a venue by adding a row here and running `make seed` against each database.
 #
@@ -55,7 +55,7 @@ METRO_SLUG = "msp"
 # agent_worker/model_eval/labels.py's.
 #
 # fetch_strategy: only the HTTP path exists this phase (build plan section 8). The
-# two new rows are `http` as an ASSUMPTION, not a check (C2-D8): nobody has made a
+# two new rows are `http` as an ASSUMPTION, not a check ([C2-D8: seed's provisional venue list]): nobody has made a
 # plain GET to either page from a machine that can reach them. Confirm that the shows
 # are in the raw HTML, as the Midway comment did, and flip to BROWSER if they aren't.
 # Each entry: (venue name, URL of its live-music calendar page, how the agent
@@ -73,7 +73,7 @@ VENUES: list[tuple[str, str, FetchStrategy]] = [
     # (build plan section 8). Confirmed October 10, 2026 (A2.1): the page TEXT
     # still lists each show's date and acts, so the model route extracts those;
     # only the times (in the posters) wait for the image path. Terminal Bar stays
-    # in the list until Ari decides otherwise (Dep-D16).
+    # in the list until Ari decides otherwise ([Dep-D16: One venue list for every environment, production's]).
     ("The Terminal Bar", "https://terminalbarmn.com/live-music/", FetchStrategy.HTTP),
 ]
 

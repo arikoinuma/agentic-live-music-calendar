@@ -6,7 +6,7 @@ HOW TO READ THIS
   `fakes.FakeReader`.
 
   The read happens in `trace.audited`, before the reconcile node runs, not inside the node (a5-reconcile.md,
-  "Settled details"; A4-D1 already put async database work in the wrapper and kept node bodies plain functions).
+  "Settled details"; [A4-D1: async graph, sync node bodies] already put async database work in the wrapper and kept node bodies plain functions).
   That keeps `reconcile_node` testable with a hand-written list of stored shows and no database.
 
   **A read that fails stops the run.** The exception propagates out of the graph and `run_venue` closes the run.
@@ -14,7 +14,7 @@ HOW TO READ THIS
   duplicate of every show.
 
 WHAT IT RETURNS
-  Shows in a date range of every status (`removed` included: a returning show is found among them, A5-D7), each with
+  Shows in a date range of every status (`removed` included: a returning show is found among them, [A5-D7: re-listed removed show returns its row]), each with
   its lineup, and every artist as (id, name). One short, read-only session per call, like the audit writer's.
 
 docs/dev/implementations/a5-reconcile.md.

@@ -1,22 +1,22 @@
-"""Tests for how `main` wires page snapshots: the configuration check, the preflight, the start line (C9-T10).
+"""Tests for how `main` wires page snapshots: the configuration check, the preflight, the start line ([C9-T10: hosted start without Cloudflare C9-R2 refused]).
 
 HOW TO READ THIS
-  C9 adds two checks to `main` and one field to its start line, and C8-D6 pinned the ORDER of everything `main` does
+  C9 adds two checks to `main` and one field to its start line, and [C8-D6: order inside main] pinned the ORDER of everything `main` does
   (the endpoint and `MONGODB_URI` checks, then the scheduled-run gate, then the Atlas ping, then the start line). These
   tests pin where C9's pieces sit in that order:
 
     * `snapshot_config_problem` is a PURE check, so it sits with the other two before the gate: a skipped scheduled run
       with the flag off still exits 2 on a hosted service with no R2 settings, which is how a skip proves the service's
-      configuration is complete (C9-D8; production's skip proof at C11 will exercise it);
+      configuration is complete ([C9-D8: two checks in fixed order]; production's skip proof at C11 will exercise it);
     * `store.check()` is I/O, so it sits after the Atlas ping and before the start line: a wrong token stops the worker
       before any venue is fetched, and a run that stops there logs no start line (C9-D8).
 
   Nothing here reaches R2, MongoDB or Postgres. The tests replace `snapshot_store_from_settings` (the one module-level
   function `main` builds its store through, C9-D8) with a stand-in, and `configure_worker` pins the four `R2_*` settings
-  whatever a laptop's `.env` holds (C9-PR1-2). Stand-ins for the client and the log are in `main_stubs.py`. Expected
+  whatever a laptop's `.env` holds ([C9-PR1-2: main tests read real settings]). Stand-ins for the client and the log are in `main_stubs.py`. Expected
   exit codes and lines are written here from the plan.
 
-docs/dev/implementations/c9-r2-snapshots.md, C9-D2, C9-D8, C9-PR1-1, C9-PR1-2; c8-worker-on-railway.md, C8-D6.
+docs/dev/implementations/c9-r2-snapshots.md, [C9-D2: laptop runs without a bucket], C9-D8, [C9-PR1-1: C8 main tests not green unchanged], C9-PR1-2; c8-worker-on-railway.md, C8-D6.
 """
 
 from typing import Any
@@ -71,7 +71,7 @@ async def no_venues(*_: Any, **__: Any) -> int:
 
 
 # ---------------------------------------------------------------------------
-# The configuration check, before the gate (C9-D8)
+# The configuration check, before the gate ([C9-D8: two checks in fixed order])
 # ---------------------------------------------------------------------------
 
 
@@ -79,7 +79,7 @@ async def no_venues(*_: Any, **__: Any) -> int:
 async def test_a_hosted_start_with_no_r2_settings_returns_two(
     monkeypatch: pytest.MonkeyPatch, log: Log, trigger: str
 ) -> None:
-    # Proves (C9-D8, C9-D2): a HOSTED worker with none of the four R2 settings returns 2 and logs a sentence that names
+    # Proves ([C9-D8: two checks in fixed order], [C9-D2: laptop runs without a bucket]): a HOSTED worker with none of the four R2 settings returns 2 and logs a sentence that names
     # them, before any connection is made (the MongoDB client is one that raises if built). Under C9 a hosted worker
     # without a bucket would write fetch rows with no page behind them, so it refuses to start instead.
     configure_worker(monkeypatch, "staging")
@@ -96,7 +96,7 @@ async def test_a_hosted_start_with_no_r2_settings_returns_two(
 async def test_a_skipped_scheduled_run_still_requires_the_r2_settings(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C9-D8, C8-D6): with the scheduled-run flag OFF, a hosted worker missing one R2 setting still exits 2, not 0.
+    # Proves ([C9-D8: two checks in fixed order], [C8-D6: order inside main]): with the scheduled-run flag OFF, a hosted worker missing one R2 setting still exits 2, not 0.
     # The check is placed BEFORE the gate, like the model endpoint and `MONGODB_URI`, so a skipped run proves the
     # service is configured completely. If the check sat after the gate, a production cron service would "skip"
     # happily and fail only on the day someone armed it. This is the order trap the plan's Step 6 warns about.
@@ -112,7 +112,7 @@ async def test_a_skipped_scheduled_run_still_requires_the_r2_settings(
 async def test_a_skipped_scheduled_run_with_the_r2_settings_complete_still_exits_zero(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C9-D8, C8-D6): the same hosted worker with all four settings set and the flag off skips as before (exit 0,
+    # Proves ([C9-D8: two checks in fixed order], [C8-D6: order inside main]): the same hosted worker with all four settings set and the flag off skips as before (exit 0,
     # the one skip line) and touches no store: the preflight is I/O and sits after the gate, so a skipped run opens
     # nothing. A stand-in that raises if built would catch a preflight placed before the gate.
     configure_worker(monkeypatch, "staging")
@@ -129,12 +129,12 @@ async def test_a_skipped_scheduled_run_with_the_r2_settings_complete_still_exits
 
 
 # ---------------------------------------------------------------------------
-# The preflight, after the ping and before the start line (C9-D8)
+# The preflight, after the ping and before the start line ([C9-D8: two checks in fixed order])
 # ---------------------------------------------------------------------------
 
 
 async def test_a_failing_preflight_returns_two_with_no_start_line(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C9-D8, C9-D14): when `store.check()` fails (a wrong token, a wrong bucket) `main` logs the reason and its
+    # Proves ([C9-D8: two checks in fixed order], [C9-D14: failed write says what kind]): when `store.check()` fails (a wrong token, a wrong bucket) `main` logs the reason and its
     # `kind` and returns 2 BEFORE the start line and before any venue run, so a bad credential stops the worker
     # instead of failing every venue's snapshot mid-run. The Atlas ping has already succeeded (the store is checked
     # after it), and `run_all` is a stand-in that fails the test if reached.
@@ -157,7 +157,7 @@ async def test_a_failing_preflight_returns_two_with_no_start_line(monkeypatch: p
 
 
 async def test_the_preflight_comes_after_the_atlas_ping(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C9-D8, C8-D6): when MongoDB does not answer, `main` returns 2 at the ping and never builds the store, so C8's
+    # Proves ([C9-D8: two checks in fixed order], [C8-D6: order inside main]): when MongoDB does not answer, `main` returns 2 at the ping and never builds the store, so C8's
     # message for an unreachable Atlas is still the one an operator sees and the order C8 pinned has not moved.
     configure_worker(monkeypatch, "staging")
     monkeypatch.setattr(main, "AsyncMongoClient", DeadClient)
@@ -172,12 +172,12 @@ async def test_the_preflight_comes_after_the_atlas_ping(monkeypatch: pytest.Monk
 
 
 # ---------------------------------------------------------------------------
-# What the run reports and hands to the graph (C9-D2, C9-D6)
+# What the run reports and hands to the graph ([C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited])
 # ---------------------------------------------------------------------------
 
 
 async def test_a_laptop_with_no_r2_settings_runs_with_snapshots_off(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C9-D2): a local worker with none of the four settings runs, exits 0, and its start line says
+    # Proves ([C9-D2: laptop runs without a bucket]): a local worker with none of the four settings runs, exits 0, and its start line says
     # `snapshots="off"`, so the missing bucket is stated in the log and not silent. With the real
     # `snapshot_store_from_settings` (not replaced here) the store it builds is the one that writes nothing.
     configure_worker(monkeypatch, "local")
@@ -194,7 +194,7 @@ async def test_a_laptop_with_no_r2_settings_runs_with_snapshots_off(monkeypatch:
 async def test_a_configured_worker_names_its_bucket_and_hands_the_store_to_the_context(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C9-D2, C9-D6, C9-D8): a hosted worker's start line carries its bucket name in `snapshots`, its store is
+    # Proves ([C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited], [C9-D8: two checks in fixed order]): a hosted worker's start line carries its bucket name in `snapshots`, its store is
     # checked exactly once, and that same store object is the one on the `WorkerContext` that `run_all` receives, so
     # the graph writes to the bucket the log names. A `main` that built the store but left the context's default
     # in place would pass the first two and fail the third.
@@ -219,12 +219,12 @@ async def test_a_configured_worker_names_its_bucket_and_hands_the_store_to_the_c
 
 
 # ---------------------------------------------------------------------------
-# The real store builder (C9-D8)
+# The real store builder ([C9-D8: two checks in fixed order])
 # ---------------------------------------------------------------------------
 
 
 def test_the_store_builder_returns_a_real_store_only_when_all_four_are_set(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C9-D2, C9-D8): `snapshot_store_from_settings` returns the real store when the four settings are set and the
+    # Proves ([C9-D2: laptop runs without a bucket], [C9-D8: two checks in fixed order]): `snapshot_store_from_settings` returns the real store when the four settings are set and the
     # write-nothing store when they are not. Building the real store only constructs a boto3 client (no network), so this
     # needs no stand-in; the bucket on it is the one the settings name.
     from agent_worker.snapshots import S3SnapshotStore

@@ -1,4 +1,4 @@
-"""Tests that the folders of `agent_worker/model_eval/` mean what their names say (C5.1-D6), and that the paths they compute still resolve.
+"""Tests that the folders of `agent_worker/model_eval/` mean what their names say ([C5.1-D6: layering test enforces import rules]), and that the paths they compute still resolve.
 
 Milestone C5.1 (docs/dev/implementations/c5.1-model-eval-layout.md). The model evaluation lives inside `agent_worker/` but must stay
 apart from the code that runs on every scheduled fetch, and its two halves must stay apart from each other: `saved_run_reports/` only
@@ -44,7 +44,7 @@ def imported_modules(path: Path) -> set[str]:
 
 
 def test_nothing_that_runs_on_a_scheduled_fetch_imports_the_model_evaluation() -> None:
-    # Proves: C5.1-D6, the rule Ari asked the folder layout to make visible. The pipeline and the API are the code that runs when the
+    # Proves: [C5.1-D6: layering test enforces import rules], the rule Ari asked the folder layout to make visible. The pipeline and the API are the code that runs when the
     # agents fetch venues; the evaluation measures them from outside and is run by a person. If production code imported it, a
     # production deploy would need the labels and the scratch database tooling, and "what runs every time" would stop being answerable
     # from the folder. The tests and the evaluation itself are excluded (they are allowed to).
@@ -66,7 +66,7 @@ def test_nothing_that_runs_on_a_scheduled_fetch_imports_the_model_evaluation() -
 
 
 def test_saved_run_reports_never_import_labeled_page_runs() -> None:
-    # Proves: C5.1-D6. `saved_run_reports/` is the half that needs only a saved file, so it must run on a machine with no model and
+    # Proves: [C5.1-D6: layering test enforces import rules]. `saved_run_reports/` is the half that needs only a saved file, so it must run on a machine with no model and
     # no database (a reviewer's laptop reading a committed snapshot). Importing `labeled_page_runs` would drag in the graph, the
     # database driver and the scratch database code. The other direction is allowed: a run prints its summary with the reports.
     reports = MODEL_EVAL_DIR / "saved_run_reports"
@@ -83,7 +83,7 @@ def test_saved_run_reports_never_import_labeled_page_runs() -> None:
 
 
 def test_importing_the_reports_loads_nothing_from_labeled_page_runs() -> None:
-    # Proves: C5.1-D6 in the form that matters, "a report reads on a machine with no model or database". The check above sees only a
+    # Proves: [C5.1-D6: layering test enforces import rules] in the form that matters, "a report reads on a machine with no model or database". The check above sees only a
     # report module's OWN imports; a shared module (`run_eval`, `labels`, `scoring`, `legacy`) that a report imports could pull the
     # runners in one hop away and that check would still pass. A fresh interpreter imports the three report modules and lists what
     # got loaded, so the whole chain is judged. Expected: no `labeled_page_runs` module in `sys.modules`.

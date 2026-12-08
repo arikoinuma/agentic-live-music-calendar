@@ -10,8 +10,8 @@ which is unrelated to what a scenario does or what it should leave. It is not pa
 the guard that refuses to touch any database but the scratch one and imports no ORM, which keeps it short enough to audit. `reset`
 is destructive and relies on that guard having already run.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-PR1-5, C5-PR1-12); moved out of `two_run_scenarios.py` in code review
-round 2 (C5-CR2-4).
+docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 ([C5-D2: scratch Postgres scores the database], [C5-PR1-5: single-page columns scored against full label], [C5-PR1-12: serialisation and policy gaps]); moved out of `two_run_scenarios.py` in code review
+round 2 ([C5-CR2-4: move db_score section one out]).
 """
 
 from typing import Any
@@ -31,8 +31,8 @@ async def committed_extraction(factory: async_sessionmaker[AsyncSession], venue_
 
     A removed show is not "left" (soft delete). Acts are in `sequence_number` order, as the reader's lineup query orders them.
     Dates and times are ISO text and prices are floats, so the dict is JSON-serialisable (a `Decimal` would not be) and a
-    --rescore reads the same shape from a stored file (C5-PR1-12). The status is `scheduled`: the database cannot hold a
-    cancelled show, which is why the committed column is scored against `scoring.scheduled_only` (C5-PR1-5).
+    --rescore reads the same shape from a stored file ([C5-PR1-12: serialisation and policy gaps]). The status is `scheduled`: the database cannot hold a
+    cancelled show, which is why the committed column is scored against `scoring.scheduled_only` ([C5-PR1-5: single-page columns scored against full label]).
     """
     async with factory() as session:
         shows = (

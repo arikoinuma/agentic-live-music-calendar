@@ -9,8 +9,8 @@ added for a later milestone (C6's cost, C7's `stopped` and `confidence_disagree`
 How to read it: `aggregate` at the bottom shows the shape; the helpers above it are one block each (`_column`, `_gate`, `_retry`,
 `_validation`, `_per_fixture`). Page arithmetic (`scoring.summed`, `scoring.headline_rates`) stays in `scoring.py`.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 3 (C5-D1, C5-D7); moved out of `run_labeled_pages.py` in code review round 2
-(C5-CR2-1).
+docs/dev/implementations/c5-pipeline-eval-harness.md, Step 3 ([C5-D1: one harness or two], [C5-D7: per-attempt scoring of final state]); moved out of `run_labeled_pages.py` in code review round 2
+([C5-CR2-1: move aggregate to pure module]).
 """
 
 from collections import Counter
@@ -47,14 +47,14 @@ def _column(scores: list[scoring.PageScore]) -> dict[str, Any]:
 def _scored_in(records: list[dict[str, Any]], column: str) -> list[dict[str, Any]]:
     """The runs a column is scored over. The committed column leaves out a run flagged `committed_scored: False`: the second run
     of a SEQUENCE or OVERLAP scenario, whose rows include an earlier page's shows (correctly), which scored against the second
-    page's label alone would all be invented shows. The scenario's own `database_score` is the right measure for those (C5-CR1-1)."""
+    page's label alone would all be invented shows. The scenario's own `database_score` is the right measure for those ([C5-CR1-1: sequence second run counts committed rows])."""
     if column != "committed":
         return records
     return [r for r in records if r.get("committed_scored", True)]
 
 
 def _gate(records: list[dict[str, Any]], labels: Mapping[str, PageLabel], column: str) -> dict[str, Any]:
-    """Ari's standard (`scoring.gate`) over the GATED pages of one column, every run counted (A2.1-D1: every run must pass)."""
+    """Ari's standard (`scoring.gate`) over the GATED pages of one column, every run counted ([A2.1-D1: accuracy standard and how it is scored]: every run must pass)."""
     by_run: dict[int, list[scoring.PageScore | scoring.PageFailure]] = {}
     for r in _scored_in(records, column):
         label = labels.get(r["fixture"])
@@ -92,7 +92,7 @@ def _retry(records: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def _validation(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Validation recall over EVERY attempt (C5-D7): each attempt's errors joined to that attempt's own findings."""
+    """Validation recall over EVERY attempt ([C5-D7: per-attempt scoring of final state]): each attempt's errors joined to that attempt's own findings."""
     pairs = []
     fired: Counter[str] = Counter()
     disagree = confidence_disagree = stopped = 0
@@ -102,7 +102,7 @@ def _validation(records: list[dict[str, Any]]) -> dict[str, Any]:
             fired.update(validation_recall.findings_fired(findings))
             if a["errors"] != a["recorded_errors"]:
                 disagree += 1
-            # C7-PR1-4, C7-CR1-7: compared wherever the attempt carries `recorded_confidence`. A fresh C7 run always does (None on
+            # [C7-PR1-4: recorded confidence defaults to None], [C7-CR1-7: honesty points in log and self-check]: compared wherever the attempt carries `recorded_confidence`. A fresh C7 run always does (None on
             # the structured route is a recorded None, and a recompute that gives a number there is a drift). A file recorded before
             # C7 has no such key, and a rescore cannot add one (the staging document does not hold it), so it is skipped rather than
             # read as a drift in validate_node that is not there.
@@ -122,7 +122,7 @@ def _validation(records: list[dict[str, Any]]) -> dict[str, Any]:
         "recall": tally.recall,
         "by_kind": tally.by_kind,
         "findings_fired": dict(fired),
-        # C5-F14, adopted by C7-D8: errors on an attempt that failed for ANY reason, a finding or not. A forced run fails every
+        # [C5-F14: validation recall undercounts retries], adopted by [C7-D8: validation ideas handed on from C5]: errors on an attempt that failed for ANY reason, a finding or not. A forced run fails every
         # model-judged attempt for low confidence, which is no finding, so without this column "silent" swallows everything.
         "stopped": stopped,
         # C5-PR1-6: the recomputed error findings should equal the recorded ones; any attempt where they don't is counted.

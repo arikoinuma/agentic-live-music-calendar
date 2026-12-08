@@ -1,7 +1,7 @@
 """The two-run database scenarios and what the database should hold after them (the "committed" half of the C5 harness).
 
 What this is: a page run through the graph ends with rows in Postgres. This module runs the two-run SCENARIOS the plan asks for,
-states what the database SHOULD hold after each (`expected_rows`, C5-K3), and scores the rows actually left against that
+states what the database SHOULD hold after each (`expected_rows`, [C5-K3: what database holds after scenarios]), and scores the rows actually left against that
 (`score_database`). Reading and clearing those rows is `scratch_calendar_rows.py` (the helpers here call it); the runners that drive many
 pages are `run_labeled_pages.py`.
 
@@ -13,7 +13,7 @@ How to read it, top to bottom:
    They stay in this file beside the scenarios on purpose: `_perturb`'s three damages and `_expected_counts`' "one insert, one
    update, one remove" are two halves of one rule, and change together.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-D6, C5-PR1-3, C5-PR1-4, C5-PR1-5).
+docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 ([C5-D2: scratch Postgres scores the database], [C5-D6: re-mark second item], [C5-PR1-3: perturbed scenario update count wrong], [C5-PR1-4: C5-K3 rule after sequence does not hold], [C5-PR1-5: single-page columns scored against full label]).
 """
 
 import datetime
@@ -51,7 +51,7 @@ class Scenario(StrEnum):
 
 class ScenarioNotRunnableError(ValueError):
     """The first run left the database in a state the scenario cannot build on (it escalated and committed nothing). That is an
-    outcome of the model, not an infrastructure failure: the scenario is reported as not run (C5-CR1-2)."""
+    outcome of the model, not an infrastructure failure: the scenario is reported as not run ([C5-CR1-2: perturbed scenario crashes evaluation])."""
 
 
 @dataclass(frozen=True)
@@ -72,7 +72,9 @@ class ScenarioResult:
     expected_counts: dict[str, int] | None
     count_differences: list[str]
     perturbation: dict[str, Any] | None
-    not_run: str | None = None  # why the second run did not happen (C5-CR1-2); `runs` then holds the first run only
+    not_run: str | None = (
+        None  # why the second run did not happen ([C5-CR1-2: perturbed scenario crashes evaluation]); `runs` then holds the first run only
+    )
     model_changed: bool = False  # the model read the page differently on run 2, so its counts are not a reconcile check
 
 
@@ -84,7 +86,7 @@ async def _perturb(factory: async_sessionmaker[AsyncSession], venue_id: int) -> 
     """Damage the venue's rows the way a stale or hand-edited database would be, in three independent ways.
 
     1. The first row with a start time gets that time set to NULL: the next run sees "a time that appears later", an UPDATE.
-       (Changing a non-null time would be a remove plus an insert, A5-D3, and never measure an update.)
+       (Changing a non-null time would be a remove plus an insert, [A5-D3: an untimed show matches its stored twin], and never measure an update.)
     2. The last other row is deleted, its lineup first (foreign key): the next run must INSERT it again.
     3. A stale row is added inside the window with no lineup: the next run must REMOVE it (soft delete). It goes on the latest date
        the model actually listed (taken from the stored rows, not the label): reconcile never removes a row on a date where a
@@ -261,13 +263,13 @@ async def run_scenario(
 def expected_rows(scenario: Scenario, first: PageLabel, second: PageLabel | None) -> list[LabelledShow]:
     """The shows a perfect pipeline would leave in the database after the scenario's second run (from the LABELS, never from
     running the pipeline)."""
-    # What the database should hold after the second run is not "the second page's labels" (C5-K3). Reconcile soft-deletes only
-    # inside the window the second fetch covered: from that fetch's date to the latest date the page evidences (A5-D1;
+    # What the database should hold after the second run is not "the second page's labels" ([C5-K3: what database holds after scenarios]). Reconcile soft-deletes only
+    # inside the window the second fetch covered: from that fetch's date to the latest date the page evidences ([A5-D1: how far the page reaches];
     # `reconcile.covered_window` and `removed_by_absence`). So after a SEQUENCE or OVERLAP the first page's shows outside that
     # window survive, those inside it that the second page no longer lists are gone, and a show both pages list is one row, not
     # two. The window's end counts the dates of labelled non-shows too, because an excluded no-act listing extends what the page
     # evidences. After a PERTURBED run the stale row is gone and the rest equals the labels. A labelled cancelled or postponed
-    # show is absent, since `ShowStatus` has no such value and reconcile skips it (A2.1-D12, `reconcile.Action.SKIP`), which is
+    # show is absent, since `ShowStatus` has no such value and reconcile skips it ([A2.1-D12: cancelled and postponed listings], `reconcile.Action.SKIP`), which is
     # what `scoring.scheduled_only` removes. Everything here comes from the LABELS, never from running the pipeline, so the
     # expectation cannot inherit a bug from the code it checks.
     first_live = scoring.scheduled_only(first).shows

@@ -225,6 +225,83 @@ def first_mention_misses(path, lines, definitions):
     return misses
 
 
+def code_blocks(text):
+    """Return comment blocks in Python source as lists of (line, start, end) text spans.
+
+    Convention (conventions.md, "Where and how often a citation carries a gloss"): a block is a run of
+    consecutive full-line `#` comments, a trailing `#` comment, or one docstring. Only comments and
+    docstrings are blocks; other string literals are data and are not scanned.
+    """
+    import ast
+    import io
+    import tokenize
+
+    lines = text.split("\n")
+    blocks = []
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, IndentationError, SyntaxError):
+        return blocks
+    run = []  # consecutive full-line comments
+    for tok in tokens:
+        if tok.type != tokenize.COMMENT:
+            continue
+        line_no, col = tok.start
+        full_line = lines[line_no - 1][:col].strip() == ""
+        if full_line:
+            if run and run[-1][0] == line_no - 1:
+                run.append((line_no, col, len(lines[line_no - 1])))
+            else:
+                if run:
+                    blocks.append(run)
+                run = [(line_no, col, len(lines[line_no - 1]))]
+        else:
+            if run:
+                blocks.append(run)
+                run = []
+            blocks.append([(line_no, col, len(lines[line_no - 1]))])
+    if run:
+        blocks.append(run)
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return blocks
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            body = node.body
+            if body and isinstance(body[0], ast.Expr) and isinstance(getattr(body[0], "value", None), ast.Constant) and isinstance(body[0].value.value, str):
+                d = body[0]
+                blocks.append([(ln, 0, len(lines[ln - 1])) for ln in range(d.lineno, d.end_lineno + 1)])
+    return blocks
+
+
+def code_first_mention_misses(path, text, definitions):
+    """Return (line, start, end, key) for each bare first mention of a defined ID in a comment block."""
+    scope = scope_of(path)
+    lines = text.split("\n")
+    misses = []
+    for block in code_blocks(text):
+        seen = set()
+        for ln, start, end in block:
+            seg = lines[ln - 1][start:end]
+            for m in CITATION.finditer(seg):
+                seen.add(key_for(m.group(1), scope))
+        for ln, start, end in block:
+            seg = lines[ln - 1][start:end]
+            blanked = CITATION.sub(lambda m: " " * len(m.group(0)), seg)
+            for m in BARE.finditer(blanked):
+                key = key_for(m.group(1), scope)
+                if key not in definitions or definitions[key][1] == path or key in seen:
+                    continue
+                # A block that opens with its own label (`# A5-K1: …`) is a heading, not a citation.
+                first = block[0] == (ln, start, end) and blanked[:m.start()].strip(" #\t") == ""
+                if first and blanked[m.end():m.end() + 1] == ":":
+                    continue
+                misses.append((ln, m.start() + start, m.end() + start, key))
+                seen.add(key)
+    return misses
+
+
 def main(argv):
     strict = "--strict" in argv
     first_mentions = "--first-mentions" in argv
@@ -273,9 +350,13 @@ def main(argv):
 
     misses = []
     if first_mentions:
-        for path in files:  # docs only: code comments are not checked yet
+        for path in files:
             for ln, key in first_mention_misses(path, texts[path], definitions):
                 misses.append(f"{path}:{ln}  {key}: first mention in its section has no gloss")
+        for path in sorted(code):
+            text = "\n".join(texts[path])
+            for ln, _s, _e, key in code_first_mention_misses(path, text, definitions):
+                misses.append(f"{path}:{ln}  {key}: first mention in its comment block has no gloss")
         print(f"first mentions without a gloss: {len(misses)}")
         for m in misses:
             print(m)

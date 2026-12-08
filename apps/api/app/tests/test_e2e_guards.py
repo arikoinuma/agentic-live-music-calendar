@@ -1,4 +1,4 @@
-"""The end-to-end harness's own safety checks (C2-D7, C2-M10).
+"""The end-to-end harness's own safety checks ([C2-D7: e2e job gets own database], [C2-M10: e2e database name not guarded]).
 
 No database. The e2e job drops and recreates a database and starts the real API on a frozen clock. These
 tests pin the guards that stop it ever doing that to the wrong database, or running unfrozen.
@@ -33,7 +33,7 @@ def test_a_local_calendar_e2e_database_is_accepted(host: str) -> None:
 
 @pytest.mark.parametrize("name", ["calendar_dev", "calendar_test", "postgres", "calendar", "calendar_e2e_2"])
 def test_any_other_database_name_is_refused(name: str) -> None:
-    # Proves (C2-M10): only the exact name `calendar_e2e` passes, so a stray DATABASE_URL (the laptop's `.env` points
+    # Proves ([C2-M10: e2e database name not guarded]): only the exact name `calendar_e2e` passes, so a stray DATABASE_URL (the laptop's `.env` points
     # at calendar_dev, and once pointed at Neon) can't have its database dropped. The names include the neighbours a
     # typo or a prefix match would let through.
     with pytest.raises(UnsafeE2eDatabaseError, match="calendar_e2e"):
@@ -42,7 +42,7 @@ def test_any_other_database_name_is_refused(name: str) -> None:
 
 @pytest.mark.parametrize("host", ["ep-cool-123.us-east-2.aws.neon.tech", "db.internal", "10.0.0.5"])
 def test_a_non_local_host_is_refused_even_with_the_right_name(host: str) -> None:
-    # Proves (C2-M10): the right name on a remote host is still refused. The hosted database could carry the name; the
+    # Proves ([C2-M10: e2e database name not guarded]): the right name on a remote host is still refused. The hosted database could carry the name; the
     # host is the check that keeps `DROP DATABASE` on this machine.
     with pytest.raises(UnsafeE2eDatabaseError, match="local"):
         check_e2e_database_url(make_url(f"postgresql+asyncpg://u:p@{host}:5432/{E2E_DB_NAME}"))
@@ -68,7 +68,7 @@ def _no_leftover_clock_override() -> Iterator[None]:
 
     Importing `app.testing.e2e_app` successfully pins the shared app's clock for the rest of the session. These tests
     expect the import to fail, but a failure of that expectation must not become a confusing, order-dependent failure
-    elsewhere (C2-CR1-9).
+    elsewhere ([C2-CR1-9: ambient DATABASE_URL in a test]).
     """
     yield
     app.dependency_overrides.pop(get_now, None)
@@ -84,9 +84,9 @@ def test_the_e2e_app_will_not_start_without_its_pin(monkeypatch: pytest.MonkeyPa
 
 
 def test_the_e2e_app_will_not_start_on_another_database(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C2-M10): even with its pin, importing the entry module fails when the process's DATABASE_URL names
+    # Proves ([C2-M10: e2e database name not guarded]): even with its pin, importing the entry module fails when the process's DATABASE_URL names
     # something other than `calendar_e2e`. The setting is replaced with the dev database's name, which is the situation
-    # a developer's `.env` creates, so the test doesn't depend on whatever this shell exported (C2-CR1-9).
+    # a developer's `.env` creates, so the test doesn't depend on whatever this shell exported ([C2-CR1-9: ambient DATABASE_URL in a test]).
     monkeypatch.setenv("E2E_API_FROZEN_NOW", "2026-09-28T17:00:00Z")
     monkeypatch.setattr(settings, "database_url", "postgresql+asyncpg://u:p@127.0.0.1:5432/calendar_dev")
     with pytest.raises(UnsafeE2eDatabaseError):

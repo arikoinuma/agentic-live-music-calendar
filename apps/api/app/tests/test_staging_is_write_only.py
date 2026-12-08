@@ -1,4 +1,4 @@
-"""Nothing in production code reads an `extraction_staging` document back (C3-D10).
+"""Nothing in production code reads an `extraction_staging` document back ([C3-D10: lower environments get data differently]).
 
 HOW TO READ THIS
   A copy of production's Postgres (Neon's "reset from parent") carries `audit_log.detail` values that name MongoDB
@@ -42,7 +42,7 @@ def mongo_reads(source: str) -> list[tuple[int, str]]:
     `find` is read as a collection call when its arguments look like a query: none at all, a dict literal, or any
     keyword argument (`filter=`, `projection=`, `sort=`, `limit=`). `text.find(key)` passes a plain name and is
     not flagged. That is a heuristic, and `test_the_matcher_catches_find_on_a_collection` pins what it does catch
-    (C3-CR1-2).
+    ([C3-CR1-2: write-only test misses find calls]).
     """
     found = []
     for node in ast.walk(ast.parse(source)):
@@ -67,7 +67,7 @@ def _production_modules() -> list[Path]:
 
 
 def test_no_production_module_calls_a_mongodb_read_method() -> None:
-    # Proves (C3-D10): no production module calls a method that reads documents from MongoDB, so a dangling
+    # Proves ([C3-D10: lower environments get data differently]): no production module calls a method that reads documents from MongoDB, so a dangling
     # staging id in a copied `audit_log.detail` is never dereferenced. The eval harness and `local_test.py` are
     # manual tools and are excluded by name, as in `test_no_testing_imports.py`.
     offenders = [
@@ -79,7 +79,7 @@ def test_no_production_module_calls_a_mongodb_read_method() -> None:
 
 
 def test_the_matcher_catches_find_on_a_collection() -> None:
-    # Proves (C3-CR1-2): the scan flags the read a replay tool would most likely write, `find` on the staging
+    # Proves ([C3-CR1-2: write-only test misses find calls]): the scan flags the read a replay tool would most likely write, `find` on the staging
     # collection, in the shapes pymongo accepts (a filter dict, keyword arguments, an async cursor), and leaves
     # `str.find` alone. Without this, a guard that never fires would look the same as a guard that works.
     reads = [
@@ -96,7 +96,7 @@ def test_the_matcher_catches_find_on_a_collection() -> None:
 
 
 def test_the_stager_interface_can_only_write() -> None:
-    # Proves (C3-D10): the interface the graph holds for MongoDB has one method, `stage`, so a node cannot read
+    # Proves ([C3-D10: lower environments get data differently]): the interface the graph holds for MongoDB has one method, `stage`, so a node cannot read
     # a staging document back through it. Adding a getter to `Stager` turns this red and forces the question.
     methods = {name for name in vars(Stager) if not name.startswith("_")}
     assert methods == {"stage"}

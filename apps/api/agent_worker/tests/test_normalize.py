@@ -1,6 +1,6 @@
 """Tests for the A2.1 helpers in `agent_worker/normalize.py`: the year rule and text folding.
 
-`infer_year` is A2.1-D13 of docs/dev/implementations/a2.1-extraction-reliability.md: the model is
+`infer_year` is [A2.1-D13: supplying the year in code] of docs/dev/implementations/a2.1-extraction-reliability.md: the model is
 never trusted with a year a page may not state (Mortimer's states none; the model guessed
 2024). Code sets it from the fetch date instead. `fold_text` is the one spelling-normaliser
 shared by the act splitter's title cross-check and the eval's scorer, so "The Dan’s" and
@@ -24,7 +24,7 @@ D = datetime.date
 
 
 # ---------------------------------------------------------------------------
-# infer_year (A2.1-D13)
+# infer_year ([A2.1-D13: supplying the year in code])
 # ---------------------------------------------------------------------------
 
 
@@ -50,7 +50,7 @@ D = datetime.date
 def test_infer_year_sets_the_year_from_the_fetch_date(
     fetched: datetime.date, listed: datetime.date, expected: datetime.date
 ) -> None:
-    # Proves: A2.1-D13's rule, case by case, including both year boundaries. The listed year
+    # Proves: [A2.1-D13: supplying the year in code]'s rule, case by case, including both year boundaries. The listed year
     # (2024 here, what the model guessed for Mortimer's) is ignored on purpose: the rule
     # overrides the model's year even where a page states one, because on a page of
     # upcoming listings the rule gives the same answer and removes a class of guess.
@@ -59,7 +59,7 @@ def test_infer_year_sets_the_year_from_the_fetch_date(
 
 def test_infer_year_leaves_an_impossible_leap_day_alone() -> None:
     # Proves: a Feb 29 the chosen year doesn't have (2027) doesn't raise. The model's date
-    # is returned unchanged and A3's plausibility check is the backstop (plan, A2.1-D13 tests).
+    # is returned unchanged and A3's plausibility check is the backstop (plan, [A2.1-D13: supplying the year in code] tests).
     assert infer_year(D(2024, 2, 29), D(2026, 10, 10)) == D(2024, 2, 29)
 
 
@@ -83,7 +83,7 @@ def test_infer_year_leaves_an_impossible_leap_day_alone() -> None:
 )
 def test_fold_text_makes_spelling_variants_equal(raw: str, folded: str) -> None:
     # Proves: the variants that appear between a page, its JSON-LD and a model's echo all
-    # fold to one form (A2.1-PR1-5: NFKC alone leaves "Dan’s" != "Dan's"). Case is
+    # fold to one form ([A2.1-PR1-5: normalise_act misses typographic punctuation]: NFKC alone leaves "Dan’s" != "Dan's"). Case is
     # folded too, because act names are compared, not displayed, after folding.
     assert fold_text(raw) == folded
 

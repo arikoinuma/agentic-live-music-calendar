@@ -4,11 +4,11 @@ HOW TO READ THIS
   The real app (`app.main.app`), called in-process with `httpx.ASGITransport`, with a secret configured by patching
   `settings` for the test. The autouse fixture in `apps/api/conftest.py` clears it again, so no other test is guarded.
 
-  1. The refusal itself (C10-T1): no header, a wrong header, a non-ASCII header.
-  2. What a refusal skips (C10-T2): the database and query validation.
-  3. Coverage (C10-T3): every operation the app documents, so a route added later cannot ship open.
-  4. The lifespan (C10-T6) and the fail-closed fallback (C10-T7): a hosted API cannot run open.
-  5. `/health` stays open and says nothing secret (C10-D6, C10-D14).
+  1. The refusal itself ([C10-T1: wrong or missing header refused]): no header, a wrong header, a non-ASCII header.
+  2. What a refusal skips ([C10-T2: refusal before database and validation]): the database and query validation.
+  3. Coverage ([C10-T3: every operation guarded except health]): every operation the app documents, so a route added later cannot ship open.
+  4. The lifespan ([C10-T6: lifespan refuses hosted start without secret]) and the fail-closed fallback ([C10-T7: fail closed past start-up]): a hosted API cannot run open.
+  5. `/health` stays open and says nothing secret ([C10-D6: guard covers every route but health], [C10-D14: health stays open and unchanged]).
 
   The tests that only refuse use a stand-in for `get_db` that records its calls, so no database is needed. Only the
   accepting test (the right header answering 200) reads the sample world from Postgres, and skips without it.
@@ -31,7 +31,7 @@ SECRET = "a-test-secret-that-is-at-least-32-characters-long"
 HEADER = SHARED_SECRET_HEADER.encode()
 REFUSAL = {"detail": "Missing or invalid API secret"}
 
-# The one operation that is open: Railway's deploy check and the status page need it with no header (C10-D6). Written
+# The one operation that is open: Railway's deploy check and the status page need it with no header ([C10-D6: guard covers every route but health]). Written
 # by hand, never computed, so a route that wrongly joined it is a red test and not a silent exemption.
 OPEN = {("GET", "/health")}
 
@@ -69,7 +69,7 @@ async def client() -> AsyncIterator[AsyncClient]:
         yield c
 
 
-# --- 1. the refusal (C10-T1) -------------------------------------------------------------------------------------------
+# --- 1. the refusal ([C10-T1: wrong or missing header refused]) -------------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize(
@@ -85,7 +85,7 @@ async def client() -> AsyncIterator[AsyncClient]:
 async def test_a_request_without_the_right_secret_is_refused_the_same_way(
     guarded: None, db_calls: list[str], client: AsyncClient, headers: dict[bytes, bytes]
 ) -> None:
-    # Proves (C10-T1, the deployment plan's first C10 test; C10-D7): with a secret configured, a request with no header,
+    # Proves ([C10-T1: wrong or missing header refused], the deployment plan's first C10 test; [C10-D7: credential is raw custom header]): with a secret configured, a request with no header,
     # a wrong one or an unreadable one is refused with the same 401 and the same body, so a caller cannot tell "absent"
     # from "wrong", and none of them is a 500 (the non-ASCII row is the `compare_digest`-on-`str` crash).
     response = await client.get("/metro", headers=headers)
@@ -94,21 +94,21 @@ async def test_a_request_without_the_right_secret_is_refused_the_same_way(
 
 
 async def test_the_right_secret_reaches_the_route(guarded: None, sample_client: AsyncClient) -> None:
-    # Proves (C10-T1, C10-D6): the guard lets the right value through and the route answers as it always did, so the
+    # Proves ([C10-T1: wrong or missing header refused], [C10-D6: guard covers every route but health]): the guard lets the right value through and the route answers as it always did, so the
     # refusals above are not a guard that refuses everything. Reads the sample world from Postgres.
     response = await sample_client.get("/metro", headers={SHARED_SECRET_HEADER: SECRET})
     assert response.status_code == 200
     assert response.json()["slug"] == "msp"
 
 
-# --- 2. what a refusal skips (C10-T2) ----------------------------------------------------------------------------------
+# --- 2. what a refusal skips ([C10-T2: refusal before database and validation]) ----------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("path", ["/shows?start=garbage", "/venues/0", "/health/db"])
 async def test_a_refusal_comes_before_validation_and_before_the_database(
     guarded: None, db_calls: list[str], client: AsyncClient, path: str
 ) -> None:
-    # Proves (C10-T2, C10-D6): an unauthenticated caller gets 401 even for a request that would be a 422, so it learns
+    # Proves ([C10-T2: refusal before database and validation], [C10-D6: guard covers every route but health]): an unauthenticated caller gets 401 even for a request that would be a 422, so it learns
     # nothing about the routes' parameters, and the database is never opened for it (Neon is not woken by a stranger).
     # `/health/db` is here because it does its own database round trip and must carry the guard on its decorator.
     response = await client.get(path)
@@ -116,13 +116,13 @@ async def test_a_refusal_comes_before_validation_and_before_the_database(
     assert db_calls == []
 
 
-# --- 3. coverage (C10-T3) ----------------------------------------------------------------------------------------------
+# --- 3. coverage ([C10-T3: every operation guarded except health]) ----------------------------------------------------------------------------------------------
 
 
 async def test_every_documented_operation_is_guarded_except_health(
     guarded: None, db_calls: list[str], client: AsyncClient
 ) -> None:
-    # Proves (C10-T3, C10-D6): fail-closed for routes added later. It reads the operations the app documents in
+    # Proves ([C10-T3: every operation guarded except health], [C10-D6: guard covers every route but health]): fail-closed for routes added later. It reads the operations the app documents in
     # `/openapi.json`, sends each with no header, and expects 401 from all of them except the hand-written OPEN set.
     # It goes through behavior and not `app.routes` because FastAPI 0.162 keeps an included router as a lazy object
     # there (the routes are not `APIRoute`s), so a walk over `app.routes` would see two routes and pass while
@@ -144,12 +144,12 @@ async def test_every_documented_operation_is_guarded_except_health(
     assert db_calls == []
 
 
-# --- 4. the lifespan and the fail-closed fallback (C10-T6, C10-T7) ---------------------------------------------------------
+# --- 4. the lifespan and the fail-closed fallback ([C10-T6: lifespan refuses hosted start without secret], [C10-T7: fail closed past start-up]) ---------------------------------------------------------
 
 
 async def test_a_hosted_api_refuses_to_start_without_a_good_secret(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C10-T6, C10-D9): the lifespan raises on a hosted `APP_ENV` with no secret, and with a short one, so a
-    # deploy with a forgotten variable fails (Railway keeps the previous deployment, C10-U3) instead of serving an open
+    # Proves ([C10-T6: lifespan refuses hosted start without secret], [C10-D9: unset secret serves openly locally only]): the lifespan raises on a hosted `APP_ENV` with no secret, and with a short one, so a
+    # deploy with a forgotten variable fails (Railway keeps the previous deployment, [C10-U3: lifespan failure keeps old deployment]) instead of serving an open
     # API. `ASGITransport` never runs the lifespan, so this is the only test that does.
     monkeypatch.setattr(settings, "app_env", "staging")
     monkeypatch.setattr(settings, "api_shared_secret", None)
@@ -170,8 +170,8 @@ async def test_a_hosted_api_refuses_to_start_without_a_good_secret(monkeypatch: 
 async def test_the_lifespan_starts_when_the_secret_is_good_or_the_environment_is_a_laptop(
     monkeypatch: pytest.MonkeyPatch, app_env: str, secret: str | None
 ) -> None:
-    # Proves (C10-T6, C10-D9): the refusal is not a lifespan that always raises. A hosted API with a good secret
-    # starts, and a laptop starts with or without one: the `local` exemption is decided in the lifespan alone (C10-PR1-7),
+    # Proves ([C10-T6: lifespan refuses hosted start without secret], [C10-D9: unset secret serves openly locally only]): the refusal is not a lifespan that always raises. A hosted API with a good secret
+    # starts, and a laptop starts with or without one: the `local` exemption is decided in the lifespan alone ([C10-PR1-7: local skip makes C10-K2 branch dead]),
     # so this is its only test, and a lifespan that forgot the exemption would stop `make dev`.
     monkeypatch.setattr(settings, "app_env", app_env)
     monkeypatch.setattr(settings, "api_shared_secret", None if secret is None else SecretStr(secret))
@@ -182,7 +182,7 @@ async def test_the_lifespan_starts_when_the_secret_is_good_or_the_environment_is
 async def test_a_hosted_api_with_no_secret_still_refuses_requests(
     monkeypatch: pytest.MonkeyPatch, db_calls: list[str], client: AsyncClient
 ) -> None:
-    # Proves (C10-T7, C10-D9's belt and braces): if a hosted process somehow got past start-up with no secret, the
+    # Proves ([C10-T7: fail closed past start-up], [C10-D9: unset secret serves openly locally only]'s belt and braces): if a hosted process somehow got past start-up with no secret, the
     # guard itself fails closed (401) and does not read "unset" as "open". Only `local` may be open.
     monkeypatch.setattr(settings, "app_env", "staging")
     monkeypatch.setattr(settings, "api_shared_secret", None)
@@ -191,11 +191,11 @@ async def test_a_hosted_api_with_no_secret_still_refuses_requests(
     assert db_calls == []
 
 
-# --- 5. /health stays open and says nothing secret (C10-D6, C10-D14) -----------------------------------------------------------
+# --- 5. /health stays open and says nothing secret ([C10-D6: guard covers every route but health], [C10-D14: health stays open and unchanged]) -----------------------------------------------------------
 
 
 async def test_health_is_open_and_never_echoes_the_secret(guarded: None, client: AsyncClient) -> None:
-    # Proves (C10-D6, C10-D14): Railway's deploy check calls `/health` with no header and must get 200, and the body
+    # Proves ([C10-D6: guard covers every route but health], [C10-D14: health stays open and unchanged]): Railway's deploy check calls `/health` with no header and must get 200, and the body
     # carries no trace of the secret even though one is configured.
     response = await client.get("/health")
     assert response.status_code == 200
