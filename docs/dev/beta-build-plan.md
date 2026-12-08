@@ -146,6 +146,45 @@ Venues the alpha's fetch and extraction can't read yet. A2.1 found each case in 
 
 **Scope (Ari, December 8, 2026).** Beta2 adds the metro's venues, a list of about 6 to 10 that Ari supplies, and builds only the readers those sites need. The items below stay as written, but each is built only when a venue on the list needs it. Rules for the list, from the requirements ([Req-VEN-8: venues chosen by the operator], [Req-VEN-9: a venue needs a website with a calendar page]): venues are selected by hand, each needs its own website with a calendar page, and a venue known only through Facebook or Instagram is out for now. The first task is a survey, in a local session, that captures each venue's page and records what reading it takes (plain fetch, structured data, detail pages, a browser or images). Accuracy work for the new venues is not done here: it waits for Beta3.
 
+Here are the venues to be added:
+
+
+| Venue Name              | Website                              | Calendar URL                                | Notes                                     |
+| ----------------------- | ------------------------------------ | ------------------------------------------- | ----------------------------------------- |
+| Minnesota Music Cafe    | http://minnesotamusiccafe.com/       | http://minnesotamusiccafe.com/Home/calendar | Very archaic looking site                 |
+| Dakota                  | https://www.dakotacooks.com/         | https://www.dakotacooks.com/events/         |                                           |
+| Amsterdam Bar and Grill | https://www.amsterdambarandhall.com/ | https://events.amsterdambarandhall.com/     | has room, door & show times, details page |
+| Green Room | https://www.greenroommn.com/ | https://www.greenroommn.com/events#/events | Has "events" and "calendar" pages, which look like two different ways to visualize same information |
+| Fine Line Cafe | https://first-avenue.com/venue/fine-line/ | https://first-avenue.com/shows/?venues=26148 | One of First Avenue's venues |
+| Underground Music Venue | https://www.undergroundmusicvenue.com/ | https://www.undergroundmusicvenue.com/events | has rooms |
+| Icehouse | https://www.icehousempls.com/ | https://www.icehousempls.com/shows/ | |
+| Zhora Darling | https://www.zhoradarling.com/ | https://www.zhoradarling.com/events | |
+| The Midway Saloon | https://www.themidwaysaloon.com/ | https://www.themidwaysaloon.com/events | |
+| Uptown Arthouse Theater & Gallery | https://uptownarthousetheater.org/ | https://uptownarthousetheater.org/shows-events.html | |
+| The Cedar Cultural Center | https://www.thecedar.org/ | https://www.thecedar.org/events | |
+| 1st Avenue | https://first-avenue.com/ | https://first-avenue.com/shows/ | |
+| Turf Club | https://first-avenue.com/venue/turf-club/ | https://first-avenue.com/shows/?venues=26147 | |
+| The Hook & Ladder | https://thehookmpls.com/ | https://thehookmpls.com/events/ | has rooms |
+| The Cabooze | https://cabooze.com/ | https://cabooze.com/events/ | |
+| Cloudland | https://www.cloudlandtheater.com/ | https://www.cloudlandtheater.com/ | there is no separate calendar page. It mostly relies on images |
+| Berlin | https://www.berlinmpls.com/ | https://www.berlinmpls.com/calendar | |
+| Bunker's Music Bar & Grill | https://bunkersmusic.com/ | https://bunkersmusic.com/calendar | Google calendar embed |
+| Crooners Supper Club | https://www.croonersmn.com/ | https://www.croonersmn.com/calendar/ | |
+| Blues Saloon | https://www.bluessaloon.org/ | https://www.bluessaloon.org/Schedule.html | really archaic looking, plain HTML site?|
+| 331 Club | https://331club.com/ | https://331club.com/#calendar | No dedicated calendar page, just a section on the home. Looks like all future dates get loaded via JavaScript | 
+| Driftwood Char Bar | https://driftwoodcharbar.com/ | https://driftwoodcharbar.com/ | Calendar is Google embed on the home page | 
+| The Aster Cafe | https://astercafe.com/ | https://astercafe.com/live-music-calendar/ | |
+| Schooner Tavern | https://www.schoonertavern.com/ | https://www.schoonertavern.com/live-music | the calendar is a bunch of images | 
+| MetroNOME Brewery | https://metronomebrewery.com/ | https://metronomebrewery.com/live-music/ | home page has an age verification first |
+| Padraigs Brewery | https://www.padraigs.com/ | https://www.padraigs.com/events/ | Calendar is mostly not live music but listings that are are prefixed with "live music"|
+| The Dubliner Publ | https://thedublinerpub.com/ | https://thedublinerpub.com/ | home page is the event page |
+| Shamrocks | https://www.crshamrocks.com/ | https://www.crshamrocks.com/live-music | simple text listing | 
+| The Mudd Room | https://www.themuddroom.com/ | https://www.themuddroom.com/music | calendar is below other featured listings |
+| The Dog House | https://thedoghousebarandgrill.com/ | https://thedoghousebarandgrill.com/events-calendar/ | |
+
+
+
+
 #### DEF-30 — Deeper venue sources
 
 **Gloss:** Deeper venue sources: detail pages, Mortimer's data, an iCal reader
