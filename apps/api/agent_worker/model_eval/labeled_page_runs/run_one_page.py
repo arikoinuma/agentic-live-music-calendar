@@ -9,18 +9,18 @@ compiled graph, close the run), then reads the final state and scores it three w
     committed  the rows the database holds afterwards (a `committed_rows` callable, so the tests need no database)
 
 The differences between the columns say which layer helped and which hurt. It also scores EVERY attempt, not only the last
-(C5-D7): the in-memory stager keeps each attempt's staging document, whose `raw_extraction` is what that attempt extracted, so
+([C5-D7: per-attempt scoring of final state]): the in-memory stager keeps each attempt's staging document, whose `raw_extraction` is what that attempt extracted, so
 "did attempt 2 fix attempt 1's errors, or only cost tokens" can be asked (C7 needs it). Each attempt's findings, warnings
 included, are recomputed from its document (`validation_recall.recompute_validation`), and the recorded errors are kept beside
 them as a self-check. C7 adds what the policy questions read from each attempt: its confidence and the per-show confidences
-behind it, which shows that confidence covers, and what the attempt cost in seconds and tokens (C7-D6).
+behind it, which shows that confidence covers, and what the attempt cost in seconds and tokens ([C7-D6: tokens per attempt not recorded]).
 
 How to read it: the token hooks, `InMemoryStager`, then the two record types (`AttemptResult`, `PageRun`, both plain data so they
 go into a results file as they are), then the helpers that fill an attempt and `run_page`. Scores are
 `dataclasses.asdict(PageScore)`, so they are JSON and `--rescore` can rebuild them.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 2 (C5-D2, C5-D5, C5-D7); docs/dev/implementations/c7-pipeline-eval.md,
-Step 2 (C7-D6, C7-PR1-1, C7-PR1-6).
+docs/dev/implementations/c5-pipeline-eval-harness.md, Step 2 ([C5-D2: scratch Postgres scores the database], [C5-D5: vary retry policy from harness], C5-D7); docs/dev/implementations/c7-pipeline-eval.md,
+Step 2 (C7-D6, [C7-PR1-1: confidence rows use the wrong confidence], [C7-PR1-6: seconds per attempt promised, not sourced]).
 """
 
 import dataclasses
@@ -74,12 +74,12 @@ def _tokens_now(counters: run_eval.RunCounters | None) -> tuple[int, int, bool]:
 class InMemoryStager:
     """A `Stager` that keeps each attempt's staging document in a list instead of writing it to MongoDB.
 
-    MongoDB is not what the harness evaluates, and requiring it would make every baseline need a second service (C5-D2). The
+    MongoDB is not what the harness evaluates, and requiring it would make every baseline need a second service ([C5-D2: scratch Postgres scores the database]). The
     documents are the same ones `staging.document_for` builds, with `staged_at` turned into text so a run record stays JSON.
 
     Each attempt stages exactly one document, right after its extraction calls (page, splitter, status) return, so the stager is
     where an attempt ends. Beside each document it notes the clock and the run's token totals (`marks`); the difference between two
-    marks is one attempt's seconds and tokens (C7-D6, C7-PR1-6). `run_page` sets `counters` for the run in progress.
+    marks is one attempt's seconds and tokens ([C7-D6: tokens per attempt not recorded], [C7-PR1-6: seconds per attempt promised, not sourced]). `run_page` sets `counters` for the run in progress.
     """
 
     def __init__(self) -> None:
@@ -119,7 +119,9 @@ class AttemptResult:
     show_confidences: list[float | None] = field(
         default_factory=list
     )  # each raw show's confidence as the model gave it, by index
-    judged_indices: list[int] = field(default_factory=list)  # the raw indexes that confidence covers (C7-PR1-1)
+    judged_indices: list[int] = field(
+        default_factory=list
+    )  # the raw indexes that confidence covers ([C7-PR1-1: confidence rows use the wrong confidence])
     excluded_indices: list[int] = field(
         default_factory=list
     )  # the raw indexes validation excluded (`ValidationResult.excluded`)
@@ -155,9 +157,9 @@ class PageRun:
     attempts: list[AttemptResult]
     staged_documents: list[dict[str, Any]]
     # True when the final attempt's staged route differs from the `extraction_source` validation received: findings are recomputed
-    # under the staged route, so a mismatch means they may not be the ones the pipeline saw (C5-CR1-6).
+    # under the staged route, so a mismatch means they may not be the ones the pipeline saw ([C5-CR1-6: recompute findings skips route check]).
     route_mismatch: bool = False
-    # Tokens after the last attempt's staging: reconcile's artist-match calls (C7-D6). With each attempt's tokens it sums to the run's.
+    # Tokens after the last attempt's staging: reconcile's artist-match calls ([C7-D6: tokens per attempt not recorded]). With each attempt's tokens it sums to the run's.
     tokens_after_last_attempt: dict[str, int] | None = None
 
 
@@ -165,7 +167,7 @@ def score_dict(label: PageLabel, extraction: dict[str, Any] | None, page_html: s
     """`score_page` as a plain dict; a missing extraction is scored as nothing returned (every labelled show missed).
 
     Public because `--rescore` (`run_labeled_pages`) rebuilds a saved run's scores with the very same function: a rule for how a column
-    is scored then lives in one place, and a rescore cannot disagree with a fresh run (C5-CR2-3)."""
+    is scored then lives in one place, and a rescore cannot disagree with a fresh run ([C5-CR2-3: rescore duplicates scoring logic])."""
     return dataclasses.asdict(scoring.score_page(label, extraction or NOTHING, page_html, fixture))
 
 
@@ -190,11 +192,11 @@ def column_scores(
 
 
 def confidence_fields(document: dict[str, Any], result: Any) -> dict[str, Any]:
-    """What C7-Q4 reads from one attempt: the record's confidence, each raw show's confidence, and which shows that confidence covers.
+    """What [C7-Q4: Whether confidence tracks correctness] reads from one attempt: the record's confidence, each raw show's confidence, and which shows that confidence covers.
 
     `judged_indices` is every raw index minus validation's exclusions and the status merge's added shows, the set
-    `validation.aggregate_confidence` takes its minimum over (C7-PR1-1). The per-show values are stored as the model gave them,
-    the structured route's placeholder 1.0s included: deciding which routes count is C7-K1's job, not the recorder's (C7-PR1-3).
+    `validation.aggregate_confidence` takes its minimum over ([C7-PR1-1: confidence rows use the wrong confidence]). The per-show values are stored as the model gave them,
+    the structured route's placeholder 1.0s included: deciding which routes count is [C7-K1: policy_questions confidence rows]'s job, not the recorder's ([C7-PR1-3: confidence rows lack route input]).
     Public because `--rescore` fills the same fields from a stored file with this very function."""
     raw = document["raw_extraction"]
     if raw is None:
@@ -212,7 +214,7 @@ def confidence_fields(document: dict[str, Any], result: Any) -> dict[str, Any]:
 
 def staged_seconds(documents: list[dict[str, Any]]) -> list[float | None]:
     """Per-attempt seconds from the stored `staged_at` values alone, for a file recorded before C7: attempt n is staging n-1 to
-    staging n, and attempt 1 is None (the run's start is not on the record, C7-PR1-6)."""
+    staging n, and attempt 1 is None (the run's start is not on the record, [C7-PR1-6: seconds per attempt promised, not sourced])."""
     times = [datetime.datetime.fromisoformat(d["staged_at"]) for d in documents]
     if not times:
         return []
@@ -228,7 +230,7 @@ def _spans(
 
     Each span runs from the previous mark (the run's start for attempt 1) to this one, so it holds the previous attempt's
     validation too; that is milliseconds beside a model call. Tokens are None throughout when no response in the run carried
-    `usage`: a provider that reports nothing is an unknown cost, never 0 (C7-D6)."""
+    `usage`: a provider that reports nothing is an unknown cost, never 0 ([C7-D6: tokens per attempt not recorded])."""
     seen = end[2]
     previous_time, previous = started, (0, 0)
     seconds, tokens = [], []
@@ -290,7 +292,7 @@ async def run_page(
 
     `ctx.stager` must be an `InMemoryStager`: its documents are the per-attempt record. `committed_rows` reads the rows left in
     the database after the run (`scratch_calendar_rows.committed_extraction`); it is injected so the graph-level tests need no database
-    (C5-PR1-7). `policy` replaces the default retry policy for this run (C5-D5). `name` is what the record calls the page when
+    ([C5-PR1-7: graph tests use fakes yet assert commits]). `policy` replaces the default retry policy for this run ([C5-D5: vary retry policy from harness]). `name` is what the record calls the page when
     it differs from the file's name (a scenario feeds every capture of a venue from one fixed path, see `two_run_scenarios.run_scenario`).
     """
     stager = ctx.stager
@@ -302,7 +304,7 @@ async def run_page(
     is_image = fixture.suffix in IMAGE_SUFFIXES
     page_html = "" if is_image else fixture.read_text()  # noqa: ASYNC240 - one small local fixture, read once per page
 
-    # Count this run's calls (C7-D6): the hooks write to the counters found through `run_eval`'s ContextVar, which the graph's
+    # Count this run's calls ([C7-D6: tokens per attempt not recorded]): the hooks write to the counters found through `run_eval`'s ContextVar, which the graph's
     # node threads inherit from this task, and the stager notes the totals at each staging.
     _count_calls_on(nodes.instructor_client)
     stager.counters = run_eval.new_counters()

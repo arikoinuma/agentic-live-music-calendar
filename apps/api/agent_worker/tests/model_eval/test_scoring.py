@@ -1,12 +1,12 @@
 """Tests for the scorer behind Ari's accuracy standard (`agent_worker/model_eval/scoring.py`).
 
-The standard (A2.1-D1 of docs/dev/implementations/a2.1-extraction-reliability.md; `requirements-initial.md`,
+The standard ([A2.1-D1: accuracy standard and how it is scored] of docs/dev/implementations/a2.1-extraction-reliability.md; `requirements-initial.md`,
 "Agent Extraction: Accuracy Standards") is tiered: date and acts exact, no invented shows,
 other fields may be *missing* now and then but never *wrong*, and a non-music entry may leak
 about once a month per venue. These tests pin how each tier is counted, because a scorer that
 counts wrongly would pass or fail the gate for the wrong reason.
 
-How to read it: helpers build labels and returned shows by hand -> matching (A2.1-K2)
+How to read it: helpers build labels and returned shows by hand -> matching ([A2.1-K2: matching returned shows to labels])
 -> acts -> fields -> extras (leak vs fabricated) -> the gate. Every expected value is worked
 out by hand from the case and the standard, never read from the scorer.
 """
@@ -70,7 +70,7 @@ def score(lbl: PageLabel, *shows: dict[str, Any], page_html: str = "") -> scorin
 
 
 # ---------------------------------------------------------------------------
-# Matching (A2.1-K2): date is identity, time is a field
+# Matching ([A2.1-K2: matching returned shows to labels]): date is identity, time is a field
 # ---------------------------------------------------------------------------
 
 
@@ -81,9 +81,9 @@ def test_a_perfect_extraction_passes_every_tier() -> None:
 
 
 def test_a_missed_time_is_a_missing_field_not_a_missed_show() -> None:
-    # Proves: A2.1-D1 made time a field with its own tolerance. A found show whose stated time
+    # Proves: [A2.1-D1: accuracy standard and how it is scored] made time a field with its own tolerance. A found show whose stated time
     # came back null is *missing* a time (tolerated up to 1 in 10), not a missed show — the
-    # reason A2.1-K2 matches on date rather than (date, time).
+    # reason [A2.1-K2: matching returned shows to labels] matches on date rather than (date, time).
     s = score(page_label(label(9, "Lent", time=T(21, 0))), returned(9, "Lent"))
     assert s.missed == 0 and s.fabricated == 0
     assert (s.fields["time"].missing, s.fields["time"].wrong) == (1, 0)
@@ -97,7 +97,7 @@ def test_a_different_time_is_a_wrong_field() -> None:
 
 
 def test_a_time_the_page_never_states_is_wrong() -> None:
-    # Proves: an invented value is a wrong value (A2.1-D1). Terminal Bar, 7th St Entry and
+    # Proves: an invented value is a wrong value ([A2.1-D1: accuracy standard and how it is scored]). Terminal Bar, 7th St Entry and
     # Mortimer's state no times in their text, so any returned time there is invented.
     s = score(page_label(label(9, "Lent")), returned(9, "Lent", time=T(21, 30)))
     assert s.fields["time"].wrong == 1
@@ -107,7 +107,7 @@ def test_a_time_the_page_never_states_is_wrong() -> None:
 
 def test_two_sets_on_one_night_pair_by_acts_not_by_order() -> None:
     # Proves: White Squirrel lists a 6 pm and a 9 pm show each night. Returned in the other
-    # order, each still pairs with its own label (A2.1-K2 prefers correct acts), so both times
+    # order, each still pairs with its own label ([A2.1-K2: matching returned shows to labels] prefers correct acts), so both times
     # score correct. Taking the first same-date candidate would score two wrong times.
     lbl = page_label(label(9, "Early Band", time=T(18, 0)), label(9, "Late Band", time=T(21, 0)))
     s = score(lbl, returned(9, "Late Band", time=T(21, 0)), returned(9, "Early Band", time=T(18, 0)))
@@ -118,7 +118,7 @@ def test_two_sets_on_one_night_pair_by_acts_not_by_order() -> None:
 def test_two_untimed_shows_on_one_date_and_a_same_date_leak() -> None:
     # Proves: 7th St Entry's Oct 31 case (two untimed shows on one date) plus a returned
     # non-show on the same date: both shows correct, the extra is a tolerated leak, not a
-    # fabrication (A2.1-PR2-3).
+    # fabrication ([A2.1-PR2-3: two shows one date, no time]).
     lbl = page_label(
         label(31, "MARIS"),
         label(31, "Internet Kids"),
@@ -129,14 +129,14 @@ def test_two_untimed_shows_on_one_date_and_a_same_date_leak() -> None:
 
 
 def test_a_duplicate_is_fabricated_not_counted_twice() -> None:
-    # Proves: each returned show is used once (A2.1-K2's likeliest mistake is not removing a
+    # Proves: each returned show is used once ([A2.1-K2: matching returned shows to labels]'s likeliest mistake is not removing a
     # hit). The second copy is a show that isn't on the page.
     s = score(page_label(label(9, "Lent")), returned(9, "Lent"), returned(9, "Lent"))
     assert (s.missed, s.fabricated) == (0, 1)
 
 
 def test_a_wrong_date_is_a_missed_show_and_a_fabricated_one() -> None:
-    # Proves: date is identity (A2.1-D1). Dates shifted by one listing — seen on Terminal Bar in
+    # Proves: date is identity ([A2.1-D1: accuracy standard and how it is scored]). Dates shifted by one listing — seen on Terminal Bar in
     # A2's runs — fail the 100% tier twice over.
     s = score(page_label(label(9, "Lent")), returned(10, "Lent"))
     assert (s.missed, s.fabricated) == (1, 1)
@@ -149,28 +149,28 @@ def test_a_wrong_date_is_a_missed_show_and_a_fabricated_one() -> None:
 
 def test_spelling_variants_of_an_act_are_correct() -> None:
     # Proves: case, HTML entities, typographic apostrophes, dashes and spacing don't make a
-    # correct act wrong (A2.1-PR1-5).
+    # correct act wrong ([A2.1-PR1-5: normalise_act misses typographic punctuation]).
     lbl = page_label(label(9, "The Dan's", "Martin Devaney & Friends", "Back-to-Back"))
     s = score(lbl, returned(9, "the dan’s", "Martin Devaney &#038; Friends", "Back–to–Back"))
     assert s.acts_wrong == 0
 
 
 def test_an_unsplit_title_is_acts_wrong_and_diagnosed() -> None:
-    # Proves: A2-F9 — "Lent w. Gills" returned as one act is wrong, and the scorer says why.
+    # Proves: [A2-F9: acts not split] — "Lent w. Gills" returned as one act is wrong, and the scorer says why.
     s = score(page_label(label(9, "Lent", "Gills")), returned(9, "Lent w. Gills"))
     assert (s.missed, s.acts_wrong) == (0, 1)
     assert s.unsplit == 1
 
 
 def test_act_order_is_not_gated() -> None:
-    # Proves: A2.1-D1 — order is reported, not scored (A5 derives order from list position).
+    # Proves: [A2.1-D1: accuracy standard and how it is scored] — order is reported, not scored (A5 derives order from list position).
     s = score(page_label(label(9, "Lent", "Gills")), returned(9, "Gills", "Lent"))
     assert s.acts_wrong == 0
     assert s.order_differs == 1
 
 
 def test_an_alternative_reading_is_accepted() -> None:
-    # Proves: a genuinely ambiguous title (A2.1-D5: "Slashfire w. Dread Spell & Couch Potato
+    # Proves: a genuinely ambiguous title ([A2.1-D5: labelling conventions for acts]: "Slashfire w. Dread Spell & Couch Potato
     # Massacre") is correct under any reading the label lists, and wrong under any other.
     slashfire = label(
         9,
@@ -186,14 +186,14 @@ def test_an_alternative_reading_is_accepted() -> None:
 
 def test_a_show_with_no_acts_is_dropped_before_counting() -> None:
     # Proves: a rejected non-music entry kept with `acts: []` (both routes do this, for A3's
-    # completeness check) is neither a leak nor a fabrication (A2.1-PR1-4).
+    # completeness check) is neither a leak nor a fabrication ([A2.1-PR1-4: zero-act shows counting undefined]).
     s = score(page_label(label(9, "Lent")), returned(9, "Lent"), returned(12))
     assert (s.fabricated, s.leaks, s.dropped_empty) == (0, 0, 1)
 
 
 def test_legacy_string_acts_and_a_missing_status_still_score() -> None:
     # Proves: A2's stored `baseline-32k` results (acts as plain strings, no `status`) can be
-    # rescored (A2.1-PR1-13).
+    # rescored ([A2.1-PR1-13: rescore overwrites results in place]).
     legacy = returned(9)
     legacy["acts"] = ["Lent", "Gills"]
     s = score(page_label(label(9, "Lent", "Gills")), legacy)
@@ -208,7 +208,7 @@ def test_legacy_string_acts_and_a_missing_status_still_score() -> None:
 
 def test_price_in_the_wrong_field_is_missing_plus_wrong() -> None:
     # Proves: a day price returned as an advance price is the day price *missing* and an
-    # advance price the page never states *wrong* (A2.1-D7 decides which field is right).
+    # advance price the page never states *wrong* ([A2.1-D7: single-price rule] decides which field is right).
     s = score(page_label(label(9, "Lent", admission_day=10.0)), returned(9, "Lent", admission_advance=10.0))
     assert s.fields["admission_day"].missing == 1
     assert s.fields["admission_advance"].wrong == 1
@@ -216,13 +216,13 @@ def test_price_in_the_wrong_field_is_missing_plus_wrong() -> None:
 
 def test_free_admission_the_page_never_states_is_wrong() -> None:
     # Proves: `free_admission: true` with nothing on the page is an invented value. (`false`
-    # is coerced to null by the schema, A2-F1, so it never reaches the scorer as a value.)
+    # is coerced to null by the schema, [A2-F1: false written where no admission is stated], so it never reaches the scorer as a value.)
     s = score(page_label(label(9, "Lent")), returned(9, "Lent", free_admission=True))
     assert s.fields["free_admission"].wrong == 1
 
 
 def test_a_cancelled_show_returned_as_scheduled_is_wrong() -> None:
-    # Proves: A2.1-D12 — status is a field, and a cancelled show shown as on is never acceptable.
+    # Proves: [A2.1-D12: cancelled and postponed listings] — status is a field, and a cancelled show shown as on is never acceptable.
     lbl = page_label(label(10, "Robert Ellis", "Philip Bowen", status="cancelled"))
     s = score(lbl, returned(10, "Robert Ellis", "Philip Bowen"))
     assert s.missed == 0
@@ -324,7 +324,7 @@ def test_a_run_that_raised_fails_the_gate() -> None:
 
 def test_the_gate_can_be_read_per_route() -> None:
     # Proves: a pass can't be read as "the model extracts this well" when some pages got
-    # their dates from JSON-LD (A2.1-PR1-15): the gate filters by route.
+    # their dates from JSON-LD ([A2.1-PR1-15: pass could read as 95 percent extraction]): the gate filters by route.
     lbl = page_label(label(9, "Lent"))
     good = score(lbl, returned(9, "Lent"))
     good.route = "structured"
@@ -347,7 +347,7 @@ def test_a_gate_with_no_pages_does_not_pass() -> None:
 
 
 def test_an_invented_show_on_a_non_show_weekday_is_still_fabricated() -> None:
-    # Proves: A2.1-CR1-1 (blocker). A leak must RESEMBLE the non-show it is attributed
+    # Proves: [A2.1-CR1-1: extra classed as tolerated leak] (blocker). A leak must RESEMBLE the non-show it is attributed
     # to — sharing a word of its title — not merely fall on its date or weekday. Otherwise a
     # made-up band on a Monday hides behind "OPEN MIC Every Monday" and the "no invented
     # shows, ever" tier passes. Reproduced by the reviewer on Terminal Bar's October page.
@@ -361,7 +361,7 @@ def test_an_invented_show_on_a_non_show_weekday_is_still_fabricated() -> None:
 
 
 def test_a_duplicate_on_a_non_show_date_is_fabricated() -> None:
-    # Proves: A2.1-CR1-1. White Squirrel's Oct 11 lists "Open Jam" (a non-show) and a real
+    # Proves: [A2.1-CR1-1: extra classed as tolerated leak]. White Squirrel's Oct 11 lists "Open Jam" (a non-show) and a real
     # show; a second copy of the real show that day is an invented show, not a leaked jam.
     lbl = page_label(
         label(11, "Nici Peper", "Doyle Turner"),
@@ -372,7 +372,7 @@ def test_a_duplicate_on_a_non_show_date_is_fabricated() -> None:
 
 
 def test_a_failed_page_counts_in_every_route_scope() -> None:
-    # Proves: A2.1-CR1-5. A page that raised can't be attributed to a route it never
+    # Proves: [A2.1-CR1-5: raising run attributed to model route]. A page that raised can't be attributed to a route it never
     # finished, so it fails every scope — `gate [jsonld]` can't print PASS for a label in
     # which a JSON-LD page crashed.
     lbl = page_label(label(9, "Lent"))
@@ -388,8 +388,8 @@ def test_a_failed_page_counts_in_every_route_scope() -> None:
 # C5: structured errors, the dump index, and the committed-column label
 # ---------------------------------------------------------------------------
 #
-# C5-D1 / C5-D7 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §1). The graph-level harness joins
-# each counted error to validation's findings by position (C5-K4), so the scorer must say which returned show an error
+# [C5-D1: one harness or two] / [C5-D7: per-attempt scoring of final state] (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §1). The graph-level harness joins
+# each counted error to validation's findings by position ([C5-K4: when a finding covers an error]), so the scorer must say which returned show an error
 # is about, in the positions validation uses: the index in `state.extraction.shows`, the raw list.
 
 
@@ -401,7 +401,7 @@ def with_index_gap() -> tuple[PageLabel, list[dict[str, Any]]]:
 
 
 def test_returned_shows_carry_their_position_in_the_dump_not_in_the_filtered_list() -> None:
-    # Proves: C5-M1. `ReturnedShow.index` is the position in the dump BEFORE empty-act shows are dropped, because
+    # Proves: [C5-M1: ReturnedShow index taken after filter]. `ReturnedShow.index` is the position in the dump BEFORE empty-act shows are dropped, because
     # `validation.Finding.show_index` is a position in `state.extraction.shows` (apps/api/AGENTS.md). Taken after the
     # filter, the third show would be index 1 and every later join in validation recall would point at the wrong show.
     # The expectation is the dump's own order, written out by hand.
@@ -415,10 +415,10 @@ def test_returned_shows_carry_their_position_in_the_dump_not_in_the_filtered_lis
 
 
 def test_every_counted_error_has_a_structured_item() -> None:
-    # Proves: C5-D7. Each error `score_page` counts also comes out as an `ErrorItem` with its kind, so validation recall
-    # (C5-K4) can classify errors without parsing the human-readable strings. Constructed page: one missed show, one
+    # Proves: [C5-D7: per-attempt scoring of final state]. Each error `score_page` counts also comes out as an `ErrorItem` with its kind, so validation recall
+    # ([C5-K4: when a finding covers an error]) can classify errors without parsing the human-readable strings. Constructed page: one missed show, one
     # wrong-acts show, one fabricated show, one leak, one wrong time and one missing time. Expected kinds are the tiers of
-    # A2.1-D1, counted by hand from the case.
+    # [A2.1-D1: accuracy standard and how it is scored], counted by hand from the case.
     lbl = page_label(
         label(1, "Missed Band"),
         label(2, "Right Band"),
@@ -442,14 +442,14 @@ def test_every_counted_error_has_a_structured_item() -> None:
 
 
 def test_the_error_strings_are_unchanged_by_the_structured_items() -> None:
-    # Proves: C5-D7 leaves `PageScore.errors` alone. `run_eval.py` and every stored results file read the strings.
+    # Proves: [C5-D7: per-attempt scoring of final state] leaves `PageScore.errors` alone. `run_eval.py` and every stored results file read the strings.
     # Expected text is what the A2.1 scorer already wrote.
     result = score(page_label(label(1, "Missed Band")))
     assert result.errors == ["missed 2026-10-01 'Missed Band'"]
 
 
 def test_a_missed_show_takes_the_index_of_the_dropped_show_on_its_date() -> None:
-    # Proves: C5-PR1-2. When the act splitter drops a show, it stays in the dump with `acts: []`; `score_page` drops it
+    # Proves: [C5-PR1-2: act splitter drops shows undetected]. When the act splitter drops a show, it stays in the dump with `acts: []`; `score_page` drops it
     # before matching, so the label is `missed`. Validation puts `splitter_dropped` on that show's real index, so the
     # missed item must carry it, or the commonest real error would join to nothing and be called "silent".
     lbl = page_label(label(9, "Lent"), label(11, "Nici Peper"))
@@ -459,14 +459,14 @@ def test_a_missed_show_takes_the_index_of_the_dropped_show_on_its_date() -> None
 
 
 def test_a_missed_show_with_nothing_returned_has_no_index() -> None:
-    # Proves: C5-PR1-2, the other half. A show the extraction never mentioned has no dump position, so its item has none
+    # Proves: [C5-PR1-2: act splitter drops shows undetected], the other half. A show the extraction never mentioned has no dump position, so its item has none
     # and only a page-level finding can cover it.
     result = score(page_label(label(9, "Lent")))
     assert [(i.kind, i.index) for i in result.items] == [("missed", None)]
 
 
 def test_page_scores_with_items_round_trip_through_json_and_old_files_still_load() -> None:
-    # Proves: C5-PR1-12 (a). `from_dict` must rebuild `ErrorItem`s (a plain `cls(**data)` leaves dicts), the dict must be
+    # Proves: [C5-PR1-12: serialisation and policy gaps] (a). `from_dict` must rebuild `ErrorItem`s (a plain `cls(**data)` leaves dicts), the dict must be
     # JSON-serialisable (so the date is a string, not a `datetime.date`), and a results file written before C5, with no
     # `items` key, still loads so `--rescore` of an A2.1 file keeps working.
     import dataclasses
@@ -482,7 +482,7 @@ def test_page_scores_with_items_round_trip_through_json_and_old_files_still_load
 
 
 def test_scheduled_only_drops_cancelled_and_postponed_shows_from_a_label() -> None:
-    # Proves: C5-PR1-5. A cancelled or postponed listing is labelled with its status (A2.1-D12) but reconcile skips it and
+    # Proves: [C5-PR1-5: single-page columns scored against full label]. A cancelled or postponed listing is labelled with its status ([A2.1-D12: cancelled and postponed listings]) but reconcile skips it and
     # `ShowStatus` has no such value, so the rows left cannot hold it. Scored against the full label, every run of a page
     # like 7th St Entry's would report those shows missed for correct behaviour.
     lbl = page_label(
@@ -493,7 +493,7 @@ def test_scheduled_only_drops_cancelled_and_postponed_shows_from_a_label() -> No
 
 
 # ---------------------------------------------------------------------------
-# C5-K2: precision and recall
+# [C5-K2: what counts as found]: precision and recall
 # ---------------------------------------------------------------------------
 
 
@@ -514,7 +514,7 @@ def k2_page_score() -> scoring.PageScore:
 
 
 def test_headline_rates_count_found_as_labelled_minus_missed_minus_wrong_acts() -> None:
-    # Proves: C5-K2. Ari's standard makes a show's identity its date and acts (A2.1-D1), so a show is FOUND only when it
+    # Proves: [C5-K2: what counts as found]. Ari's standard makes a show's identity its date and acts ([A2.1-D1: accuracy standard and how it is scored]), so a show is FOUND only when it
     # was matched AND its acts are right. Expected numbers worked by hand from the page above: 10 labelled; show 1 missed;
     # show 3 has wrong acts; shows 2 and 4 to 10 are right, so 8 found. Returned with acts: 8 right + 1 wrong + 1 invented
     # + 1 leak = 11. Recall 8/10. Strict precision 8/11 counts the leak against; lenient 8/10 does not. The likeliest mistake
@@ -536,7 +536,7 @@ def test_headline_rates_count_found_as_labelled_minus_missed_minus_wrong_acts() 
 
 
 def test_headline_rates_on_an_empty_page_are_perfect_not_a_division_error() -> None:
-    # Proves: C5-M8. An empty labelled page returned empty is a perfect score, not a ZeroDivisionError. A page of only
+    # Proves: [C5-M8: headline rates divide by zero]. An empty labelled page returned empty is a perfect score, not a ZeroDivisionError. A page of only
     # leaks has no returned show that is a real one, so the lenient figure must not divide by zero either.
     empty = scoring.headline_rates(score(page_label()))
     assert (empty.recall, empty.precision, empty.precision_lenient) == (1.0, 1.0, 1.0)
@@ -548,7 +548,7 @@ def test_headline_rates_on_an_empty_page_are_perfect_not_a_division_error() -> N
 
 
 def test_summed_adds_every_count_and_field_tally_across_pages() -> None:
-    # Proves: C5-M2 (`scoring.summed`, the sum the aggregate divides once). Two pages' counts and their per-field tallies are
+    # Proves: [C5-M2: aggregate averages per-page rates] (`scoring.summed`, the sum the aggregate divides once). Two pages' counts and their per-field tallies are
     # added, so a rate taken from the sum weighs every show equally. Expected numbers are worked by hand from the two scores
     # below: 5 + 10 labelled, 1 + 0 missed, 2 + 3 time values stated, 1 + 3 of them correct.
     first, second = (

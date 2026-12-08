@@ -23,7 +23,7 @@ Three ideas the checks share:
   "Artists — one or more"), so it is left out of what is committed and reported with a warning.
   It is never silently dropped, and "excluded" does not mean "confirmed not music": the act splitter
   returns `acts: []` for real shows too.
-* **Repairs drop, never rewrite** (A3-D4). A value that fails verification is set to null and recorded.
+* **Repairs drop, never rewrite** ([A3-D4: a repair drops a failed value, never rewrites it]). A value that fails verification is set to null and recorded.
   Ari's tiered standard tolerates a missing field about one time in ten and never a wrong one.
 """
 
@@ -109,7 +109,7 @@ class Finding:
 
 @dataclass(frozen=True)
 class Repair:
-    """A value dropped because it failed verification (A3-D4: dropped, never moved or rewritten)."""
+    """A value dropped because it failed verification ([A3-D4: a repair drops a failed value, never rewrites it]: dropped, never moved or rewritten)."""
 
     show_index: int
     field: str
@@ -118,7 +118,7 @@ class Repair:
 
 
 class PageOutcome(StrEnum):
-    """What the page turned out to be (v0.1-G3: three outcomes, not two)."""
+    """What the page turned out to be ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]: three outcomes, not two)."""
 
     HAS_SHOWS = "has_shows"
     CONFIRMED_EMPTY = "confirmed_empty"
@@ -155,7 +155,7 @@ class ValidationResult:
     # None = no model judged the record (JSON-LD route), or nothing was kept to judge.
     confidence: float | None = None
     extraction_failed: bool = False
-    # Events read from a page's embedded data only (C6.1-D10): how many upcoming dates the visible text names that no
+    # Events read from a page's embedded data only ([C6.1-D10: under-report check not run for embedded]): how many upcoming dates the visible text names that no
     # extracted show falls on. The under-reported check is not run for that source, since its premise (the visible
     # dates are the reliable list) is what the source overrules, so the count is kept as evidence instead of dropped.
     visible_unmatched_dates: int | None = None
@@ -188,7 +188,7 @@ class PlausibilityFlags:
 
 
 # ---------------------------------------------------------------------------
-# Page outcome (A3-K2)
+# Page outcome ([A3-K2: classify_page in validation.py])
 # ---------------------------------------------------------------------------
 
 
@@ -199,7 +199,7 @@ def classify_page(extraction: VenuePageExtraction) -> PageOutcome:
     # worth a retry; see the comment on it in schemas.py). So readability is asked FIRST. An
     # unreadable page that also returned a stray show is still unreadable: a model that says "I
     # couldn't read this" shouldn't be trusted on what it then returned (arch-initial.md §7; build
-    # plan v0.1-G3).
+    # plan [v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]).
     if not extraction.page_readable:
         return PageOutcome.UNREADABLE
     return PageOutcome.HAS_SHOWS if extraction.shows else PageOutcome.CONFIRMED_EMPTY
@@ -271,7 +271,7 @@ def check_start_time(show: ShowExtraction, index: int) -> list[Finding]:
 def check_plausibility(show: ShowExtraction, fetched_on: datetime.date) -> PlausibilityFlags:
     """Plausibility, relative to when the page was fetched (not to the wall clock)."""
     # Plausibility is relative to *when the page was fetched* and to the venue's *night*, not to the
-    # data alone. The date window is `fetched_on - 31 days` to `fetched_on + 366 days` (A3-D2; the
+    # data alone. The date window is `fetched_on - 31 days` to `fetched_on + 366 days` ([A3-D2: dates near the fetch date are plausible]; the
     # lookback is normalize.YEAR_LOOKBACK, shared with the year rule so the two can't drift). An
     # `end_time` EARLIER than `time` is NOT a finding: "9:00 pm - 12:00 am" ends the next morning
     # (requirements-initial.md, Show), so a naive `end <= start` check would flag a correct record.
@@ -287,7 +287,7 @@ def check_plausibility(show: ShowExtraction, fetched_on: datetime.date) -> Plaus
 
 
 def check_ambiguous(show: ShowExtraction, index: int) -> list[Finding]:
-    """`is_ambiguous` means "a human may want to look" and never routes (A3-D3): the requirements
+    """`is_ambiguous` means "a human may want to look" and never routes ([A3-D3: is_ambiguous is a warning, never a route]): the requirements
     say an unclear lineup order is expected (assume list order), and A2's eval had it fall to 0."""
     if show.is_ambiguous:
         return [Finding(CheckCode.AMBIGUOUS, Severity.WARNING, f"show {index} was marked ambiguous", index)]
@@ -312,7 +312,7 @@ def check_possible_merge(show: ShowExtraction, index: int) -> list[Finding]:
 
 
 def check_act_in_title(show: ShowExtraction, index: int, title: str) -> list[Finding]:
-    """A2.1-E3: every act name should appear in the verbatim title it was split from. Catches
+    """[A2.1-E3: check that acts appear in the title]: every act name should appear in the verbatim title it was split from. Catches
     typos and invented names — the one deterministic guard on the 100% field. A warning, because
     the splitter legitimately drops parentheticals and "w." markers (those leave the name in the
     title; an invented name doesn't)."""
@@ -397,7 +397,7 @@ def listing_times(
 def start_time_problem(show: ShowExtraction, page_text: str) -> str | None:
     """Why the show's start time contradicts its own listing, or None when it doesn't.
 
-    Two cases, and only when the listing states a labeled music time to compare with (C6.1-D14). The
+    Two cases, and only when the listing states a labeled music time to compare with ([C6.1-D14: contradicting start time dropped]). The
     start time is the doors time and not the music time: a wrong time, the very mistake the `time` field
     description warns against. Or the start time appears nowhere in the listing: invented. Both are
     wrong values, which the standard never tolerates, and a missing time is tolerated, so the caller
@@ -525,7 +525,7 @@ def check_under_reported(extraction: VenuePageExtraction, page_text: str, fetche
 
 
 def check_slug_dates(extraction: VenuePageExtraction, slugs: Sequence[str | None]) -> list[Finding]:
-    """Events read from a page's embedded data only (C6.1-D6): a show whose date differs from the date its URL slug
+    """Events read from a page's embedded data only ([C6.1-D6: slug cross-check is a warning]): a show whose date differs from the date its URL slug
     names in words is a WARNING for that show. The venue wrote the slug for people, in its own time, so it is evidence
     that does not depend on any timestamp; a disagreement means the feed contradicts itself. It reports and repairs
     nothing. `slugs` is in show order (the extraction's raw list, as `notes["slugs"]` is written); a missing slug or
@@ -546,16 +546,16 @@ def check_slug_dates(extraction: VenuePageExtraction, slugs: Sequence[str | None
 
 
 def check_empty_but_dated(page_text: str, fetched_on: datetime.date, shown: set[tuple[int, int]]) -> list[Finding]:
-    """A3-D10: a page that yields no kept show but whose text names upcoming dates is not a confirmed
+    """[A3-D10: unreadable pages are not confirmed empty]: a page that yields no kept show but whose text names upcoming dates is not a confirmed
     empty calendar. An empty list is the most dangerous output (reconcile would soft-delete every
     stored show), so it needs more than the model's say-so. The price is a false alarm for a venue
     that is empty and also posts dated news; one human look.
 
     `shown` is the (month, day) of EVERY extracted show, excluded ones included, exactly as in
-    `check_under_reported` (A3-CR1-1): a JSON-LD page whose events were all left out
+    `check_under_reported` ([A3-CR1-1: stale JSON-LD page passes date rule]): a JSON-LD page whose events were all left out
     for an out-of-window date has its dates in the text, but they are accounted for. Without the
     subtraction the guard fired on them, sent the page to the model route, and that route's year
-    rule re-dated the shows into a plausible, wrong year (A2.1-D13 exists to stop exactly that)."""
+    rule re-dated the shows into a plausible, wrong year ([A2.1-D13: supplying the year in code] exists to stop exactly that)."""
     dates = upcoming_dates(page_text, fetched_on) - shown
     if len(dates) >= MIN_UNMATCHED_DATES:
         return [
@@ -569,7 +569,7 @@ def check_empty_but_dated(page_text: str, fetched_on: datetime.date, shown: set[
 
 
 def aggregate_confidence(shows: list[tuple[int, ShowExtraction]], source: Source, added: set[int]) -> float | None:
-    """The model's confidence in the record: the minimum over the shows it judged (A3-D9).
+    """The model's confidence in the record: the minimum over the shows it judged ([A3-D9: confidence signal]).
 
     `shows` is (position in the extraction, show) for the kept shows. None when no model judged
     the record: the JSON-LD route stamps `confidence=1.0` on every show as a placeholder, the
@@ -684,7 +684,7 @@ def validate_extraction(
     if source == "structured" and notes.get("structured_source") == "astro-island":
         # C6.1-D10: the embedded events overrule the page's visible dates (on Hook & Ladder those are a day late), so
         # unmatched visible dates are expected here; failing the attempt would send it to the model route, which
-        # reads the wrong dates again (C6.1-PR1-1). The slug check below is the guard that remains.
+        # reads the wrong dates again ([C6.1-PR1-1: under-report check fires on real page]). The slug check below is the guard that remains.
         shown = {(s.date.month, s.date.day) for s in extraction.shows}
         visible_unmatched = len(upcoming_dates(page_text, fetched_on) - shown)
         findings += check_slug_dates(extraction, notes.get("slugs") or [])

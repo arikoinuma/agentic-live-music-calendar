@@ -1,7 +1,7 @@
 """The scratch Postgres database the graph-level harness scores in, and the guard in front of it.
 
 What this is: `model_eval/labeled_page_runs/run_labeled_pages.py` runs the real graph, whose reconcile and commit steps read and write Postgres, and scores the
-rows left behind (C5-D2). Those rows must not land in the developer's own database, so the harness creates a database of its own,
+rows left behind ([C5-D2: scratch Postgres scores the database]). Those rows must not land in the developer's own database, so the harness creates a database of its own,
 `calendar_eval`, migrates it, runs in it, and drops it. This module is the create/migrate/drop trio and the guard that makes
 them safe to run.
 
@@ -9,7 +9,7 @@ The guard mirrors the test fixtures' (`app/testing/db.py`): the database name is
 variable cannot aim a `DROP DATABASE` at something real, and the host must be this machine. It is a small copy, not an import:
 `app/tests/test_no_testing_imports.py` scans `agent_worker/model_eval/` and forbids importing `app.testing`.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 (C5-D2, C5-M7).
+docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 (C5-D2, [C5-M7: scratch guard accepts calendar_test]).
 """
 
 from pathlib import Path

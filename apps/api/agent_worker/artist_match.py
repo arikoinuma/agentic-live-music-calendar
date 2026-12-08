@@ -5,10 +5,10 @@ HOW TO READ THIS
   "which one?" in three steps, cheapest first:
 
   1. `artist_key` — one tidied form of a name (case, accents, "&" vs "and", punctuation, a leading "The"),
-     so "Poliça" and "Polica" are the same artist without anyone being asked (A5-D8).
-  2. `classify_artist` — **A5-K4**: exact, ambiguous (similar but not equal) or new (A5-D8, A5-D12).
-  3. `decide_ambiguous` — **A5-K5**: the one place a model makes a database decision. It is asked about at most
-     three candidates; an unsure answer, a refusal, a made-up id or a failed call all mean "new artist" (A5-D9).
+     so "Poliça" and "Polica" are the same artist without anyone being asked ([A5-D8: artist names match after tidying]).
+  2. `classify_artist` — **[A5-K4: classify artist name]**: exact, ambiguous (similar but not equal) or new (A5-D8, A5-D12).
+  3. `decide_ambiguous` — **[A5-K5: model decides ambiguous artist]**: the one place a model makes a database decision. It is asked about at most
+     three candidates; an unsure answer, a refusal, a made-up id or a failed call all mean "new artist" ([A5-D9: unsure artist becomes a new artist]).
   `resolve_artists` runs the three once per distinct name in a run, so the same unknown act on three shows is
   one new artist and one model call, not three.
 
@@ -17,7 +17,7 @@ HOW TO READ THIS
 WHY IT'S SHAPED THIS WAY
   The thresholds are starting values in a named `ArtistMatchPolicy`, to be calibrated against labelled data in A8,
   the way A3's confidence threshold was. Similarity is Python's `difflib` over every artist loaded for the run
-  (A5-D12): no new dependency and no migration at alpha size. Import order: this module sits below `state.py`
+  ([A5-D12: how similar artist names are measured]): no new dependency and no migration at alpha size. Import order: this module sits below `state.py`
   (reconcile.py and the state import it), so it takes `EXTRACTION_ERRORS` from llm.py, not nodes.py.
 
 docs/dev/implementations/a5-reconcile.md, A5-D8, A5-D9, A5-D12; A5-K4, A5-K5.
@@ -50,12 +50,12 @@ class KnownArtist:
 
 @dataclass(frozen=True)
 class ArtistMatchPolicy:
-    """The named, injectable settings for artist matching (A5-D12), as `RetryPolicy` is for retries.
+    """The named, injectable settings for artist matching ([A5-D12: how similar artist names are measured]), as `RetryPolicy` is for retries.
 
     Starting values, not measurements: A8 calibrates them against labelled data. `ratio` is the
     `difflib` similarity at or above which two different names are "close"; `max_candidates` is how many
     close artists the model is shown; `min_confidence` is the model confidence below which its "same act"
-    is not trusted (A5-D9).
+    is not trusted ([A5-D9: unsure artist becomes a new artist]).
     """
 
     ratio: float = 0.85
@@ -119,11 +119,11 @@ class ArtistResolution:
 
 
 def artist_key(name: str) -> str:
-    """One comparison form for an artist name (A5-D8): folded, accents removed, "&" read as "and",
+    """One comparison form for an artist name ([A5-D8: artist names match after tidying]): folded, accents removed, "&" read as "and",
     punctuation dropped, a leading "the" dropped. Never stored or shown; for comparing only.
 
     A name that is nothing but punctuation ("!!!", a real touring band) would come out empty, and an empty
-    key equals every other empty key, so it falls back to the plain folded name (A5-PR1-11).
+    key equals every other empty key, so it falls back to the plain folded name ([A5-PR1-11: artist key can come out empty]).
     """
     text = unicodedata.normalize("NFKD", fold_text(name))
     text = "".join(c for c in text if not unicodedata.combining(c)).replace("&", " and ")
@@ -147,14 +147,14 @@ def _similarity(key: str, other: str) -> float:
 
 
 # ---------------------------------------------------------------------------
-# A5-K4: exact, ambiguous or new
+# [A5-K4: classify artist name]: exact, ambiguous or new
 # ---------------------------------------------------------------------------
 
 
 def classify_artist(
     name: str, known: Iterable[KnownArtist], policy: ArtistMatchPolicy = DEFAULT_ARTIST_POLICY
 ) -> Classification:
-    """Exact, ambiguous or new (A5-D8, A5-D12): a three-way answer, not a score with one cut-off."""
+    """Exact, ambiguous or new ([A5-D8: artist names match after tidying], [A5-D12: how similar artist names are measured]): a three-way answer, not a score with one cut-off."""
     # "Clear matches and clear non-matches resolve automatically; ambiguous matches go through a review step rather than
     # a fixed rule" (requirements-initial.md). The middle band is deliberately where the model is used. A two-way rule is
     # wrong in one direction either way: too loose merges two acts, too strict duplicates one.
@@ -169,7 +169,7 @@ def classify_artist(
 
 
 # ---------------------------------------------------------------------------
-# A5-K5: the model decides the ambiguous case
+# [A5-K5: model decides ambiguous artist]: the model decides the ambiguous case
 # ---------------------------------------------------------------------------
 
 
@@ -209,7 +209,7 @@ def _new(
     reason: str,
     answer: ArtistMatchAnswer | None = None,
 ) -> ArtistResolution:
-    """The conservative outcome (A5-D9): a new artist, decided by the model's step, with why."""
+    """The conservative outcome ([A5-D9: unsure artist becomes a new artist]): a new artist, decided by the model's step, with why."""
     return _resolution(
         name,
         "new_after_model",
@@ -246,9 +246,9 @@ def decide_ambiguous(
     options: RequestOptions,
     policy: ArtistMatchPolicy = DEFAULT_ARTIST_POLICY,
 ) -> ArtistResolution:
-    """Ask the model; link only on a confident answer naming an offered artist, else create a new one (A5-D9)."""
+    """Ask the model; link only on a confident answer naming an offered artist, else create a new one ([A5-D9: unsure artist becomes a new artist])."""
     # This is the one place in the pipeline where a model makes a database decision, so the failure direction is a design
-    # decision, not an accident (A5-D9). A wrong merge is silent and spreads (two acts share one page); a duplicate artist
+    # decision, not an accident ([A5-D9: unsure artist becomes a new artist]). A wrong merge is silent and spreads (two acts share one page); a duplicate artist
     # is visible and revertable. So low confidence, a "different act" answer, an id nobody offered and a failed call all
     # resolve to "new artist", and the resolution records why, which `trace.audited` turns into the audit row.
     try:

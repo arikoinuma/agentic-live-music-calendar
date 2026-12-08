@@ -102,7 +102,7 @@ EXPECTED_COLUMNS: dict[str, set[str]] = {
     | _TS,
     "show_artist": {"show_id", "artist_id", "start_time", "sequence_number"},
     # C3-D5: `app_env` is the environment that ran it (nullable; rows from before C3 stay NULL).
-    # C3.1-D3: `feature_flags` is the flag values the run ran under (JSONB, nullable).
+    # [C3.1-D3: where a run's flag record is kept]: `feature_flags` is the flag values the run ran under (JSONB, nullable).
     "agent_run": {"id", "venue_id", "trigger", "started_at", "finished_at", "app_env", "feature_flags"},
     "audit_log": {
         "id",
@@ -119,7 +119,7 @@ EXPECTED_COLUMNS: dict[str, set[str]] = {
         "new_value",
         "snapshot_key",
         "created_at",
-        # A4 (docs/dev/implementations/a4-auditability.md, A4-D2): the evidence behind a step.
+        # A4 (docs/dev/implementations/a4-auditability.md, [A4-D2: audit_log.detail JSONB column]): the evidence behind a step.
         "detail",
     },
 }

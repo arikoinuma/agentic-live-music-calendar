@@ -1,12 +1,12 @@
 """Tests for the worker's entry point: loading venues, and `run_venue`'s run lifecycle.
 
-Milestone A4 (docs/dev/implementations/a4-auditability.md, step 7, A4-D6 and A4-D8; A4-K1). `run_venue` opens an
+Milestone A4 (docs/dev/implementations/a4-auditability.md, step 7, [A4-D6: worker entry point reads Postgres venues] and [A4-D8: crashed run still closed]; A4-K1). `run_venue` opens an
 `agent_run`, runs the graph with the run's id in the state, and closes the run in a `finally`. These tests use
 the real Postgres writer (so the rows are real), the real graph, the scripted model, and a recording stager.
 
 How to read it: `ctx` builds a `WorkerContext` on the test connection; `setup` seeds the venues and returns
 the first as `VenueFacts`. Expected values are the seed's literals (`app/db/seed.py`: venue 1 is The White
-Squirrel Bar, in the America/Chicago metro) and the plan's rules. The tests marked (A4-K1) pin the run lifecycle that
+Squirrel Bar, in the America/Chicago metro) and the plan's rules. The tests marked ([A4-K1: run lifecycle in main.py]) pin the run lifecycle that
 `main.run_venue` implements.
 """
 
@@ -96,7 +96,7 @@ async def test_load_venues_returns_each_venue_with_its_metros_timezone(
     factory: async_sessionmaker[AsyncSession],
     venue: VenueFacts,
 ) -> None:
-    # Proves (A4-D6, Departure 2): the worker takes its venue facts from the database row, not from the caller:
+    # Proves ([A4-D6: worker entry point reads Postgres venues], Departure 2): the worker takes its venue facts from the database row, not from the caller:
     # id, name, calendar URL, and the timezone of the venue's metro (`metro.timezone` is the source of truth,
     # data-model-initial.md). The seed has four venues; the first is The White Squirrel Bar, in Chicago time.
     async with factory() as session:
@@ -163,7 +163,7 @@ async def test_run_all_counts_a_venue_whose_page_could_not_be_stored_and_goes_on
     venue: VenueFacts,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (C9-D1, C9-T12): a `SnapshotError` is in `RUN_ERRORS`, so when one venue's page cannot be stored `run_all`
+    # Proves ([C9-D1: unstorable page fails its venue], [C9-T12: one venue's snapshot error counts failed]): a `SnapshotError` is in `RUN_ERRORS`, so when one venue's page cannot be stored `run_all`
     # counts that venue as failed and carries on to the next three; it is not a crash that would kill the process and
     # the remaining venues (botocore's errors are NOT in that tuple, which is why the store translates them). This goes
     # through the REAL `run_venue` (the existing OSError case patches it out), so "closes its run" is proven too: every
@@ -199,7 +199,7 @@ async def test_run_all_counts_a_venue_whose_commit_had_a_refused_show_as_failed(
     venue: VenueFacts,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A6-D2): a venue run that returns normally but with a show the database refused counts as failed, so the
+    # Proves ([A6-D2: other shows still written after one fails]): a venue run that returns normally but with a show the database refused counts as failed, so the
     # process exits non-zero and a person looks (`failed_commits`); a venue whose commit was clean does not. The venues are
     # the seeded ones in id order; only the first returns a failure.
     seen: list[int] = []
@@ -224,7 +224,7 @@ async def test_run_all_counts_a_venue_whose_commit_had_a_refused_show_as_failed(
 
 
 # ---------------------------------------------------------------------------
-# The run's lifecycle (A4-K1)
+# The run's lifecycle ([A4-K1: run lifecycle in main.py])
 # ---------------------------------------------------------------------------
 
 
@@ -235,7 +235,7 @@ async def test_run_venue_opens_a_run_carries_its_id_and_closes_it(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A4-K1): the `agent_run` is the parent of every row. Its id travels in the state, so every
+    # Proves ([A4-K1: run lifecycle in main.py]): the `agent_run` is the parent of every row. Its id travels in the state, so every
     # audit row of the run has that `run_id`; the run is stamped finished; and the venue facts in the state
     # came from the database row (name and timezone), with only the URL overridden for the test.
     page = tmp_path / "page.html"
@@ -258,7 +258,7 @@ async def test_run_venue_without_a_policy_keeps_the_default_policy(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (C5-D5): the optional `policy` argument changes nothing for the scheduled worker, which never passes one. The
+    # Proves ([C5-D5: vary retry policy from harness]): the optional `policy` argument changes nothing for the scheduled worker, which never passes one. The
     # state the graph returns carries `DEFAULT_POLICY` itself, so the production path is the one it was before C5.
     from agent_worker.policy import DEFAULT_POLICY
 
@@ -275,10 +275,10 @@ async def test_run_venue_runs_the_graph_under_the_policy_it_is_given(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (C5-D5, C5-M3): a policy passed to `run_venue` is the one the routers read. With a cap of 1 and a splitter that
-    # drops a show every time, the run makes ONE attempt and escalates; under the default cap (2 since C7-R4) the same page would be
+    # Proves ([C5-D5: vary retry policy from harness], [C5-M3: run_venue ignores policy]): a policy passed to `run_venue` is the one the routers read. With a cap of 1 and a splitter that
+    # drops a show every time, the run makes ONE attempt and escalates; under the default cap (2 since [C7-R4: The reading for C7-Q2, the attempt cap]) the same page would be
     # tried twice. If `run_venue` ignored the argument, this would count two attempts. The expectation is the cap
-    # we passed (`decide_route` reads `policy.max_attempts`, A3-D11).
+    # we passed (`decide_route` reads `policy.max_attempts`, [A3-D11: retry settings live on graph state]).
     from dataclasses import replace
 
     from agent_worker.policy import DEFAULT_POLICY
@@ -304,7 +304,7 @@ async def test_a_run_that_crashes_is_still_closed_and_the_error_still_propagates
     venue: VenueFacts,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A4-K1, A4-D8): a graph that raises leaves the run with a `finished_at` (so it does not look
+    # Proves ([A4-K1: run lifecycle in main.py], [A4-D8: crashed run still closed]): a graph that raises leaves the run with a `finished_at` (so it does not look
     # "in progress" forever) and the exception reaches the caller, neither swallowed nor replaced. Without
     # the `finally`, `finished_at` stays NULL and a crash is indistinguishable from a run still going.
     async def boom(*_: Any, **__: Any) -> None:
@@ -324,7 +324,7 @@ async def test_run_venue_binds_the_run_id_for_log_lines_and_unbinds_it_after(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A4-K1, A4-D7): while the graph runs, structlog's context carries `run_id` and `venue_id`, so every
+    # Proves ([A4-K1: run lifecycle in main.py], [A4-D7: log format depends on terminal]): while the graph runs, structlog's context carries `run_id` and `venue_id`, so every
     # log line of the run joins to its audit rows; afterwards they are gone, so the next venue's lines are
     # not tagged with the previous run's id.
     import structlog
@@ -370,7 +370,7 @@ async def test_a_passing_run_leaves_the_five_steps_a_pass_visits(
 
 
 async def test_main_refuses_to_start_without_a_mongodb_uri(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (A4-D3): the worker fails fast, with a non-zero status, when MONGODB_URI is unset. An audit trail
+    # Proves ([A4-D3: Mongo runs locally in docker compose]): the worker fails fast, with a non-zero status, when MONGODB_URI is unset. An audit trail
     # that silently skipped its raw record would not be auditable. Nothing is connected to: `main` returns
     # before it builds a client or reads the database.
     monkeypatch.setattr(main.settings, "mongodb_uri", None)
@@ -378,7 +378,7 @@ async def test_main_refuses_to_start_without_a_mongodb_uri(monkeypatch: pytest.M
 
 
 async def test_main_refuses_to_start_when_mongodb_does_not_answer(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (A4-CR1-3, A4-D3): "fail fast" covers a MongoDB that is configured but not running, not only
+    # Proves ([A4-CR1-3: fail-fast covers only unset URI], [A4-D3: Mongo runs locally in docker compose]): "fail fast" covers a MongoDB that is configured but not running, not only
     # one that is unset. The driver connects lazily, so without a ping at startup each venue would do its
     # fetch and a full model call, then wait ~30 s for server selection and fail. A stand-in client whose
     # ping raises `ServerSelectionTimeoutError` makes `main` return 2 before any venue is touched.

@@ -1,25 +1,25 @@
-"""Start a manual worker run against a hosted environment, from the developer's laptop (C8-D3).
+"""Start a manual worker run against a hosted environment, from the developer's laptop ([C8-D3: how a manual run starts]).
 
 Run, from the repository root:   make worker-hosted ENV=staging VENUE=3
 or from apps/api:                uv run python -m scripts.hosted_worker staging [--venue 3]
 
 WHAT IT IS: Railway's own "run now" control starts a service's configured start command, which for the worker is the
-gated `--trigger scheduled`, and it cannot pass `--trigger manual` or `--venue`. This is the other way (Dep-D12):
+gated `--trigger scheduled`, and it cannot pass `--trigger manual` or `--venue`. This is the other way ([Dep-D12: Production shows an empty calendar until a worker run fills it]):
 `railway run` executes a LOCAL command with a Railway service's variables loaded into it, so the pipeline runs on this
 machine against the hosted databases and model provider, recorded as `trigger='manual'`, which ignores the feature flag
 `worker.scheduled_runs` and so works while the schedule is off. A run inside Railway's own container, which also
-exercises the image and Railway's network, is typed in the service's console instead (C8-D15, `environments.md`).
+exercises the image and Railway's network, is typed in the service's console instead ([C8-D15: how Ari starts a run at will], `environments.md`).
 
 THE RISK AND THE GUARDS: `railway run` executes whatever is checked out on THIS machine, not the deployed image, against
 a real database. So, before it starts anything:
   1. the working tree must be clean (no uncommitted or untracked files);
   2. after a `git fetch`, `HEAD` must be the commit the environment deploys from: `origin/main` for staging,
-     `origin/production` for prod (C8-PR1-4); the commit is printed;
+     `origin/production` for prod ([C8-PR1-4: manual run uses laptop checkout]); the commit is printed;
   3. for prod, the person must type the Railway environment's name, `production`, which differs from the `prod` on the
-     command line so it cannot be satisfied by copying the command (C8-D14).
+     command line so it cannot be satisfied by copying the command ([C8-D14: guard against accidental inference cost]).
 The child runs in an EMPTY temporary directory with exactly PATH, HOME and PYTHONPATH from this shell (`railway` adds the
 service's own variables), so a developer's `apps/api/.env`, a `FLAG_*` variable exported in the shell (flags are read
-from the process environment only, C3.1-D11) or a stray `DATABASE_URL` cannot reach the run. Same approach as
+from the process environment only, [C3.1-D11: values from process environment only]) or a stray `DATABASE_URL` cannot reach the run. Same approach as
 `scripts/rehearse_migration.py`, whose first real run printed a key from a developer's `.env`.
 
 WHAT YOU NEED: the Railway CLI, signed in (`railway login`); the project id (`--project-id`, or RAILWAY_PROJECT_ID in
@@ -38,7 +38,7 @@ output, `run` starts the child and returns its exit status, `say` prints, `confi
 `scripts/tests/test_hosted_worker.py` runs the whole sequence with no Railway account; the command-line entry point at
 the bottom supplies the real ones. It lives in `scripts/` because it is a development chore, not part of the service.
 
-docs/dev/implementations/c8-worker-on-railway.md, C8-D1, C8-D3, C8-D14, C8-PR1-3, C8-PR1-4.
+docs/dev/implementations/c8-worker-on-railway.md, [C8-D1: which environments get a worker now], C8-D3, C8-D14, [C8-PR1-3: manual run command underspecified], C8-PR1-4.
 """
 
 import argparse
@@ -52,7 +52,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-# The environments that have a worker service (C8-D1: staging and production now, dev when it has an API). The key is
+# The environments that have a worker service ([C8-D1: which environments get a worker now]: staging and production now, dev when it has an API). The key is
 # this project's name for the environment; the value is the branch it deploys from, and Railway's name for it.
 BRANCH_FOR_ENV = {"staging": "main", "prod": "production"}
 RAILWAY_ENV = {"staging": "staging", "prod": "production"}

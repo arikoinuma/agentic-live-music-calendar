@@ -24,8 +24,8 @@ validate itself. Anything it won't accept raises `ValueError`, which Pydantic re
 a validation error, so `instructor` re-asks exactly as it did before.
 
 A2.1 added three small helpers at the end of the file, each a rule that code applies to
-what the model returns rather than trusting the model with it: `false_to_none` (A2-F1),
-`infer_year` (A2.1-D13: the year comes from the fetch date) and `fold_text` (one comparison form
+what the model returns rather than trusting the model with it: `false_to_none` ([A2-F1: false written where no admission is stated]),
+`infer_year` ([A2.1-D13: supplying the year in code]: the year comes from the fetch date) and `fold_text` (one comparison form
 for names). docs/dev/implementations/a2.1-extraction-reliability.md says why each exists.
 """
 
@@ -129,7 +129,7 @@ def _build(hour: int, minute: int, second: int, original: Any, microsecond: int 
 
 
 def false_to_none(value: Any) -> Any:
-    """`free_admission: false` -> None (A2-F1 of the A2 eval; A2.1-D6).
+    """`free_admission: false` -> None ([A2-F1: false written where no admission is stated] of the A2 eval; [A2.1-D6: who owns which A2 failure]).
 
     The model wrote `false` on 56 shows whose pages state no admission at all, despite
     "otherwise null". Downstream, `false` would read as "confirmed not free", a claim the page
@@ -142,13 +142,13 @@ def false_to_none(value: Any) -> Any:
 
 # How far before the fetch date a listed date may fall and still be read as this year: a page
 # can keep a show up for a few weeks after it happens, but nothing further back than this is
-# an upcoming listing (A2.1-D13). Public since A3: validation.py's date-plausibility window
+# an upcoming listing ([A2.1-D13: supplying the year in code]). Public since A3: validation.py's date-plausibility window
 # uses the same number, so the year rule and the check can't drift apart.
 YEAR_LOOKBACK = datetime.timedelta(days=31)
 
 
 def infer_year(listed: datetime.date, fetch_date: datetime.date) -> datetime.date:
-    """Set a listed date's year from the fetch date (A2.1-D13 — decided by Ari: in code).
+    """Set a listed date's year from the fetch date ([A2.1-D13: supplying the year in code] — decided by Ari: in code).
 
     The model is not trusted with a year: Mortimer's states none and the model guessed 2024.
     Rule: keep the month and day; the year is the one that puts the date no more than 31 days
@@ -173,7 +173,7 @@ def infer_year(listed: datetime.date, fetch_date: datetime.date) -> datetime.dat
 
 # Typographic characters that vary between a venue's page, its JSON-LD and a model's echo of
 # either, mapped to one plain form. NFKC alone leaves curly quotes and dashes as they are
-# (A2.1-PR1-5: "Dan’s" != "Dan's" after NFKC).
+# ([A2.1-PR1-5: normalise_act misses typographic punctuation]: "Dan’s" != "Dan's" after NFKC).
 _TYPOGRAPHIC = str.maketrans(
     {
         "‘": "'",
@@ -228,7 +228,7 @@ _FILLER = {
 def identifying_words(text: str) -> set[str]:
     """The words of a title or act list that can identify it: folded, three letters or more,
     filler dropped. Shared by the eval's leak test and the status merge, which both decide
-    whether two pieces of text name the same listing (A2.1-CR2-1: matching on any
+    whether two pieces of text name the same listing ([A2.1-CR2-1: status match on shared short word]: matching on any
     shared word, "the" included, marked the wrong show cancelled)."""
     words = "".join(c if c.isalnum() else " " for c in fold_text(text)).split()
     return {w for w in words if len(w) >= 3 and w not in _FILLER}

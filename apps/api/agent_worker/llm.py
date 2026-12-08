@@ -7,7 +7,7 @@ its arguments here, from one `RequestOptions`.
 
 C6 makes the endpoint configurable (Ollama locally, DeepInfra hosted) and gives each KIND of call its own
 options (`ModelRoles`: page, splitter, status, matcher), so a larger model can be tried for the act splitter
-alone (A2.1-E1) and a change in the numbers can be put down to it. The pipeline and the eval harness build
+alone ([A2.1-E1: larger model for the act splitter only]) and a change in the numbers can be put down to it. The pipeline and the eval harness build
 their clients from the same function (`build_clients`), so a hosted run cannot silently use Ollama.
 
 How to read it: `build_clients` makes the OpenAI client and the instructor client from `Settings`;
@@ -26,7 +26,7 @@ from openai import OpenAI, OpenAIError
 
 from app.config import Settings, settings
 
-# Which request extras a provider gets (C6-D5). `ollama`: its /v1 endpoint is where `num_ctx` was sent (and ignored,
+# Which request extras a provider gets ([C6-D5: provider-specific request options]). `ollama`: its /v1 endpoint is where `num_ctx` was sent (and ignored,
 # notes.md). `openai_compatible`: a hosted endpoint such as DeepInfra, which gets only the standard arguments.
 Provider = Literal["ollama", "openai_compatible"]
 
@@ -62,13 +62,13 @@ class RequestOptions:
 
     model: str
     # None = the model's own default (temperature 1 for gemma4-e4b-32k), which is what every
-    # A2 label ran at. A2.1's `a21-temp0` rung measures 0 (plan, A2-S11 / A2.1-D8).
+    # A2 label ran at. A2.1's `a21-temp0` rung measures 0 (plan, [A2-S11: set the sampling temperature] / [A2.1-D8: adopting a temperature]).
     temperature: float | None = None
     # A page with many shows needs a genuinely large structured answer; Phase 5's value.
     max_tokens: int = 16000
     # instructor's re-asks after a response that fails the schema: 1 means up to 2 attempts per call.
-    # A3-D7 lowered it from instructor's default of 3 (4 attempts). The graph's own attempt cap (3 at the time;
-    # 2 since C7-R4, which lowers the ceiling below to 2 x 12 = 24) multiplies it, and a venue makes up to three model calls per attempt (page, splitter, status),
+    # [A3-D7: lower max retries from 3 to 1] lowered it from instructor's default of 3 (4 attempts). The graph's own attempt cap (3 at the time;
+    # 2 since [C7-R4: The reading for C7-Q2, the attempt cap], which lowers the ceiling below to 2 x 12 = 24) multiplies it, and a venue makes up to three model calls per attempt (page, splitter, status),
     # so 3 meant up to 3 x (4 + 4 + 4) = 36 calls for one venue. Measured: the 45 `a21-confirm` runs
     # used 0 re-asks (mean 1.0 attempts, 0 parse failures), so the extra budget had never earned its
     # cost. One re-ask is kept: instructor sends the validation error back, which is a different
@@ -80,9 +80,9 @@ class RequestOptions:
     max_retries: int = 1
     # Still sent to Ollama, though its /v1 endpoint ignores it (docs/dev/notes.md); the working
     # window comes from the derived model's Modelfile. Kept so the request is unchanged. Not sent to
-    # a hosted provider (`request_kwargs`, C6-D5).
+    # a hosted provider (`request_kwargs`, [C6-D5: provider-specific request options]).
     num_ctx: int = 32768
-    # Which provider's request extras to send (C6-D5). Defaults to Ollama, today's behaviour.
+    # Which provider's request extras to send ([C6-D5: provider-specific request options]). Defaults to Ollama, today's behaviour.
     provider: Provider = "ollama"
 
 
@@ -102,7 +102,7 @@ class ModelRoles:
     matcher: RequestOptions
 
     def escalated(self, model: str) -> "ModelRoles":
-        """The roles for the larger-model retry tier (C6-D4): the three extraction calls use `model`; the matcher
+        """The roles for the larger-model retry tier ([C6-D4: what escalation means with roles]): the three extraction calls use `model`; the matcher
         keeps its own. Before roles existed these three shared one `options` and tier 3 swapped it, and
         reconcile always used the pipeline's, never the attempt's. This preserves exactly that."""
         return replace(
@@ -115,7 +115,7 @@ class ModelRoles:
 
 def roles_from_settings(config: Settings, temperature: float | None) -> ModelRoles:
     """The pipeline's roles: every role on `model_name` unless its own model is set (an empty name counts as
-    unset, the shape A3-CR1-3 hit for `ESCALATION_MODEL_NAME`), all on the configured provider."""
+    unset, the shape [A3-CR1-3: empty escalation model name misrecorded] hit for `ESCALATION_MODEL_NAME`), all on the configured provider."""
 
     def options(role_model: str | None) -> RequestOptions:
         return RequestOptions(
@@ -140,7 +140,7 @@ def request_kwargs(options: RequestOptions, seed: int | None = None) -> dict[str
         "max_tokens": options.max_tokens,
         "max_retries": options.max_retries,
     }
-    # Ollama's own option, sent only to Ollama (C6-D5). A hosted OpenAI-compatible endpoint may reject an
+    # Ollama's own option, sent only to Ollama ([C6-D5: provider-specific request options]). A hosted OpenAI-compatible endpoint may reject an
     # unknown body field or ignore it, and either way the working window is the model's, not this request's.
     if options.provider == "ollama":
         kwargs["extra_body"] = {"options": {"num_ctx": options.num_ctx}}
@@ -154,7 +154,7 @@ def request_kwargs(options: RequestOptions, seed: int | None = None) -> dict[str
     return kwargs
 
 
-# What a failed model call is allowed to be (A3, v0.1-G2; moved here from nodes.py in A5). A named tuple, never a bare `Exception`: a
+# What a failed model call is allowed to be (A3, [v0.1-G2: extract_node has no error handling]; moved here from nodes.py in A5). A named tuple, never a bare `Exception`: a
 # KeyError or AttributeError in OUR code is a bug and should crash, not be recorded as a "failed
 # attempt". Each member and why:
 #   InstructorError   instructor re-asked and the answer still wouldn't validate (its

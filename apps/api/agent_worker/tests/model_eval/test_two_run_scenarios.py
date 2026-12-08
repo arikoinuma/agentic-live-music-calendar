@@ -12,7 +12,7 @@ factory and page-building helpers, which need the scenarios' machinery):
   2. The scenarios' MECHANICS (repeat, sequence, overlap, perturbed): what the pipeline did, asserted on the rows directly and
      on reconcile's decisions.
   3. `scratch_calendar_rows.reset`, the one destructive statement the harness runs.
-  4. `expected_rows` (C5-K3): what the database SHOULD hold after the second run.
+  4. `expected_rows` ([C5-K3: what database holds after scenarios]): what the database SHOULD hold after the second run.
 
 Expected values are the literal pages, the scripted answers, and the rules of reconcile (docs/dev/implementations/a5-reconcile.md:
 the window is the second fetch's date to the latest date the page evidences; a changed non-null time is a remove plus an insert;
@@ -70,7 +70,7 @@ def factory(db_conn: AsyncConnection) -> async_sessionmaker[AsyncSession]:
 
 @pytest.fixture
 def ctx(factory: async_sessionmaker[AsyncSession]) -> WorkerContext:
-    """The real Postgres stores, and the in-memory stager the harness uses in place of MongoDB (C5-D2)."""
+    """The real Postgres stores, and the in-memory stager the harness uses in place of MongoDB ([C5-D2: scratch Postgres scores the database])."""
     return WorkerContext(
         audit=PostgresAuditWriter(factory),
         stager=InMemoryStager(),
@@ -133,7 +133,7 @@ async def test_committed_extraction_reads_active_shows_with_acts_in_sequence_ord
     factory: async_sessionmaker[AsyncSession],
     venue: VenueFacts,
 ) -> None:
-    # Proves: C5-M5 and the lineup order. The rows left are the venue's ACTIVE shows (a removed show is not "left"), each with
+    # Proves: [C5-M5: committed column counts removed rows] and the lineup order. The rows left are the venue's ACTIVE shows (a removed show is not "left"), each with
     # its acts in `sequence_number` order, times as ISO text and prices as floats, so the dict goes through `score_page` and
     # `json.dumps` unchanged (a Decimal would not). Expected values are the literal rows inserted here.
     async with factory() as session:
@@ -228,7 +228,7 @@ async def test_a_second_page_that_drops_a_show_inside_its_window_removes_only_th
 ) -> None:
     # Proves: the OVERLAP scenario. Both pages are fetched Oct 12; A lists the 20th, 21st and 22nd, B only the 20th and 22nd.
     # The 21st is inside B's window (Oct 12 to Oct 22) and no longer listed, so it is soft-deleted (`removed`); the shared
-    # shows are no-ops and nothing appears twice. One removal is below the mass-removal guard (A5-D10: at least 3).
+    # shows are no-ops and nothing appears twice. One removal is below the mass-removal guard ([A5-D10: guard against removing most shows]: at least 3).
     first = page(
         tmp_path, "a", [("2026-10-20", "Nona"), ("2026-10-21", "Lent"), ("2026-10-22", "Chicken Wire")], D(2026, 10, 12)
     )
@@ -254,10 +254,10 @@ async def test_a_perturbed_database_is_repaired_by_the_next_run_with_an_update_a
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: C5-PR1-3. After run 1 the harness sets one row's start time to NULL, deletes another row, and adds a stale row
+    # Proves: [C5-PR1-3: perturbed scenario update count wrong]. After run 1 the harness sets one row's start time to NULL, deletes another row, and adds a stale row
     # inside the window; run 2 on the same page then does exactly: 1 UPDATE (a time that appears later is an update, A5), 1
     # INSERT (the deleted row comes back), 1 REMOVE (the stale row) and a no-op for the rest. A changed non-null time would be a
-    # remove plus an insert (A5-D3) and never exercise an update, which is why the perturbation is "time to NULL". The rows
+    # remove plus an insert ([A5-D3: an untimed show matches its stored twin]) and never exercise an update, which is why the perturbation is "time to NULL". The rows
     # after run 2 are the rows after run 1.
     first = page(
         tmp_path, "a", [("2026-10-20", "Nona"), ("2026-10-21", "Lent"), ("2026-10-22", "Chicken Wire")], D(2026, 10, 12)
@@ -284,7 +284,7 @@ async def test_a_cancelled_listing_is_not_in_the_rows_and_is_not_counted_missed(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: C5-PR1-5 and C5-M6. A page lists one live show and one cancelled one (labelled with its status, A2.1-D12).
+    # Proves: [C5-PR1-5: single-page columns scored against full label] and [C5-M6: cancelled show counted as missed]. A page lists one live show and one cancelled one (labelled with its status, [A2.1-D12: cancelled and postponed listings]).
     # Reconcile skips the cancelled listing with nothing stored, and `ShowStatus` has no cancelled value, so the database holds
     # one row. Scored against the full label that would be a missed show on every run; the committed column is scored against
     # `scheduled_only(label)`, so it is 0 missed.
@@ -324,7 +324,7 @@ async def test_reset_empties_the_calendar_and_audit_tables_but_keeps_venues_and_
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: C5-PR1-12 (e). Between independent pages the harness truncates what a run writes (shows, lineups, artists, the
+    # Proves: [C5-PR1-12: serialisation and policy gaps] (e). Between independent pages the harness truncates what a run writes (shows, lineups, artists, the
     # audit trail and runs) so one page's artists cannot change how the next page's artists are matched; it must never touch
     # `venue` or `metro`, which are the harness's own setup. This is the one destructive statement the harness runs.
     first = page(tmp_path, "a", [("2026-10-20", "Nona")], D(2026, 10, 12))
@@ -342,7 +342,7 @@ async def test_reset_empties_the_calendar_and_audit_tables_but_keeps_venues_and_
 
 
 # ---------------------------------------------------------------------------
-# 4. C5-K3: what the database SHOULD hold
+# 4. [C5-K3: what database holds after scenarios]: what the database SHOULD hold
 # ---------------------------------------------------------------------------
 
 
@@ -364,8 +364,8 @@ def dates(shows: list[LabelledShow]) -> list[str]:
 
 
 def test_expected_rows_for_a_repeat_or_perturbed_run_are_the_one_pages_scheduled_shows() -> None:
-    # Proves: C5-K3, the simple half. A repeat and a perturbed run both converge on the single page's live shows, and a
-    # labelled cancelled or postponed show is ABSENT (ShowStatus has no such value; reconcile skips it, A2.1-D12 +
+    # Proves: [C5-K3: what database holds after scenarios], the simple half. A repeat and a perturbed run both converge on the single page's live shows, and a
+    # labelled cancelled or postponed show is ABSENT (ShowStatus has no such value; reconcile skips it, [A2.1-D12: cancelled and postponed listings] +
     # Action.SKIP). Expected: the page's three scheduled dates.
     first = replace(
         labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21"),
@@ -379,7 +379,7 @@ def test_expected_rows_for_a_repeat_or_perturbed_run_are_the_one_pages_scheduled
 
 
 def test_expected_rows_after_pages_a_month_apart_hold_both_pages() -> None:
-    # Proves: C5-K3, the window rule. The second fetch's window starts at ITS date (Nov 19), after the first page's last date,
+    # Proves: [C5-K3: what database holds after scenarios], the window rule. The second fetch's window starts at ITS date (Nov 19), after the first page's last date,
     # so the first page's shows survive and the database holds both pages' shows. The likeliest mistake is returning only the
     # second page's shows, which scores the first page's surviving rows as invented shows.
     first = labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21")
@@ -393,7 +393,7 @@ def test_expected_rows_after_pages_a_month_apart_hold_both_pages() -> None:
 
 
 def test_expected_rows_after_overlapping_pages_drop_what_the_window_removes_and_list_shared_shows_once() -> None:
-    # Proves: C5-K3, the overlap case. The second page (fetched Oct 12) lists the 20th and 22nd; its window is Oct 12 to Oct 22,
+    # Proves: [C5-K3: what database holds after scenarios], the overlap case. The second page (fetched Oct 12) lists the 20th and 22nd; its window is Oct 12 to Oct 22,
     # so the first page's show on the 21st is removed, and a show on both pages is ONE row, not two. A first-page show on Oct 10,
     # before the window starts, survives. The likeliest mistake is concatenating both lists (the shared dates would appear
     # twice and score as missing rows).
@@ -404,7 +404,7 @@ def test_expected_rows_after_overlapping_pages_drop_what_the_window_removes_and_
 
 
 def test_expected_rows_window_end_includes_the_dates_of_listed_non_shows() -> None:
-    # Proves: C5-K3. A listing the pipeline leaves out (an open mic, a cancelled night) still evidences how far the page
+    # Proves: [C5-K3: what database holds after scenarios]. A listing the pipeline leaves out (an open mic, a cancelled night) still evidences how far the page
     # reaches (reconcile's `excluded_listing_dates`), so it extends the window: the second page lists shows on the 20th and a
     # non-show on the 25th, so a first-page show on the 24th is INSIDE the window and removed; without the non-show date the
     # window would end on the 20th and the 24th would survive.
@@ -414,7 +414,7 @@ def test_expected_rows_window_end_includes_the_dates_of_listed_non_shows() -> No
 
 
 # ---------------------------------------------------------------------------
-# Code review round 1 (C5-CR1-2): a scenario that cannot be perturbed is reported, not fatal
+# Code review round 1 ([C5-CR1-2: perturbed scenario crashes evaluation]): a scenario that cannot be perturbed is reported, not fatal
 # ---------------------------------------------------------------------------
 
 
@@ -425,7 +425,7 @@ async def test_a_perturbed_scenario_whose_first_run_left_nothing_to_perturb_is_r
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: C5-CR1-2. When the first run escalates (here the splitter drops a title on every attempt) it commits nothing, so
+    # Proves: [C5-CR1-2: perturbed scenario crashes evaluation]. When the first run escalates (here the splitter drops a title on every attempt) it commits nothing, so
     # there are no rows to damage. That is an OUTCOME of the model, not an infrastructure failure, so the scenario returns with
     # `not_run` set and the first run's record, instead of raising and losing every page already run in the invocation.
     first = page(tmp_path, "a", [("2026-10-20", "Nona"), ("2026-10-21", "Lent")], D(2026, 10, 12))
@@ -443,7 +443,7 @@ async def test_the_runner_skips_the_database_score_of_a_scenario_that_was_not_ru
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: C5-CR1-2 through `run_labeled_pages.run_scenarios`: the instance is recorded with its reason, has no database score
+    # Proves: [C5-CR1-2: perturbed scenario crashes evaluation] through `run_labeled_pages.run_scenarios`: the instance is recorded with its reason, has no database score
     # (there is nothing to score against an expectation), and the loop goes on to the next page.
     from agent_worker.model_eval.labeled_page_runs import run_labeled_pages
 

@@ -10,17 +10,17 @@ HOW TO READ THIS
       November 18, 2026, C9-PR1 Context), so a wrong parameter name, a missing `Bucket` or a different key turns a test
       red without a bucket existing;
     * the one failure family `Stubber` cannot produce, a `BotoCoreError` (the network dropped), is raised from a
-      `before-send.s3.PutObject` handler on a client that does not retry (C9-PR1-8), because botocore's standard retry
+      `before-send.s3.PutObject` handler on a client that does not retry ([C9-PR1-8: botocore error case unreachable with Stubber]), because botocore's standard retry
       mode would otherwise try the call four times, 2.7 seconds, before giving up.
 
   Expected values are written here by hand (the key strings, the byte lengths from `hashlib`, the classification pairs),
   never read from the function under test, so a function that is wrong cannot also make its own test right.
 
-  The two key points are `C9-K1` (`snapshot_key_for`) and `C9-K2` (the `except` in `S3SnapshotStore.put`). Their tests
+  The two key points are `[C9-K1: key is the fetch row's identity]` (`snapshot_key_for`) and `[C9-K2: failed write raises, never None]` (the `except` in `S3SnapshotStore.put`). Their tests
   are T1 and the `_raises_snapshot_error` tests, named so a single `-k` selects each one's tests (pytest keeps only
-  the LAST `-k`, C9-PR1-9).
+  the LAST `-k`, [C9-PR1-9: mutation check names wrong test file]).
 
-docs/dev/implementations/c9-r2-snapshots.md, C9-D1, C9-D4, C9-D5, C9-D6, C9-D7, C9-D8, C9-D14; C9-T1 to C9-T7, C9-T15.
+docs/dev/implementations/c9-r2-snapshots.md, [C9-D1: unstorable page fails its venue], [C9-D4: what is stored per page], [C9-D5: snapshot key layout], [C9-D6: write lives in trace.audited], [C9-D7: sync boto3 client via threads], [C9-D8: two checks in fixed order], [C9-D14: failed write says what kind]; [C9-T1: snapshot key is deterministic] to [C9-T7: snapshots module imports nothing from state], [C9-T15: snapshot error classification table].
 """
 
 import ast
@@ -59,7 +59,7 @@ BUCKET = "pebblebeats-snapshots-staging"
 ENDPOINT = "https://0123456789abcdef.r2.cloudflarestorage.com"
 SECRET = "super-secret-key-material-9f8e7d"
 DAY = datetime.date(2026, 11, 18)
-# A page with a non-ASCII character, so the byte length is not the string length (C9-T2).
+# A page with a non-ASCII character, so the byte length is not the string length ([C9-T2: put makes one put_object call]).
 PAGE = "<html><body>Café Lena: Jazz Night</body></html>"
 
 
@@ -67,7 +67,7 @@ def build_client(*, retries: int = 0) -> Any:
     """A real boto3 `s3` client pointed at a fake endpoint, which never sends anything.
 
     Used where a test needs a client it can wrap in a `Stubber` or hang an event handler on. `retries=0` turns
-    botocore's retrying off, so a raising handler fails at once instead of four times (C9-PR1-8).
+    botocore's retrying off, so a raising handler fails at once instead of four times ([C9-PR1-8: botocore error case unreachable with Stubber]).
     """
     return boto3.client(
         "s3",
@@ -96,12 +96,12 @@ def a_client_error(code: str, status: int) -> Any:
 
 
 # ---------------------------------------------------------------------------
-# The key (C9-T1, C9-D5, C9-K1)
+# The key ([C9-T1: snapshot key is deterministic], [C9-D5: snapshot key layout], [C9-K1: key is the fetch row's identity])
 # ---------------------------------------------------------------------------
 
 
 def test_snapshot_key_for_is_the_fetch_rows_identity() -> None:
-    # Proves (C9-T1, C9-D5, C9-K1): the key is built from which venue, which date and which run, as
+    # Proves ([C9-T1: snapshot key is deterministic], [C9-D5: snapshot key layout], [C9-K1: key is the fetch row's identity]): the key is built from which venue, which date and which run, as
     # `venues/<venue_id>/<date>-run-<run_id>.html`. The expected string is written by hand, so a function that builds
     # a different layout cannot also make this test pass. If it returned a content hash, two unchanged pages would
     # share one object and "one key per fetch row" would break.
@@ -109,7 +109,7 @@ def test_snapshot_key_for_is_the_fetch_rows_identity() -> None:
 
 
 def test_snapshot_keys_never_collide_and_sort_by_date_within_a_venue() -> None:
-    # Proves (C9-T1, C9-D5): two venues, two dates and two runs each give a different key; the key has no leading slash
+    # Proves ([C9-T1: snapshot key is deterministic], [C9-D5: snapshot key layout]): two venues, two dates and two runs each give a different key; the key has no leading slash
     # (a different object that a dashboard shows under an empty folder name) and ends `.html`; and within one venue
     # the keys sort by date, so a listing of the prefix reads as a timeline.
     keys = [
@@ -129,12 +129,12 @@ def test_snapshot_keys_never_collide_and_sort_by_date_within_a_venue() -> None:
 
 
 # ---------------------------------------------------------------------------
-# What a successful write sends (C9-T2, C9-D4, C9-D7)
+# What a successful write sends ([C9-T2: put makes one put_object call], [C9-D4: what is stored per page], [C9-D7: sync boto3 client via threads])
 # ---------------------------------------------------------------------------
 
 
 async def test_put_makes_one_put_object_with_the_page_and_its_hash() -> None:
-    # Proves (C9-T2, C9-D4, C9-D7): `put` makes exactly one `put_object` with the bucket, the key, the page as UTF-8
+    # Proves ([C9-T2: put makes one put_object call], [C9-D4: what is stored per page], [C9-D7: sync boto3 client via threads]): `put` makes exactly one `put_object` with the bucket, the key, the page as UTF-8
     # bytes, the HTML content type and the SHA-256 as user metadata, and returns the key, the byte length and the
     # hash. The expected values come from this test's own page string and `hashlib`, not from the code under test.
     # The page has a non-ASCII character, so the length asserted is the BYTE length (`len(PAGE)` would be one short).
@@ -160,7 +160,7 @@ async def test_put_makes_one_put_object_with_the_page_and_its_hash() -> None:
 
 
 async def test_put_with_no_run_id_is_a_bug_not_a_venues_failure() -> None:
-    # Proves (C9-T2, C9-D4): a real store given `run_id=None` raises `ValueError`, not `SnapshotError`. A missing run
+    # Proves ([C9-T2: put makes one put_object call], [C9-D4: what is stored per page]): a real store given `run_id=None` raises `ValueError`, not `SnapshotError`. A missing run
     # id is a bug in OUR code (every worker fetch has one), and `SnapshotError` would be filed as "the venue failed" and
     # skipped by `main.RUN_ERRORS`, hiding it. No call reaches the client: the stubber has none scripted, so one would fail.
     store, stubber = stubbed()
@@ -169,7 +169,7 @@ async def test_put_with_no_run_id_is_a_bug_not_a_venues_failure() -> None:
 
 
 # ---------------------------------------------------------------------------
-# A failed write raises, with its kind (C9-T3, C9-D1, C9-D14, C9-K2)
+# A failed write raises, with its kind ([C9-T3: client and botocore errors stubbed], [C9-D1: unstorable page fails its venue], [C9-D14: failed write says what kind], [C9-K2: failed write raises, never None])
 # ---------------------------------------------------------------------------
 
 
@@ -178,7 +178,7 @@ async def test_put_with_no_run_id_is_a_bug_not_a_venues_failure() -> None:
     [("AccessDenied", 403, "auth"), ("InternalError", 500, "transient")],
 )
 async def test_a_refused_put_raises_snapshot_error(code: str, status: int, kind: str) -> None:
-    # Proves (C9-T3, C9-K2, C9-D1, C9-D14): a `ClientError` from R2 becomes a `SnapshotError` that names the key, carries
+    # Proves ([C9-T3: client and botocore errors stubbed], [C9-K2: failed write raises, never None], [C9-D1: unstorable page fails its venue], [C9-D14: failed write says what kind]): a `ClientError` from R2 becomes a `SnapshotError` that names the key, carries
     # the error's code and its kind, and is NEVER swallowed into a `None` return. `None` already means "no store is
     # configured", so a failed put that returned it would leave a fetch row saying a page was fetched with nothing behind
     # it. The message must not hold the secret key (it holds the endpoint, an account identifier, not a credential).
@@ -193,7 +193,7 @@ async def test_a_refused_put_raises_snapshot_error(code: str, status: int, kind:
 
 
 async def test_a_dropped_connection_raises_snapshot_error() -> None:
-    # Proves (C9-T3, C9-K2, C9-D14): the SECOND failure family, a `BotoCoreError` (the network dropped before R2
+    # Proves ([C9-T3: client and botocore errors stubbed], [C9-K2: failed write raises, never None], [C9-D14: failed write says what kind]): the SECOND failure family, a `BotoCoreError` (the network dropped before R2
     # answered), is caught by the same `except` and raised as a `SnapshotError` of kind `transient` with no code. `Stubber`
     # cannot script one, so a `before-send` handler raises it; the client does not retry, or the test would take 2.7 s.
     client = build_client(retries=0)
@@ -211,23 +211,23 @@ async def test_a_dropped_connection_raises_snapshot_error() -> None:
 
 
 def test_snapshot_error_describes_itself_for_the_fetch_row() -> None:
-    # Proves (C9-D14): the dict the fetch row stores as `detail.snapshot_error` has exactly the keys `kind`, `code` and
+    # Proves ([C9-D14: failed write says what kind]): the dict the fetch row stores as `detail.snapshot_error` has exactly the keys `kind`, `code` and
     # `message`, which is what `docs/dev/audit-queries.sql` reads. The literal is written here from the plan.
     error = SnapshotError("could not store k", kind="auth", code="AccessDenied")
     assert error.as_detail() == {"kind": "auth", "code": "AccessDenied", "message": "could not store k"}
 
 
 # ---------------------------------------------------------------------------
-# The client main builds (C9-T4, C9-D7, C9-U1)
+# The client main builds ([C9-T4: client config has endpoint and region], [C9-D7: sync boto3 client via threads], [C9-U1: Cloudflare C9-R2 accepts boto3 checksum headers])
 # ---------------------------------------------------------------------------
 
 
 def test_the_client_is_built_the_way_c9_d7_says() -> None:
-    # Proves (C9-T4, C9-D7, C9-U1): the client has the R2 endpoint, `region_name="auto"`, both checksum options set to
+    # Proves ([C9-T4: client config has endpoint and region], [C9-D7: sync boto3 client via threads], C9-U1): the client has the R2 endpoint, `region_name="auto"`, both checksum options set to
     # `when_required` (boto3's default, `when_supported`, adds a CRC32 header that reports say R2 answered with 501),
     # botocore's standard retry mode reading back as four attempts in all, and the two timeouts. `retries` reads back
-    # as botocore's normalized dict, not the one passed in (C9-PR1-7). A stub cannot prove R2 accepts the option; the
-    # first hosted write (C9-U1, Step 9) does.
+    # as botocore's normalized dict, not the one passed in ([C9-PR1-7: retry assertion reads normalised shape]). A stub cannot prove R2 accepts the option; the
+    # first hosted write ([C9-U1: Cloudflare C9-R2 accepts boto3 checksum headers], Step 9) does.
     client = make_s3_client(endpoint_url=ENDPOINT, access_key_id="test-key-id", secret_access_key=SECRET)
     assert client.meta.endpoint_url == ENDPOINT
     assert client.meta.region_name == "auto"
@@ -239,13 +239,13 @@ def test_the_client_is_built_the_way_c9_d7_says() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The preflight (C9-T5, C9-D8)
+# The preflight ([C9-T5: store check lists one object], [C9-D8: two checks in fixed order])
 # ---------------------------------------------------------------------------
 
 
 async def test_check_reads_one_key_from_the_bucket() -> None:
-    # Proves (C9-T5, C9-D8): the startup preflight is one `list_objects_v2` with `MaxKeys=1` against the bucket, the one
-    # call that proves the endpoint, the token and the bucket together (C9-U3). `head_bucket` is not used: R2's docs
+    # Proves ([C9-T5: store check lists one object], [C9-D8: two checks in fixed order]): the startup preflight is one `list_objects_v2` with `MaxKeys=1` against the bucket, the one
+    # call that proves the endpoint, the token and the bucket together ([C9-U3: scoped token can list objects]). `head_bucket` is not used: R2's docs
     # promise an Object token can list, and say nothing of `HeadBucket`.
     store, stubber = stubbed()
     stubber.add_response("list_objects_v2", {}, expected_params={"Bucket": BUCKET, "MaxKeys": 1})
@@ -255,7 +255,7 @@ async def test_check_reads_one_key_from_the_bucket() -> None:
 
 
 async def test_a_refused_check_raises_snapshot_error_with_its_kind() -> None:
-    # Proves (C9-T5, C9-D8, C9-D14): a bucket that does not exist makes the preflight raise a `SnapshotError` of kind
+    # Proves ([C9-T5: store check lists one object], [C9-D8: two checks in fixed order], [C9-D14: failed write says what kind]): a bucket that does not exist makes the preflight raise a `SnapshotError` of kind
     # `config`, so `main` can log WHAT was wrong (a wrong bucket name) and exit 2 before any venue is fetched.
     store, stubber = stubbed()
     stubber.add_client_error(
@@ -267,12 +267,12 @@ async def test_a_refused_check_raises_snapshot_error_with_its_kind() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The default store (C9-D2, C9-D6)
+# The default store ([C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited])
 # ---------------------------------------------------------------------------
 
 
 async def test_the_default_store_writes_nothing_and_says_so() -> None:
-    # Proves (C9-D2, C9-D6): `NoSnapshotStore.put` returns `None` (no store configured: a laptop, the eval harness, the
+    # Proves ([C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited]): `NoSnapshotStore.put` returns `None` (no store configured: a laptop, the eval harness, the
     # tests) whatever it is given, including a missing run id, and its preflight does nothing. Every existing
     # `WorkerContext` gets this default, which is why no existing test changes.
     store = NoSnapshotStore()
@@ -281,7 +281,7 @@ async def test_the_default_store_writes_nothing_and_says_so() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The configuration check (C9-T6, C9-D2, C9-D8)
+# The configuration check ([C9-T6: snapshot config problem table], [C9-D2: laptop runs without a bucket], [C9-D8: two checks in fixed order])
 # ---------------------------------------------------------------------------
 
 # (id, app_env, endpoint, key_id, secret, bucket, expected: None for fine, or the variable the sentence must name)
@@ -315,10 +315,10 @@ def test_snapshot_config_problem(
     bucket: str | None,
     names: str | None,
 ) -> None:
-    # Proves (C9-T6, C9-D2, C9-D8): a hosted worker needs all four R2 settings and says which one is missing; a laptop with
+    # Proves ([C9-T6: snapshot config problem table], [C9-D2: laptop runs without a bucket], [C9-D8: two checks in fixed order]): a hosted worker needs all four R2 settings and says which one is missing; a laptop with
     # none runs with snapshots off, a laptop with some but not all is a mistake (it would silently run off), and with
     # all four it runs on; a blank value counts as unset; and an endpoint that is not `https://…` is refused, because
-    # boto3 raises a bare `ValueError` on a malformed URL, outside `RUN_ERRORS` and outside the exit 2 (C9-PR1-11). A row
+    # boto3 raises a bare `ValueError` on a malformed URL, outside `RUN_ERRORS` and outside the exit 2 ([C9-PR1-11: blank-means-unset has no mechanism]). A row
     # that expects a problem names the variable (or `https`) its sentence must mention, written here from the plan.
     problem = snapshot_config_problem(app_env, endpoint, key_id, secret, bucket)
     if names is None:
@@ -328,7 +328,7 @@ def test_snapshot_config_problem(
 
 
 # ---------------------------------------------------------------------------
-# Classifying a failure (C9-T15, C9-D14)
+# Classifying a failure ([C9-T15: snapshot error classification table], [C9-D14: failed write says what kind])
 # ---------------------------------------------------------------------------
 
 
@@ -361,7 +361,7 @@ def classification_cases() -> list[tuple[str, BaseException, tuple[str, str | No
     ids=[case[0] for case in classification_cases()],
 )
 def test_classify_snapshot_error(error: BaseException, expected: tuple[str, str | None]) -> None:
-    # Proves (C9-T15, C9-D14): the kind and code of each failure follow the plan's mapping, so a later retry policy can
+    # Proves ([C9-T15: snapshot error classification table], [C9-D14: failed write says what kind]): the kind and code of each failure follow the plan's mapping, so a later retry policy can
     # tell a transient failure (worth retrying) from an auth one (never). The `other` rows pin the safe direction: an
     # unrecognized code at a 4xx is never read as worth retrying. A real R2 failure that lands in `other` is the signal to
     # refine the table (the mapping is AWS's codes guessed onto R2's).
@@ -369,12 +369,12 @@ def test_classify_snapshot_error(error: BaseException, expected: tuple[str, str 
 
 
 # ---------------------------------------------------------------------------
-# Layering (C9-T7, C9-D6)
+# Layering ([C9-T7: snapshots module imports nothing from state], [C9-D6: write lives in trace.audited])
 # ---------------------------------------------------------------------------
 
 
 def test_snapshots_imports_nothing_above_it() -> None:
-    # Proves (C9-T7, C9-D6): `snapshots.py` takes plain arguments (a venue id, a date, a run id, the page text) and
+    # Proves ([C9-T7: snapshots module imports nothing from state], [C9-D6: write lives in trace.audited]): `snapshots.py` takes plain arguments (a venue id, a date, a run id, the page text) and
     # imports none of `state`, `audit`, `trace`, `context` or `main`, so the import order stays a DAG
     # (`snapshots` <- `audit` <- `context` <- `trace`; apps/api/AGENTS.md). Read from the source with `ast`, so a lazy
     # import inside a function is caught too, which `sys.modules` after an import would miss.
@@ -396,7 +396,7 @@ def test_snapshots_imports_nothing_above_it() -> None:
 
 
 async def test_the_secret_never_reaches_a_check_error() -> None:
-    # Proves (C9-D14): the preflight's failure message, like the put's, never contains the secret key. A stubbed
+    # Proves ([C9-D14: failed write says what kind]): the preflight's failure message, like the put's, never contains the secret key. A stubbed
     # `AccessDenied` is raised from `check`, and the text that would reach the log is searched for the secret.
     store, stubber = stubbed()
     stubber.add_client_error("list_objects_v2", service_error_code="AccessDenied", http_status_code=403)

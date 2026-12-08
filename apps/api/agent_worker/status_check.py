@@ -1,11 +1,11 @@
-"""Cancelled and postponed listings, found by a separate narrow question — A2.1-D12 as decided by Ari.
+"""Cancelled and postponed listings, found by a separate narrow question — [A2.1-D12: cancelled and postponed listings] as decided by Ari.
 
 A2.1-D12 (docs/dev/implementations/a2.1-extraction-reliability.md): a cancelled or postponed listing
 is not a show to display, but it must be extracted with its status, because the show was most
 likely stored on an earlier scan and reconcile has to find it and update it. The first attempt
 put a `status` field into the main extraction schema (`a21-cancelled`): the status came back
 right on every cancelled listing, but the extra field made act splitting worse on pages with no
-cancelled shows at all — the same schema-shape sensitivity behind A2-F9. Ari chose (October 11,
+cancelled shows at all — the same schema-shape sensitivity behind [A2-F9: acts not split]. Ari chose (October 11,
 2026) to ask separately instead, so the main schema stays exactly as it is.
 
 How to read it, in order:
@@ -125,9 +125,9 @@ def apply(
     that, a day either side (this model sometimes shifts a listing by a day) — and given its
     status. A listing nothing matches was skipped by the main extraction and is added with its
     status, **only if its acts appear in the page text**; otherwise it is recorded in the notes
-    and not added (A2.1-CR2-1). An added listing's acts go through `split_titles`
+    and not added ([A2.1-CR2-1: status match on shared short word]). An added listing's acts go through `split_titles`
     when given (the title-split route's act splitter, #4). Its date follows the year rule when
-    `fetch_date` is given (A2.1-D13); it has no time (the question doesn't ask for one: missing is
+    `fetch_date` is given ([A2.1-D13: supplying the year in code]); it has no time (the question doesn't ask for one: missing is
     tolerated, a wrong value is not) and `confidence` 1.0 — a placeholder, like the JSON-LD
     route's, which A3's confidence aggregate ignores (`notes["added_indices"]`).
     """

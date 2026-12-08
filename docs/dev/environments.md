@@ -73,7 +73,7 @@ to `detail.snapshot.sha256`. `fetches_without_snapshots` returned no rows for ru
 gave one row, 2026-11, 5 snapshots, 1,417,877 bytes. The bucket holds 4 folders and 5 files, matching.
 *Sizing ([C9-D10: keep every snapshot forever]):* one daily run of these four venues is about 1.32 MB, about two thirds of it Mortimer's page (896 KB), so about 0.48 GB
 a year; twelve venues of the same average would be about 1.4 GB a year, against the free 10 GB. *Not done, and why:* the **write from inside**
-Railway's container (only a read from `worker-shell` was run; the write came from the laptop, so [C9-U4: Cloudflare R2 reachable from Railway]'s read half is proven and its write
+Railway's container (only a read from `worker-shell` was run; the write came from the laptop, so [C9-U4: Cloudflare C9-R2 reachable from Railway]'s read half is proven and its write
 half carries to the first scheduled run with the flag on, C11); the bucket's **aggregate size against `snapshot_storage_by_month`**
 (Cloudflare's dashboard has no single screen with the bucket's total size or object count, so only the folder and file counts were
 compared); production's bucket (C11). **Unexplained:** an object downloaded through the Cloudflare dashboard was 99829 bytes with a different

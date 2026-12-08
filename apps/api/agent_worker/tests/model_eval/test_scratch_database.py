@@ -1,6 +1,6 @@
 """Tests for the guard in front of the evaluation harness's scratch database (`model_eval/labeled_page_runs/scratch_database.py`).
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, C5-D2). The harness creates and drops a database called
+Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, [C5-D2: scratch Postgres scores the database]). The harness creates and drops a database called
 `calendar_eval` and truncates tables in it, so, like the test fixtures (`app/testing/db.py`), it refuses to touch anything else. It
 cannot reuse those helpers: `app/tests/test_no_testing_imports.py` scans `agent_worker/model_eval/` and forbids `app.testing` imports,
 so the guard is its own small copy and these are its tests. No database is involved: the guard is pure.
@@ -30,7 +30,7 @@ def test_the_guard_accepts_the_eval_database_on_a_local_host() -> None:
 
 @pytest.mark.parametrize("name", ["calendar_test", "calendar_dev", "calendar", "postgres", "calendar_eval2"])
 def test_the_guard_refuses_any_other_database_name(name: str) -> None:
-    # Proves: C5-M7. The harness drops and truncates, so any name but the constant is refused, including the test database
+    # Proves: [C5-M7: scratch guard accepts calendar_test]. The harness drops and truncates, so any name but the constant is refused, including the test database
     # (which another run may be using) and the developer's. If the guard accepted `calendar_test`, a harness run could wipe a
     # running test session's data.
     with pytest.raises(scratch_database.UnsafeEvalDatabaseError, match=name):

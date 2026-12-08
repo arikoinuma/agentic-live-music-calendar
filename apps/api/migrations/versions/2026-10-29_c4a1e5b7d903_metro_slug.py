@@ -1,7 +1,7 @@
 """metro slug
 
 Adds `metro.slug` (String, NOT NULL, unique, format-checked): the metro's short code in its web address
-(`msp.<domain>`). C4, decision C4-D3: docs/dev/implementations/c4-metro-hosts.md.
+(`msp.<domain>`). C4, decision [C4-D3: metro slug column rules]: docs/dev/implementations/c4-metro-hosts.md.
 
 One migration, not expand-then-contract (C4-D3): the column is added nullable, the one existing metro is given
 `msp`, and only then is the column made NOT NULL. That is safe for a deploy where the API and the worker do not
@@ -34,7 +34,7 @@ def upgrade() -> None:
     """Upgrade schema."""
     # Step 1: the column, nullable for the moment so the existing row survives the ADD.
     op.add_column("metro", sa.Column("slug", sa.String(), nullable=True))
-    # Step 2: name the one metro that exists (Dep-D3). Matches how the seed finds it: by name.
+    # Step 2: name the one metro that exists ([Dep-D3: Three-letter metro slugs]). Matches how the seed finds it: by name.
     op.execute("UPDATE metro SET slug = 'msp' WHERE name = 'Minneapolis/St. Paul'")
     # Step 3: now require it. A metro Step 2 could not name makes this fail loudly (see the docstring).
     op.alter_column("metro", "slug", nullable=False)

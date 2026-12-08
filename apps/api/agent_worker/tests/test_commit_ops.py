@@ -7,7 +7,7 @@ from small, readable inputs (`reconcile_support.plan_for`).
 
 How to read it: each section names one rule, builds the plan that rule is about, and asserts the operations.
 Expected values are literals taken from `data-model-initial.md` (§2 columns, §3 snapshots), the A5 decisions
-(A5-D4 to A5-D7) and the A6 decisions (A6-D1, A6-D3), never from the code under test: a price of `19.99` must
+([A5-D4: keep stored value when a field is blank] to [A5-D7: re-listed removed show returns its row]) and the A6 decisions ([A6-D1: audit row for shows that didn't change], [A6-D3: what a snapshot holds]), never from the code under test: a price of `19.99` must
 come out as the string `"19.99"` whatever `to_price` does.
 """
 
@@ -36,7 +36,7 @@ from app.enums import AuditOutcome, ShowStatus
 VENUE = 4
 
 # ---------------------------------------------------------------------------
-# Which decisions become operations (A6-D1)
+# Which decisions become operations ([A6-D1: audit row for shows that didn't change])
 # ---------------------------------------------------------------------------
 
 
@@ -60,7 +60,7 @@ def a_mixed_plan():  # type: ignore[no-untyped-def]
 
 
 def test_insert_update_and_remove_each_become_one_operation_and_no_op_and_skip_none() -> None:
-    # Proves (A6-D1): only writes become operations. The plan has five decisions (no-op, update, remove, insert,
+    # Proves ([A6-D1: audit row for shows that didn't change]): only writes become operations. The plan has five decisions (no-op, update, remove, insert,
     # skip); the three that write are operations, and the unchanged show and the skipped cancelled listing are not,
     # so the audit trail grows with change, not with the number of shows times the number of nights.
     plan = a_mixed_plan()
@@ -83,7 +83,7 @@ def test_inserts_and_updates_come_before_removals_each_in_calendar_order() -> No
 
 
 def test_a_withheld_removal_is_never_an_operation() -> None:
-    # Proves (A5-D10): the removal guard holds back a mass removal, and commit must not write what reconcile withheld.
+    # Proves ([A5-D10: guard against removing most shows]): the removal guard holds back a mass removal, and commit must not write what reconcile withheld.
     # The page lists one new show on the 25th; four stored shows (20th to 23rd) are inside the window and absent, which
     # is 4 of 4 (at least 3 and over half), so all four are withheld. The only operation is the new show's insert.
     plan = plan_for(
@@ -100,7 +100,7 @@ def test_a_withheld_removal_is_never_an_operation() -> None:
 
 
 def test_a_cancelled_removal_and_an_absent_removal_are_both_status_removed_writes_with_their_reason() -> None:
-    # Proves (A5-D6): a cancelled listing and a show that vanished are both soft deletes, `status = removed`, and the
+    # Proves ([A5-D6: cancelled or postponed shows stored as removed]): a cancelled listing and a show that vanished are both soft deletes, `status = removed`, and the
     # audit row keeps the difference as the reconcile reason ("cancelled" against "absent from the page").
     plan = plan_for(
         [
@@ -176,7 +176,7 @@ def only_update(listing: Any, stored_show: Any) -> Any:
 
 
 def test_an_update_writes_only_the_changed_columns_and_leaves_the_lineup_alone() -> None:
-    # Proves (A5-D4, A5-D5): `values` are the new side of each change and nothing else, and when the lineup did not
+    # Proves ([A5-D4: keep stored value when a field is blank], [A5-D5: price fields update as one unit]): `values` are the new side of each change and nothing else, and when the lineup did not
     # change `lineup` is None (the writer leaves show_artist untouched). A new end time and a day price change; the
     # advance price, the free flag, the poster and the time do not appear.
     op = only_update(
@@ -189,7 +189,7 @@ def test_an_update_writes_only_the_changed_columns_and_leaves_the_lineup_alone()
 
 
 def test_a_blank_field_in_the_listing_is_not_written() -> None:
-    # Proves (A5-D4): a field the new listing leaves blank never erases a stored value. The stored show has an end time
+    # Proves ([A5-D4: keep stored value when a field is blank]): a field the new listing leaves blank never erases a stored value. The stored show has an end time
     # and a poster, the listing states neither (it adds only a day price), and neither blank appears in `values`.
     op = only_update(
         listed(0, day(20), at(20), acts=["Nona"], admission_day=15.0),
@@ -199,7 +199,7 @@ def test_a_blank_field_in_the_listing_is_not_written() -> None:
 
 
 def test_a_changed_lineup_is_passed_whole_and_a_lineup_only_update_has_no_column_values() -> None:
-    # Proves (A5-D4 and the A6 "lineup replaced wholesale" detail): an opener added to a stored show changes only the
+    # Proves ([A5-D4: keep stored value when a field is blank] and the A6 "lineup replaced wholesale" detail): an opener added to a stored show changes only the
     # lineup, so `values` is empty and `lineup` is the decision's resulting lineup (both acts, in performance order).
     op = only_update(
         listed(0, day(20), at(20), acts=["Zhora", "Nona"]),
@@ -210,7 +210,7 @@ def test_a_changed_lineup_is_passed_whole_and_a_lineup_only_update_has_no_column
 
 
 def test_a_returning_removed_show_is_written_back_to_active() -> None:
-    # Proves (A5-D7): a removed show that is listed again is the same row, `status` back to active.
+    # Proves ([A5-D7: re-listed removed show returns its row]): a removed show that is listed again is the same row, `status` back to active.
     op = only_update(
         listed(0, day(20), at(20), acts=["Nona"]),
         stored(1, day(20), at(20), acts=[(7, "Nona")], status=ShowStatus.REMOVED),
@@ -224,7 +224,7 @@ def test_a_returning_removed_show_is_written_back_to_active() -> None:
 
 
 def test_new_artist_names_are_the_first_seen_spelling_of_each_unknown_act() -> None:
-    # Proves (requirements, "Agent Artist Creation & Matching"; A5-D8): a new artist is created with the spelling first
+    # Proves (requirements, "Agent Artist Creation & Matching"; [A5-D8: artist names match after tidying]): a new artist is created with the spelling first
     # seen on a page, once however many shows name it. "Sunny Day" and "SUNNY DAY" tidy to one key; the op for each
     # show names the key and the first-seen spelling. A known artist (Nona) needs no name.
     plan = plan_for(
@@ -241,12 +241,12 @@ def test_new_artist_names_are_the_first_seen_spelling_of_each_unknown_act() -> N
 
 
 # ---------------------------------------------------------------------------
-# The snapshot (A6-D3)
+# The snapshot ([A6-D3: what a snapshot holds])
 # ---------------------------------------------------------------------------
 
 # The columns of `show` a snapshot holds, typed out from data-model-initial.md §2 (everything except the two
 # timestamps). `SNAPSHOT_COLUMNS` is DERIVED from the model; this literal list is what makes a new column a visible,
-# deliberate change: a migration that adds one turns the pin below red (A6-PR1-10).
+# deliberate change: a migration that adds one turns the pin below red ([A6-PR1-10: snapshot key pin tautological]).
 LITERAL_COLUMNS = (
     "id",
     "venue_id",
@@ -294,7 +294,7 @@ def a_row(**changes: Any) -> dict[str, Any]:
 
 
 def test_the_snapshot_columns_are_exactly_the_show_columns_minus_the_timestamps() -> None:
-    # Proves (A6-D3, A6-PR1-10): the pinned list. `SNAPSHOT_COLUMNS` is derived from `Show.__table__`; this fails when a
+    # Proves ([A6-D3: what a snapshot holds], [A6-PR1-10: snapshot key pin tautological]): the pinned list. `SNAPSHOT_COLUMNS` is derived from `Show.__table__`; this fails when a
     # migration adds a column, so adding one to snapshots (and to their documentation) is a decision, not an accident.
     assert set(SNAPSHOT_COLUMNS) == set(LITERAL_COLUMNS)
 
@@ -334,7 +334,7 @@ def test_a_snapshot_is_restorable_json_with_the_lineup_in_performance_order() ->
 
 
 def test_a_snapshot_with_a_column_missing_from_its_input_is_an_error() -> None:
-    # Proves (A6-PR1-10): `snapshot_of` takes exactly the snapshot columns, so a row read without one of them is a bug
+    # Proves ([A6-PR1-10: snapshot key pin tautological]): `snapshot_of` takes exactly the snapshot columns, so a row read without one of them is a bug
     # that fails loudly instead of a snapshot that silently lacks a column a revert needs.
     row = a_row()
     del row["image_url"]
@@ -348,7 +348,7 @@ def test_a_snapshot_with_a_column_missing_from_its_input_is_an_error() -> None:
 
 
 def test_summary_counts_has_exactly_five_keys_written_from_the_result_and_the_rest_from_the_plan() -> None:
-    # Proves (A6-PR2-8): `counts` is {inserted, updated, removed, no_op, skip}; the first three are what was WRITTEN
+    # Proves ([A6-PR2-8: summary key set stated two ways]): `counts` is {inserted, updated, removed, no_op, skip}; the first three are what was WRITTEN
     # (from the result), the last two are what reconcile decided to leave alone (from the plan). Failures are never a
     # key here (they are the `failed` list).
     plan = a_mixed_plan()

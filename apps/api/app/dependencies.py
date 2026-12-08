@@ -23,7 +23,7 @@ from app.db.session import get_db
 Db = Annotated[AsyncSession, Depends(get_db)]
 
 # The largest id a row can have: every primary and foreign key is a Postgres `integer` (int32). asyncpg refuses a bigger
-# value with a `DBAPIError`, which nothing catches, so before PQR1-5 `GET /shows/99999999999` was a 500. Bounding the
+# value with a `DBAPIError`, which nothing catches, so before [PQR1-5: An out-of-range id is a 500, not a 404 or 422] `GET /shows/99999999999` was a 500. Bounding the
 # parameter makes it a 422 at the edge, with the same limits as the Next.js app, which already refuses ids outside this
 # range before it calls the API (`MAX_ID` in apps/calendar/lib/params.ts).
 MAX_DB_ID = 2**31 - 1
@@ -40,17 +40,17 @@ IdFilter = Annotated[list[Annotated[int, Field(ge=1, le=MAX_DB_ID)]] | None, Que
 
 
 async def current_metro(session: Db) -> Metro:
-    """The one live metro: the lowest-id `metro` row (C2-D5; v1 has exactly one, api-contract.md section 2).
+    """The one live metro: the lowest-id `metro` row ([C2-D5: read rules for show queries]; v1 has exactly one, api-contract.md section 2).
 
     Every venue, show and month query is scoped to it, so a second metro's rows never leak into this
     one's responses and a slug lookup can later replace this function instead of every query. C4 did not
-    replace it (C4-D9): the metro now has a slug, but the host's slug is checked in the Next.js proxy and does not
+    replace it ([C4-D9: current metro stays lowest-id row]): the metro now has a slug, but the host's slug is checked in the Next.js proxy and does not
     reach the API, because scoping queries by metro is deferred until a second metro exists (arch-initial.md
     section 11).
 
     A migrated but unseeded database has no metro. That is an operational failure, not something the
     frontend can answer differently, so it is a 503 whose `detail` names the fix, and it is deliberately
-    not declared in the routes' `responses` (C2-D3): declaring it would change the OpenAPI document and
+    not declared in the routes' `responses` ([C2-D3: contract untouched]): declaring it would change the OpenAPI document and
     the generated TypeScript for no consumer.
     """
     metro = (await session.execute(select(Metro).order_by(Metro.id).limit(1))).scalar_one_or_none()

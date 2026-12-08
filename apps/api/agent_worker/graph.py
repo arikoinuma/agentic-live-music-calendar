@@ -31,7 +31,7 @@ from app.enums import StepType
 #     VenueGraphState(**result) — before treating it as a full state
 #     object again.
 #
-# A4 (docs/dev/implementations/a4-auditability.md, A4-D1): every node is registered through `audited(...)`,
+# A4 (docs/dev/implementations/a4-auditability.md, [A4-D1: async graph, sync node bodies]): every node is registered through `audited(...)`,
 # which makes it `async` from LangGraph's point of view (it awaits the audit write on the event loop that
 # owns the database and MongoDB clients) while the node body stays a plain sync function run in a
 # thread. So this graph is `ainvoke`-only: LangGraph raises `TypeError: No synchronous function provided`
@@ -43,7 +43,7 @@ graph = StateGraph(VenueGraphState, context_schema=WorkerContext)
 # One add_node per node function. The name each is registered under is what the conditional
 # edges' path maps and the add_edge calls below refer to.
 #
-# A4 (A4-CR1-2): the node name and the audit step are the same six strings (`NodeNames` here,
+# A4 ([A4-CR1-2: A1 handed A4 a job it did not do]): the node name and the audit step are the same six strings (`NodeNames` here,
 # `StepType` in app/enums.py), so the step is DERIVED from the name, `StepType(name.value)`, instead of
 # being paired by hand in six lines. A node added to this table without a matching `StepType` fails at
 # import with a ValueError; test_graph_wiring.py pins the table to both enums.
@@ -76,7 +76,7 @@ graph.add_edge(NodeNames.ESCALATE, END)
 
 def route_after_fetch(state: VenueGraphState) -> NodeOutcomes:
     """A page that couldn't be fetched (or came back empty) is escalated: there is nothing to
-    extract from, and a model handed a blank page can answer "confirmed empty" (A3-D6)."""
+    extract from, and a model handed a blank page can answer "confirmed empty" ([A3-D6: fetch failures retried, then recorded])."""
     return NodeOutcomes.ESCALATE if state.fetch_error else NodeOutcomes.PASS
 
 
@@ -84,7 +84,7 @@ def route_after_validate(state: VenueGraphState) -> NodeOutcomes:
     """Read the verdict validate_node produced and the attempt count; nothing else.
 
     A thin reader of `policy.decide_route`, where the decision lives. It returns `NodeOutcomes`
-    members only, and says so in its annotation (v0.1-G6): the old router returned `NodeNames.ESCALATE`
+    members only, and says so in its annotation ([v0.1-G6: route_after_validate compares a possibly-None float and uses a mismatched path-map key]): the old router returned `NodeNames.ESCALATE`
     against a path map keyed on `NodeOutcomes.ESCALATE`, which worked only because two different
     StrEnums happen to share the string "escalate", and compared `state.confidence >= 0.8`
     where the field is `float | None`. The verdict is never None here, and confidence never

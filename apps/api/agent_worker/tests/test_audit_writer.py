@@ -82,7 +82,7 @@ async def test_start_run_records_the_environment_it_was_given(
     factory: async_sessionmaker[AsyncSession],
     venue_id: int,
 ) -> None:
-    # Proves (C3-D5): the run row carries the environment the writer was built with. The value is INJECTED
+    # Proves ([C3-D5: app_env column on agent runs]): the run row carries the environment the writer was built with. The value is INJECTED
     # (`app_env="staging"`), not read from global settings, which are `local` in every test: a writer that
     # hard-coded or re-read "local" would pass a test using the default and fail this one. Expected value is the
     # literal passed in.
@@ -96,7 +96,7 @@ async def test_a_writer_built_without_an_environment_writes_null(
     factory: async_sessionmaker[AsyncSession],
     venue_id: int,
 ) -> None:
-    # Proves (C3-D5): "unknown" is NULL, the same as a run recorded before C3, never a guessed "local". Callers
+    # Proves ([C3-D5: app_env column on agent runs]): "unknown" is NULL, the same as a run recorded before C3, never a guessed "local". Callers
     # that do not know their environment (older tests, a one-off script) leave an honest gap.
     run_id = await PostgresAuditWriter(factory).start_run(venue_id, RunTrigger.MANUAL)
     async with factory() as session:
@@ -108,7 +108,7 @@ async def test_start_run_records_the_feature_flags_it_was_given(
     factory: async_sessionmaker[AsyncSession],
     venue_id: int,
 ) -> None:
-    # Proves (C3.1-T7, C3.1-D15): the run row carries the flag snapshot the writer was built with, as a dict whose
+    # Proves ([C3.1-T7: run record column exists], [C3.1-D15: what is recorded, and when]): the run row carries the flag snapshot the writer was built with, as a dict whose
     # booleans stay booleans, so a run is reproducible with the switches it ran under. The value is INJECTED, with
     # a flag that is ON (the default is off), so a writer that re-read the environment or wrote a constant would
     # fail here. Expected value is the literal passed in.
@@ -123,7 +123,7 @@ async def test_a_writer_built_without_flags_writes_null(
     factory: async_sessionmaker[AsyncSession],
     venue_id: int,
 ) -> None:
-    # Proves (C3.1-T7, C3.1-D15): "unknown" is NULL, never an empty dict or a guessed all-off, so a query for
+    # Proves ([C3.1-T7: run record column exists], [C3.1-D15: what is recorded, and when]): "unknown" is NULL, never an empty dict or a guessed all-off, so a query for
     # runs under a given flag value cannot mistake an unrecorded run (the eval harness, an older test) for one
     # recorded as off. Mirrors the app_env rule above.
     run_id = await PostgresAuditWriter(factory).start_run(venue_id, RunTrigger.MANUAL)
@@ -192,7 +192,7 @@ async def test_record_stores_every_field_including_jsonb_and_numeric(
 
 
 async def test_a_null_confidence_is_stored_as_null(factory: async_sessionmaker[AsyncSession], venue_id: int) -> None:
-    # Proves: the A3-D9 rule survives the database: a None confidence is NULL in the row, not 0.000.
+    # Proves: the [A3-D9: confidence signal] rule survives the database: a None confidence is NULL in the row, not 0.000.
     writer = PostgresAuditWriter(factory)
     run_id = await writer.start_run(venue_id, RunTrigger.MANUAL)
     await writer.record(entry(run_id, confidence=None))
@@ -226,7 +226,7 @@ def test_the_writer_has_no_method_that_changes_an_audit_row() -> None:
 
 
 async def test_the_writer_works_with_a_default_session_factory(db_conn: AsyncConnection, venue_id: int) -> None:
-    # Proves (A4-CR1-4): the writer does not depend on the factory being built with
+    # Proves ([A4-CR1-4: start_run and record return ids late]): the writer does not depend on the factory being built with
     # `expire_on_commit=False`. It reads each new row's id before committing, so a factory with SQLAlchemy's
     # default (`True`) works too. Reading `run.id` after `commit()` on such a factory raises `MissingGreenlet`,
     # an error that does not point at the cause; the next milestone to build its own factory would hit it.
@@ -241,7 +241,7 @@ async def test_finished_at_is_after_started_at_on_the_databases_own_clock(
     factory: async_sessionmaker[AsyncSession],
     venue_id: int,
 ) -> None:
-    # Proves (A4-CR1-5): both timestamps come from Postgres, so a run's duration is one clock's
+    # Proves ([A4-CR1-5: finished_at uses worker clock]): both timestamps come from Postgres, so a run's duration is one clock's
     # difference and cannot go negative under worker/database clock skew. Inside the tests' one rolled-back
     # transaction `now()` is frozen at the transaction's start; `clock_timestamp()` (what `finish_run` uses)
     # is the real time, so it is strictly later than `started_at`. (This passes on the earlier Python-clock
@@ -258,8 +258,8 @@ async def test_finished_at_is_after_started_at_on_the_databases_own_clock(
 async def test_a_recorded_snapshot_key_is_in_the_column_and_reads_back(
     factory: async_sessionmaker[AsyncSession], venue_id: int
 ) -> None:
-    # Proves (C9-T9, C9-D6): `audit_row` maps `AuditEntry.snapshot_key` onto `audit_log.snapshot_key`, so the key a fetch
-    # row carries reaches the column (the mutation C9-M3, dropping it from `audit_row`, turns this red), and an entry with
+    # Proves ([C9-T9: database column holds snapshot key], [C9-D6: write lives in trace.audited]): `audit_row` maps `AuditEntry.snapshot_key` onto `audit_log.snapshot_key`, so the key a fetch
+    # row carries reaches the column (the mutation [C9-M3: snapshot key dropped from audit row], dropping it from `audit_row`, turns this red), and an entry with
     # no key writes SQL NULL as before. The key is a literal written here.
     writer = PostgresAuditWriter(factory)
     run_id = await writer.start_run(venue_id, RunTrigger.MANUAL)

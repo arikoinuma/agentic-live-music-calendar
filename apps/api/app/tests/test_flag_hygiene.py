@@ -1,7 +1,7 @@
-"""Tests that the code's flag reads and the registry cannot drift apart (C3.1-T12).
+"""Tests that the code's flag reads and the registry cannot drift apart ([C3.1-T12: hygiene scan passes and catches]).
 
 HOW TO READ THIS
-  `scripts.flags.hygiene_problems` checks three things (C3.1-D18): every `is_enabled(...)` / `isEnabled(...)` call
+  `scripts.flags.hygiene_problems` checks three things ([C3.1-D18: hygiene runs as pytest]): every `is_enabled(...)` / `isEnabled(...)` call
   names a registered flag with a string literal, on a surface that flag declares; every flag is read on each
   surface it declares; and `docs/dev/environments.md`'s inventory block lists exactly the registered variables.
 
@@ -55,7 +55,7 @@ def tree(tmp_path: Path, *, bad: bool) -> tuple[Path, Path]:
 
 
 def test_the_real_repository_passes_the_checks() -> None:
-    # Proves (C3.1-T12, C3.1-D18): every flag read in `app/`, `agent_worker/` and `apps/calendar` is a literal naming a
+    # Proves ([C3.1-T12: hygiene scan passes and catches], [C3.1-D18: hygiene runs as pytest]): every flag read in `app/`, `agent_worker/` and `apps/calendar` is a literal naming a
     # registered flag on a surface it declares, every registered flag is read on each of its surfaces, and
     # `environments.md`'s inventory lists exactly the registered variables. This is the guard that keeps a typo'd or
     # forgotten flag from shipping.
@@ -63,7 +63,7 @@ def test_the_real_repository_passes_the_checks() -> None:
 
 
 def test_a_clean_synthetic_tree_has_no_problems(tmp_path: Path) -> None:
-    # Proves (C3.1-T12): the control for the next test. The same tree minus the three bad reads passes, and the
+    # Proves ([C3.1-T12: hygiene scan passes and catches]): the control for the next test. The same tree minus the three bad reads passes, and the
     # ignored files (tests, `app/testing`, the flags module, `node_modules`) are really ignored: they all read a
     # name that is registered nowhere.
     api, web = tree(tmp_path, bad=False)
@@ -71,7 +71,7 @@ def test_a_clean_synthetic_tree_has_no_problems(tmp_path: Path) -> None:
 
 
 def test_every_kind_of_problem_is_found_and_only_those(tmp_path: Path) -> None:
-    # Proves (C3.1-T12, C3.1-D18): a tree with one unregistered read, one non-literal read, one read on the wrong
+    # Proves ([C3.1-T12: hygiene scan passes and catches], [C3.1-D18: hygiene runs as pytest]): a tree with one unregistered read, one non-literal read, one read on the wrong
     # surface and one registered flag that nothing reads yields exactly those four problems, each naming its
     # location or flag. A checker that scanned nothing would return an empty list and fail this.
     api, web = tree(tmp_path, bad=True)
@@ -89,7 +89,7 @@ def test_every_kind_of_problem_is_found_and_only_those(tmp_path: Path) -> None:
 
 
 def test_a_web_read_of_a_python_only_flag_is_a_problem(tmp_path: Path) -> None:
-    # Proves (C3.1-T12, C3.1-D8): the web scan applies the surface rule too, with the file and line, and finds a
+    # Proves ([C3.1-T12: hygiene scan passes and catches], [C3.1-D8: each flag names its readers]): the web scan applies the surface rule too, with the file and line, and finds a
     # non-literal argument. This is the checker's half of "a flag only Python reads must not become callable from the web".
     api, web = tree(tmp_path, bad=False)
     write(web, "app/other.tsx", 'const a = isEnabled("demo.python_only");\nconst b = isEnabled(someName, { metro });\n')
@@ -100,7 +100,7 @@ def test_a_web_read_of_a_python_only_flag_is_a_problem(tmp_path: Path) -> None:
 
 
 def test_a_read_split_over_several_lines_is_still_seen(tmp_path: Path) -> None:
-    # Proves (C3.1-T12, C3.1-D18, C3.1-CR1-1): the web scan matches the whole file, not one line at a time, so a call that
+    # Proves ([C3.1-T12: hygiene scan passes and catches], [C3.1-D18: hygiene runs as pytest], [C3.1-CR1-1: web scan reads line by line]): the web scan matches the whole file, not one line at a time, so a call that
     # a formatter wrapped (C4's caller passes `{ metro }`) is counted and checked. A wrapped literal naming an
     # unregistered flag and a wrapped non-literal are both found, each at the line its `isEnabled(` starts on; a wrapped
     # valid read still counts as the read that a registered web flag needs. Line 2 and line 6 are those of the file
@@ -121,7 +121,7 @@ def test_a_read_split_over_several_lines_is_still_seen(tmp_path: Path) -> None:
 
 
 def test_a_flag_read_that_bypasses_is_enabled_is_a_problem(tmp_path: Path) -> None:
-    # Proves (C3.1-T12, C3.1-D18, C3.1-CR1-2): `is_enabled("<literal>")` is the only read the scan can check, so
+    # Proves ([C3.1-T12: hygiene scan passes and catches], [C3.1-D18: hygiene runs as pytest], [C3.1-CR1-2: Python scan sees only one call name]): `is_enabled("<literal>")` is the only read the scan can check, so
     # the other ways to read a flag are reported rather than missed: `read_flag` and `resolve_value` called outside
     # `app/flags.py`, and `is_enabled` imported under another name. The control line (a plain `is_enabled` read of a
     # registered flag) is not reported.
@@ -151,7 +151,7 @@ def doc(tmp_path: Path, body: str) -> Path:
 
 
 def test_the_inventory_must_list_exactly_the_registered_variables(tmp_path: Path) -> None:
-    # Proves (C3.1-T12, C3.1-D18): the inventory block is compared both ways. A registered variable missing from the
+    # Proves ([C3.1-T12: hygiene scan passes and catches], [C3.1-D18: hygiene runs as pytest]): the inventory block is compared both ways. A registered variable missing from the
     # document (it would be set in a dashboard from memory) and a variable listed for no flag (it would be set and do
     # nothing) are each a problem; an exact match is not. Variable names are derived by hand from the two flag names.
     api, web = tree(tmp_path, bad=False)
@@ -169,12 +169,12 @@ def test_the_inventory_must_list_exactly_the_registered_variables(tmp_path: Path
 
 
 def test_a_document_without_the_markers_is_a_problem(tmp_path: Path) -> None:
-    # Proves (C3.1-T12): deleting the markers cannot silence the inventory check; it becomes its own problem.
+    # Proves ([C3.1-T12: hygiene scan passes and catches]): deleting the markers cannot silence the inventory check; it becomes its own problem.
     api, web = tree(tmp_path, bad=False)
     problems = hygiene_problems(REGISTRY, api_root=api, web_root=web, environments_doc=doc(tmp_path, "no markers"))
     assert len(problems) == 1 and "markers" in problems[0]
 
 
 def test_the_real_inventory_lists_the_first_flag() -> None:
-    # Proves (C3.1-D18): the real document's block lists the one registered variable, spelled as the plan gives it.
+    # Proves ([C3.1-D18: hygiene runs as pytest]): the real document's block lists the one registered variable, spelled as the plan gives it.
     assert inventory_variables(ENVIRONMENTS_DOC) == {"FLAG_WORKER_SCHEDULED_RUNS"}

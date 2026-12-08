@@ -143,7 +143,7 @@ def test_the_legacy_configuration_is_the_pre_a2_one(monkeypatch: pytest.MonkeyPa
     # Proves: `legacy=True` sends the pre-A2 instruction ("any ticket info") and asks for
     # the pre-A2 schema (required `time`, a `ticket_info` string, bare-string acts), so the
     # `baseline` label can be re-run after the live schema and prompt have moved on —
-    # which A2-D6's "re-run the baseline under a fixed context window" needs.
+    # which [A2-D6: Ollama context window for A2 eval]'s "re-run the baseline under a fixed context window" needs.
     page = tmp_path / "page.html"
     page.write_text("<p>Show 8pm</p>")
     captured: list[dict[str, Any]] = []
@@ -165,7 +165,7 @@ def test_the_legacy_configuration_is_the_pre_a2_one(monkeypatch: pytest.MonkeyPa
 
 
 def test_aggregate_records_whether_a_fixtures_runs_were_identical() -> None:
-    # Proves: A2.1-CR1-3 / plan A2.1-D1 — at temperature 0 five runs may be one sample in
+    # Proves: [A2.1-CR1-3: identical-run recording claim] / plan [A2.1-D1: accuracy standard and how it is scored] — at temperature 0 five runs may be one sample in
     # disguise, and the comparison must say so. Identical extractions -> True; any difference
     # -> False.
     def ok_run(run: int, shows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -225,7 +225,7 @@ def test_runs_identical_compares_runs_of_the_same_page_only() -> None:
 
 
 def test_the_request_record_stores_every_prompt_a_label_sends() -> None:
-    # Proves: A2.1-CR2-3 — a results file is auditable on its own: besides the page
+    # Proves: [A2.1-CR2-3: results no longer record prompts] — a results file is auditable on its own: besides the page
     # model's instruction it stores the act splitter's (which carries the conventions), the
     # status question's, and the one the image route sends. Without them the prompt behind a
     # score would exist nowhere once the code changes.
@@ -238,7 +238,7 @@ def test_the_request_record_stores_every_prompt_a_label_sends() -> None:
 
 
 def test_runs_identical_needs_two_runs_of_every_page() -> None:
-    # Proves: A2.1-CR2-5 — "identical" is only claimed when each page of the venue
+    # Proves: [A2.1-CR2-5: identical-run check vacuously true] — "identical" is only claimed when each page of the venue
     # has at least two successful runs; with one run per page it is unknown (None), not True.
     def ok_run(fixture: str, run: int) -> dict[str, Any]:
         extraction_dump = {"page_readable": True, "shows": [show(["A"])]}
@@ -271,7 +271,7 @@ def test_the_harness_client_is_built_the_way_the_pipelines_is() -> None:
     # as the pipeline's (`llm.build_clients`) from the same settings, so a hosted parity run cannot silently
     # use Ollama while the pipeline uses DeepInfra.
     # Both URLs are the default under default settings, so equality alone could not tell the old hard-coded
-    # client from the factory's (C6-CR1-2). The factory identity and the absence of a direct `OpenAI` import can.
+    # client from the factory's ([C6-CR1-2: harness client test cannot fail]). The factory identity and the absence of a direct `OpenAI` import can.
     from agent_worker import llm
 
     assert run_eval.build_clients is llm.build_clients
@@ -317,7 +317,7 @@ def test_ollama_provenance_asks_the_configured_host_not_a_built_in_one(monkeypat
 
 
 def test_counters_are_per_run_so_concurrent_runs_cannot_mix_them() -> None:
-    # Proves (C6-PR1-6): parse errors and token usage are counted per run, not in module-level lists that
+    # Proves ([C6-PR1-6: thread concurrency breaks counters]): parse errors and token usage are counted per run, not in module-level lists that
     # `run_once` clears. Two runs on two threads each see only their own counts, which Step 11's parallel
     # throughput measurement depends on.
     import threading
@@ -387,7 +387,7 @@ def test_the_labels_sha_is_the_sha_of_the_labels_file() -> None:
 
 
 def test_run_once_sends_the_splitter_its_roles_model(tmp_path: Path) -> None:
-    # Proves (C6-CR1-1): the harness passes the roles it was configured with into the extraction, so a
+    # Proves ([C6-CR1-1: roles never tested to reach calls]): the harness passes the roles it was configured with into the extraction, so a
     # `--splitter-model` rung really changes the model that splits the acts. Without this wiring every rung
     # would silently measure the page model. The fixture is named after a labelled page so `run_once` finds its
     # venue facts; its content is only a listing the scripted answers match.
@@ -426,7 +426,7 @@ def test_run_once_sends_the_splitter_its_roles_model(tmp_path: Path) -> None:
 
 
 def test_both_counting_hooks_are_registered_on_the_harness_client() -> None:
-    # Proves (C6-CR1-8): `register_hooks` attaches the parse-error and the completion hook. Deleting either would
+    # Proves ([C6-CR1-8: usage hook registration untested]): `register_hooks` attaches the parse-error and the completion hook. Deleting either would
     # leave every test green and every results file with no retry counts, or `tokens: null`.
     registered: list[str] = []
     run_eval.register_hooks(SimpleNamespace(on=lambda name, handler: registered.append(name)))
@@ -438,7 +438,7 @@ def test_the_extraction_harness_never_selects_a_held_out_page_unless_asked(
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
 ) -> None:
-    # Proves: C5-D3 in `run_eval` too. `--set all` is gated plus informational and excludes held-out pages; `--set held_out`
+    # Proves: [C5-D3: held-out pages shared with C6] in `run_eval` too. `--set all` is gated plus informational and excludes held-out pages; `--set held_out`
     # selects only them. The expectation is the plan's rule, over two constructed labels and fixture files.
     from dataclasses import replace
 

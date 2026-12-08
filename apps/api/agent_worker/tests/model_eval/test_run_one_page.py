@@ -98,7 +98,9 @@ async def test_a_clean_page_is_one_attempt_with_nothing_wrong(tmp_path: Path, mo
     run = await run_scripted(tmp_path, monkeypatch, TWO_EVENTS, LABEL, {SPLITTER: [FULL]})
     assert (run.attempt_count, run.retried, run.recovered, run.escalated) == (1, False, False, False)
     assert run.source == "structured"
-    assert run.route_mismatch is False  # the staged document's route is the source validation received (C5-CR1-6)
+    assert (
+        run.route_mismatch is False
+    )  # the staged document's route is the source validation received ([C5-CR1-6: recompute findings skips route check])
     assert run.raw is not None and run.validated is not None
     assert len(run.raw["shows"]) == 2 and len(run.validated["shows"]) == 2
     for column in (run.raw_score, run.validated_score):
@@ -108,7 +110,7 @@ async def test_a_clean_page_is_one_attempt_with_nothing_wrong(tmp_path: Path, mo
 async def test_a_retry_that_recovers_is_scored_attempt_by_attempt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves: C5-D7 and C5-M4. Attempt 1's splitter drops Lent (an error, so a retry); attempt 2 answers in full. The run is
+    # Proves: [C5-D7: per-attempt scoring of final state] and [C5-M4: only last attempt scored]. Attempt 1's splitter drops Lent (an error, so a retry); attempt 2 answers in full. The run is
     # two attempts, retried and recovered; attempt 2 is the 'narrowed' tier; and the PER-ATTEMPT scores differ: attempt 1 missed
     # Lent, attempt 2 missed nothing. If only the last attempt were scored, "did the retry fix it" could not be asked.
     run = await run_scripted(tmp_path, monkeypatch, TWO_EVENTS, LABEL, {SPLITTER: [DROPS_LENT, FULL]})
@@ -136,7 +138,7 @@ async def test_a_page_that_never_validates_escalates_at_the_cap(
 async def test_a_policy_passed_to_the_harness_is_the_policy_the_run_uses(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves: C5-D5. `run_page(policy=...)` reaches the graph's routers: with a cap of 1 the same always-failing page makes
+    # Proves: [C5-D5: vary retry policy from harness]. `run_page(policy=...)` reaches the graph's routers: with a cap of 1 the same always-failing page makes
     # ONE attempt, not three. The expectation is the cap we passed.
     run = await run_scripted(
         tmp_path,
@@ -164,7 +166,7 @@ async def test_the_run_record_is_plain_json_data(tmp_path: Path, monkeypatch: py
 
 
 # ---------------------------------------------------------------------------
-# Code review round 2 (C5-CR2-3): one function scores a run's columns, for a fresh run and for --rescore
+# Code review round 2 ([C5-CR2-3: rescore duplicates scoring logic]): one function scores a run's columns, for a fresh run and for --rescore
 # ---------------------------------------------------------------------------
 
 
@@ -194,7 +196,7 @@ def test_the_committed_column_is_held_to_the_scheduled_shows_but_raw_and_validat
 # C7 (docs/dev/implementations/c7-pipeline-eval.md, Test approach §4): what the policy questions read from each attempt
 # ---------------------------------------------------------------------------
 
-# A model-route page with a show and a no-acts listing, the real 7th St Entry shape (C7-F3): the model gives the no-acts listing a
+# A model-route page with a show and a no-acts listing, the real 7th St Entry shape ([C7-F3: low confidence falls on dropped shows]): the model gives the no-acts listing a
 # lower confidence, the splitter returns no act for it, and validation excludes it before taking the record's minimum.
 MODEL_PAGE = fakes.text_page("Nona", "Oct 20", "8 pm", "Private event", "Oct 21")
 MODEL_LABEL = PageLabel(
@@ -244,7 +246,7 @@ def counting_client(script: dict[Any, list[Any]], *, usage: bool = True) -> Simp
 async def test_each_attempt_records_its_confidence_and_which_shows_it_covers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (C7-F3, C7-PR1-1): the fields C7-K1 reads. The model gave 0.9 and 0.5; the no-acts listing (index 1) is excluded, so the
+    # Proves ([C7-F3: low confidence falls on dropped shows], [C7-PR1-1: confidence rows use the wrong confidence]): the fields [C7-K1: policy_questions confidence rows] reads. The model gave 0.9 and 0.5; the no-acts listing (index 1) is excluded, so the
     # record's confidence is 0.9 (the minimum over the judged show only), `show_confidences` keeps both values as the model gave
     # them, and `judged_indices` is [0]. The recomputed confidence equals the one `validate_node` recorded (the self-check).
     run = await run_scripted(tmp_path, monkeypatch, MODEL_PAGE, MODEL_LABEL, MODEL_SCRIPT)
@@ -263,15 +265,15 @@ async def test_a_structured_route_attempt_has_no_confidence_but_keeps_the_placeh
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (C7-F5, C7-PR1-3): the structured route has no confidence (`aggregate_confidence` returns None), and the recorder still
-    # stores its placeholder 1.0s as they are; dropping the route is C7-K1's job, so a mutation there can fail a test.
+    # Proves ([C7-F5: shipped route confidence not about acts], [C7-PR1-3: confidence rows lack route input]): the structured route has no confidence (`aggregate_confidence` returns None), and the recorder still
+    # stores its placeholder 1.0s as they are; dropping the route is [C7-K1: policy_questions confidence rows]'s job, so a mutation there can fail a test.
     run = await run_scripted(tmp_path, monkeypatch, TWO_EVENTS, LABEL, {SPLITTER: [FULL]})
     (only,) = run.attempts
     assert (only.confidence, only.show_confidences, only.recorded_confidence) == (None, [1.0, 1.0], None)
 
 
 async def test_each_attempt_records_its_seconds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C7-PR1-6): per-attempt seconds exist and fit inside the run: attempt 1 from the run's start to its staging, attempt 2
+    # Proves ([C7-PR1-6: seconds per attempt promised, not sourced]): per-attempt seconds exist and fit inside the run: attempt 1 from the run's start to its staging, attempt 2
     # from staging 1 to staging 2, so their sum is at most the run's seconds (rounded to 0.1 there, hence the slack).
     run = await run_scripted(tmp_path, monkeypatch, TWO_EVENTS, LABEL, {SPLITTER: [DROPS_LENT, FULL]})
     seconds = [a.seconds for a in run.attempts]
@@ -282,7 +284,7 @@ async def test_each_attempt_records_its_seconds(tmp_path: Path, monkeypatch: pyt
 async def test_tokens_are_recorded_per_attempt_and_sum_to_the_run(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (C7-D6): the counting hooks are attached to the client the graph's nodes call, and each attempt's tokens are its own.
+    # Proves ([C7-D6: tokens per attempt not recorded]): the counting hooks are attached to the client the graph's nodes call, and each attempt's tokens are its own.
     # Attempt 1 makes one splitter call (it drops Lent), attempt 2 one more: 10 prompt and 2 completion tokens each. Nothing runs
     # after the last staging (no ambiguous artist), so the remainder is 0, and the three sum to the run's 20 and 4.
     page = tmp_path / "page.html"
@@ -303,7 +305,7 @@ async def test_tokens_are_recorded_per_attempt_and_sum_to_the_run(
 async def test_tokens_are_none_not_zero_when_no_response_carries_usage(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (C7-D6): a provider that reports no usage is an unknown cost, never 0 tokens.
+    # Proves ([C7-D6: tokens per attempt not recorded]): a provider that reports no usage is an unknown cost, never 0 tokens.
     page = tmp_path / "page.html"
     page.write_text(TWO_EVENTS)
     monkeypatch.setattr(nodes, "instructor_client", counting_client({SPLITTER: [FULL]}, usage=False))
@@ -322,7 +324,7 @@ async def test_tokens_are_none_not_zero_when_no_response_carries_usage(
 async def test_forced_retries_run_every_tier_on_a_model_route_page(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (C7-D3): with the forced threshold every model-judged attempt fails for low confidence, so a clean model-route page
+    # Proves ([C7-D3: how to force a retry]): with the forced threshold every model-judged attempt fails for low confidence, so a clean model-route page
     # makes the cap's three attempts, one per tier, every one scored, and escalates. The threshold the record carries is the
     # forced one, which is how the report knows to say "forced retries".
     policy = run_labeled_pages.build_policy(None, 3, force=True)
@@ -335,7 +337,7 @@ async def test_forced_retries_run_every_tier_on_a_model_route_page(
 async def test_forced_retries_leave_a_structured_page_at_one_attempt(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (C7-D3's limit): the structured route has no confidence, so there is nothing to force; it passes on attempt 1.
+    # Proves ([C7-D3: how to force a retry]'s limit): the structured route has no confidence, so there is nothing to force; it passes on attempt 1.
     policy = run_labeled_pages.build_policy(None, 3, force=True)
     run = await run_scripted(tmp_path, monkeypatch, TWO_EVENTS, LABEL, {SPLITTER: [FULL]}, policy=policy)
     assert (run.attempt_count, run.attempts[0].verdict) == (1, "passed")
@@ -344,7 +346,7 @@ async def test_forced_retries_leave_a_structured_page_at_one_attempt(
 async def test_an_escalation_model_runs_every_call_of_attempt_three(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (C6-D4, C7-D2): `--escalation-model X` puts X on attempt 3's page, splitter and status calls, and the attempt records
+    # Proves ([C6-D4: what escalation means with roles], C7-D2): `--escalation-model X` puts X on attempt 3's page, splitter and status calls, and the attempt records
     # `larger_model_used`. Attempts 1 and 2 keep the configured model. The expectation is the name passed in.
     page = tmp_path / "page.html"
     page.write_text(MODEL_PAGE)

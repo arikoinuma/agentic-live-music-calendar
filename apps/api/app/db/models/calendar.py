@@ -25,7 +25,7 @@ docs/dev/implementations/a1-data-layer.md; the ones that live in this file:
   dates, because the data model and the API contract both call it `date`.
 * Four read-only `relationship()`s, added in C2 with their first consumer, the read API
   (`app/queries.py`): `Venue.metro`, `Show.venue`, `Show.event` and `Show.lineup`, plus
-  `ShowArtist.artist`. All are `viewonly=True, lazy="raise"` (C2-D4). The product never
+  `ShowArtist.artist`. All are `viewonly=True, lazy="raise"` ([C2-D4: relationships read-only, lazy raise]). The product never
   deletes a row (`Show.status` is a soft delete) and the worker writes through explicit
   foreign keys (A6), so a relationship that can only be read cannot change what the worker
   writes, and there is no cascade to choose. `lazy="raise"` turns an implicit lazy load,
@@ -73,9 +73,9 @@ class Metro(TimestampMixin, Base):
 
     __tablename__ = "metro"
     __table_args__ = (
-        # The slug becomes the first label of the metro's web address (msp.<domain>, Dep-D2), so the database
+        # The slug becomes the first label of the metro's web address (msp.<domain>, [Dep-D2: One domain, with a host per environment]), so the database
         # refuses anything that could not be one: 3 to 32 characters, a letter first, lowercase letters, digits
-        # and hyphens, not ending in a hyphen (C4-D2). Enforced here and not only in application code so a
+        # and hyphens, not ending in a hyphen ([C4-D2: hosts from one configured zone]). Enforced here and not only in application code so a
         # hand-inserted row cannot break a host. `name=` is mandatory under the `ck` naming convention; this one
         # renders as metro_slug_format_check.
         CheckConstraint("slug ~ '^[a-z][a-z0-9-]{1,30}[a-z0-9]$'", name="slug_format"),
@@ -83,10 +83,10 @@ class Metro(TimestampMixin, Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str]
-    # The metro's short code in its host: `msp` for Minneapolis/St. Paul (Dep-D3). Unique because a host names
+    # The metro's short code in its host: `msp` for Minneapolis/St. Paul ([Dep-D3: Three-letter metro slugs]). Unique because a host names
     # exactly one metro (the `uq` convention names it metro_slug_key). The reserved words that can never be a
     # slug are not in the database: they are a rule about addressing, kept in one JSON file the Next.js app also
-    # reads (apps/calendar/lib/reserved-slugs.json) and checked against the seed by a test (C4-D2).
+    # reads (apps/calendar/lib/reserved-slugs.json) and checked against the seed by a test ([C4-D2: hosts from one configured zone]).
     slug: Mapped[str] = mapped_column(unique=True)
     # IANA name. Drives the per-metro 4 a.m. agent trigger and the calendar
     # rendering in the metro's zone rather than the browser's.
@@ -134,7 +134,7 @@ class Venue(TimestampMixin, Base):
     fetch_strategy: Mapped[FetchStrategy] = mapped_column(types.FETCH_STRATEGY, server_default=FetchStrategy.HTTP.value)
     extra_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
 
-    # Read-only, never lazy (C2-D4, module docstring): the venue detail route names it in its query.
+    # Read-only, never lazy ([C2-D4: relationships read-only, lazy raise], module docstring): the venue detail route names it in its query.
     metro: Mapped[Metro] = relationship(viewonly=True, lazy="raise")
 
 
@@ -231,8 +231,8 @@ class Show(TimestampMixin, Base):
     # that fetch covered, becomes 'removed' — never deleted.
     status: Mapped[ShowStatus] = mapped_column(types.SHOW_STATUS, server_default=ShowStatus.ACTIVE.value)
 
-    # Read-only, never lazy (C2-D4, module docstring). `lineup` is unordered here on purpose: the
-    # read API sorts it in Python (C2-D5), because a database collation is not a rule the tests state.
+    # Read-only, never lazy ([C2-D4: relationships read-only, lazy raise], module docstring). `lineup` is unordered here on purpose: the
+    # read API sorts it in Python ([C2-D5: read rules for show queries]), because a database collation is not a rule the tests state.
     venue: Mapped[Venue] = relationship(viewonly=True, lazy="raise")
     event: Mapped[Event | None] = relationship(viewonly=True, lazy="raise")
     lineup: Mapped[list["ShowArtist"]] = relationship(viewonly=True, lazy="raise")

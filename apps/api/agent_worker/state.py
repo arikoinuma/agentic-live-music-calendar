@@ -55,7 +55,7 @@ class VenueGraphState(BaseModel):
     # JSON-LD lives in <script> blocks, which cleaning strips from page_content.
     page_html: str | None = None
 
-    # fetched_on — the date fetch_node ran; the year rule (A2.1-D13) reads it.
+    # fetched_on — the date fetch_node ran; the year rule ([A2.1-D13: supplying the year in code]) reads it.
     fetched_on: datetime.date | None = None
 
     # page_content — str | None. What fetch_node produces: the cleaned
@@ -84,7 +84,7 @@ class VenueGraphState(BaseModel):
     # attempt_count — int, defaulting to 0. Incremented each time
     # validate_node routes back to extract_node on a low-confidence or
     # inconsistent result. Retries are capped by the policy's
-    # `max_attempts` (3 at A3, 2 since C7-R4; arch-initial.md §7: "Exhausting
+    # `max_attempts` (3 at A3, 2 since [C7-R4: The reading for C7-Q2, the attempt cap]; arch-initial.md §7: "Exhausting
     # the cap escalates to human review") — this is the field that cap gets
     # checked against.
     attempt_count: int = 0
@@ -95,7 +95,7 @@ class VenueGraphState(BaseModel):
     # ---------------------------------------------------------------------
 
     # policy — the retry settings for this run (confidence threshold, attempt cap, escalation
-    # model). On the state rather than in a graph factory (A3-D11): the compiled graph stays
+    # model). On the state rather than in a graph factory ([A3-D11: retry settings live on graph state]): the compiled graph stays
     # a singleton, and C7 (or a test) varies a run by passing a different policy. Read by the
     # routers and by extract_node / validate_node.
     policy: RetryPolicy = DEFAULT_POLICY
@@ -110,7 +110,7 @@ class VenueGraphState(BaseModel):
     # reset an attempt-2 success would still carry attempt 1's error. `route_attempted` is set
     # before the call, so a failed attempt still says which route it used (the sticky fallback
     # reads it). The notes are PageExtractionResult.notes (route, titles, status merge) — A4
-    # persists them (A2.1-E17).
+    # persists them ([A2.1-E17: persisting each extraction's audit record]).
     extraction_source: Route | None = None
     route_attempted: Route | None = None
     extraction_notes: dict[str, Any] = Field(default_factory=dict)
@@ -143,7 +143,7 @@ class VenueGraphState(BaseModel):
     run_id: int | None = None
 
     # extraction_sent_text — what the model was actually given as the page on the attempt that just ran
-    # (PageExtractionResult.sent_text), kept so the raw-staging document can record it (A2.1-E17). Assigned
+    # (PageExtractionResult.sent_text), kept so the raw-staging document can record it ([A2.1-E17: persisting each extraction's audit record]). Assigned
     # on EVERY attempt, None where the call failed before returning it, for the same reason as the A3
     # per-attempt fields above.
     extraction_sent_text: str | None = None
@@ -170,7 +170,7 @@ class VenueGraphState(BaseModel):
     # ---------------------------------------------------------------------
 
     # commit_ops — the writes reconcile's plan asks for, in the order to do them (`commit.build_ops`). Set by
-    # `commit_node`, a plain function that touches no database; `trace.audited` then awaits the writes (A4-D1).
+    # `commit_node`, a plain function that touches no database; `trace.audited` then awaits the writes ([A4-D1: async graph, sync node bodies]).
     # commit_result — what the writes did (shows written by outcome, artists created, shows that failed). Set by the
     # wrapper after the writes; None until commit has run, and the source of commit's summary audit row.
     commit_ops: tuple[ShowOp, ...] = ()

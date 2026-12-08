@@ -3,7 +3,7 @@
 Many venue sites embed their listings as schema.org `Event` objects inside
 `<script type="application/ld+json">` blocks — White Squirrel's calendar plugin does, in the
 page the pipeline actually fetches (verified October 10, 2026). Where they exist, dates,
-times, end times, prices and images can be read exactly, with no model involved (A2.1-D4 of
+times, end times, prices and images can be read exactly, with no model involved ([A2.1-D4: structured data first, model as fallback] of
 docs/dev/implementations/a2.1-extraction-reliability.md). The model is still needed for one
 thing JSON-LD doesn't say — which performing acts a title names — and that is `act_split.py`.
 
@@ -14,7 +14,7 @@ an offset — and each function below handles the shapes the fixtures actually u
 events lack `name` or `startDate` isn't usable here and falls back to the model route.
 
 How to read it: `find_events` pulls Event objects out of a page; `local_wall_clock` turns a
-schema.org date-time into the metro's local date and time (A2.1-K1); `to_structured_show`
+schema.org date-time into the metro's local date and time ([A2.1-K1: local wall-clock conversion]); `to_structured_show`
 maps one event to a `StructuredShow`, the route's intermediate record.
 """
 
@@ -36,7 +36,7 @@ from agent_worker.normalize import fold_text
 NIGHT_CUTOFF = datetime.time(5, 0)
 
 # An end more than this long after the start isn't a stated end time: DICE-backed pages emit
-# endDates 3-15 hours after the start that no page states (A2.1-D10).
+# endDates 3-15 hours after the start that no page states ([A2.1-D10: JSON-LD end times]).
 _MAX_SHOW_LENGTH = datetime.timedelta(hours=6)
 
 
@@ -114,7 +114,7 @@ def local_wall_clock(value: str, metro_timezone: str) -> tuple[datetime.date, da
     if _is_date_only(value):
         return datetime.date.fromisoformat(value), None
 
-    # Convert, don't drop. A2-D3 drops a zone suffix from a *model's* time, because a
+    # Convert, don't drop. [A2-D3: timezone dropped, not converted] drops a zone suffix from a *model's* time, because a
     # model's "Z" is noise. A structured source's offset is information: DICE's "2026-08-17T23:00:00Z"
     # IS 18:00 in Minneapolis, and after the November 1 change a UTC evening is the PREVIOUS local day
     # ("2026-11-06T02:00:00Z" is Nov 5, 20:00). So an aware value is converted into the metro's zone
@@ -137,9 +137,9 @@ _STATUS_IN_TITLE = re.compile(r"\b(cancell?ed|postponed)\b", re.IGNORECASE)
 
 
 def _status(event: dict[str, Any]) -> str:
-    """schema.org eventStatus (a full URL or the bare name) -> A2.1-D12's show status. A status
+    """schema.org eventStatus (a full URL or the bare name) -> [A2.1-D12: cancelled and postponed listings]'s show status. A status
     written in the event's own name ("CANCELLED: …") counts too, for sites that leave eventStatus
-    at Scheduled or omit it (A2.1-CR2-8)."""
+    at Scheduled or omit it ([A2.1-CR2-8: status only from eventStatus])."""
     raw = event.get("eventStatus")
     name = raw.rsplit("/", 1)[-1] if isinstance(raw, str) else ""
     status = _STATUS.get(name, "scheduled")
@@ -181,7 +181,7 @@ _PRICE_QUALIFIER = re.compile(
 
 
 def _described_price(event: dict[str, Any]) -> float | None:
-    """A ticket price the event's description states, when the structured `offers` field has none (C6.1-D12).
+    """A ticket price the event's description states, when the structured `offers` field has none ([C6.1-D12: ticket price in JSON-LD description read]).
 
     Ginkgo's JSON-LD carries no `offers`; the price is in the description, escaped markup around
     "... Tickets: $20 ...". Without this the structured route lost a price the page states, on every
@@ -203,7 +203,7 @@ def _described_price(event: dict[str, Any]) -> float | None:
 
 
 def _end_time(event: dict[str, Any], metro_timezone: str, start: str) -> datetime.time | None:
-    """The end's clock time, only when it is a plausible stated end (A2.1-D10): within six hours
+    """The end's clock time, only when it is a plausible stated end ([A2.1-D10: JSON-LD end times]): within six hours
     after the start. Its date is ignored — "9:00 pm - 12:00 am" ends the next day, and A3's
     consistency check allows an end earlier than the start."""
     end = event.get("endDate")
@@ -224,10 +224,10 @@ def end_time_is_stated(
     """True when the page's visible text states this clock time, in any common spelling:
     "8:00 pm", "8pm", "8 p.m.", "20:00", "12:00 am" / "midnight" for 00:00.
 
-    A2.1-D10 as revised under A2.1-D1 (Ari, October 10, 2026): an end time no page states is a wrong
+    [A2.1-D10: JSON-LD end times] as revised under [A2.1-D1: accuracy standard and how it is scored] (Ari, October 10, 2026): an end time no page states is a wrong
     value, never acceptable — and platforms such as DICE emit an endDate 3-15 hours after the
     start that the venue never wrote. A JSON-LD end time is kept only when the page says it —
-    and, given the event's `title`, only in the text that follows that title (A2.1-CR2-7: anywhere on the page, another listing's "11:00 pm" would vouch for a default end of
+    and, given the event's `title`, only in the text that follows that title ([A2.1-CR2-7: end-time search covers whole page]: anywhere on the page, another listing's "11:00 pm" would vouch for a default end of
     23:00). The listing's text runs from its title to the next other title (`other_titles`, the
     page's other events), capped at 300 characters past the title. A title the text doesn't
     contain vouches for nothing.
@@ -268,11 +268,11 @@ def to_structured_show(
 ) -> StructuredShow:
     """Map one schema.org Event to a StructuredShow.
 
-    `page_text` (the page's visible text) turns on A2.1-D10's check: an end time the page doesn't
+    `page_text` (the page's visible text) turns on [A2.1-D10: JSON-LD end times]'s check: an end time the page doesn't
     state near this event's title, before `other_titles` (the page's other event names) take over,
     is dropped. Without it — as in the unit tests of the mapping alone — no check runs.
 
-    Prices: an Offer is an online ticket price, so it goes in admission_advance (A2.1-D7, decided by
+    Prices: an Offer is an online ticket price, so it goes in admission_advance ([A2.1-D7: single-price rule], decided by
     Ari: a price shown as a "buy" ticket price is the advance price); a price of 0 is an explicit
     "free". No offer leaves all three admission fields null — absence is "not stated", never
     false (requirements-initial.md, Show: Free Admission).
@@ -281,7 +281,7 @@ def to_structured_show(
     show_date, show_time = local_wall_clock(start, metro_timezone)
     # A local 00:00:00 start is how many event plugins write an all-day or untimed event: read it
     # as "no time stated" (a tolerated missing value), not as a show after midnight, which the
-    # cutoff below would move to the previous day (A2.1-CR2-6).
+    # cutoff below would move to the previous day ([A2.1-CR2-6: 5 AM cutoff misreads midnight start]).
     if show_time == datetime.time(0, 0):
         show_time = None
     # A structured source states the calendar date; a start before the cutoff belongs to the
@@ -299,8 +299,8 @@ def to_structured_show(
         end_time = None
     price = _offer_price(event)
     # No priced offer: a price the description labels as the ticket price. Its wording names no advance
-    # or door, so it applies to both (Ari's rule on the Ginkgo label, A2.1-D5). `free_admission` stays None,
-    # as everywhere: false is never stored, "not free" is just a price (A2-F1). A2.1-D7's "an Offer is the advance price" is unchanged for the structured field.
+    # or door, so it applies to both (Ari's rule on the Ginkgo label, [A2.1-D5: labelling conventions for acts]). `free_admission` stays None,
+    # as everywhere: false is never stored, "not free" is just a price ([A2-F1: false written where no admission is stated]). [A2.1-D7: single-price rule]'s "an Offer is the advance price" is unchanged for the structured field.
     described = _described_price(event) if price is None else None
     if described:
         return StructuredShow(

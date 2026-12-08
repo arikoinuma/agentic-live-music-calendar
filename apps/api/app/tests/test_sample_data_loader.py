@@ -1,4 +1,4 @@
-"""The sample world's loader, against a real Postgres (C2-D1).
+"""The sample world's loader, against a real Postgres ([C2-D1: sample world stays typed Python]).
 
 `load_sample_data` writes the sample world (app/testing/sample_data.py) into an empty, migrated database
 for the route tests and the end-to-end job. Expected counts and ids are worked out from the sample's rows
@@ -39,7 +39,7 @@ async def test_ids_match_the_samples(db_session: AsyncSession) -> None:
 
 
 async def test_sequences_move_past_the_loaded_ids(db_session: AsyncSession) -> None:
-    # Proves (C2-M8): inserting one more row after the load gets the next id, not a unique violation on 1. Explicit ids
+    # Proves ([C2-M8: sequence reset skipped in loader]): inserting one more row after the load gets the next id, not a unique violation on 1. Explicit ids
     # do not advance a sequence, so without the reset the first row the worker inserted into a loaded database would
     # collide. Expected next ids: metro 2, venue 5, artist 11, show 27.
     await load_sample_data(db_session)

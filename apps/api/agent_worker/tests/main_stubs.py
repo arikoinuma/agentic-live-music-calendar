@@ -12,12 +12,12 @@ HOW TO READ THIS
     * `configure_worker` sets the settings `main` reads to a combination that passes the three checks before the
       scheduled-run gate (`model_endpoint_problem`, `MONGODB_URI` and, since C9, `snapshot_config_problem`), for a
       chosen `app_env`. It pins the four `R2_*` settings too, so no test that drives `main` reads a laptop's `.env` and
-      reaches a real bucket (C9-PR1-2).
+      reaches a real bucket ([C9-PR1-2: main tests read real settings]).
 
-  `test_main_gate.py` (C3.1-T11) defines the same kind of stand-ins inline, for its own purposes; this module is for
+  `test_main_gate.py` ([C3.1-T11: gate returns zero with flag off]) defines the same kind of stand-ins inline, for its own purposes; this module is for
   the tests C8 added beside it, which share these. Nothing here is imported by production code.
 
-docs/dev/implementations/c8-worker-on-railway.md, C8-D6, C8-D8; c9-r2-snapshots.md, C9-PR1-2.
+docs/dev/implementations/c8-worker-on-railway.md, [C8-D6: order inside main], [C8-D8: Atlas pause handled by runbook]; c9-r2-snapshots.md, C9-PR1-2.
 """
 
 from types import SimpleNamespace
@@ -50,7 +50,7 @@ def configure_worker(monkeypatch: pytest.MonkeyPatch, app_env: AppEnv = "local")
 
     A hosted environment may not point at localhost (`model_endpoint_problem`), so a hosted `app_env` gets a
     non-local endpoint; the provider stays `ollama` so no real API key is needed. A hosted `app_env` also needs all four
-    `R2_*` settings (C9-D8), so it gets a complete set; a laptop gets none, which is snapshots off (C9-D2).
+    `R2_*` settings ([C9-D8: two checks in fixed order]), so it gets a complete set; a laptop gets none, which is snapshots off ([C9-D2: laptop runs without a bucket]).
     """
     monkeypatch.setattr(main.settings, "app_env", app_env)
     monkeypatch.setattr(main.settings, "model_provider", "ollama")
@@ -64,7 +64,7 @@ def configure_worker(monkeypatch: pytest.MonkeyPatch, app_env: AppEnv = "local")
 
 
 def pin_r2_settings(monkeypatch: pytest.MonkeyPatch, app_env: AppEnv) -> None:
-    """Set the four `R2_*` settings to what a correct configuration of `app_env` holds, whatever `.env` says (C9-PR1-2)."""
+    """Set the four `R2_*` settings to what a correct configuration of `app_env` holds, whatever `.env` says ([C9-PR1-2: main tests read real settings])."""
     complete = app_env != "local"
     monkeypatch.setattr(main.settings, "r2_endpoint_url", "https://r2.test" if complete else None)
     monkeypatch.setattr(main.settings, "r2_access_key_id", "test-key-id" if complete else None)

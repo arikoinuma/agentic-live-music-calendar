@@ -27,8 +27,8 @@ which dispatches the subcommands.
 The results file (`model_eval/results/graph-<label>.json`, gitignored) keeps every raw extraction, finding and staged document, so any
 score can be recomputed without a model (`--rescore`).
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Steps 3, 5 and 6 (C5-D1 to C5-D7); split into the modules above in code
-review round 2 (C5-CR2-1 to C5-CR2-6). C7 added `--force-retries`, `--escalation-model` and `--policy-report`
+docs/dev/implementations/c5-pipeline-eval-harness.md, Steps 3, 5 and 6 ([C5-D1: one harness or two] to [C5-D7: per-attempt scoring of final state]); split into the modules above in code
+review round 2 ([C5-CR2-1: move aggregate to pure module] to [C5-CR2-6: console formatting in two places]). C7 added `--force-retries`, `--escalation-model` and `--policy-report`
 (docs/dev/implementations/c7-pipeline-eval.md, Steps 3 and 5).
 """
 
@@ -91,7 +91,7 @@ SCENARIO_CHOICES = tuple(s.value for s in two_run_scenarios.Scenario)
 
 # What `--escalation-model` takes to mean "no escalation model", whatever `ESCALATION_MODEL_NAME` the environment sets: a run meant
 # to be unescalated must be able to say so, or a laptop with the variable set silently runs a larger model on attempt 3 and the
-# with-and-without comparison collapses (C7-PR1-14).
+# with-and-without comparison collapses ([C7-PR1-14: escalation flag cannot turn off setting]).
 NO_ESCALATION_MODEL = "none"
 
 
@@ -103,9 +103,9 @@ def build_policy(
     escalation_model: str | None = None,
 ) -> RetryPolicy | None:
     """The policy the flags ask for, built on the DEFAULT policy so the configured escalation model is kept (a fresh
-    `RetryPolicy(...)` would drop it); None when no flag was given, so the run uses the default (C5-D5).
+    `RetryPolicy(...)` would drop it); None when no flag was given, so the run uses the default ([C5-D5: vary retry policy from harness]).
 
-    `force` sets the threshold to `FORCED_THRESHOLD`, which fails every model-judged attempt for low confidence (C7-D3); it is
+    `force` sets the threshold to `FORCED_THRESHOLD`, which fails every model-judged attempt for low confidence ([C7-D3: how to force a retry]); it is
     refused beside an explicit `threshold`, since the two are different answers to one question. `escalation_model` replaces the
     configured one, and `NO_ESCALATION_MODEL` clears it."""
     if force and threshold is not None:
@@ -144,7 +144,7 @@ def scenario_records(scenarios: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The run records of a scenario run, flattened, each tagged with its scenario and whether its committed column is scored.
 
     The second run of a SEQUENCE or OVERLAP leaves another page's rows in the database, so its committed column is not scored
-    against its own page's label (`aggregate_scores._scored_in`); the scenario's own database score covers it (C5-CR1-1)."""
+    against its own page's label (`aggregate_scores._scored_in`); the scenario's own database score covers it ([C5-CR1-1: sequence second run counts committed rows])."""
     return [
         {
             **run,
@@ -169,14 +169,14 @@ def rescore(label: str) -> Path:
     """Recompute a saved run's scores from its stored extractions, into a NEW file; the original stays byte-identical.
 
     The model output (`raw`, `validated`, `committed`, and each staged document's `raw_extraction`) is the raw data and doesn't
-    change, so a corrected label or a fixed scorer can be applied without a model call (A2.1-PR1-13, the rule `run_eval`
+    change, so a corrected label or a fixed scorer can be applied without a model call ([A2.1-PR1-13: rescore overwrites results in place], the rule `run_eval`
     follows). Needs the fixtures only to check image links against the page.
     """
     data = json.loads(results_file.results_path(label).read_text())
     for run in data["runs"]:
         _rescore_run(run)
     # The scenario block holds its own copy of each run and a database score; both are recomputed, or a corrected label would
-    # reach the top-level numbers and leave these contradicting them (C5-CR1-3). The database score is rebuilt from the last
+    # reach the top-level numbers and leave these contradicting them ([C5-CR1-3: rescore leaves scenario results stale]). The database score is rebuilt from the last
     # run's stored rows, which are the rows the scenario ended with.
     for entry in data.get("scenarios", []):
         for run in entry["result"]["runs"]:
@@ -203,7 +203,7 @@ def _rescore_run(run: dict[str, Any]) -> None:
     C7 reads from each attempt (its confidence, the per-show confidences and which shows that confidence covers) from the staged
     document, so a file recorded before C7 (`c6-confirm-*`) can be read without a rerun. The confidence is a pure function of the
     document, so it is recomputed every time, like the scores. Seconds are filled only where missing, from the stored `staged_at`
-    values (attempt 1 stays None). Tokens and the recorded confidence are not in the document and stay absent (C7-PR1-4)."""
+    values (attempt 1 stays None). Tokens and the recorded confidence are not in the document and stay absent ([C7-PR1-4: recorded confidence defaults to None])."""
     page_label = PAGE_LABELS.get(run["fixture"])
     if page_label is None:
         return
@@ -241,7 +241,7 @@ def _rescore_run(run: dict[str, Any]) -> None:
 
 
 def _context(factory: async_sessionmaker[AsyncSession]) -> WorkerContext:
-    """The real Postgres stores and the in-memory stager (C5-D2: MongoDB is not what is being evaluated)."""
+    """The real Postgres stores and the in-memory stager ([C5-D2: scratch Postgres scores the database]: MongoDB is not what is being evaluated)."""
     return WorkerContext(
         audit=PostgresAuditWriter(factory),
         stager=InMemoryStager(),
@@ -321,7 +321,7 @@ async def run_scenarios(
             policy=policy,
         )
         rows = await scratch_calendar_rows.committed_extraction(factory, venue.id)
-        # A scenario whose first run left nothing to build on is reported with its reason and has no database score (C5-CR1-2).
+        # A scenario whose first run left nothing to build on is reported with its reason and has no database score ([C5-CR1-2: perturbed scenario crashes evaluation]).
         database: dict[str, Any] | None = (
             None
             if result.not_run
@@ -486,7 +486,7 @@ def _write_or_print(text: str, out: str | None) -> None:
 def policy_report(names: list[str], out: str | None) -> int:
     """C7's policy tables over several saved runs read together (`make eval-policy`), or exit 2 if they were scored against
     different labels: `labels_sha` hashes the whole label file, and pooling runs scored by different labels would mix two answer
-    keys in one table (C7-PR1-9)."""
+    keys in one table ([C7-PR1-9: labels note changes labels hash])."""
     files = {name: results_file.load_results(name) for name in names}
     shas = {name: f.get("labels_sha") for name, f in files.items()}
     if len(set(shas.values())) > 1:

@@ -1,12 +1,12 @@
 """Tests for the schema.org JSON-LD reader (`agent_worker/sources/jsonld.py`).
 
-The JSON-LD route (A2.1-D4 of docs/dev/implementations/a2.1-extraction-reliability.md) reads a
+The JSON-LD route ([A2.1-D4: structured data first, model as fallback] of docs/dev/implementations/a2.1-extraction-reliability.md) reads a
 venue's own structured event data instead of asking a model to read the page. Field names are
 schema.org's published vocabulary, so they are mapped in code; what varies between sites is
 the *shape* (an object or a list, `image` as a string or an object, `Z` or an offset), and
 that is what these tests pin.
 
-How to read it: sections run finding events -> wall-clock conversion (A2.1-K1) ->
+How to read it: sections run finding events -> wall-clock conversion ([A2.1-K1: local wall-clock conversion]) ->
 mapping one event to a show. The HTML snippets are written here in the shapes the saved
 fixtures actually use (White Squirrel: a list block with `-05:00` offsets and HTML entities in
 names; DICE-backed pages: `Z` times and `offers`). Fixtures themselves are never read (they
@@ -35,7 +35,7 @@ def page(*blocks: Any, raw: str = "") -> str:
 def event(name: str = "Lent w. Gills, Boomdagger", **extra: Any) -> dict[str, Any]:
     """A minimal schema.org Event; keyword args override or add. The default start is
     date-only so the mapping tests (names, images, prices, status) don't depend on the
-    wall-clock conversion, which is A2.1-K1 and is tested on its own."""
+    wall-clock conversion, which is [A2.1-K1: local wall-clock conversion] and is tested on its own."""
     base = {"@type": "Event", "name": name, "startDate": "2026-08-20"}
     base.update(extra)
     return base
@@ -89,7 +89,7 @@ def test_a_page_without_json_ld_has_no_events() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Wall clock: convert, don't drop (A2.1-K1)
+# Wall clock: convert, don't drop ([A2.1-K1: local wall-clock conversion])
 # ---------------------------------------------------------------------------
 
 
@@ -110,7 +110,7 @@ def test_local_wall_clock_converts_offsets_into_the_metro_zone(
     value: str, expected_date: datetime.date, expected_time: datetime.time
 ) -> None:
     # Proves: a structured source's offset is information and is CONVERTED into the metro's
-    # zone (A2-D3: only a model's zone suffix is noise to drop) — across a DST
+    # zone ([A2-D3: timezone dropped, not converted]: only a model's zone suffix is noise to drop) — across a DST
     # boundary, and including the date change a UTC evening carries.
     result_date, result_time = jsonld.local_wall_clock(value, CHICAGO)
     assert result_date == expected_date
@@ -120,7 +120,7 @@ def test_local_wall_clock_converts_offsets_into_the_metro_zone(
 
 def test_a_date_only_start_has_no_time() -> None:
     # Proves: "2026-10-09" is a date with no stated time, not a show at midnight
-    # (`datetime.fromisoformat` would read it as 00:00, which A2.1-D1 would score as invented).
+    # (`datetime.fromisoformat` would read it as 00:00, which [A2.1-D1: accuracy standard and how it is scored] would score as invented).
     assert jsonld.local_wall_clock("2026-10-09", CHICAGO) == (datetime.date(2026, 10, 9), None)
 
 
@@ -150,7 +150,7 @@ def test_a_white_squirrel_event_maps_to_a_show() -> None:
 
 
 def test_an_end_more_than_six_hours_after_the_start_is_not_taken() -> None:
-    # Proves: A2.1-D10. DICE-backed pages emit endDates 3-15 hours after the start that no page
+    # Proves: [A2.1-D10: JSON-LD end times]. DICE-backed pages emit endDates 3-15 hours after the start that no page
     # states; 15 hours is invented, so end_time stays null ("leave blank if unclear").
     show = jsonld.to_structured_show(event(startDate="2026-09-05T01:00:00Z", endDate="2026-09-05T16:00:00Z"), CHICAGO)
     assert show.end_time is None
@@ -210,7 +210,7 @@ def test_image_shapes(image: Any, expected: str | None) -> None:
     ],
 )
 def test_offer_prices(offers: Any, advance: float | None, free: bool | None) -> None:
-    # Proves: an offer is an online ticket price, so it goes in admission_advance (A2.1-D7); a
+    # Proves: an offer is an online ticket price, so it goes in admission_advance ([A2.1-D7: single-price rule]); a
     # zero price is explicitly free; no offer leaves every admission field null — absence
     # is "not stated", never false (requirements-initial.md, Show: Free Admission).
     extra = {} if offers is None else {"offers": offers}
@@ -243,7 +243,7 @@ def test_an_unparseable_offer_price_is_skipped_for_the_next_offer() -> None:
     ],
 )
 def test_event_status_maps_to_show_status(status: str | None, expected: str) -> None:
-    # Proves: A2.1-D12 on the deterministic route. A cancelled show is kept, with its status, so
+    # Proves: [A2.1-D12: cancelled and postponed listings] on the deterministic route. A cancelled show is kept, with its status, so
     # reconcile can match and update the stored record.
     extra = {} if status is None else {"eventStatus": status}
     assert jsonld.to_structured_show(event(**extra), CHICAGO).status == expected
@@ -270,7 +270,7 @@ def test_a_space_separated_date_time_is_a_time_not_a_date() -> None:
 def test_an_end_time_counts_as_stated_only_if_the_page_text_says_it(
     end: datetime.time, page_text: str, stated: bool
 ) -> None:
-    # Proves: A2.1-D10 as revised under A2.1-D1 (Ari, October 10). A structured end time no page states
+    # Proves: [A2.1-D10: JSON-LD end times] as revised under [A2.1-D1: accuracy standard and how it is scored] (Ari, October 10). A structured end time no page states
     # is a wrong value, never acceptable; so the reader keeps an endDate only when the visible
     # text states that clock time, in any of the common spellings. White Squirrel's real end
     # times pass; DICE's platform defaults (3-15 hours after the start) don't.
@@ -310,7 +310,7 @@ def test_a_start_after_midnight_belongs_to_the_previous_night(
 
 
 def test_a_local_midnight_start_means_no_time_stated() -> None:
-    # Proves: A2.1-CR2-6 — many event plugins write T00:00:00 for an all-day or
+    # Proves: [A2.1-CR2-6: 5 AM cutoff misreads midnight start] — many event plugins write T00:00:00 for an all-day or
     # untimed event. Read as a real start, the 5:00 AM cutoff would move it to the previous day
     # (a missed show plus an invented one); read as "no time stated", the date is kept and the
     # time is a tolerated missing value.
@@ -319,7 +319,7 @@ def test_a_local_midnight_start_means_no_time_stated() -> None:
 
 
 def test_an_end_time_must_be_stated_near_its_own_title() -> None:
-    # Proves: A2.1-CR2-7 — a platform-default end time is not "stated" just because
+    # Proves: [A2.1-CR2-7: end-time search covers whole page] — a platform-default end time is not "stated" just because
     # some other listing on the page shows that clock time: the check looks only at the text that
     # follows the event's own title, up to the next event's title (the page's event names are
     # passed in, as `_from_jsonld` does).
@@ -338,14 +338,14 @@ def test_an_end_time_must_be_stated_near_its_own_title() -> None:
     [("CANCELLED: Robert Ellis", "cancelled"), ("Baby Bugs (Postponed)", "postponed"), ("Lent", "scheduled")],
 )
 def test_a_status_written_in_the_title_counts_on_the_json_ld_route(name: str, status: str) -> None:
-    # Proves: A2.1-CR2-8 — a site that writes "CANCELLED" in the event's name but
-    # leaves eventStatus at Scheduled (or absent) still gets the right status (A2.1-D12: a wrong
+    # Proves: [A2.1-CR2-8: status only from eventStatus] — a site that writes "CANCELLED" in the event's name but
+    # leaves eventStatus at Scheduled (or absent) still gets the right status ([A2.1-D12: cancelled and postponed listings]: a wrong
     # status is never acceptable).
     assert jsonld.to_structured_show(event(name), CHICAGO).status == status
 
 
 # ---------------------------------------------------------------------------
-# A price written in the description, not in `offers` (C6.1-D12)
+# A price written in the description, not in `offers` ([C6.1-D12: ticket price in JSON-LD description read])
 # ---------------------------------------------------------------------------
 
 
@@ -355,11 +355,11 @@ def _described(text: str, **extra: Any) -> jsonld.StructuredShow:
 
 
 def test_a_labeled_price_in_the_description_is_read() -> None:
-    # Proves (C6.1-D12): Ginkgo's JSON-LD has no `offers`, but its description reads "... Tickets: $20 ...", and
+    # Proves ([C6.1-D12: ticket price in JSON-LD description read]): Ginkgo's JSON-LD has no `offers`, but its description reads "... Tickets: $20 ...", and
     # the structured route lost that price on every run. The invented text copies the shape (escaped markup, an
     # order link, the price after a "Tickets:" label). A price the page states with no advance/door wording
-    # applies to both (Ari's rule on the Ginkgo label, A2.1-D5); free_admission stays None, because false is never
-    # stored (A2-F1).
+    # applies to both (Ari's rule on the Ginkgo label, [A2.1-D5: labelling conventions for acts]); free_admission stays None, because false is never
+    # stored ([A2-F1: false written where no admission is stated]).
     show = _described(
         "ORDER TICKETS: https://tickets.example/x Saturday, May 2, 2026 at 7:30 pm Tickets: $20 Corner Cafe, 1 Main St."
     )
@@ -367,7 +367,7 @@ def test_a_labeled_price_in_the_description_is_read() -> None:
 
 
 def test_a_price_with_cents_is_read() -> None:
-    # Proves (C6.1-D12): "$12.50" is 12.5, not 12 and not 50.
+    # Proves ([C6.1-D12: ticket price in JSON-LD description read]): "$12.50" is 12.5, not 12 and not 50.
     assert _described("Admission: $12.50 at the door").admission_advance is None  # 'door' wording: see the next test
     assert _described("Admission: $12.50").admission_advance == 12.5
 
@@ -385,7 +385,7 @@ def test_a_price_with_cents_is_read() -> None:
     ],
 )
 def test_a_description_that_cannot_be_read_with_certainty_gives_no_price(text: str) -> None:
-    # Proves (C6.1-D12): the rule is deliberately narrow. A wrong price breaks the standard ("a wrong value
+    # Proves ([C6.1-D12: ticket price in JSON-LD description read]): the rule is deliberately narrow. A wrong price breaks the standard ("a wrong value
     # never"), a missing one is tolerated up to 10%, so anything ambiguous is left empty, and a description
     # never makes a show free.
     show = _described(text)
@@ -393,7 +393,7 @@ def test_a_description_that_cannot_be_read_with_certainty_gives_no_price(text: s
 
 
 def test_an_offer_price_wins_over_the_description() -> None:
-    # Proves (C6.1-D12): the structured field is read first and keeps its A2.1-D7 meaning (an Offer is the
+    # Proves ([C6.1-D12: ticket price in JSON-LD description read]): the structured field is read first and keeps its [A2.1-D7: single-price rule] meaning (an Offer is the
     # advance price); the description is only the fallback when there is no priced offer.
     show = _described("Tickets: $30", offers={"@type": "Offer", "price": "18"})
     assert (show.admission_advance, show.admission_day, show.free_admission) == (18.0, None, None)

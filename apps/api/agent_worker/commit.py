@@ -14,10 +14,10 @@ HOW TO READ THIS
   Read in this order:
 
   1. The types: `ShowOp` (one write), `ShowFailure` and `CommitResult` (what happened).
-  2. `build_ops`: the plan in, the writes out. Only insert, update and remove are writes (A6-D1); no-op and skip are not,
-     and a removal the guard withheld (A5-D10) is never one. Inserts and updates come first, removals last.
+  2. `build_ops`: the plan in, the writes out. Only insert, update and remove are writes ([A6-D1: audit row for shows that didn't change]); no-op and skip are not,
+     and a removal the guard withheld ([A5-D10: guard against removing most shows]) is never one. Inserts and updates come first, removals last.
   3. `insert_values`, `changed_values`: the columns a write sets. Prices are converted here, at the write.
-  4. `snapshot_of`: a show as restorable JSON, for `audit_log.previous_value` / `new_value` (A6-D3).
+  4. `snapshot_of`: a show as restorable JSON, for `audit_log.previous_value` / `new_value` ([A6-D3: what a snapshot holds]).
 
 WHY IT'S SHAPED THIS WAY
   Commit adds no judgement. Every rule about what the calendar should look like (a blank field never erases a stored
@@ -47,7 +47,7 @@ from app.db.models import Show
 from app.enums import AuditOutcome, ShowStatus
 
 # ---------------------------------------------------------------------------
-# What a snapshot holds (A6-D3)
+# What a snapshot holds ([A6-D3: what a snapshot holds])
 # ---------------------------------------------------------------------------
 
 # A snapshot is the whole `show` row except its two timestamps, plus the lineup. The timestamps are left out because a
@@ -59,7 +59,7 @@ SNAPSHOT_COLUMNS: tuple[str, ...] = tuple(c.key for c in Show.__table__.columns 
 
 # A run with at least this many operations, every one of which failed with a decision error, is flagged `all_failed`
 # in the summary: several shows failing the same way looks like a bug in the writes, not like several bad listings
-# (A6-PR2-2). Three mirrors `ReconcilePolicy.min_removals_to_guard`.
+# ([A6-PR2-2: A6-D2 claim about bugs stopping run]). Three mirrors `ReconcilePolicy.min_removals_to_guard`.
 MIN_OPS_FOR_ALL_FAILED = 3
 
 # ---------------------------------------------------------------------------
@@ -108,7 +108,7 @@ class ShowOp:
 
 @dataclass(frozen=True)
 class ShowFailure:
-    """One show whose write the database refused (A6-D2): enough to say WHICH show, and why."""
+    """One show whose write the database refused ([A6-D2: other shows still written after one fails]): enough to say WHICH show, and why."""
 
     action: str
     date: datetime.date
@@ -167,9 +167,9 @@ def changed_values(changes: Mapping[str, tuple[Any, Any]]) -> dict[str, Any]:
 def build_ops(plan: ReconcilePlan, venue_id: int, original_url: str) -> tuple[ShowOp, ...]:
     """The writes a plan asks for, in the order to do them.
 
-    Only insert, update and remove are writes (A6-D1): a no-op wrote nothing and a skip has nothing stored, so neither
+    Only insert, update and remove are writes ([A6-D1: audit row for shows that didn't change]): a no-op wrote nothing and a skip has nothing stored, so neither
     becomes an operation, and the audit trail grows with change. A removal the guard withheld (`plan.withheld`) is not in
-    `plan.shows` and so is never written (A5-D10). Inserts and updates come first, in calendar order, and removals last:
+    `plan.shows` and so is never written ([A5-D10: guard against removing most shows]). Inserts and updates come first, in calendar order, and removals last:
     if a run stops half way, a time change (the 8 PM show removed, the 9 PM show inserted) is then left as a duplicate
     rather than a gap.
     """
@@ -198,7 +198,7 @@ def build_ops(plan: ReconcilePlan, venue_id: int, original_url: str) -> tuple[Sh
 def summary_counts(plan: ReconcilePlan, result: CommitResult) -> dict[str, int]:
     """The summary row's `counts`: exactly five keys, so its shape doesn't depend on the run. `inserted`, `updated` and
     `removed` are what was WRITTEN (from the result); `no_op` and `skip` are what reconcile decided to leave alone
-    (from the plan). Failures are not a key: they are the summary's `failed` list (A6-PR2-8)."""
+    (from the plan). Failures are not a key: they are the summary's `failed` list ([A6-PR2-8: summary key set stated two ways])."""
     decided = plan.counts()
     return {
         "inserted": result.written.get("inserted", 0),
@@ -215,7 +215,7 @@ def summary_counts(plan: ReconcilePlan, result: CommitResult) -> dict[str, int]:
 
 
 def snapshot_of(columns: Mapping[str, Any], lineup: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """A show as JSON that a revert could restore it from (A6-D3).
+    """A show as JSON that a revert could restore it from ([A6-D3: what a snapshot holds]).
 
     Takes exactly the keys in `SNAPSHOT_COLUMNS` from `columns` (a missing one is a `KeyError`: a snapshot that silently
     lacked a column would be a revert that silently lost it; an extra one, the timestamps, is dropped). `lineup` entries

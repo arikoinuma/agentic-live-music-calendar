@@ -6,7 +6,7 @@ HOW TO READ THIS
   "bronze before silver"): Postgres holds only what passed, MongoDB holds everything that was tried. For an
   escalated venue it is the record of what went wrong on each attempt.
 
-  It is also the record A2.1-E17 asked for: the route taken, the text actually sent, the route's notes, the raw model output and
+  It is also the record [A2.1-E17: persisting each extraction's audit record] asked for: the route taken, the text actually sent, the route's notes, the raw model output and
   the request configuration, the same things the eval harness records per page, so a production run can be
   audited the way the eval runs were.
 
@@ -15,9 +15,9 @@ HOW TO READ THIS
     `AsyncMongoClient`, not Motor, which MongoDB deprecated; arch-initial.md §6). Tests use
     `fakes.RecordingStager`.
   * The id `stage` returns is stored on the extract audit row as `detail.staging_id`, which is how the two
-    stores join (plan A4-D4).
+    stores join (plan [A4-D4: extraction record lives in Mongo staging]).
 
-docs/dev/implementations/a4-auditability.md, decisions A4-D3 and A4-D4; A4-PR1-1 and A4-PR1-6.
+docs/dev/implementations/a4-auditability.md, decisions [A4-D3: Mongo runs locally in docker compose] and A4-D4; [A4-PR1-1: Mongo date storage assumption] and [A4-PR1-6: failed attempt cannot carry sent_text].
 """
 
 import dataclasses
@@ -44,7 +44,7 @@ def document_for(state: VenueGraphState) -> dict[str, Any]:
 
     Everything except `staged_at` goes through `to_jsonable_python` first: `notes` is an untyped dict and
     BSON cannot encode a `datetime.date` (nor a dataclass), so a date in a route's notes would otherwise
-    raise `InvalidDocument` inside the staging write, which halts the run (A4-PR1-1).
+    raise `InvalidDocument` inside the staging write, which halts the run ([A4-PR1-1: Mongo date storage assumption]).
     `staged_at` stays a timezone-aware `datetime`, which BSON stores natively.
     """
     plan = state.last_plan
@@ -62,7 +62,7 @@ def document_for(state: VenueGraphState) -> dict[str, Any]:
         "tier": plan.tier if plan else None,
         "route": state.route_attempted,
         "model": plan.options.model if plan else None,
-        # The model of each kind of call this route made, null for a call it did not make (C6-PR1-3): `model` is
+        # The model of each kind of call this route made, null for a call it did not make ([C6-PR1-3: audit trail records only one model]): `model` is
         # the page model, which on the JSON-LD route made no call, so this is what says who split the acts.
         "models": plan.models_used(state.route_attempted) if plan and state.route_attempted else None,
         "larger_model_used": plan.larger_model_used if plan else False,

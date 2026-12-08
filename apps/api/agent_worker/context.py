@@ -15,7 +15,7 @@ HOW TO READ THIS
   kept) as the one field WITH a default, `NoSnapshotStore`, which writes nothing, so every place that builds a context
   without one (the eval harness, `local_test.py`, the tests) is unchanged.
 
-docs/dev/implementations/a4-auditability.md, decision A4-D1; c9-r2-snapshots.md, C9-D2, C9-D6.
+docs/dev/implementations/a4-auditability.md, decision [A4-D1: async graph, sync node bodies]; c9-r2-snapshots.md, [C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited].
 """
 
 from dataclasses import dataclass, field
@@ -38,5 +38,5 @@ class WorkerContext:
     # A `default_factory`, not a shared `NoSnapshotStore()` instance as the default: every context then gets its own
     # store, and the field stays correct if `NoSnapshotStore` ever gains state or becomes a dataclass (whose instances
     # the dataclass machinery refuses as a plain default). Today it is a plain stateless class, so a plain default would
-    # also build (C9-PR1-10, C9-CR1-2).
+    # also build ([C9-PR1-10: default factory needed for snapshots], [C9-CR1-2: snapshots comment gives false reason]).
     snapshots: SnapshotStore = field(default_factory=NoSnapshotStore)

@@ -5,7 +5,7 @@ turns many `PageRun` records into the numbers the milestone reports (shows found
 repeatability, the gate). No database, model or file is involved.
 
 How to read it: records are built by hand (`record`) where a number is being pinned, so each expected value is worked out from the
-case. The aggregate calls two of Ari's judgements, `scoring.headline_rates` (C5-K2) and `validation_recall.coverage` (C5-K4), and
+case. The aggregate calls two of Ari's judgements, `scoring.headline_rates` ([C5-K2: what counts as found]) and `validation_recall.coverage` ([C5-K4: when a finding covers an error]), and
 these tests use the real ones. The helpers at the top (`record`, `attempt`, `score_dict`, `GATED`) are imported by the other
 graph-eval test modules, which need run records of the same shape.
 """
@@ -121,7 +121,7 @@ GATED = PageLabel(
 
 
 def test_rates_are_computed_from_summed_counts_not_averaged_per_page() -> None:
-    # Proves: C5-M2, and C5-K2 through the aggregate. Page 1 has 5 labelled shows and
+    # Proves: [C5-M2: aggregate averages per-page rates], and [C5-K2: what counts as found] through the aggregate. Page 1 has 5 labelled shows and
     # finds 4; page 2 has 10 and finds 10. Summed: 14 found of 15 labelled, recall 14/15 = 0.9333. Averaging the two pages'
     # recalls (0.8 and 1.0) would give 0.9, which weights a 5-show page like a 10-show one. Worked by hand from the case.
     runs = [
@@ -171,7 +171,7 @@ def test_the_retry_statistics_count_runs_attempts_and_outcomes() -> None:
 
 
 def test_the_retry_block_says_what_the_retry_changed() -> None:
-    # Proves: C5-D7. For the runs that retried, the errors of attempt 1 and of the last attempt are summed, so "did the retry
+    # Proves: [C5-D7: per-attempt scoring of final state]. For the runs that retried, the errors of attempt 1 and of the last attempt are summed, so "did the retry
     # fix anything" is a number: here a run with 2 missed shows on attempt 1 and none on attempt 2 changed 2 errors to 0.
     runs = [record(attempts=[attempt(1, "initial", missed=2, errors=[FINDING]), attempt(2, "narrowed", missed=0)])]
     retry = aggregate_scores.aggregate(runs, {"page.html": GATED})["retry"]
@@ -179,7 +179,7 @@ def test_the_retry_block_says_what_the_retry_changed() -> None:
 
 
 def test_validation_recall_is_tallied_over_every_attempt() -> None:
-    # Proves: C5-D7 and C5-K4 wiring. Each attempt's errors are joined to THAT attempt's findings. Attempt 1 missed show 1
+    # Proves: [C5-D7: per-attempt scoring of final state] and [C5-K4: when a finding covers an error] wiring. Each attempt's errors are joined to THAT attempt's findings. Attempt 1 missed show 1
     # and carries an error finding on index 1 (caught); attempt 2 has an acts-wrong error on index 0 and no finding (silent).
     # Stubbed coverage = the recommended definition. Expected: 2 errors, 1 caught, 1 silent.
     finding = {"code": "splitter_dropped", "severity": "error", "message": "m", "show_index": 1}
@@ -194,7 +194,7 @@ def test_validation_recall_is_tallied_over_every_attempt() -> None:
 
 
 def test_a_disagreement_between_recorded_and_recomputed_findings_is_reported() -> None:
-    # Proves: C5-PR1-6 at run time. The recomputed error findings should equal what the pipeline recorded; if they ever
+    # Proves: [C5-PR1-6: earlier attempts' warnings misplaced] at run time. The recomputed error findings should equal what the pipeline recorded; if they ever
     # differ the aggregate counts it, so a drifted recomputation is visible in the file and not silently trusted.
     drift = attempt(1, "initial", errors=[FINDING])
     drift["recorded_errors"] = []
@@ -216,9 +216,9 @@ def test_identical_runs_of_a_page_are_flagged_identical() -> None:
 
 
 def test_the_gate_is_applied_to_each_column_over_the_gated_pages_only() -> None:
-    # Proves: the committed column answers "does the PIPELINE meet A2.1-D1", not just the model. A gated page with a missed
+    # Proves: the committed column answers "does the PIPELINE meet [A2.1-D1: accuracy standard and how it is scored]", not just the model. A gated page with a missed
     # show in the committed column fails the committed gate while the raw column passes; an informational page's miss is not
-    # counted at all (gates apply to gated pages, A2.1-D2).
+    # counted at all (gates apply to gated pages, [A2.1-D2: which pages are gated]).
     info = dataclasses.replace(GATED, gated=False)
     runs = [
         record("g.html", committed_score=score_dict(labelled=1, missed=1)),
@@ -229,7 +229,7 @@ def test_the_gate_is_applied_to_each_column_over_the_gated_pages_only() -> None:
 
 
 def test_the_committed_column_leaves_out_a_run_whose_rows_include_an_earlier_page() -> None:
-    # Proves: C5-CR1-1. After a correct SEQUENCE the database still holds the first page's shows, so the second run's committed
+    # Proves: [C5-CR1-1: sequence second run counts committed rows]. After a correct SEQUENCE the database still holds the first page's shows, so the second run's committed
     # rows scored against the second page's label alone would report them as invented. Such a run is flagged
     # `committed_scored: False` and left out of the committed column and gate (its raw and validated scores still count; the
     # scenario's own `database_score` is the right measure). Expected: the 2 "fabricated" in the flagged run are not summed.
@@ -250,7 +250,7 @@ def test_the_committed_column_leaves_out_a_run_whose_rows_include_an_earlier_pag
 
 
 def test_the_aggregate_counts_a_route_mismatch_between_the_document_and_the_extraction_source() -> None:
-    # Proves: C5-CR1-6. Recomputing findings assumes the staged document's `route` is the source validation received; `run_page`
+    # Proves: [C5-CR1-6: recompute findings skips route check]. Recomputing findings assumes the staged document's `route` is the source validation received; `run_page`
     # checks that on the final attempt and records `route_mismatch`, and the aggregate counts the runs where it did not hold, so a
     # drift is visible in the file instead of silently recomputing warnings under the wrong source.
     runs = [{**record(run=0), "route_mismatch": False}, {**record(run=1), "route_mismatch": True}]
@@ -258,8 +258,8 @@ def test_the_aggregate_counts_a_route_mismatch_between_the_document_and_the_extr
 
 
 def test_validation_recall_in_the_aggregate_follows_the_real_coverage_definition() -> None:
-    # Proves: C5-PR1-12 / C5-CR1-9. This pins the real `coverage` at the aggregate level, so a later edit to C5-K4's definition can turn a test red here. One acts-wrong error on show 3 with an ERROR finding on show 3: caught. Expected by the
-    # C5-K4 definition, worked by hand.
+    # Proves: [C5-PR1-12: serialisation and policy gaps] / [C5-CR1-9: stub judgements copy gap code]. This pins the real `coverage` at the aggregate level, so a later edit to C5-K4's definition can turn a test red here. One acts-wrong error on show 3 with an ERROR finding on show 3: caught. Expected by the
+    # [C5-K4: when a finding covers an error] definition, worked by hand.
     finding = {"code": "act_not_in_title", "severity": "error", "message": "m", "show_index": 3}
     a = attempt(1, "initial", errors=[finding])
     a["score"]["items"] = [{"kind": "acts_wrong", "date": "2026-10-11", "index": 3, "field": None}]
@@ -268,7 +268,7 @@ def test_validation_recall_in_the_aggregate_follows_the_real_coverage_definition
 
 
 def test_a_saved_gate_keyed_with_the_old_route_name_is_read_as_structured() -> None:
-    # Proves (C6.1-D1): a results file written before the rename keys its per-route gate "jsonld"; the
+    # Proves ([C6.1-D1: route renamed structured]): a results file written before the rename keys its per-route gate "jsonld"; the
     # comparison asks for "structured" and must still find it, or every C5 and C6 baseline would show "-" for that
     # row. The file's shape is the one `run_eval.aggregate` writes (gate -> scope -> passed/failures/pages).
     from agent_worker.model_eval import run_eval
@@ -281,7 +281,7 @@ def test_a_saved_gate_keyed_with_the_old_route_name_is_read_as_structured() -> N
 
 
 def test_the_cost_by_route_reads_a_stored_old_route_name_as_structured() -> None:
-    # Proves (C6.1-CR1-2): `mean_seconds_by_route` is keyed by route, so a baseline written when the route was
+    # Proves ([C6.1-CR1-2: reader aggregates raw route names]): `mean_seconds_by_route` is keyed by route, so a baseline written when the route was
     # called "jsonld" must land under "structured" with the runs that say so, or a cost comparison across the
     # rename splits into two rows. The records are written by `record()` in the stored (old) shape.
     old = record(source="jsonld", seconds=10.0)
@@ -291,12 +291,12 @@ def test_the_cost_by_route_reads_a_stored_old_route_name_as_structured() -> None
 
 
 # ---------------------------------------------------------------------------
-# C7 (docs/dev/implementations/c7-pipeline-eval.md, Step 2): `stopped` (C7-D8, C5-F14) and the confidence self-check (C7-PR1-4)
+# C7 (docs/dev/implementations/c7-pipeline-eval.md, Step 2): `stopped` ([C7-D8: validation ideas handed on from C5], [C5-F14: validation recall undercounts retries]) and the confidence self-check ([C7-PR1-4: recorded confidence defaults to None])
 # ---------------------------------------------------------------------------
 
 
 def test_an_error_on_an_attempt_failed_for_low_confidence_is_silent_and_stopped() -> None:
-    # Proves (C7-D8): a forced run fails every model-judged attempt for low confidence, which is no finding, so the error below is
+    # Proves ([C7-D8: validation ideas handed on from C5]): a forced run fails every model-judged attempt for low confidence, which is no finding, so the error below is
     # "silent" (no finding covers it) yet the attempt did stop it: `stopped` counts errors on an attempt that failed for any reason.
     # The same error on a passed attempt is silent and not stopped. Worked from the two records.
     def wrong_attempt(verdict: str) -> dict[str, Any]:
@@ -312,7 +312,7 @@ def test_an_error_on_an_attempt_failed_for_low_confidence_is_silent_and_stopped(
 
 
 def test_the_confidence_self_check_counts_only_where_a_confidence_was_recorded() -> None:
-    # Proves (C7-PR1-4): the recomputed confidence is compared with `AttemptRecord.confidence` only where the record holds one. A
+    # Proves ([C7-PR1-4: recorded confidence defaults to None]): the recomputed confidence is compared with `AttemptRecord.confidence` only where the record holds one. A
     # rescored file has none (the staging document does not carry it), and counting those would report a drift that is not there.
     agree = attempt(1, "initial", confidence=0.9, recorded_confidence=0.9)
     drift = attempt(1, "initial", confidence=0.8, recorded_confidence=0.9)
@@ -322,7 +322,7 @@ def test_the_confidence_self_check_counts_only_where_a_confidence_was_recorded()
 
 
 def test_a_confidence_recorded_as_none_is_still_compared() -> None:
-    # Proves (C7-CR1-7): a fresh run's attempt always carries `recorded_confidence` (None on the structured route, where production
+    # Proves ([C7-CR1-7: honesty points in log and self-check]): a fresh run's attempt always carries `recorded_confidence` (None on the structured route, where production
     # records no confidence), so None there is a recorded value and a recompute that gives a number is a drift. Only an attempt
     # with no `recorded_confidence` key at all (a file recorded before C7, rescored) is skipped.
     drift = attempt(1, "initial", confidence=0.9, recorded_confidence=None)

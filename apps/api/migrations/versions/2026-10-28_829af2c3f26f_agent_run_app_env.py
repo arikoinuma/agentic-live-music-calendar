@@ -1,7 +1,7 @@
 """agent_run app_env
 
 Adds `agent_run.app_env` (String(16), nullable, no default): which environment ("local", "dev", "staging" or
-"prod") wrote the run. C3, decision C3-D5: docs/dev/implementations/c3-environments-and-deploy.md. Expand-only on
+"prod") wrote the run. C3, decision [C3-D5: app_env column on agent runs]: docs/dev/implementations/c3-environments-and-deploy.md. Expand-only on
 purpose: the API (which runs this migration before it starts) and the worker do not redeploy together, so a
 column the old worker never writes must not be required. Read after autogenerate: one add_column, no enum
 types (the value is a plain string, so adding an environment later needs no migration), nothing corrected by hand.

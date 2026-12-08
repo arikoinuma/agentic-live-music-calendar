@@ -44,7 +44,7 @@ async def _settle(session: AsyncSession) -> None:
     """Flush a test's edits and forget every loaded object, so the next request re-reads Postgres.
 
     A route reads through the same session the test wrote with. Without the expunge it would be handed
-    the test's in-memory objects, which can differ from what the database stores (C2-PR1-2).
+    the test's in-memory objects, which can differ from what the database stores ([C2-PR1-2: shared session between route tests and C2-T4]).
     """
     await session.flush()
     session.expunge_all()
@@ -104,7 +104,7 @@ async def test_list_endpoints_return_their_envelope(sample_client: AsyncClient, 
 @pytest.mark.parametrize("path", ["/venues", "/artists"])
 async def test_lists_are_alphabetical(sample_client: AsyncClient, path: str) -> None:
     # Proves (alpha-build-plan.md, B4: "flat alphabetical lists"): /venues and /artists are ordered by name, ignoring case
-    # (C2-D5). The expected order is `sorted()` of the names the response itself returned, so this checks the ordering, not
+    # ([C2-D5: read rules for show queries]). The expected order is `sorted()` of the names the response itself returned, so this checks the ordering, not
     # which names are listed.
     names = [row["name"] for row in (await sample_client.get(path)).json()[path.strip("/")]]
     assert names == sorted(names, key=str.casefold)
@@ -155,7 +155,7 @@ async def test_date_range_filters(sample_client: AsyncClient) -> None:
 async def test_repeated_filter_values_are_or_ed(sample_client: AsyncClient) -> None:
     # Proves (api-contract.md §2, "Filtering"): repeating `venue_id` means "either venue", so venues 1 and 3 together return
     # exactly venue 1's shows plus venue 3's (no show is at both). The expected count is the sum of the two single-venue
-    # responses, not a literal. Catches mutation C2-M9 (OR turned into AND).
+    # responses, not a literal. Catches mutation [C2-M9: OR across venue ids becomes AND] (OR turned into AND).
     one = len((await sample_client.get("/shows?venue_id=1")).json()["shows"])
     three = len((await sample_client.get("/shows?venue_id=3")).json()["shows"])
     both = len((await sample_client.get("/shows?venue_id=1&venue_id=3")).json()["shows"])
@@ -183,7 +183,7 @@ async def test_artist_filter_matches_anywhere_in_the_lineup(sample_client: Async
 async def test_a_two_act_match_returns_the_show_once(sample_client: AsyncClient) -> None:
     # Proves: asking for two artists who share one bill returns that show once, not once per matching act. Show 8's bill is
     # Jaedyn James, Tarnation and Beasthead (artists 6, 10, 9; hand-read from `_SHOW_ROWS`, 2026-10-07 at The Terminal Bar).
-    # A filter written as a join on the lineup repeats a row per matching act; `EXISTS` does not (C2-K1).
+    # A filter written as a join on the lineup repeats a row per matching act; `EXISTS` does not ([C2-K1: shows filter predicate gap]).
     shows = (
         await sample_client.get("/shows?artist_id=6&artist_id=10&artist_id=9&start=2026-10-07&end=2026-10-07")
     ).json()["shows"]
@@ -229,14 +229,14 @@ def test_openapi_exposes_the_response_schemas() -> None:
 
 # --- GET /metro (B2) ------------------------------------------------------
 # The layout's footer and <meta description> read the metro name from here
-# (alpha-build-plan.md v0.1-G24) instead of a hard-coded literal.
+# (alpha-build-plan.md [v0.1-G24: The metro name is hard-coded in the root layout]) instead of a hard-coded literal.
 
 
 async def test_metro_returns_the_live_metro(sample_client: AsyncClient) -> None:
     """Proves: /metro answers 200 with the single live metro's id, name, timezone and slug.
 
     Expected values come from `sample_data.METRO`, which the loader wrote to the database, so this pins
-    the route to the stored row and the response shape. The slug is what C4-D3 adds: the frontend's host
+    the route to the stored row and the response shape. The slug is what [C4-D3: metro slug column rules] adds: the frontend's host
     check and canonical URLs read it from here. The literal "msp" is written out as well, so a sample
     world whose slug drifted would fail here and not only in the fixtures.
     """
@@ -256,7 +256,7 @@ def test_openapi_exposes_the_metro_route() -> None:
 
     Deliberately not "add MetroSummary to the schema-name check above": MetroSummary is already in
     components.schemas, nested inside VenueDetail, so that assertion would pass before the route exists
-    (B2-PR1-5). What the generated TypeScript needs is the *path* with a typed response; this fails if the
+    ([B2-PR1-5: planned metro test passes too early]). What the generated TypeScript needs is the *path* with a typed response; this fails if the
     return annotation is dropped.
     """
     paths = app.openapi()["paths"]
@@ -265,7 +265,7 @@ def test_openapi_exposes_the_metro_route() -> None:
     assert ref == {"$ref": "#/components/schemas/MetroSummary"}
 
 
-# --- GET /shows?upcoming=true (B4-D2) ----------------------
+# --- GET /shows?upcoming=true ([B4-D2: artist page lists upcoming shows]) ----------------------
 # The artist page lists EVERY future show of an artist, not just the next four weeks. The client can't ask
 # for that with dates (the server owns "now", api-contract.md §3), so `upcoming=true` means "from the
 # server's today, no upper limit".
@@ -373,7 +373,7 @@ def test_openapi_exposes_the_upcoming_parameter() -> None:
 
 
 # ---------------------------------------------------------------------
-# What only a database can get wrong (C2-D5, C2-D6)
+# What only a database can get wrong ([C2-D5: read rules for show queries], [C2-D6: inherited fields resolved with is None])
 # ---------------------------------------------------------------------
 
 
@@ -382,7 +382,7 @@ async def test_a_removed_show_is_invisible_everywhere(sample_client: AsyncClient
 
     Show 2 (2026-09-30, Zhora Darling) is marked removed. It leaves the list, its detail is a 404, and
     September's month count falls from 3 (shows 1, 2 and 3 are the only September rows in the sample: offsets 0,
-    2 and 2 from 2026-09-28) to 2. Catches mutation C2-M1 (dropping the status filter from one query).
+    2 and 2 from 2026-09-28) to 2. Catches mutation [C2-M1: removed-show filter drop breaks tests] (dropping the status filter from one query).
     """
     show = await db_session.get(Show, 2)
     assert show is not None
@@ -416,11 +416,11 @@ async def test_a_month_with_only_removed_shows_disappears(sample_client: AsyncCl
 async def test_inherited_fields_use_is_none_not_truthiness(
     sample_client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    """Proves (api-contract.md §5, C2-D6): a show's own value wins over its venue's, including `False`.
+    """Proves (api-contract.md §5, [C2-D6: inherited fields resolved with is None]): a show's own value wins over its venue's, including `False`.
 
     Show 2 is at venue 3, which serves alcohol and is twenty-one-plus, indoor and standing. The show then
     overrides `serves_alcohol` with False, which a `show.x or venue.x` resolution would discard because
-    False is falsy (mutation C2-M2). It overrides `age_restriction`, `setting` and `seating` with values that
+    False is falsy (mutation [C2-M2: inheritance resolved by wrong field]). It overrides `age_restriction`, `setting` and `seating` with values that
     differ from the venue's. Show 1 is at venue 1, which sets none of the four, and sets none itself, so all
     four are null: absence is "not stated", not a default.
     """
@@ -448,7 +448,7 @@ async def test_inherited_fields_use_is_none_not_truthiness(
 
 
 async def test_a_show_returns_its_event(sample_client: AsyncClient, db_session: AsyncSession) -> None:
-    """Proves (C2-PR1-3): `ShowDetail.event` is `{id, name}` for a show that belongs to an event and null otherwise.
+    """Proves ([C2-PR1-3: ShowDetail event field unaddressed]): `ShowDetail.event` is `{id, name}` for a show that belongs to an event and null otherwise.
 
     The easy implementation returns null always, and nothing else would notice until the first festival
     show. Expected values are the two rows this test writes.
@@ -467,7 +467,7 @@ async def test_a_show_returns_its_event(sample_client: AsyncClient, db_session: 
 
 
 async def test_missing_array_columns_come_back_empty(sample_client: AsyncClient, db_session: AsyncSession) -> None:
-    """Proves (C2-D5): a venue whose `phone_numbers`, `emails` and `extra_metadata` are NULL answers `[]`, `[]` and `{}`.
+    """Proves ([C2-D5: read rules for show queries]): a venue whose `phone_numbers`, `emails` and `extra_metadata` are NULL answers `[]`, `[]` and `{}`.
 
     The columns are nullable and the response model's defaults are empty collections; a route that passed the
     NULL through would fail response validation, or send `null` where the type says a list.
@@ -486,8 +486,8 @@ async def test_missing_array_columns_come_back_empty(sample_client: AsyncClient,
 async def test_other_metros_never_leak_in(sample_client: AsyncClient, db_session: AsyncSession) -> None:
     """Proves (api-contract.md §2, "Metro scoping"): a second metro's venue and show appear in none of this metro's responses.
 
-    The live metro is the lowest-id row (C2-D5). Everything the second metro owns must be invisible: absent from
-    the lists and the month counts, and a 404 by id. Catches mutation C2-M5 (dropping the metro scope).
+    The live metro is the lowest-id row ([C2-D5: read rules for show queries]). Everything the second metro owns must be invisible: absent from
+    the lists and the month counts, and a 404 by id. Catches mutation [C2-M5: metro scope dropped from reads] (dropping the metro scope).
     """
     before_months = (await sample_client.get("/calendar/months")).json()
     elsewhere = Metro(name="Elsewhere", timezone="America/New_York", slug="els")
@@ -508,7 +508,7 @@ async def test_other_metros_never_leak_in(sample_client: AsyncClient, db_session
 
 
 async def test_an_empty_database_answers_503_naming_the_seed(db_session: AsyncSession) -> None:
-    """Proves (C2-D3): a migrated database with no metro row answers 503 on the metro-scoped routes, with a `detail`
+    """Proves ([C2-D3: contract untouched]): a migrated database with no metro row answers 503 on the metro-scoped routes, with a `detail`
     that says to run the seed, while `/health` (which touches no data) still answers 200.
 
     No sample world is loaded, so there is no metro.
@@ -525,13 +525,13 @@ async def test_an_empty_database_answers_503_naming_the_seed(db_session: AsyncSe
 
 
 async def test_shows_tie_break_by_venue_name_then_id(sample_client: AsyncClient, db_session: AsyncSession) -> None:
-    """Proves (C2-D5): on one date, shows sort by start time, then venue name, then id, with an untimed show last.
+    """Proves ([C2-D5: read rules for show queries]): on one date, shows sort by start time, then venue name, then id, with an untimed show last.
 
     Four shows are added on 2026-10-22, which already has one show at 21:00 (show 20, The Terminal Bar). In
     insertion order: Zhora Darling 20:00 (27), The White Squirrel Bar 20:00 (28 and 29, identical), and an
     untimed one at The Midway Saloon (30). Expected order, by hand: the two White Squirrel shows (venue
     "The White Squirrel Bar" sorts before "Zhora Darling") by id, then Zhora, then the 21:00 show, then the
-    untimed one. Catches mutation C2-M4 (dropping the sort).
+    untimed one. Catches mutation [C2-M4: skipped sort breaks ordering tests] (dropping the sort).
     """
     day = datetime.date(2026, 10, 22)
     eight = datetime.time(20, 0)
@@ -548,11 +548,11 @@ async def test_shows_tie_break_by_venue_name_then_id(sample_client: AsyncClient,
 async def test_lineups_are_ordered_by_sequence_with_unnumbered_acts_last(
     sample_client: AsyncClient, db_session: AsyncSession
 ) -> None:
-    """Proves (C2-D5): a lineup is sorted by `sequence_number`, acts with none after the numbered ones, ties by artist id.
+    """Proves ([C2-D5: read rules for show queries]): a lineup is sorted by `sequence_number`, acts with none after the numbered ones, ties by artist id.
 
     The worker leaves the number null when a listing gives no order (schemas.py). One show gets artists 5 (no
     number), 6 (2), 7 (1) and 4 (no number); expected by hand: 7, 6, then the unnumbered 4 and 5 by id.
-    Catches mutation C2-M4.
+    Catches mutation [C2-M4: skipped sort breaks ordering tests].
     """
     show_id = await _add_show(
         db_session, venue_id=1, date=datetime.date(2026, 10, 21), lineup=[(5, None), (6, 2), (7, 1), (4, None)]
@@ -564,7 +564,7 @@ async def test_lineups_are_ordered_by_sequence_with_unnumbered_acts_last(
 
 
 async def test_lists_ignore_database_collation(sample_client: AsyncClient, db_session: AsyncSession) -> None:
-    """Proves (C2-D5): /venues sorts by name ignoring case, whatever the database's collation does.
+    """Proves ([C2-D5: read rules for show queries]): /venues sorts by name ignoring case, whatever the database's collation does.
 
     Three venues are added whose order differs between a case-sensitive and a case-insensitive sort:
     "Zebra Room", "apple hall" and "Mortimer's". A codepoint sort puts the lowercase one last. Expected by
@@ -586,11 +586,11 @@ async def test_lists_ignore_database_collation(sample_client: AsyncClient, db_se
 
 
 async def test_the_default_window_starts_at_the_metros_today(db_session: AsyncSession) -> None:
-    """Proves (C2-D5, api-contract.md §3): the default window starts on the metro's local date, not the UTC date.
+    """Proves ([C2-D5: read rules for show queries], api-contract.md §3): the default window starts on the metro's local date, not the UTC date.
 
     At 03:30 UTC on September 29 it is 22:30 on September 28 in Minneapolis (CDT, UTC-5), so the echoed
     `start` is the 28th. A window starting on the UTC date would be a day ahead for every evening reader.
-    Catches mutation C2-M3.
+    Catches mutation [C2-M3: today from UTC date].
     """
     await data.load_sample_data(db_session)
     await _settle(db_session)
@@ -601,7 +601,7 @@ async def test_the_default_window_starts_at_the_metros_today(db_session: AsyncSe
 
 
 async def test_months_are_future_facing(db_session: AsyncSession) -> None:
-    """Proves (requirements-initial.md, "months list is only future facing"; C2-D5): a month with no show on or
+    """Proves (requirements-initial.md, "months list is only future facing"; [C2-D5: read rules for show queries]): a month with no show on or
     after the metro's today is not offered, and the count covers only the shows still to come.
 
     The clock is October 20 (noon in Minneapolis). September's three shows are past, so it is gone. October's
@@ -644,13 +644,13 @@ async def test_the_window_crosses_the_year(db_session: AsyncSession) -> None:
 async def test_the_statement_count_does_not_grow_with_the_number_of_shows(
     sample_client: AsyncClient, db_session: AsyncSession, db_conn: AsyncConnection
 ) -> None:
-    """Proves (C2-K2): `GET /shows` runs the same number of SQL statements for 26 shows as for 226.
+    """Proves ([C2-K2: eager loads gap]): `GET /shows` runs the same number of SQL statements for 26 shows as for 226.
 
-    The count is taken with a cursor-level listener on the test's connection. With `lazy="raise"` (C2-D4) a
-    load that is simply missing fails the first route test instead (C2-M6); what this test adds is a loader that
+    The count is taken with a cursor-level listener on the test's connection. With `lazy="raise"` ([C2-D4: relationships read-only, lazy raise]) a
+    load that is simply missing fails the first route test instead ([C2-M6: eager-load removed breaks lazy check]); what this test adds is a loader that
     queries once per show (a loop of awaited loads: correct, and slow), whose statement count grows with the
     data. `small > 0` guards the listener itself: if a fixture change ever gave the app its own connection, both
-    counts would be 0 and the equality would pass for the wrong reason (C2-CR1-5).
+    counts would be 0 and the equality would pass for the wrong reason ([C2-CR1-5: statement-count test lacks size assert]).
     """
     statements: list[str] = []
 
@@ -696,7 +696,7 @@ async def test_artists_are_global_not_metro_scoped(sample_client: AsyncClient, d
 
 
 # ---------------------------------------------------------------------
-# The edge of the API: id bounds and the shape of a 422 (PQR1-5, PQR1-11)
+# The edge of the API: id bounds and the shape of a 422 ([PQR1-5: An out-of-range id is a 500, not a 404 or 422], [PQR1-11: Two error-body shapes for a 422])
 # ---------------------------------------------------------------------
 # The expected values below are written out from the rules, never read from the code under test: the database column is
 # a Postgres `integer`, so the largest id is 2,147,483,647 (2**31 - 1), and a 422 body is FastAPI's own
@@ -708,7 +708,7 @@ DETAIL_ROUTES = ["/shows", "/venues", "/artists"]
 @pytest.mark.parametrize("prefix", DETAIL_ROUTES)
 @pytest.mark.parametrize("raw_id", [0, -1, 2147483648, 99999999999])
 async def test_ids_outside_int32_are_422_not_500(sample_client: AsyncClient, prefix: str, raw_id: int) -> None:
-    # Proves (PQR1-5): a path id outside 1..2,147,483,647 is a 422 at the edge and never reaches the database. Before the
+    # Proves ([PQR1-5: An out-of-range id is a 500, not a 404 or 422]): a path id outside 1..2,147,483,647 is a 422 at the edge and never reaches the database. Before the
     # fix, 2**31 and above raised an unhandled `DBAPIError` (asyncpg rejects a value outside int32), which is a 500 in
     # production, and 0 / -1 answered 404. A parametrized sweep over all three detail routes catches one route that
     # forgets the shared alias.
@@ -717,20 +717,20 @@ async def test_ids_outside_int32_are_422_not_500(sample_client: AsyncClient, pre
 
 @pytest.mark.parametrize("prefix", DETAIL_ROUTES)
 async def test_the_largest_int32_id_is_still_a_404(sample_client: AsyncClient, prefix: str) -> None:
-    # Proves (PQR1-5): the upper bound is inclusive. 2,147,483,647 is the column's own maximum, so it is a valid id with no
+    # Proves ([PQR1-5: An out-of-range id is a 500, not a 404 or 422]): the upper bound is inclusive. 2,147,483,647 is the column's own maximum, so it is a valid id with no
     # row (404), not a 422. This guards the fix from being off by one; it passes before the fix and must keep passing.
     assert (await sample_client.get(f"{prefix}/2147483647")).status_code == 404
 
 
 @pytest.mark.parametrize("query", ["venue_id=2147483648", "artist_id=2147483648", "venue_id=0", "artist_id=-1"])
 async def test_id_filters_outside_int32_are_422(sample_client: AsyncClient, query: str) -> None:
-    # Proves (PQR1-5): the `venue_id` / `artist_id` filters take the same bounds as a path id, item by item, so one bad
+    # Proves ([PQR1-5: An out-of-range id is a 500, not a 404 or 422]): the `venue_id` / `artist_id` filters take the same bounds as a path id, item by item, so one bad
     # value in a repeated list is refused. Before the fix the large values were a 500 and 0 / -1 were an empty 200.
     assert (await sample_client.get(f"/shows?{query}")).status_code == 422
 
 
 async def test_the_largest_int32_id_filter_is_an_empty_200(sample_client: AsyncClient) -> None:
-    # Proves (PQR1-5): the filter's upper bound is inclusive too, and a valid id with no shows is an empty list, not an
+    # Proves ([PQR1-5: An out-of-range id is a 500, not a 404 or 422]): the filter's upper bound is inclusive too, and a valid id with no shows is an empty list, not an
     # error. Passes before the fix; guards the bound from being off by one. (The no-cap decision, PQR1-5-D2, is why no
     # test sends a long list.)
     response = await sample_client.get("/shows?venue_id=2147483647")
@@ -752,7 +752,7 @@ HAND_RAISED_422 = [
 
 @pytest.mark.parametrize("query", [q for q, _, _ in HAND_RAISED_422] + ["start=notadate", "venue_id=abc"])
 async def test_every_422_has_the_same_body_shape(sample_client: AsyncClient, query: str) -> None:
-    # Proves (PQR1-11): a 422 is always `{"detail": [{type, loc, msg, ...}]}`, whether the router raised it or FastAPI's
+    # Proves ([PQR1-11: Two error-body shapes for a 422]): a 422 is always `{"detail": [{type, loc, msg, ...}]}`, whether the router raised it or FastAPI's
     # validation did. Before the fix the router's four rules answered `{"detail": "<string>"}`, so a client had to handle
     # two shapes under one status. The last two queries are FastAPI's own and pass before the fix.
     response = await sample_client.get(f"/shows?{query}")

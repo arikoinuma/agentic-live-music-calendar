@@ -13,8 +13,8 @@ How to read it: the paths, then `build_record` and `write_results` (writing a ru
 (`results_file.RESULTS_DIR`), never copy them with `from results_file import RESULTS_DIR`: the tests redirect them with
 `monkeypatch.setattr(results_file, ...)`, and a copied name would escape the patch and touch the developer's real folders.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Steps 3 and 8 (C5-D1, C5-D2); moved out of `run_labeled_pages.py` in code review
-round 2 (C5-CR2-2).
+docs/dev/implementations/c5-pipeline-eval-harness.md, Steps 3 and 8 ([C5-D1: one harness or two], [C5-D2: scratch Postgres scores the database]); moved out of `run_labeled_pages.py` in code review
+round 2 ([C5-CR2-2: move results-file IO to own module]).
 """
 
 import dataclasses
@@ -50,7 +50,7 @@ def labels_sha(path: Path = LABELS_FILE) -> str:
 
 
 def held_out_scored(fixtures: list[str], page_labels: Mapping[str, PageLabel]) -> bool:
-    """Whether any held-out page was scored in this run. The first such scoring is C6's, so the file says so outright (C5-D3)."""
+    """Whether any held-out page was scored in this run. The first such scoring is C6's, so the file says so outright ([C5-D3: held-out pages shared with C6])."""
     return any(page_labels[name].held_out for name in fixtures if name in page_labels)
 
 

@@ -22,7 +22,7 @@ def unprocessable(param: str, message: str, value: object) -> RequestValidationE
     FastAPI answers a bad query value with `{"detail": [{"type", "loc", "msg", "input"}]}`, and the OpenAPI document
     and the generated TypeScript (`HTTPValidationError`) promise exactly that for every 422. A plain
     `HTTPException(422, detail="...")` would put a string there instead, so a client would have to handle two shapes
-    under one status (PQR1-11). Raising `RequestValidationError` with one item hands the body to FastAPI's own handler,
+    under one status ([PQR1-11: Two error-body shapes for a 422]). Raising `RequestValidationError` with one item hands the body to FastAPI's own handler,
     and `loc` names the parameter the rule is about, which a global handler wrapping a string could not do
     (PQR1-5-D1). `value` is the offending input, echoed as FastAPI does; it is JSON-encoded on the way out, so a date
     becomes `"2025-01-01"` and `True` becomes `true`.

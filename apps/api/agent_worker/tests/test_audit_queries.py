@@ -131,8 +131,8 @@ async def run(conn: AsyncConnection, sql: str, **params: Any) -> list[Any]:
 
 def test_the_file_has_the_ten_named_queries(queries: dict[str, str]) -> None:
     # Proves: the plan's four questions (A4), A5's fifth (the model's artist decisions), A6's sixth (the shows the
-    # database refused), C6.1-D17's seventh (the listings validation left out), C3.1-D3's eighth (the flag
-    # values a run ran under), and C9-D11's ninth and tenth (the fetches that have no stored page, and the storage
+    # database refused), C6.1-D17's seventh (the listings validation left out), [C3.1-D3: where a run's flag record is kept]'s eighth (the flag
+    # values a run ran under), and [C9-D11: saved audit queries for snapshots]'s ninth and tenth (the fetches that have no stored page, and the storage
     # the stored pages add up to by month) are all present under the names the plans give them.
     assert set(queries) == {
         "run_history",
@@ -241,7 +241,7 @@ async def test_unfinished_runs_finds_open_runs_and_closed_runs_that_never_ended_
 ) -> None:
     # Proves: neither scripted run is "unfinished" (the passing one reached commit, the other escalate,
     # and both closed). Then an open run (no finished_at) and a closed run with only a fetch row are added,
-    # and both are found, each with its furthest step: the crash signature A4-D8 describes.
+    # and both are found, each with its furthest step: the crash signature [A4-D8: crashed run still closed] describes.
     passed, _, venue = two_runs
     assert await run(db_conn, queries["unfinished_runs"]) == []
     open_id = (
@@ -271,7 +271,7 @@ async def test_artist_match_decisions_lists_what_the_model_decided_and_nothing_e
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A5-D11): after a run in which the model decided one artist ("Zhora Band" is the stored "Zhora", 0.9),
+    # Proves ([A5-D11: reconcile's audit trail]): after a run in which the model decided one artist ("Zhora Band" is the stored "Zhora", 0.9),
     # the query returns exactly that decision, with the venue, the artist it linked, the model, the confidence and the
     # reason, and none of the rows from the two earlier runs (which asked the model nothing). The expected row is the
     # script: what the fake model was told to say.
@@ -312,7 +312,7 @@ async def test_a_run_that_crashed_mid_commit_is_unfinished(
     queries: dict[str, str],
     two_runs: Any,
 ) -> None:
-    # Proves (A6-M5): `unfinished_runs` counts only commit's SUMMARY row (the venue-level one) as "reached the end of
+    # Proves ([A6-M5: crashed commit counts as unfinished]): `unfinished_runs` counts only commit's SUMMARY row (the venue-level one) as "reached the end of
     # commit". A run that wrote one show and then died has a per-show `commit` row but no summary, and must still be
     # listed, with `commit` as its furthest step. If the query counted any `commit` row (as it did before A6), the
     # crashed run would read as finished and this test would fail.
@@ -342,7 +342,7 @@ async def test_failed_commits_says_which_show_failed_and_why(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A6-D2, A6-PR2-3): after a run whose only write was refused (an overflowing price, SQLSTATE 22003), the query
+    # Proves ([A6-D2: other shows still written after one fails], [A6-PR2-3: failed insert row cannot name show]): after a run whose only write was refused (an overflowing price, SQLSTATE 22003), the query
     # returns that show's failure row with its date, time and SQLSTATE: enough to tell WHICH show failed even though an
     # insert has no id. The two earlier runs (a clean commit and an escalation) contribute nothing. The expected row is
     # the scripted failure: what the fake writer was told to raise, on the page's only show (October 20, 9 PM).
@@ -409,7 +409,7 @@ async def test_runs_by_feature_flags_shows_the_values_a_run_ran_under(
     queries: dict[str, str],
     two_runs: Any,
 ) -> None:
-    # Proves (C3.1-D3, C3.1-D15): "which flag values did this run run under?" is answerable from the database. The two
+    # Proves ([C3.1-D3: where a run's flag record is kept], [C3.1-D15: what is recorded, and when]): "which flag values did this run run under?" is answerable from the database. The two
     # runs of the fixture were written by a writer that was given no flags, so they read NULL ("not recorded", not
     # "off"); a third, written by a writer given `{"worker.scheduled_runs": true}`, reads back that value, newest
     # first. Expected values are the literals the writers were given.
@@ -425,7 +425,7 @@ async def test_runs_by_feature_flags_shows_the_values_a_run_ran_under(
 
 
 # ---------------------------------------------------------------------------
-# Page snapshots (C9-D11)
+# Page snapshots ([C9-D11: saved audit queries for snapshots])
 # ---------------------------------------------------------------------------
 
 
@@ -457,11 +457,11 @@ async def test_fetches_without_snapshots_finds_only_a_runs_unstored_successful_f
     queries: dict[str, str],
     two_runs: Any,
 ) -> None:
-    # Proves (C9-D11, C9-T9): for one run, the query returns a fetch row with no key and no fetch error (a page that was
+    # Proves ([C9-D11: saved audit queries for snapshots], [C9-T9: database column holds snapshot key]): for one run, the query returns a fetch row with no key and no fetch error (a page that was
     # fetched and has nothing stored behind it: for a hosted run after C9 this must be empty), together with the
     # `snapshot_error` kind a failed write recorded; it does NOT return a row that has a key, a row whose fetch itself
     # failed (nothing to store), or a row of another run (staging holds C8's older rows with no key, which an unscoped
-    # query would list, C9-PR1-12). Expected ids are the rows this test wrote.
+    # query would list, [C9-PR1-12: staging rows counted as unsnapshotted]). Expected ids are the rows this test wrote.
     _, _, venue = two_runs
     writer = PostgresAuditWriter(factory)
     first = await writer.start_run(venue.id, RunTrigger.MANUAL)
@@ -486,7 +486,7 @@ async def test_snapshot_storage_by_month_sums_bytes_and_keeps_a_running_total(
     queries: dict[str, str],
     two_runs: Any,
 ) -> None:
-    # Proves (C9-D11, C9-T9): the capacity meter reads the audit rows alone: one line per month of `created_at` for the
+    # Proves ([C9-D11: saved audit queries for snapshots], [C9-T9: database column holds snapshot key]): the capacity meter reads the audit rows alone: one line per month of `created_at` for the
     # fetch rows that carry a key, with how many, the bytes (from `detail.snapshot.bytes`) and the running total. Rows are
     # seeded in two months with byte counts chosen here (300 + 200 in September, 1000 in October), and a fetch row with no
     # key is ignored, so the expected lines are hand-written: 2 / 500 / 500, then 1 / 1000 / 1500.

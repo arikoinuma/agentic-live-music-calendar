@@ -62,13 +62,13 @@ class AgentRun(Base):
     started_at: Mapped[datetime.datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     # NULL while the run is in progress.
     finished_at: Mapped[datetime.datetime | None] = mapped_column(DateTime(timezone=True))
-    # Which environment wrote this run ("local", "dev", "staging" or "prod"; C3-D5). A plain nullable string,
+    # Which environment wrote this run ("local", "dev", "staging" or "prod"; [C3-D5: app_env column on agent runs]). A plain nullable string,
     # not a native enum: a Postgres enum is costly to extend, and a nullable column cannot break a worker
     # deployed before the migration (expand-only, arch-initial.md section 5). NULL means "recorded before C3"
     # or "the writer did not know". Dev and staging data is partly copied from production, so this is how a
     # copied run is told apart from one that happened there.
     app_env: Mapped[str | None] = mapped_column(String(16))
-    # The feature-flag values this run ran under, as `{"worker.scheduled_runs": false, ...}` (C3.1-D3, C3.1-D15):
+    # The feature-flag values this run ran under, as `{"worker.scheduled_runs": false, ...}` ([C3.1-D3: where a run's flag record is kept], [C3.1-D15: what is recorded, and when]):
     # every flag Python can read, at environment level, snapshotted once when the worker started. JSONB, so a new
     # flag needs no migration. Nullable and without a default for the same expand-only reason as `app_env`: NULL
     # means "recorded before C3.1" or "the writer did not know" (the eval harness), never "all flags off".
@@ -120,7 +120,7 @@ class AuditLog(Base):
     # have no place for. Validate's verdict and failure reasons, fetch's error,
     # extract's route and tier and the id of its MongoDB staging document,
     # escalate's reason. A4 departure from data-model-initial.md section 3
-    # (docs/dev/implementations/a4-auditability.md, A4-D2). Deliberately not
+    # (docs/dev/implementations/a4-auditability.md, [A4-D2: audit_log.detail JSONB column]). Deliberately not
     # `new_value`: that column is what a future revert restores, and mixing
     # evidence into it would make revert guess which keys are the row.
     detail: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

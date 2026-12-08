@@ -6,7 +6,7 @@ the contract defines (`docs/dev/api-contract.md`), so the routers stay thin: the
 database row becomes a response, in one place per shape: `_summary` for a show, `_venue_detail`,
 `_artist_detail`.
 
-Three rules shape every query (C2-D5, `docs/dev/implementations/c2-api-reads-database.md`):
+Three rules shape every query ([C2-D5: read rules for show queries], `docs/dev/implementations/c2-api-reads-database.md`):
 
 * **Scoped to the live metro.** Venues, shows and months belong to one metro; artists are global. The
   routes pass the metro in, so a second metro's rows never appear.
@@ -18,9 +18,9 @@ Three rules shape every query (C2-D5, `docs/dev/implementations/c2-api-reads-dat
   at most `MAX_RANGE` days; the lists are tens to hundreds of rows). This departs from the style guide's
   "SQL-first, Pydantic-second" on purpose.
 
-Nothing here lazy-loads. The relationships on the models are `lazy="raise"` (C2-D4), so each query names
+Nothing here lazy-loads. The relationships on the models are `lazy="raise"` ([C2-D4: relationships read-only, lazy raise]), so each query names
 what it loads, and a missed load is an error in the first test instead of a `MissingGreenlet` in
-production. `_show_loads` and `_apply_filters` below are where that lesson and the filter rule live (C2-K2, C2-K1).
+production. `_show_loads` and `_apply_filters` below are where that lesson and the filter rule live ([C2-K2: eager loads gap], [C2-K1: shows filter predicate gap]).
 """
 
 import datetime
@@ -48,7 +48,7 @@ from app.schemas import (
 )
 
 # ---------------------------------------------------------------------
-# The two helpers that carry a lesson (C2-K1, C2-K2)
+# The two helpers that carry a lesson ([C2-K1: shows filter predicate gap], [C2-K2: eager loads gap])
 # ---------------------------------------------------------------------
 
 
@@ -57,9 +57,9 @@ def _show_loads() -> Sequence[ExecutableOption]:
 
     `Show.venue`, `Show.event` and `Show.lineup` (and each entry's `artist`) are `lazy="raise"`: touching one
     that wasn't loaded raises, which under asyncio is the difference between a clear error in a test and a
-    `MissingGreenlet` in production. This is the one place a show query says what it needs (C2-K2).
+    `MissingGreenlet` in production. This is the one place a show query says what it needs ([C2-K2: eager loads gap]).
     """
-    # Under asyncio a relationship cannot load itself on access (C2-D4, lazy="raise"), so each query names
+    # Under asyncio a relationship cannot load itself on access ([C2-D4: relationships read-only, lazy raise], lazy="raise"), so each query names
     # what it loads. A to-one side (venue, event, an entry's artist) is a joinedload: one query with a join.
     # A to-many side (the lineup) is a selectinload: a second query for the whole batch, because a join on the
     # many side would repeat each show once per act (and SQLAlchemy then demands `.unique()` on the result).
@@ -76,7 +76,7 @@ def _apply_filters(stmt: Select[Any], venue_ids: Sequence[int] | None, artist_id
 
     The rule is the contract's (`api-contract.md` section 2, "Filtering"): several ids of one kind mean
     "any of these" (OR), different kinds must both hold (AND), and an artist matches if *any* act on the
-    bill is that artist, not only the headliner (C2-K1). Called only when at least one is given.
+    bill is that artist, not only the headliner ([C2-K1: shows filter predicate gap]). Called only when at least one is given.
     """
     # OR within one filter type, AND across types: each `.where()` adds an AND, and `in_()` is the OR within a
     # type. The artist test is an EXISTS over the lineup, not a join: joining `show_artist` would repeat a show
@@ -101,7 +101,7 @@ def _inherit[T](own: T | None, inherited: T | None) -> T | None:
     """A show's own value if it set one, else its venue's (`api-contract.md` section 5).
 
     `is None`, not truthiness: `serves_alcohol=False` is a real answer that must beat the venue's `True`, and
-    `show.x or venue.x` would throw it away because False is falsy (C2-M2, C2-D6).
+    `show.x or venue.x` would throw it away because False is falsy ([C2-M2: inheritance resolved by wrong field], [C2-D6: inherited fields resolved with is None]).
     """
     return own if own is not None else inherited
 
@@ -198,7 +198,7 @@ def _artist_detail(artist: Artist) -> ArtistDetail:
 
 
 def _visible_shows(metro_id: int) -> Select[Any]:
-    """Shows a reader may see: active, at a venue in this metro. The base of every show query (C2-M1, C2-M5)."""
+    """Shows a reader may see: active, at a venue in this metro. The base of every show query ([C2-M1: removed-show filter drop breaks tests], [C2-M5: metro scope dropped from reads])."""
     return select(Show).where(
         Show.status == ShowStatus.ACTIVE,
         Show.venue.has(Venue.metro_id == metro_id),
