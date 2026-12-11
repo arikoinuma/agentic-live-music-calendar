@@ -1,6 +1,6 @@
 # Beta2 — Add venues
 
-**Status:** Survey run on December 8, 2026, and Ari has decided which readers Beta2 builds ("Decisions for Ari" below). Open: which gate pages are held out. Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
+**Status:** Survey run on December 8, 2026, and Ari has decided which readers Beta2 builds ("Decisions for Ari" below). The held-out pages are chosen (decision 5). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
 **Date:** December 8, 2026
 **Author model:** Claude Sonnet 5.5 (venue list, survey procedure and survey)
 **Reviewer model:** none yet
@@ -81,7 +81,7 @@ Work through the list in the build plan, one venue at a time. Start with one ven
 
 ### Held-out pages
 
-Ari decides which gate pages are held out **after the survey** (December 8, 2026). The eval harness asks that the choice be made before any model has run on the page (`docs/dev/adding-eval-venues.md`, step 5: choosing afterwards defeats the purpose). So the survey must not run the model on a gate venue's capture. For those 11 venues, decide the verdict from steps 1 to 5 alone (the page text, the structure and the detail pages), and mark it "model route not tried (gate venue)". Beta3 confirms them under the harness. The other venues, and 7th St Entry's family, may use step 6 freely.
+Ari decides which gate pages are held out **after the survey** (December 8, 2026). **He chose four on December 11, 2026 (decision 5 below); the model may now run on the other gate venues' captures, though the new readers make that of little use.** The eval harness asks that the choice be made before any model has run on the page (`docs/dev/adding-eval-venues.md`, step 5: choosing afterwards defeats the purpose). So the survey must not run the model on a gate venue's capture. For those 11 venues, decide the verdict from steps 1 to 5 alone (the page text, the structure and the detail pages), and mark it "model route not tried (gate venue)". Beta3 confirms them under the harness. The other venues, and 7th St Entry's family, may use step 6 freely.
 
 ### What to look for, by the categories in the list
 
@@ -240,7 +240,9 @@ Fill one row per venue as the survey goes. The columns:
    - **DICE's terms of use were not read.** The page the venue pages link to is behind a bot check, which was not worked around: <https://dicefm.zendesk.com/hc/sections/4412940081425-Terms-of-Use>.
 3. **Green Room, Crooners, Aster, Midway: single-venue readers, a browser, or no calendar?** **Decided: one browser fetch for all four (Ari, December 8, 2026).**
 4. **Do Schooner and Blues Saloon stay listed without a calendar for now?** **Decided: no (Ari, December 8, 2026): "the browser reader should read both".** That takes image reading as well as a browser (see "Browser reader" above).
-5. **Which gate pages are held out?** The 11 gate captures have had no model run on them. For Cloudland, Zhora, Driftwood and Green Room, the page to hold out is the new reader's source, not this capture.
+5. **Which gate pages are held out?** **Decided (Ari, December 11, 2026): four, the December 8 captures of 331 Club, Amsterdam Bar and Grill, The Cedar Cultural Center and Dakota.** The first three go through the generic model route and had no model run on them; Dakota's December capture is a later-month capture of a venue held out in C6, which tests drift (C6's plan for the held-out set asked for one, in `alpha/c6-hosted-inference.md`). Cloudland, Zhora, Driftwood and Green Room are not held out, because each has a new reader written for it, so a held-out page would test little. Ari accepts the practice for now without being convinced it earns its cost, and notes two things:
+   - **The pool is finite.** Each venue tuned on after being scored is burned, and there are no unlimited venues to replace it. All four are added to the production list at the end of Beta, so they are burned by then. Their held-out score is a single reading, taken once before that.
+   - **The catch-all idea.** Ari expects a browser-screenshot reader to be a general fallback ("that's sort of what I had in mind when we started"), so a new venue would mean tweaking the engine, not holding pages back. If that reader is built, a held-out page is also how to test whether it generalizes.
 
 The build plan's Beta2 section and `docs/dev/deferred.md` carry these decisions. Next: `/plan-milestone Beta2`.
 
