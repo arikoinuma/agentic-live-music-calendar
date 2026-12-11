@@ -40,7 +40,7 @@ A workstream is not a requirement **capability** (`requirements-master.md`, "Cap
 | Beta6 | Run health and review queues | Admin | [DEF-21: Production run-health monitoring in the admin app], [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
 | Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], [DEF-1: Lifespan startup failure on a Railway deploy (unverified)], [DEF-46: Running B6's end-to-end suite against a deployed staging] |
 | Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), [DEF-54: American spelling: labeled] |
-| Beta9 | Usage analytics | Operations | None from the deferred register: a new feature (Ari, December 8, 2026) |
+| Beta9 | Usage analytics and Core Web Vitals | Operations | None from the deferred register: new features (Ari, December 8 and 11, 2026) |
 
 ## 3. Milestones
 
@@ -48,7 +48,7 @@ Each item gives what it is, the detail copied from its source, and what reopens 
 
 ### Beta1 — Richer listings (Product, with Pipeline)
 
-Several things Ari wants shown to visitors (a ticket link, door time, a description, the room, the full pricing) are mostly **not on the calendar page**: they are on each show's detail page. Hook & Ladder is the second venue where that is so, after First Avenue's 7th St Entry ([A2.1-E9: First Avenue detail pages for times]), and both are platform sites, so one reader may serve several venues. **Plan it as one milestone, not field by field**, because the fields and the fetch are one design. Added November 4, 2026 (Ari), extended after Hook & Ladder; Ari chose not to split it (December 4, 2026).
+Several things Ari wants shown to visitors (a ticket link, door time, a description, the room, the full pricing) are mostly **not on the calendar page**: they are on each show's detail page. Hook & Ladder is the second venue where that is so, after First Avenue's 7th St Entry ([A2.1-E9: First Avenue detail pages for times]), and both are platform sites, so one reader may serve several venues. The Beta2 venue survey (December 8, 2026) found it is not two venues: the First Avenue family (four venues counting 7th St Entry) has no times without detail pages, Cedar's door time and seating and Dakota's and Ginkgo's prices are there too, and Amsterdam, Icehouse and Berlin carry JSON-LD on their detail pages. **Plan it as one milestone, not field by field**, because the fields and the fetch are one design. Added November 4, 2026 (Ari), extended after Hook & Ladder; Ari chose not to split it (December 4, 2026).
 
 **Requirements (Ari, December 7, 2026).** Beta1 changes or adds these rows in `requirements-master.md`; the design detail below stays here, and each row names the item that carries it.
 
@@ -62,6 +62,8 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
   - [Req-SHW-12: listing description shown]
   - [Req-SHW-13: room shown inside the venue's column]
   - [Req-SHW-15: pricing shown as the venue wrote it]
+  - [Req-SHW-18: show name shown], a name kept apart from the artists and from the description
+  - [Req-SHW-19: poster shown within a size limit]
   - [Req-SHW-16: pricing shown as tiers]
 - **Rooms**
   - [Req-VEN-7: venue lists its rooms]
@@ -76,6 +78,8 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
   - [Req-EXT-21: a listing's detail page followed for richer fields]
   - [Req-EXT-22: per-act start times on every route]
   - [Req-EXT-23: artist text captured as the venue wrote it]
+  - [Req-EXT-24: show name copied as the venue wrote it]
+  - [Req-EXT-25: poster link extracted from every source that has one]
 - **`display_artists`**
   - [Req-SHW-9: artist text shown as the venue wrote it] moves from `Deferred` to `Planned`
 
@@ -87,7 +91,14 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 - **Why it waited.** Adding any of these changes the extraction schema and prompt. A2.1's 56 of 60 and C5's baseline were measured on the current ones, so C6's accuracy gate would no longer compare like with like, and C6's gate had to settle first. It has (Ari accepted the miss under [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60], November 6, 2026). **The consequence for Beta:** once the fields exist, the baselines are no longer comparable, so Beta3 takes new ones (see §4).
 - **What a field costs.** A migration and the `show` model; the extraction schema (`agent_worker/schemas.py`) and its prompt; the API contract and regenerated frontend types; reconcile (is a changed ticket link an update?); new labeled values in `model_eval/labels.py` and a new entry in the scorer's field list (`model_eval/scoring.py`), since **a field the scorer does not count is not measured**; and the UI.
 - **Order, cheapest first:** the ticket link, then door time, the room (needs a per-venue list of spaces), then pricing detail (verbatim text before structure), then description (free text, the hardest to keep to "wrong never").
-- **Decided December 7, 2026 (Ari).** Both pricing parts, `admission_text` and `admission_options`, are in Beta1. A room does not get its own calendar column, so every venue lays out the same way: the room is part of the show's own display. This settles the plan's open UI question below.
+- **Decided December 7, 2026 (Ari).** Both pricing parts, `admission_text` and `admission_options`, are in Beta1. A room does not get its own calendar column, so every venue lays out the same way: the room is part of the show's own display. This settles where a room is shown.
+- **Decided December 11, 2026 (Ari).**
+  - **Description is kept whole.** The show's own page shows the venue's full text. Only a calendar view may cut an extremely long one short ([Req-SHW-12: listing description shown]).
+  - **A show name is its own field,** apart from the artists and from the description ([Req-SHW-18: show name shown], [Req-EXT-24: show name copied as the venue wrote it]). A venue often names a night or a tour, and the labeling conventions for acts keep such a name out of the artists ([A2.1-D5: labelling conventions for acts]), so today it is dropped.
+  - **The poster is a Beta1 field.** The link is already stored and extracted where the page text carries it, and the show page displays it, but the calendar views do not, and cleaning drops image links in practice. Beta1 extracts it from every source and displays it within a size limit ([Req-EXT-25: poster link extracted from every source that has one], [Req-SHW-19: poster shown within a size limit]). It changes the UX design, so where it appears (the show page only, or the calendar blocks as well) is for the milestone's plan to propose.
+  - **Room lists go in through the seed file for now.** Working out a new venue's rooms during onboarding waits for that process ([DEF-74: Telling whether a venue has several rooms, during venue onboarding]).
+  - **The First Avenue venues are four venues, not rooms** of one: 7th St Entry, Fine Line, Turf Club and First Avenue each have their own row. DEF-30 also names the Palace, which is not on Ari's list.
+  - **Not in Beta1:** an artist's image ([DEF-73: Where an artist's image comes from]) and a toggle for past shows ([DEF-18: Past-dates toggle, genre filter and text search on the calendar], perhaps v1).
 - **Until the fields exist,** labels describe what the captured calendar page states, which is also what the pipeline reads.
 - **The five candidates:**
 
@@ -169,7 +180,7 @@ Venues the alpha's fetch and extraction can't read yet. A2.1 found each case in 
 
 | Source | Addresses | Notes |
 |---|---|---|
-| A2.1-E9: First Avenue detail pages for show times | 7th St Entry's missing times, and the same reader would cover First Ave, Turf Club, Fine Line and the Palace: one reader, five venues | A deeper fetch (following links); times are a tolerated-missing field. **Overlaps [DEF-39: The detail-page fetch]'s detail-page fetch** (Beta1). |
+| A2.1-E9: First Avenue detail pages for show times | 7th St Entry's missing times, and the same reader would cover First Ave, Turf Club, Fine Line and the Palace: one reader, five venues | A deeper fetch (following links); times are a tolerated-missing field. **Overlaps [DEF-39: The detail-page fetch]'s detail-page fetch** (Beta1). Beta1 builds it, First Avenue's show times included (Ari, December 11, 2026); Beta2 builds only the iCal part of this item. |
 | [A2.1-E10: Mortimer's Wix event data]: Mortimer's Wix event data (the JSON behind "More info") | Mortimer's times, and its listings exactly | A platform-specific reader; deferred until the basic case passes. |
 | A2.1-E11: an iCal reader for public calendar feeds | The Uptown Art House (its Google Calendar feed is captured as a fixture) | Deferred by Ari (October 10) as a distraction from the basic case. |
 
@@ -452,12 +463,13 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 - **Fit with Beta3.** Beta1 adds fields to `labels.py` and Beta3 re-baselines anyway, so C's cost can be paid once there (§4).
 - **Reopens when** a re-baseline is happening anyway, or the remaining `labelled` bothers a reader more than the cost of B.
 
-### Beta9 — Usage analytics (Operations)
+### Beta9 — Usage analytics and Core Web Vitals (Operations)
 
 A new feature, not from the deferred register (Ari, December 8, 2026, the first of the "new features the app does not have yet" in §1). It goes last so it measures the finished Beta app.
 
 - **What Ari wants.** Standard analytics, picked as a service and implemented. It must track granularly: every clickable element on screen, and which venues and artists are getting hit.
-- **Requirements.** [Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], and [Req-ANL-4: analytics privacy stance], whose wording is open.
+- **Requirements.** [Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], whose wording is open, and [Req-ANL-5: Core Web Vitals measured].
+- **Core Web Vitals (Ari, December 11, 2026).** Ari wants them measured in the last Beta milestone, which is this one. The service chosen for analytics may already report them, which is a reason to choose the two together. One thing to design for earlier: `RemoteImage` reserves no space for a poster, so the layout shifts as it loads (accepted in B4, `alpha/b4-detail-pages.md`), and layout shift is one of the three measures. Beta1's poster work should give a poster a fixed box.
 - **Open: privacy and the service.** Ari: privacy is a real question and is settled when the analytics service is chosen. What counts as acceptable collection (no cookies and no personal data, or consent) narrows which services are possible. Choosing the service is a decision for this milestone's plan.
 - **A constraint to check.** The frontend is on Vercel's Hobby plan, which is non-commercial ([DEF-62: Moving the frontend off Vercel's Hobby plan]), and a host's own analytics has plan limits.
 - **What tracking every clickable costs.** An event on each link and control in `apps/calendar/`. The service and its setup are Operations, but most of the code lands in the public calendar's components, which the Product workstream owns.
@@ -471,7 +483,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 | 1 | Beta5 (Product) | Beta4 (Platform) first | [DEF-5: Rate limiting, and the unused dependencies] waits on "the first anonymous endpoint", [DEF-48: Authenticating /docs: identity, sessions and CSRF] on the community edit and flag endpoints, and [PQR1-21: The fetch trusts venue.calendar_url completely] (fetch hardening) must land **before** venues become community-editable. |
 | 2 | Beta1 (Product, Pipeline) | The generated contract rebuilt | A change to `app/schemas.py` regenerates `lib/api-types.ts` and the fixtures. `AGENTS.md` says to keep schema changes in their own early PR so the frontend branches can rebase onto them. Beta1 changes the schema for [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-10: Showing cancelled and postponed shows with their status] and [DEF-16: The display_artists field: artist text as written] (and likely needs a migration). |
 | 3 | Beta3 (Pipeline) | Beta1 and Beta2 first, then new baselines | The fields in Beta1 change the extraction schema and prompt, so the A2.1 and C5 baselines stop being comparable (`arch-initial.md` §11). Beta2's new venues add pages the old baselines never covered. Beta3 therefore takes new baselines **after** Beta1 and Beta2, with labels for every new field and every new venue in `model_eval/labels.py` and entries in `model_eval/scoring.py` (a field the scorer does not count is not measured). Any edit to `labels.py` changes `labels_sha`, so the label work should be batched. This is the reason for the order Ari chose (December 8, 2026: venues before accuracy, so each venue's accuracy work is done once, at the end). |
-| 4 | Beta1 ([DEF-39: The detail-page fetch]) and Beta2 ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages), so one fetch design should serve both: Beta2 should reuse what Beta1 builds. |
+| 4 | Beta1 ([DEF-39: The detail-page fetch]) and Beta2 ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages). Beta1 builds that fetch, including First Avenue's times, and Beta2 builds only the iCal part of DEF-30, so Beta2's venues reuse what Beta1 builds (Ari, December 11, 2026). |
 | 5 | Beta3 | Beta2's venues, then the measurement ([DEF-61: The labeled accuracy sample, and the snapshot sampler]) | The labeled sample covers the gate venues (the complex sites Ari picks), so it is built after the venues are added. DEF-61's own trigger names "Beta's venue additions". Beta2 captures each new venue's page while it surveys what the site needs; labeling those captures is Beta3's work. |
 | 6 | Beta2 (Pipeline) | Operations: worker image and cost | [DEF-31: Browser fetching, and a sanctioned route for Midway] needs a Chromium in the worker image ([C8-D2: base image from Playwright] left one out), which changes the image the `Worker image` CI check builds. [DEF-29: Image-based show listings, a third route] adds one vision call per poster to the DeepInfra bill. Confirm both against C8 and `arch-initial.md` §10. |
 | 7 | Beta6 (Admin) | A gate, no sessions | Decided: a simple gate. `apps/admin/` is an untouched template with no v1 role (`arch-initial.md` §7), so what the gate is, and whether the MCP admin server (which `arch-initial.md` §7 says is served over the same service-to-service auth) or the Next.js admin app is the surface, are for Beta6's plan. It does **not** wait on Beta4's sessions. |
@@ -495,12 +507,20 @@ Ari's order for the first three is Beta1, Beta2, Beta3 (December 8, 2026; on Dec
 
 ## 6. Decisions and open points
 
+**Decided by Ari, December 11, 2026:**
+
+- Beta1 delivers First Avenue's show times through the detail-page fetch, and Beta2 builds only the iCal part of DEF-30.
+- A description is shown whole on the show page and may be cut only on calendar views. A show name is a separate field. The poster is a Beta1 field. Room lists come from the seed file. The details are in the DEF-9 section.
+- Not in Beta1: an artist's image (DEF-73) and a toggle for past shows (DEF-18, perhaps v1). Venue onboarding's room detection is DEF-74.
+- Core Web Vitals join Beta9, the last Beta milestone.
+
 **Decided by Ari, December 4, 2026:**
 
 - [DEF-60: Reading the first scheduled fetch's cron run] and [DEF-64: Re-reading Neon's compute hours in mid-December] leave Beta (dated chores, managed on the register's Dated list; nothing in Beta depends on them).
 - Richer listings comes **before** extraction accuracy, so accuracy is checked and improved after the new fields exist.
 - [PQR1-22: Prompt injection is accepted by design, with one edge remaining] and [PQR1-20: List endpoints are unpaginated and sorted in Python] join Beta4.
 - Richer listings is **not** split.
+- [DEF-33: Per-act start times on the title-split route] is in Beta1, because it adds a field to the extraction.
 - The new Beta1 fields fall under [Req-EXT-12: extraction accuracy standard]'s "other fields" rule (a missed value is tolerated, a wrong one never). Ari: "generally yes", and the accuracy rule itself is to be revisited (December 8, 2026).
 - Beta2 and Beta3 swapped: venues are added before the accuracy work, so each venue's accuracy is handled once, at the end (December 8, 2026). A new Beta9 covers usage analytics. Venue submissions from visitors are suggestions the operator reviews, never automatic additions.
 - Beta1's requirements are written as rows in `requirements-master.md`, one statement a reader could test, with the design detail kept in this plan (December 7, 2026).
@@ -513,10 +533,6 @@ Ari's order for the first three is Beta1, Beta2, Beta3 (December 8, 2026; on Dec
 
 **Open points (none decided):**
 
-- **[DEF-33: Per-act start times on the title-split route] (per-act start times) is in Beta1**
-  **Gloss:** Per-act start times on the title-split route
-
-  because it adds a field to the extraction. It could sit in Beta3 if the work looks more like an accuracy fix.
 - **[PQR1-14: Model-call timeout and retries are implicit] (model-call timeouts)** is in Beta8 but touches the worker's model client, which Beta3 also changes.
 - **Revert ([DEF-17: Revert as a user-facing action]).** Revert as a user-facing action is still Untriaged in the register, but the community-edit design assumes it ("restoring a prior version needs to be as easy as making the edit"). Decide whether Beta5 includes it.
 
