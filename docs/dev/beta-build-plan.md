@@ -238,7 +238,14 @@ No trigger was recorded; it is Ari's call, and Beta is the trigger.
 
 ### Beta3 — Extraction accuracy (Pipeline)
 
-The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60]). This milestone measures it across the fields Beta1 added and the venues Beta2 added, and works on it. **Which venues gate it (Ari, December 8, 2026).** Not every venue needs to pass an accuracy check. The more complex sites are the gate; for lower-tier venues, whose sites are simple, accuracy is assumed to be good enough. Ari picks the gate venues when the labeled sample is chosen ([DEF-61: The labeled accuracy sample, and the snapshot sampler]).
+The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60]). This milestone measures it across the fields Beta1 added and the venues Beta2 added, and works on it. **Which venues gate it (Ari, December 8, 2026).** Not every venue needs to pass an accuracy check. The more complex sites are the gate; for lower-tier venues, whose sites are simple, accuracy is assumed to be good enough. The gate is two sets of venues (Ari, December 11, 2026):
+
+- **The alpha's gated set:** White Squirrel, 7th St Entry (which stands for the First Avenue family), Mortimer's, Ginkgo, Hook & Ladder and Turf Club. Terminal Bar stays informational, as in the alpha.
+- **The 11 Beta2 gate venues:** Cloudland, Driftwood, 331 Club, Green Room, Amsterdam, Hook & Ladder, Zhora Darling, MetroNOME, Dakota, Icehouse and Cedar (chosen December 8, 2026; the list and the four held-out pages are in `docs/dev/implementations/beta/beta2-add-venues.md`, "Held-out pages").
+
+A held-out page is scored once, before any tuning, and a page tuned on afterwards is burned (the C6 rule for keeping the held-out set held out). Ari accepted that the four held-out pages (331 Club, Amsterdam, Cedar, Dakota) are burned by the end of Beta, because the pool of venues is finite.
+
+**Done means** (Ari, December 11, 2026; the standard itself is [Req-EXT-12: extraction accuracy standard], reworded for the fields Beta1 adds): every gate venue meets the standard on N consecutive runs, a named list records any accepted misses, and the milestone is time-boxed. N and the time box are set when the milestone is planned.
 
 #### DEF-67 — The accuracy standard is not met
 
@@ -251,7 +258,7 @@ The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only a
 - **Validation does not see any of this.** Every cron run on November 26 to 30 finished `EXITED` with `failed=0`, `attempts=1` and `escalated=false`, because a lineup with one act missing is still a valid lineup.
 - **Fault 3: a show can be removed while it is still upcoming.** Mortimer's December 1 listing was soft-removed on November 28 (run 20) as "absent from the page", and the page on November 30 lists only "PENNY'S BIRTHDAY PARTY" for December 1. Whether show 41 was that listing (wrongly removed by extraction) or something the venue took down is **not known yet**: its artists have not been read. The removal guard protects against mass removals, not against one listing the model skips. A single page can be settled by downloading the object named by that fetch row's `snapshot_key` from R2's dashboard.
 - **Fault 4 (not the model's): a venue's date typo becomes a past-dated show, and the real night goes missing.** On November 30 the first run after The Terminal Bar's page rolled over to December inserted a show dated November 12. The page itself prints "Saturday November 12th" between December 11 and 18 (December 12 is that Saturday; November 12 is a Thursday). The extraction was faithful, so look at the venue's page before blaming the model for an odd date. The effect is two-sided: a row dated in the past, and nothing listed on December 12.
-- **Still unverified (from the issue):** whether the name variants ("EMMA | AUGGIE" vs "EMMA AND AUGGIE") leave extra `artist` rows behind, and whether the Terminal Bar listings that were not stored ("The Get-Up Mondays" December 5, "Flips For Tips" December 11, "M.O. 1962" December 26) are extraction misses or something else.
+- **Still unverified (from the issue), and the first local reading task of Beta3:** whether the name variants ("EMMA | AUGGIE" vs "EMMA AND AUGGIE") leave extra `artist` rows behind, and whether the Terminal Bar listings that were not stored ("The Get-Up Mondays" December 5, "Flips For Tips" December 11, "M.O. 1962" December 26) are extraction misses or something else.
 - **Why it matters.** A dropped headliner is a wrong listing that looks right, and a flip writes a real `update` and an audit row for a change that did not happen.
 - **Ideas to test, each against the pages above as fixtures** (the issue calls this "not a plan yet"): a rule for "X w/ Y" and "X + Y" titles that keeps the act before the "w/" as a headliner; keep a title like "EMMA AND AUGGIE" as the venue prints it, or normalize both forms to one before reconcile compares lineups; a validation check or an eval case that fails when the title text contains a name the extracted lineup lacks.
 - **Constraints.** The fix touches the extraction prompt or splitter (the worker run path), and it needs a **local session**, because it calls the model and the venue pages (cloud sessions have no model and no route to venue sites).
@@ -265,6 +272,7 @@ The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only a
 - **Why it was deferred.** Ari's visual QA of the extraction against the venue sites is a few minutes with four venues, and Beta adds many venues with accuracy work of their own, so a measured figure would not certify the alpha. [Dep-D13: Production's cron turns on only after the C6 gate passes, or Ari accepts 56 of 60] had already made the result not a gate.
 - **The sampler's design problem (C11-D1).** `Settings` refuses a `-prod` `R2_BUCKET` on `APP_ENV=local` ([C9-D9: fifth environment check for buckets]), so a laptop sampler must run as `APP_ENV=prod` with production's whole variable set, bypass `Settings`, or use a separate **read-only** token. Any of those moves a production credential to a laptop, so the sampler is a Tier 2 issue under `docs/dev/issues/README.md` (a security design choice: a plan, a plan review and Ari's approval).
 - **Without the sampler,** one page can be read: download the object named by the fetch row's `snapshot_key` from R2's dashboard.
+- **Reopened (December 11, 2026).** Beta2's venue additions and Beta3's accuracy work have begun, so the labeled sample is back in scope. Whether the sampler is built is Ari's open question (see the open points); the sample can be built from freshly captured fixtures without it.
 - **Reopens when** Beta's venue additions or accuracy work begin, or a discrepancy that the live source page and the audit trail cannot explain.
 
 #### DEF-38 — Revisit confidence-based routing
@@ -275,6 +283,7 @@ The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only a
 - **What was decided (November 6, 2026).** C7 measured and Ari decided: threshold kept at 0.8 (inert on the shipped model), the retry cap lowered from 3 to 2, no escalation model (`google/gemma-4-31B-it` did not pass the pre-registered rule). Confidence did not separate right from wrong rows (no table read "yes"), so it is not used to route.
 - **The evidence.** [C7-F4: confidence does not mark errors]: on Icehouse (model route, 47 shows) all 255 show-instances are 1.0, and 98 of the shows returned with acts carry an error; Turf Club's two wrong shows are 0.9, as are 15 correct ones. [C7-R1: The reading for Q4, confidence against correctness] read "not enough evidence" on one pass (17 wrong rows outside the largest contributor, where 20 were needed) and "no" on another.
 - **What Ari accepted.** Ari accepted the C7-R1 readings and said he will revisit confidence scoring later. No trigger was recorded.
+- **In Beta3 (Ari, December 11, 2026).** Kept in the milestone. The outcome may be to stop using confidence scores altogether, if the new measurements show they do not help.
 
 #### DEF-35 — A2.1's remaining explorations
 
@@ -284,8 +293,8 @@ The alpha accepted an accuracy miss ([Dep-D13: Production's cron turns on only a
 | Exploration | Addresses | Why deferred / what it needs |
 |---|---|---|
 | [A2.1-E6: group a date's lines before the model]: grouping a date's lines before the model sees them (e.g. "Saturday October 17th: Customers Band / Lone Sum / Nancy Gross") | Terminal Bar's layout, a date line and then one line per act, where the model takes the first line as the act and turns the rest into extra shows. A layout rule in words (`a21-conventions-headings`) did not change it. | Ari moved Terminal Bar to informational as an outlier (October 11). Worth revisiting if another venue uses that layout. |
-| [A2.1-E8: chunking long pages]: chunking long pages ([A2-S5: chunk the page]) and two-pass listing extraction beyond titles ([A2-S6: two passes: list entries, then parse]'s full form) | Very long pages; speed | Not needed at the current page sizes. |
-| [A2.1-E5: schema-constrained output]: schema-constrained output ([A2-S12: constrain output to the JSON schema]) | Parse failures, already rare | Not needed so far. |
+| [A2.1-E8: chunking long pages]: chunking long pages ([A2-S5: chunk the page]) and two-pass listing extraction beyond titles ([A2-S6: two passes: list entries, then parse]'s full form) | Very long pages; speed | Not needed at the current page sizes. Beta2's long-answer fix ([DEF-72: Calendar pages that overrun the model's output limit]) is new evidence about chunking and schema-constrained output, so read it before deciding. |
+| [A2.1-E5: schema-constrained output]: schema-constrained output ([A2-S12: constrain output to the JSON schema]) | Parse failures, already rare | Not needed so far. DEF-72's evidence (a long answer cut off) may reopen it. |
 
 ### Beta4 — Hardening for anonymous users (Platform)
 

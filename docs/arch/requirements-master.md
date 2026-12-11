@@ -243,6 +243,7 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | VAL-6 | an empty page isn't trusted when dates appear | A page the model calls readable with no shows, whose text names three or more upcoming dates, is not a confirmed empty calendar, because an empty list would make reconciliation remove every stored show. | v0.1 | Built | A3 | A3, October 12, 2026 (`requirements-initial.md`, Agent Validation) |
 | VAL-7 | a failing page is retried, then escalated | When validation fails, the system retries a bounded number of times, then escalates rather than writing the failing result. | v0.1 | Built | A3 | `requirements-initial.md`, Agent Validation |
 | VAL-8 | a failed show is never silently dropped | A show that fails validation is always visible somewhere as needing attention and flagged for human review. Today a failure is recorded in the audit trail only, with no review screen. | | Deferred | | `requirements-initial.md`, Agent Validation; [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
+| VAL-9 | a weekday that disagrees with its date is flagged | A show whose listed weekday does not match its date is reported as a warning on the run, since a venue's typo in either one cannot be told apart from a right value by extraction. The show is kept as the venue printed it. | v0.2 | Planned | Beta3 | Ari, December 11, 2026; [DEF-67: The accuracy standard is not met] (fault 4) |
 
 ### REC: Show reconciliation
 
