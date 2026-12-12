@@ -2,7 +2,7 @@
 
 **Status:** Draft. The scope is grouped into milestones, each milestone carries the detail of the deferred items it covers (copied from the documents that first recorded them), and the cross-workstream dependencies are listed. No decisions, test approach or step lists yet, so this is not ready for plan review.
 
-**Date:** December 8, 2026 (first drafted December 3, 2026)
+**Date:** December 12, 2026 (first drafted December 3, 2026; build order and production drops decided December 12, 2026, see §5)
 
 **Author model:** Claude Sonnet 5.5
 
@@ -21,7 +21,7 @@ Read `alpha-deployment-plan.md` §2 ("Outcome at sign-off") for what the alpha l
 - On December 3, 2026 Ari went through the deferred register and marked 25 rows as Beta. On December 4 the two dated chores ([DEF-60: Reading the first scheduled fetch's cron run], the December 4 cron read, and [DEF-64: Re-reading Neon's compute hours in mid-December], the mid-December Neon re-read) were taken back out: nothing in Beta depends on them, and they stay managed on the register's Dated list.
 - The plan groups the 25 rows into **milestones**, one per piece of work that hangs together. A milestone cites every `DEF-<n>` it covers. The register row stays the index entry; this plan now carries the working detail, **copied from the documents that first recorded each item** so that nobody has to open them to plan or build. The copies are not kept in sync with the originals: where the two disagree after today, this plan is the one to correct, and each item names its source in case a reader wants the surrounding context. Where one register row spans two milestones, the row is split here and the text says so ([DEF-51: Review findings that belong before anonymous users]).
 - **The strategy (Ari, December 4, 2026, changed December 8, 2026):** accuracy is a major theme through Beta1 to Beta3. Beta1 adds fields and closes the known gaps. Beta2 adds the metro's venues, building only the readers those sites need. Beta3 then measures and improves accuracy across all the fields and all the venues at once. On December 4 the order was accuracy before venues; Ari swapped them because every added venue needs its own accuracy work, so it is cheaper to do that once, at the end. What cannot be perfected in extraction is covered by what Beta4 and Beta5 add: visitor corrections to shows let visitors fix what the pipeline gets wrong, and teach the extractor so it stops getting it wrong.
-- The `Beta<n>` numbers follow the proposed order of the first milestones. §5 has the whole order, and it is a proposal.
+- **The order changed on December 12, 2026 (Ari).** The guardrails come first (release tooling, code quality, analytics, run health, hardening), then the risky milestones (richer listings, venue coverage, extraction accuracy) as one production drop, then show corrections. §5 has the order and the drops. The `Beta<n>` numbers are renumbered to match the order, in the last step of this scoping, and §2's table records what each was called before.
 - New features the app does not have yet are still to be added (Ari's note, December 3, 2026).
 
 ## 2. Workstreams and milestones
@@ -120,6 +120,7 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 *Source: `arch-initial.md` §11 (this is the fetch half of [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing]).*
 
 - **A second level of fetch that follows each listing's link, lazily.** Reconcile already knows which shows are new or changed, so only those are followed: a first run of a 41-event page is about 41 requests, and afterwards a handful a day.
+- **Existing shows and the detail-page fields (December 12, 2026).** Every venue is scanned every night, so a field shown on the calendar page fills in on the first run after the drop: reconcile sees a stored show with an empty field and a page with a value, and updates it ([Req-REC-2: each fetch adds, updates or leaves a show]). A field found only on a detail page does not: a show whose calendar entry is unchanged is not "new or changed", so its detail page is never followed. The first production run after the drop therefore needs **one forced pass** that follows the detail page of every upcoming show, and the drop checklist (§5) says so. Expect a burst of `update` rows in the audit trail from the new prompt.
 - **Each page followed gets its own R2 snapshot,** as every page traversed does (`arch-initial.md` §7).
 - **Structured data first.** Hook & Ladder's detail pages carry JSON-LD (Ari, November 4), so price, ticket link and description may be readable in code with no model, as the calendar JSON-LD route is ([A2.1-D4: structured data first, model as fallback]).
 - **Shared with [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader].** First Avenue's detail pages ([A2.1-E9: First Avenue detail pages for times]) are the other case; see Beta2.
@@ -189,6 +190,8 @@ Venues the alpha's fetch and extraction can't read yet. A2.1 found each case in 
 No trigger was recorded; it is Ari's call, and Beta is the trigger.
 
 #### DEF-31 — Browser fetching, and a sanctioned route for Midway
+
+**Containment (Ari asked what the worry is, December 12, 2026).** A plain fetch downloads text and reads it, and nothing in the page runs. The browser reader opens the page in a real browser inside the worker, so the page's JavaScript runs, including any third-party script it loads. The worker's environment holds production credentials, so the concerns are: a browser flaw exploited by a hostile or compromised page, a page that makes the browser request addresses on our own network (the private-address problem of [PQR1-21: The fetch trusts venue.calendar_url completely], but sent by the page itself), and a page that loops or downloads without end and hangs the daily run for every venue. The likelihood is low, because the venues are chosen by hand. The milestone plan has to give the browser: no secrets in its environment (a separate process with an empty environment), a block on private addresses, time and size limits, and no file downloads. Beta4's gate comes first and covers the address check.
 
 **Gloss:** Browser fetching, and a sanctioned route for Midway
 *Source: `a2.1-extraction-reliability.md` ([A2.1-E12: browser fetching with Playwright], [A2.1-E13: a sanctioned route for Midway]); `alpha-build-plan.md` §8; `c8-worker-on-railway.md` ([C8-D2: base image from Playwright]).*
@@ -299,15 +302,15 @@ A held-out page is scored once, before any tuning, and a page tuned on afterward
 
 ### Beta4 — Hardening for anonymous users (Platform)
 
-What the API and the app need before the first anonymous write exists. It is a prerequisite for Beta5.
+What the API and the app need before the first anonymous write exists. It is a prerequisite for Beta5, **and since December 12, 2026 it is built before Beta1 to Beta3**, because what it adds (the shared fetch gate, the http or https check on extracted URLs, the referrer policy for hotlinked posters, the rate limit) is what the new readers and fields need in place first.
 
 **Nothing in Beta4 has a user interface (Ari, December 12, 2026).** So what needs a form or a table waits for Beta5 and is built with them: Cloudflare Turnstile ([Req-SEC-7: anonymous writes need a human check]), anonymous identity, sessions and CSRF ([Req-SEC-8: anonymous identity without an account]; DEF-48 moved to Beta5), and the limit on validation runs, which needs suggestions to validate ([Req-SEC-6: validation runs are limited per show]). Beta4 is the part that can be built and tested through the API alone: [Req-SEC-1: the API limits requests per client], [Req-SEC-2: fetches go only to public web addresses], [Req-SEC-3: every extracted URL is checked as http or https], [Req-SEC-4: list endpoints are bounded] and [Req-SEC-5: the site discloses little to the third-party hosts it links to].
 
 **Done means** (Ari, December 12, 2026): one automated test per abuse case. A request over the limit gets "too many requests"; a private address or a file path is refused by every reader; a `javascript:` URL in any extracted field is rejected; an oversized list parameter is rejected.
 
-**Two rules go into Beta1 now** (Ari, December 12, 2026), because Beta1 adds new fetch and URL paths before this milestone exists: the detail-page fetch follows only same-host links ([Req-EXT-21: a listing's detail page followed for richer fields], [Req-LOG-7: the detail-page fetch follows only same-host links]), and the http or https check applies to every URL field Beta1 adds ([Req-SEC-3: every extracted URL is checked as http or https]). Beta4 builds the shared check for every field and reader.
+**What Beta4 first means for Beta1 and Beta2 (December 12, 2026).** Beta1's new URL fields and Beta2's new readers are built through the gate and the URL check, so neither needs a stopgap. Beta1's detail-page fetch still follows only same-host links ([Req-EXT-21: a listing's detail page followed for richer fields], [Req-LOG-7: the detail-page fetch follows only same-host links]), a cheap rule that does not depend on the gate. A reader that names an outside host on purpose, such as the DICE reader for Cloudland, Zhora Darling and Underground, is the exception, and its plan says so.
 
-**One shared fetch gate.** [PQR1-21: The fetch trusts venue.calendar_url completely]'s fix is one gate that every reader passes through, including Beta2's iCal, DICE and browser readers, not a copy in each. It is also needed for the scan of a suggested venue ([Req-VEN-6: suggestion fetched and checked for the operator]), which fetches an address a stranger typed, before any venue edit endpoint exists. The browser reader runs a venue's own JavaScript, so the milestone plan has to say how that browser is contained.
+**One shared fetch gate.** [PQR1-21: The fetch trusts venue.calendar_url completely]'s fix is one gate that every reader passes through, including Beta2's iCal, DICE and browser readers, not a copy in each. It is also needed for the scan of a suggested venue ([Req-VEN-6: suggestion fetched and checked for the operator]), which fetches an address a stranger typed, before any venue edit endpoint exists. The browser reader runs a venue's own JavaScript, so the milestone plan has to say how that browser is contained. The reasons are in Beta2's DEF-31 section.
 
 **Security headers (new, Ari, December 12, 2026).** Posters are hotlinked, so a visitor's browser asks the venue's host for each image and sends its address and, by default, a referrer. A referrer policy and an image-source rule in a Content-Security-Policy limit that ([Req-SEC-5: the site discloses little to the third-party hosts it links to]). It also bears on [Req-ANL-4: analytics privacy stance], whose wording is open.
 
@@ -415,10 +418,13 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 - **The intended surface** is `apps/admin`, which has no v1 role yet (`arch-initial.md` §7): a dashboard of possible issues per venue and per run.
 - **Candidate signals, all computable without labels:** escalations and their reasons, retry rate, confidence trend per venue, churn per venue, withheld removals, `needs_review` counts, runs that never finished, `all_failed` commits.
 - **The smallest first step** is a few more saved queries over the audit data; a weekly digest and push alerts come after.
+- **Built before the risky milestones (December 12, 2026).** It watches today's four venues first, then the rollout to about 31. Each later milestone adds its own signals and its plan says which: reader failures and time per reader (Beta2), shows held back by the weekday check ([Req-VAL-9: a weekday that disagrees with its date holds the show back]) and the stability measure (Beta3), and unsettled suggestions and proposed hints (Beta5).
 - **What C5 contributes:** the aggregate's definitions of retry rate and escalation (`model_eval/saved_run_reports/aggregate_scores.py`) can be reused, but its accuracy numbers need hand-written labels and cannot run in production, so production monitoring relies on label-free signals.
 - **Reopens when** the hosted alpha has run on a schedule for about a week of real runs. It has.
 
 #### DEF-22 — A review flag and surface for uncertain act splits
+
+**Moved out of this milestone (December 12, 2026).** It changes the act splitter, which Beta1's per-act times ([DEF-33: Per-act start times on the title-split route]) and Beta3 also change, so it follows Beta3. Its home is open: the show-corrections milestone, or deferred (Ari's question, December 12, 2026: not to be confused with visitor flags, [DEF-78: Visitor flags on shows], which are deferred).
 
 **Gloss:** Review flag and surface for uncertain act splits
 *Source: `arch-initial.md` §11 (added November 5, 2026, Ari; deferred out of C6); `c6-hosted-inference.md` log round 7; `c7-pipeline-eval.md`.*
@@ -440,6 +446,8 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 ### Beta7 — Release and environment tooling (Operations)
 
 #### DEF-8 — Automating the promotion and its proofs (C11-DF3)
+
+**Built first, and trimmed (December 12, 2026).** This milestone now precedes the risky drop. Build the items with proven value first: the CI job that upgrades a populated database (part 3, which protects the largest migration chain) and `make promote` (part 1), then the environment proof script (part 2). Parts 4 and 5 wait until a drop shows they are needed. The first promotion was done by hand on December 3, so the steps that cost time are known from the C11 log, which is the basis for the trim. The same milestone defines the **hotfix lane** (below, §5).
 
 **Gloss:** Automating the promotion and its proofs
 *Source: `c11-go-live.md` ("Deferred", [C11-DF3: automating promotion deferred]).*
@@ -506,18 +514,21 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 - **Step B, prose and comments:** docstrings, comments, documents and test names, leaving every stored name alone. Low risk, no stored data touched, though the codebase would still mix both spellings in a few identifiers.
 - **Step C, everything:** B plus `PageScore.labelled`, the key `"labelled"` in the four committed baselines (`docs/dev/eval-baselines/c5-*.json`, 165 occurrences) and in every raw results file on Ari's laptop, and `labels.py`.
 - **The cost of C is a re-baseline.** `labels_sha` is the SHA-256 of the whole of `labels.py` and is recorded in those baselines, so any edit to that file, a comment included, makes the next run look incomparable with them (`notes.md`). If C is ever done, do it **together with a deliberate re-baseline** (new baselines on the same model, recorded as such), or make the readers accept both keys; do not do it quietly.
-- **Fit with Beta3.** Beta1 adds fields to `labels.py` and Beta3 re-baselines anyway, so C's cost can be paid once there (§4).
-- **Reopens when** a re-baseline is happening anyway, or the remaining `labelled` bothers a reader more than the cost of B.
+- **Done whole, early (Ari, December 12, 2026).** Steps B and C both run in this milestone, while the codebase is smaller (558 occurrences in 57 files today, and it grows with every milestone). No re-baseline run is made for it: the old baselines stop being comparable at Beta1's prompt change anyway (§4, dependency 3), so the comparison tool accepts both keys, or the committed baselines' key is rewritten by a script and noted as predating the rename. An optional local eval run before and after the rename on the gated pages, recorded as the rename check, is the proof that behavior did not change (an AST comparison cannot prove an identifier rename). The raw results files on Ari's laptop that use the old key can only be migrated in a **local** session. PQR1-10's comment pass changes `labels.py` too (its hash includes comments), and runs in the same stroke.
+- **Reopens when** a re-baseline is happening anyway, or the remaining `labelled` bothers a reader more than the cost of B. Ari reopened it into Beta8 whole on December 12, 2026.
 
 ### Beta9 — Usage analytics and Core Web Vitals (Operations)
 
-A new feature, not from the deferred register (Ari, December 8, 2026, the first of the "new features the app does not have yet" in §1). It goes last so it measures the finished Beta app.
+A new feature, not from the deferred register (Ari, December 8, 2026, the first of the "new features the app does not have yet" in §1). **Moved early on December 12, 2026:** it is built before the risky milestones, so it measures the alpha app first and gives a baseline (posters, 31 venues and the edit mode can then be judged against it). The original reason for going last, to measure the finished Beta app, is superseded.
 
 - **What Ari wants.** Standard analytics, picked as a service and implemented. It must track granularly: every clickable element on screen, and which venues and artists are getting hit.
 - **Requirements.** [Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], whose wording is open, and [Req-ANL-5: Core Web Vitals measured].
 - **Core Web Vitals (Ari, December 11, 2026).** Ari wants them measured in the last Beta milestone, which is this one. The service chosen for analytics may already report them, which is a reason to choose the two together. One thing to design for earlier: `RemoteImage` reserves no space for a poster, so the layout shifts as it loads (accepted in B4, `alpha/b4-detail-pages.md`), and layout shift is one of the three measures. Beta1's poster work should give a poster a fixed box.
 - **Open: privacy and the service.** Ari: privacy is a real question and is settled when the analytics service is chosen. What counts as acceptable collection (no cookies and no personal data, or consent) narrows which services are possible. Choosing the service is a decision for this milestone's plan.
 - **A constraint to check.** The frontend is on Vercel's Hobby plan, which is non-commercial ([DEF-62: Moving the frontend off Vercel's Hobby plan]), and a host's own analytics has plan limits.
+- **Tracking must cover UI that does not exist yet (December 12, 2026).** Instrument through one shared wrapper or event delegation, with a rule in the frontend guide (`apps/calendar/AGENTS.md`) that every interactive element is tracked, so Beta1's and Beta5's new buttons and forms are covered without rework.
+- **Decisions this pulls forward:** the privacy stance ([Req-ANL-4: analytics privacy stance]), the service, and the Hobby plan question ([DEF-62: Moving the frontend off Vercel's Hobby plan]) are needed before this milestone starts, so they are Ari's next decisions.
+- **Layout shift and the posters.** Poster work in Beta1 gives a poster a fixed box ([Req-SHW-19: poster shown within a size limit]), and the baseline taken here is what it is judged against.
 - **What tracking every clickable costs.** An event on each link and control in `apps/calendar/`. The service and its setup are Operations, but most of the code lands in the public calendar's components, which the Product workstream owns.
 
 ## 4. Cross-workstream dependencies
@@ -526,32 +537,67 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 
 | # | From | Needs | Why |
 |---|---|---|---|
-| 1 | Beta5 (Product) | Beta4 (Platform) first | [DEF-5: Rate limiting, and the unused dependencies] waits on "the first anonymous endpoint", and [PQR1-21: The fetch trusts venue.calendar_url completely] (fetch hardening) must land **before** venues become community-editable or suggestible. [DEF-48: Authenticating /docs: identity, sessions and CSRF] and Turnstile moved into Beta5 itself on December 12, 2026, because they need its forms. |
+| 1 | Beta5 (Product), and since December 12, 2026 Beta1 to Beta3 | Beta4 (Platform) first | [DEF-5: Rate limiting, and the unused dependencies] waits on "the first anonymous endpoint", and [PQR1-21: The fetch trusts venue.calendar_url completely] (fetch hardening) must land **before** venues become community-editable or suggestible. [DEF-48: Authenticating /docs: identity, sessions and CSRF] and Turnstile moved into Beta5 itself on December 12, 2026, because they need its forms. |
 | 2 | Beta1 (Product, Pipeline) | The generated contract rebuilt | A change to `app/schemas.py` regenerates `lib/api-types.ts` and the fixtures. `AGENTS.md` says to keep schema changes in their own early PR so the frontend branches can rebase onto them. Beta1 changes the schema for [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-10: Showing cancelled and postponed shows with their status] and [DEF-16: The display_artists field: artist text as written] (and likely needs a migration). |
 | 3 | Beta3 (Pipeline) | Beta1 and Beta2 first, then new baselines | The fields in Beta1 change the extraction schema and prompt, so the A2.1 and C5 baselines stop being comparable (`arch-initial.md` §11). Beta2's new venues add pages the old baselines never covered. Beta3 therefore takes new baselines **after** Beta1 and Beta2, with labels for every new field and every new venue in `model_eval/labels.py` and entries in `model_eval/scoring.py` (a field the scorer does not count is not measured). Any edit to `labels.py` changes `labels_sha`, so the label work should be batched. This is the reason for the order Ari chose (December 8, 2026: venues before accuracy, so each venue's accuracy work is done once, at the end). |
 | 4 | Beta1 ([DEF-39: The detail-page fetch]) and Beta2 ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages). Beta1 builds that fetch, including First Avenue's times, and Beta2 builds only the iCal part of DEF-30, so Beta2's venues reuse what Beta1 builds (Ari, December 11, 2026). |
 | 5 | Beta3 | Beta2's venues, then the measurement ([DEF-61: The labeled accuracy sample, and the snapshot sampler]) | The labeled sample covers the gate venues (the complex sites Ari picks), so it is built after the venues are added. DEF-61's own trigger names "Beta's venue additions". Beta2 captures each new venue's page while it surveys what the site needs; labeling those captures is Beta3's work. |
 | 6 | Beta2 (Pipeline) | Operations: worker image and cost | [DEF-31: Browser fetching, and a sanctioned route for Midway] needs a Chromium in the worker image ([C8-D2: base image from Playwright] left one out), which changes the image the `Worker image` CI check builds. [DEF-29: Image-based show listings, a third route] adds one vision call per poster to the DeepInfra bill. Confirm both against C8 and `arch-initial.md` §10. |
 | 7 | Beta6 (Admin) | A gate, no sessions | Decided: a simple gate. `apps/admin/` is an untouched template with no v1 role (`arch-initial.md` §7), so what the gate is, and whether the MCP admin server (which `arch-initial.md` §7 says is served over the same service-to-service auth) or the Next.js admin app is the surface, are for Beta6's plan. It does **not** wait on Beta4's sessions. |
-| 8 | Beta6 (Admin) | Beta5's unsettled suggestions and proposed hints | A suggestion the validation agent cannot settle, and a hint waiting for approval ([DEF-11: Visitor corrections to shows, with Turnstile]), need a person, so they belong in the same review queue as [DEF-23: needs_review queue for reconcile's flagged decisions]. Until Beta6, approval is a command or an MCP tool. Confirm that the queue is built once. |
+| 8 | Beta5 (Product) | Beta6's review queue first | A suggestion the validation agent cannot settle, and a hint waiting for approval ([DEF-11: Visitor corrections to shows, with Turnstile]), need a person. With Beta6 built first, they plug into the queue ([DEF-23: needs_review queue for reconcile's flagged decisions]) on day one and the queue is built once. No approval-by-command workaround is needed. |
 | 9 | Beta5 (Product) | An external account | Turnstile needs an account and keys on Vercel and Railway. This is a step only Ari can do. Resend is not needed in Beta (December 12, 2026). |
 | 10 | Beta7 ([DEF-46: Running B6's end-to-end suite against a deployed staging], [DEF-7: Resetting staging's data from production]) | Each other | The e2e suite runs on sample data. If DEF-7 puts production data on staging, the suite's assumptions change. Confirm. |
-| 11 | Beta8 ([DEF-54: American spelling: labeled], [PQR1-10: Comment density and internal plan IDs make the code hard to read]) | A quiet repo | Step C of the spelling change renames identifiers repo-wide, and PQR1-10 touches comments in almost every file. Any branch open at the time conflicts. Run them when no other milestone is mid-flight, ideally combined with Beta3's re-baseline for step C. |
-| 12 | Beta1, Beta2, Beta3, Beta5 | A local session | Anything that calls the model, captures venue pages or runs the evaluation harness cannot run in a cloud session (no model, no route to venue sites). `AGENTS.md` ("Cloud sessions") has the list. The schema, API, reconcile and frontend halves of Beta1 are cloud-suited; extraction, labeling and the measurement in Beta3 are local. In Beta5, the validation agent and the extractor's use of hints are local. |
+| 11 | Beta8 ([DEF-54: American spelling: labeled], [PQR1-10: Comment density and internal plan IDs make the code hard to read]) | A quiet repo | Step C of the spelling change renames identifiers repo-wide, and PQR1-10 touches comments in almost every file. Any branch open at the time conflicts. Beta8 runs early for this reason (December 12, 2026): after Beta7 and before any feature branch, with Ari's outstanding local work pushed first. The renumbering of the milestones is done in the same quiet window. |
+| 12 | Beta1, Beta2, Beta3, Beta5, Beta8 | A local session | Anything that calls the model, captures venue pages or runs the evaluation harness cannot run in a cloud session (no model, no route to venue sites). `AGENTS.md` ("Cloud sessions") has the list. The schema, API, reconcile and frontend halves of Beta1 are cloud-suited; extraction, labeling and the measurement in Beta3 are local. In Beta5, the validation agent and the extractor's use of hints are local. In Beta8, the migration of the old-key results files on Ari's laptop is local. |
 
-## 5. A possible order (proposal, not decided)
+| 13 | Beta7 (tooling) | Before the risky drop | Beta1 to Beta3 are one production drop and carry the largest migration chain, so the CI job that upgrades a populated database and `make promote` ([DEF-8: Automating the promotion and its proofs]) exist first (December 12, 2026). |
+| 14 | Beta9 (analytics) | Before the new UI | Instrumentation is generic (one wrapper or event delegation), so Beta1's and Beta5's new elements are tracked without rework. |
 
-Ari's order for the first three is Beta1, Beta2, Beta3 (December 8, 2026; on December 4 it was accuracy before venues). The rest is mine, built from the dependencies in §4.
+## 5. The order, and the production drops (decided December 12, 2026)
 
-1. **Beta1** first: the fields. Their baselines wait for Beta3 (dependency 3). Its schema change goes in its own early PR (dependency 2). **A caveat:** the GitHub #129 faults (a show removed while still upcoming, a dropped headliner) are in production data now. Waiting for Beta3 is a choice, and a fix for any of them that cannot wait could go through `/resolve-issue` ahead of Beta1.
-2. **Beta2**, the venues, reusing Beta1's detail-page fetch (dependency 4). It starts with a survey of what each new site needs.
-3. **Beta3**, with [DEF-61: The labeled accuracy sample, and the snapshot sampler] first so everything after it can be measured (dependency 5).
-4. **Beta7** in parallel with any of the above, since it is Operations.
-5. **Beta4**, then **Beta5** (dependency 1), then **Beta6**, which only needs its gate (dependency 7).
-6. **Beta8's repo-wide steps** at a boundary where no other milestone is in flight (dependency 11); its smaller findings can go any time.
-7. **Beta9** last, so it measures the finished Beta app (Ari, December 8, 2026). Its service choice can be settled earlier.
+**The principle (Ari):** guardrails before risk. The tooling, the health view, the baseline and a quiet repo come first, so the large change goes into production with them in place. Production is not updated after every milestone: there are three **drops**.
+
+| Order | Milestone | Why here | Drop |
+|---|---|---|---|
+| 1 | **Beta7** release and environment tooling (trimmed) | The hotfix lane and the promotion tooling must exist before the large drop (dependency 13) | **A** |
+| 2 | **Beta8** code quality and conventions, with the whole of DEF-54 | A quiet repo and a small codebase (dependency 11) | A |
+| 3 | **Beta9** usage analytics and Core Web Vitals | A baseline before the new UI, and a decision pulled forward: the privacy stance | A |
+| 4 | **Beta6** run health, review queues and the admin gate (DEF-22 moved out) | Watches the rollout, and is the queue Beta5 plugs into (dependency 8) | A |
+| 5 | **Beta4** hardening for anonymous users | The fetch gate, URL checks, rate limit and referrer policy that the new readers, fields and posters need (dependency 1) | A |
+| 6 | **Beta1** richer listings | Fields first, so accuracy is measured on them; the schema change goes in an early PR (dependency 2) | **B** |
+| 7 | **Beta2** venue coverage | Reuses Beta1's detail-page fetch (dependency 4); starts with a survey (done) | B |
+| 8 | **Beta3** extraction accuracy | Last of the three, so each venue's accuracy is handled once (dependency 3) | B |
+| 9 | **Beta5** show corrections from visitors, and DEF-22 if it stays | Public writes come last, onto a queue, a gate and run health that already exist | **C** |
+
+**What each drop carries.**
+
+- **Drop A** (Beta7, Beta8, Beta9, Beta6, Beta4): additive and behavior-neutral work, plus the admin gate and analytics. Beta7's tooling and Beta8's renames are not production behavior. A short burn-in.
+- **Drop B** (Beta1, Beta2, Beta3): the largest change since go-live: new fields and a migration chain, about 27 new venues and four readers, and the accuracy fixes. Production runs about 31 venues in place of 4 (at go-live a run took about 139 s for 4 venues, about 35 s each, which suggests about 18 minutes for 31; an estimate to re-check). A defined burn-in with a stop condition, watched through Beta6's run health, with Ari's visual checks on the non-gate venues, which Beta3 only assumes accurate.
+- **Drop C** (Beta5): the first anonymous writes, Turnstile, hints, rate limits. The edit mode ships **behind a feature flag** (`docs/dev/environments.md`, "Feature flags"), so the code deploys first and writes switch on after a short burn-in.
+
+**Rules for every drop.**
+
+- **Every migration in a drop is additive**, so the previous drop's code runs on the new schema and a code-only rollback works ([C11-D8: promotion is one pinned fast-forward]). The migration-diff check enforces it.
+- **A drop is one pinned fast-forward** of `production` ("Later promotions" in `c11-go-live.md`). Milestones merge to `main` in order, so the pin is the last commit of the drop's last milestone.
+- **Checklist.** Additive migrations; a rehearsal of the whole migration chain on a copy of production's data (a Neon branch); new secrets and settings staged (Turnstile keys, the browser in the worker image); the cost and cron-window check; the rollback pair for each service; a push clear of the 10:00 UTC run. Drop B also has the one forced detail-page pass ([DEF-39: The detail-page fetch]) and a Lighthouse check of staging against Beta9's baseline.
+- **Hotfix lane (Ari, December 12, 2026).** A branch off `production`, fast-forwarded into `production`, then merged back into `main`. Used by hand until Beta7 builds the tooling. It carries a production bug (the GitHub #129 faults, if a fix cannot wait) or a security patch between drops. Dependabot still merges to `main` and reaches production at the next drop.
+- **Risk accepted in drop B:** the readers run in production without anonymous endpoints, so the only addresses they fetch are venues you chose by hand.
+
+**What "Built" means now.** A milestone is signed off when it is merged to `main` and green on staging. `requirements-master.md` marks a row `Built` for that (it says "in production or staging"). Which drop put a requirement in production is in this table, and `docs/dev/environments.md` ("Current state") and `AGENTS.md` ("Current phase") are updated at every drop.
+
+**Not changed:** the order inside drop B (Beta1, then Beta2, then Beta3) and the dependencies in §4 that still hold.
 
 ## 6. Decisions and open points
+
+**Decided by Ari, December 12, 2026 (build order and drops):**
+
+- **The order** in §5, with three production drops: A (Beta7, Beta8, Beta9, Beta6, Beta4), B (Beta1, Beta2, Beta3) and C (Beta5). This supersedes the December 8 order (Beta1, Beta2, Beta3, then Beta4 to Beta9 in a possible order) and the December 8 note that analytics goes last "so it measures the finished Beta app".
+- **Hotfix lane:** a branch off `production`.
+- **Beta8 does the whole of DEF-54 in one go**, with no re-baseline run for it.
+- **Beta6 is split:** DEF-22 follows Beta3.
+- **Beta7 is trimmed** to the items with proven value first.
+- **An early forced detail-page pass** at drop B, and the edit mode behind a feature flag at drop C.
+- **The milestone numbers are renumbered to match the order**, as the last step of this scoping (a script-checked, mechanical commit). The new numbers: Beta7 becomes Beta1, Beta8 becomes Beta2, Beta9 becomes Beta3, Beta6 becomes Beta4, Beta4 becomes Beta5, Beta1 becomes Beta6, Beta2 becomes Beta7, Beta3 becomes Beta8, Beta5 becomes Beta9. A milestone added later takes a decimal, as the alpha did (A2.1, C6.1).
 
 **Decided by Ari, December 12, 2026:**
 

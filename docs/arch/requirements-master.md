@@ -92,7 +92,7 @@ should survive a change in how it is built.
 
 | State | Means |
 |---|---|
-| `Built` | In production or staging today, and the requirement matches what is built. |
+| `Built` | In production or staging today, and the requirement matches what is built. With Beta's staged production drops, `Built` can mean staging only; the build plan's §5 says which drop put a requirement in production. |
 | `Planned` | Required for a named version, not built. The row names the milestone. |
 | `Deferred` | Wanted, decided to wait. The row cites its `DEF-<n>` in `deferred.md`. |
 | `Superseded` | Replaced by another requirement. The row names it, and the old wording is in the change log. |
@@ -271,7 +271,7 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 |---|---|---|---|---|---|---|
 | SEC-1 | the API limits requests per client | The API limits how often one client can call it, and answers "too many requests" past the limit. | v0.2 | Planned | Beta4 | `arch-initial.md` §5; [DEF-5: Rate limiting, and the unused dependencies] |
 | SEC-2 | fetches go only to public web addresses | Every reader fetches only `http` or `https` addresses that resolve to public addresses, never a private, loopback or link-local one, and caps the size of what it reads. A local file is read only in local mode. This holds for every reader, including the iCal, DICE and browser readers, and for the scan of a suggested venue. | v0.2 | Planned | Beta4 | [PQR1-21: The fetch trusts venue.calendar_url completely]; Ari, December 12, 2026 |
-| SEC-3 | every extracted URL is checked as http or https | Every URL extracted from a venue page, by any reader, is accepted only if it is `http` or `https`. The check is in the extraction schema, so the guarantee does not depend on the frontend. Beta1 applies it to the URL fields it adds. | v0.2 | Planned | Beta4 | [PQR1-22: Prompt injection is accepted by design, with one edge remaining]; Ari, December 12, 2026 |
+| SEC-3 | every extracted URL is checked as http or https | Every URL extracted from a venue page, by any reader, is accepted only if it is `http` or `https`. The check is in the extraction schema, so the guarantee does not depend on the frontend. | v0.2 | Planned | Beta4 | [PQR1-22: Prompt injection is accepted by design, with one edge remaining]; Ari, December 12, 2026 |
 | SEC-4 | list endpoints are bounded | The list parameters have a length cap, and the artist list is paginated. | v0.2 | Planned | Beta4 | [DEF-52: PQR1-5's id-list length cap]; [PQR1-20: List endpoints are unpaginated and sorted in Python] |
 | SEC-5 | the site discloses little to the third-party hosts it links to | A visitor's browser sends third-party hosts, such as the ones that serve hotlinked posters, no referrer, and the site's security headers allow images only from where it means to. | v0.2 | Planned | Beta4 | Ari, December 12, 2026 (hotlinked posters, [SHW-19: poster shown within a size limit]) |
 | SEC-6 | validation runs are limited per show | A suggestion's validation run, which fetches the venue's site and calls the model, is limited per show, with a global daily cap on all such runs. A visitor is also limited in how many suggestions they can submit. | v0.2 | Planned | Beta5 | `arch-initial.md` §7; [DEF-5: Rate limiting, and the unused dependencies]; [LOG-10: identity and limits narrowed to show corrections] |
