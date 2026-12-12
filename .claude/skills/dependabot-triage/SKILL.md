@@ -143,10 +143,13 @@ Anything not listed here still needs Ari's say-so.
 
 **Pre-authorized, no need to ask:**
 
-- Comment `@dependabot rebase` on a Dependabot PR whose base is behind `main`. Type a plain ASCII `@`:
-  a fullwidth `＠` or a defanged mention never reaches Dependabot. **Space the rebase comments out:** wait
-  **5 minutes** between rebase comments, on any PR (Dependabot doesn't pick up a request that arrives too soon
-  after one on another PR), and check the PR's head commit moved before commenting on the next.
+- Comment `@dependabot rebase` on **one** Dependabot PR whose base is behind `main`. Type a plain ASCII `@`:
+  a fullwidth `＠` or a defanged mention never reaches Dependabot.
+  **Only one PR at a time.** Never request rebases on several PRs in one run, and never queue them. Why: every
+  merge to `main` puts the other open PRs behind again, so their rebases would have to be redone, and Dependabot
+  often ignores rebase comments. The only reason to try a second PR is to find out whether Dependabot responds
+  at all. Once one PR's head moves, focus on that PR and stop requesting rebases on the others.
+  **Wait 5 minutes** between requests on the same PR, and check the head commit moved before asking again.
 - **Limit: two rebase requests per PR.** If Dependabot hasn't moved the head after **two** `@dependabot rebase`
   comments (each given its 5 minutes), stop asking. Do not post a third. For a **minor or patch** bump, switch to
   creating our own PR: a branch from current `main` with `uv lock --upgrade-package <name>` (or the `pnpm`
@@ -183,9 +186,9 @@ behaviour that CI cannot exercise): `next`, `react`, `react-dom`, `instructor`, 
 touching `apps/api/uv.lock` and `pnpm-lock.yaml` in the same PR; a PR with a failing or missing check; dismissing
 alerts; editing or force-pushing a Dependabot branch; opening fix branches (those follow `AGENTS.md`).
 
-**How to merge several:** one at a time, newest-risk last. After each merge, re-check the remaining PRs
-(lockfile conflicts are common: two PRs touching the same lockfile need a fresh `@dependabot rebase` on the
-second). Never merge on a green run that was made against an old base.
+**How to merge several:** one at a time, newest-risk last. After each merge, re-check the remaining PRs, but do
+not request rebases on them: they are stale until the PR being worked on is merged or Dependabot responds.
+Never merge on a green run that was made against an old base.
 
 **After acting,** report: what was merged (PR, version change, checks seen), what was rebased or closed, and what
 is held for Ari with the reason. Then re-run steps 1-2 for the new alert count; Dependabot closes alerts only after
