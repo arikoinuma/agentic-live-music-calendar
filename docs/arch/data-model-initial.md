@@ -275,6 +275,8 @@ Append-only. "Every agent action, automatic or manually triggered, is recorded i
 
 ### `contributor`
 
+*Narrowed December 12, 2026 (Beta5): only the anonymous session is built in Beta. The `email` and `email_verified_at` columns wait for [DEF-76: Email identity, verification and contribution history].*
+
 Backs the anonymous-session-first, optional-email identity model in `arch-initial.md` Section 7: "An email is optional at edit time... verification is what unlocks a contribution-history page and a later magic-link login."
 
 | Column | Type | Nullable | Notes |
@@ -286,6 +288,8 @@ Backs the anonymous-session-first, optional-email identity model in `arch-initia
 | `created_at` | Timestamptz | No | |
 
 ### `venue_submission`
+
+*Deferred December 12, 2026: venue suggestions are out of Beta ([DEF-75: Venue suggestions, checked by an agent]).*
 
 "Any user can submit a new venue (name and calendar URL, at minimum)... its own audit trail entries... likely its own review queue."
 
@@ -301,6 +305,8 @@ Backs the anonymous-session-first, optional-email identity model in `arch-initia
 | `created_at` | Timestamptz | No | |
 
 ### `flag`
+
+*Deferred December 12, 2026: visitor flags are out of Beta ([DEF-78: Visitor flags on shows]).*
 
 "Any user can flag a specific show or venue as incorrect; flags accumulate toward triggering a re-fetch and re-extraction of that item, without requiring admin action."
 
@@ -371,6 +377,36 @@ the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 | `audit_outcome` | `inserted`, `updated`, `removed`, `no_op`, `escalated` | `audit_log.outcome` |
 | `entity_type` | `venue`, `artist`, `show`, `event` | `audit_log.entity_type`, `flag.entity_type` (subset: `venue`, `show`) |
 | `submission_status` | `pending`, `accepted`, `invalid` | `venue_submission.status` |
+
+### Beta5 additions (planned, not built; December 12, 2026)
+
+Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Three additions.
+
+**`show_suggestion`** holds a visitor's correction until it is validated. It has typed header columns and one JSONB of the changed fields, not a copy of the `show` table: every field added to `show` would otherwise need a migration here too, a null could not tell "unchanged" from "cleared", and a suggestion is short-lived (the `show` table and `audit_log` hold the truth afterwards).
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | Integer | PK | |
+| `show_id` | Integer, FK → `show.id` | No | |
+| `contributor_id` | Integer, FK → `contributor.id` | No | The anonymous session that made it. |
+| `status` | Enum (`pending`, `confirmed`, `rejected`, `unsettled`, `stale`) | No, default `pending` | `unsettled` is the page neither confirming nor contradicting; `stale` is the show having changed since `base_values` was taken. |
+| `changes` | JSONB | No | Only the changed fields, `{field: new value}`, and the lineup as a list. Its shape is checked on write by the same Pydantic model that validates an extracted show; a field present with a null means "cleared". |
+| `base_values` | JSONB | No | The same fields as they were when the suggestion was made, to show a diff and to detect `stale`. |
+| `run_id` | Integer, FK → `agent_run.id` | Yes | The validation run. |
+| `created_at`, `validated_at` | Timestamptz | `validated_at` yes | |
+
+**`extraction_hint`** holds a per-venue note for the extractor.
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | Integer | PK | |
+| `venue_id` | Integer, FK → `venue.id` | No | |
+| `text` | Text | No | Written by the validation agent, never copied from visitor text. |
+| `status` | Enum (`proposed`, `approved`, `disabled`) | No, default `proposed` | The extractor uses only `approved` hints. `disabled` keeps the row. |
+| `source_suggestion_id` | Integer, FK → `show_suggestion.id` | No | Where the hint came from. |
+| `created_at` | Timestamptz | No | |
+
+**`artist.status`** (`active`, `assumed_invalid`; default `active`) is a new column. An artist replaced by a confirmed correction, whose only show that was, is marked `assumed_invalid` and hidden; it is never deleted. An artist a person has filled in is never marked. A separate rule hides any artist with no valid show in the metro ([Req-ART-11: an artist is listed only with a valid show in the metro]); the stub state ([Req-ART-7: unenriched artist stubs and merging duplicates]) could share this column.
 
 ---
 

@@ -103,6 +103,16 @@ command that reads it (`FLAG_WORKER_SCHEDULED_RUNS=true make worker`), never for
 them; adding one is in `docs/dev/environments.md` "Feature flags". Do not hand-edit `apps/calendar/lib/flag-registry.ts`
 (`make types` generates it). Plan: `docs/dev/implementations/alpha/c3.1-feature-flags.md`.
 
+## Venue hints (planned for Beta5)
+
+Nothing here is built yet. When Beta5 builds hints (`docs/dev/beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]):
+
+- **A hint is data, never code or configuration.** It lives in `extraction_hint` and reaches the model only through the extraction prompt's labeled hints block. Don't read hints from a file or an environment variable.
+- **Only `approved` hints are used.** A `proposed` or `disabled` hint never enters a prompt.
+- **A hint is written by the validation agent from what it verified.** Visitor text never goes into a hint or a prompt directly ([PQR1-22: Prompt injection is accepted by design, with one edge remaining]).
+- **Every extraction run records the ids of the hints it used** in its audit row.
+- **The evaluation harness runs with hints off by default**, so gate runs measure the model (`docs/dev/evaluating-model-performance.md`).
+
 ## Database and migrations
 
 - Alembic already uses the async template. Naming follows the style guide and
