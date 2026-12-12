@@ -36,8 +36,8 @@ A workstream is not a requirement **capability** (`requirements-master.md`, "Cap
 | Beta2 | Venue coverage | Pipeline, with Operations | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route], [DEF-71: A reader for DICE venue pages], [DEF-72: Calendar pages that overrun the model's output limit] |
 | Beta3 | Extraction accuracy | Pipeline | [DEF-67: The accuracy standard is not met], [DEF-61: The labeled accuracy sample, and the snapshot sampler], [DEF-38: Revisiting confidence-based routing], [DEF-35: A2.1's remaining explorations] |
 | Beta4 | Hardening for anonymous users | Platform | [DEF-5: Rate limiting, and the unused dependencies], [DEF-52: PQR1-5's id-list length cap], [DEF-51: Review findings that belong before anonymous users] (part: [PQR1-20: List endpoints are unpaginated and sorted in Python], [PQR1-21: The fetch trusts venue.calendar_url completely], [PQR1-22: Prompt injection is accepted by design, with one edge remaining]) |
-| Beta5 | Show corrections from visitors | Product, with Platform | [DEF-11: Visitor corrections to shows, with Turnstile], [DEF-48: Authenticating /docs: identity, sessions and CSRF] |
-| Beta6 | Run health and review queues | Admin | [DEF-21: Production run-health monitoring in the admin app], [DEF-22: Review flag and surface for uncertain act splits], [DEF-23: needs_review queue for reconcile's flagged decisions] |
+| Beta5 | Show corrections from visitors | Product, with Platform | [DEF-11: Visitor corrections to shows, with Turnstile], [DEF-48: Authenticating /docs: identity, sessions and CSRF], [DEF-22: Review flag and surface for uncertain act splits] |
+| Beta6 | Run health and review queues | Admin | [DEF-21: Production run-health monitoring in the admin app], [DEF-23: needs_review queue for reconcile's flagged decisions] |
 | Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], [DEF-1: Lifespan startup failure on a Railway deploy (unverified)], [DEF-46: Running B6's end-to-end suite against a deployed staging] |
 | Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), [DEF-54: American spelling: labeled] |
 | Beta9 | Usage analytics and Core Web Vitals | Operations | None from the deferred register: new features (Ari, December 8 and 11, 2026) |
@@ -424,7 +424,7 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 #### DEF-22 — A review flag and surface for uncertain act splits
 
-**Moved out of this milestone (December 12, 2026).** It changes the act splitter, which Beta1's per-act times ([DEF-33: Per-act start times on the title-split route]) and Beta3 also change, so it follows Beta3. Its home is open: the show-corrections milestone, or deferred (Ari's question, December 12, 2026: not to be confused with visitor flags, [DEF-78: Visitor flags on shows], which are deferred).
+**Moved out of this milestone (December 12, 2026).** It changes the act splitter, which Beta1's per-act times ([DEF-33: Per-act start times on the title-split route]) and Beta3 also change, so it follows Beta3. **Its home is Beta5, the show-corrections milestone, the last drop (Ari, December 12, 2026).** It has the same job as the corrections flow, getting an uncertain extraction to a person, and it uses the review queue that Beta6 builds first. It is not the visitor flag, [DEF-78: Visitor flags on shows], which stays deferred.
 
 **Gloss:** Review flag and surface for uncertain act splits
 *Source: `arch-initial.md` §11 (added November 5, 2026, Ari; deferred out of C6); `c6-hosted-inference.md` log round 7; `c7-pipeline-eval.md`.*
@@ -567,7 +567,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 | 6 | **Beta1** richer listings | Fields first, so accuracy is measured on them; the schema change goes in an early PR (dependency 2) | **B** |
 | 7 | **Beta2** venue coverage | Reuses Beta1's detail-page fetch (dependency 4); starts with a survey (done) | B |
 | 8 | **Beta3** extraction accuracy | Last of the three, so each venue's accuracy is handled once (dependency 3) | B |
-| 9 | **Beta5** show corrections from visitors, and DEF-22 if it stays | Public writes come last, onto a queue, a gate and run health that already exist | **C** |
+| 9 | **Beta5** show corrections from visitors, with DEF-22 | Public writes come last, onto a queue, a gate and run health that already exist | **C** |
 
 **What each drop carries.**
 
@@ -594,7 +594,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 - **The order** in §5, with three production drops: A (Beta7, Beta8, Beta9, Beta6, Beta4), B (Beta1, Beta2, Beta3) and C (Beta5). This supersedes the December 8 order (Beta1, Beta2, Beta3, then Beta4 to Beta9 in a possible order) and the December 8 note that analytics goes last "so it measures the finished Beta app".
 - **Hotfix lane:** a branch off `production`.
 - **Beta8 does the whole of DEF-54 in one go**, with no re-baseline run for it.
-- **Beta6 is split:** DEF-22 follows Beta3.
+- **Beta6 is split:** DEF-22 follows Beta3, and lands in Beta5 (the last drop), confirmed by Ari the same day.
 - **Beta7 is trimmed** to the items with proven value first.
 - **An early forced detail-page pass** at drop B, and the edit mode behind a feature flag at drop C.
 - **The milestone numbers are renumbered to match the order**, as the last step of this scoping (a script-checked, mechanical commit). The new numbers: Beta7 becomes Beta1, Beta8 becomes Beta2, Beta9 becomes Beta3, Beta6 becomes Beta4, Beta4 becomes Beta5, Beta1 becomes Beta6, Beta2 becomes Beta7, Beta3 becomes Beta8, Beta5 becomes Beta9. A milestone added later takes a decimal, as the alpha did (A2.1, C6.1).
