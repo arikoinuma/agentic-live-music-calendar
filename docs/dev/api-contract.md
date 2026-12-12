@@ -36,7 +36,7 @@ Listed here as the agreed surface; each lands with its milestone. All routes exi
 | GET | `/venues/{id}` | `VenueDetail` | `/venue/[id]` | A-track; DB-backed in C2 |
 | GET | `/artists` | `ArtistListResponse` | `/artists`, and the calendar's artist filter | A-track; DB-backed in C2 |
 | GET | `/artists/{id}` | `ArtistDetail` | `/artist/[id]` | A-track; DB-backed in C2 |
-| POST | `/shows/{id}/suggestions` | `SuggestionResponse` | A show page's edit mode (Beta5, planned: carries a Turnstile token; stores a suggestion and changes nothing) | Beta5 |
+| POST | `/shows/{id}/suggestions` | `SuggestionResponse` | A show page's edit mode (Beta9, planned: carries a Turnstile token; stores a suggestion and changes nothing) | Beta9 |
 | GET | `/calendar/months` | `CalendarMonthsResponse` | The month dropdown | A-track; DB-backed in C2 |
 | GET | `/metro` | `MetroSummary` | The root layout: footer metro name and the `description` metadata; the proxy's host check and the canonical URLs read its `slug` ([C4-D3: metro slug column rules], `C4-D4`) | B2 (DB-backed since C2; `slug` since C4) |
 
@@ -54,7 +54,7 @@ none, so the echoed range is always valid. `upcoming=false` is the same as leavi
 
 **Pagination.** None. One metro has tens of venues and hundreds of artists, and a four-week window has a bounded number of shows. The envelope shapes leave room to add it without a breaking change — see below.
 
-**Beta5 changes (planned, December 12, 2026).** (1) Show responses gain `updated_at`, which the browser compares with the time it saved a pending suggestion ([Req-CMT-6: the submitter sees their own suggestion at once]); it is a contract change, so it goes in the early schema PR. (2) `/artists` lists only artists with at least one valid show (not cancelled, postponed or removed, past or future) at a venue in the metro, and `/artists/{id}` answers 404 for any other, including one marked assumed invalid ([Req-ART-11: an artist is listed only with a valid show in the metro]). (3) The suggestion endpoint above, which returns the stored suggestion so the browser can overlay it.
+**Beta9 changes (planned, December 12, 2026).** (1) Show responses gain `updated_at`, which the browser compares with the time it saved a pending suggestion ([Req-CMT-6: the submitter sees their own suggestion at once]); it is a contract change, so it goes in the early schema PR. (2) `/artists` lists only artists with at least one valid show (not cancelled, postponed or removed, past or future) at a venue in the metro, and `/artists/{id}` answers 404 for any other, including one marked assumed invalid ([Req-ART-11: an artist is listed only with a valid show in the metro]). (3) The suggestion endpoint above, which returns the stored suggestion so the browser can overlay it.
 
 **Soft-deleted shows.** `status = 'removed'` rows never appear in read responses: not in `/shows` or `/calendar/months`, and `/shows/{id}` answers 404 for one. The status column exists for the audit trail and for reconcile, not for the reader. (Showing cancelled and postponed shows with their status is deferred, `arch-initial.md` §11.)
 

@@ -53,7 +53,7 @@ The order to run things in, and how to read a report, is `docs/dev/evaluating-mo
 - **`labels_sha` is a hash of the whole of `labels.py`**, comments included, and every results file and committed baseline records it. Editing that file, even a comment, makes the next run look incomparable with the baselines. See `docs/dev/notes.md`.
 - **Two stored names are older than this layout**: the key `"fixture"` in results files and the committed baselines (it names a captured page), and `"labelled"` (the count of labeled shows). They stay, so old files still load. The spelling follow-up is deferred: `docs/arch/arch-initial.md` §11.
 - **One run at a time.** A run drops and recreates `calendar_eval`; a second run started meanwhile wipes the first one's.
-- **Hints are off in an evaluation run by default (from Beta5).** A per-venue hint changes the prompt, so a run with hints is not comparable with one without. The results file records which hints a run used ([Req-EXT-27: every hint is traceable and can be switched off]).
+- **Hints are off in an evaluation run by default (from Beta9).** A per-venue hint changes the prompt, so a run with hints is not comparable with one without. The results file records which hints a run used ([Req-EXT-27: every hint is traceable and can be switched off]).
 - **Held-out pages are untouched** until C6 scores them once, after its changes are frozen.
 
 ## Where the reasoning is

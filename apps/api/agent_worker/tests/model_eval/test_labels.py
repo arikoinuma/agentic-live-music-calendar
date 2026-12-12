@@ -139,8 +139,8 @@ UNLABELLED_ON_PURPOSE: set[str] = {
     "zhora-2026-10-10.html",  # Zhora is JS driven site
 }
 
-# Beta2's venue survey captured every venue on its list to see which reader each one needs, not to score it
-# (docs/dev/implementations/beta/beta2-add-venues.md, "Not in the survey"). Beta3 labels the accuracy-gate pages;
+# Beta7's venue survey captured every venue on its list to see which reader each one needs, not to score it
+# (docs/dev/implementations/beta/beta7-add-venues.md, "Not in the survey"). Beta8 labels the accuracy-gate pages;
 # take a key out of this list when its December 8 page gets a label.
 _BETA2_SURVEY = [
     "331",

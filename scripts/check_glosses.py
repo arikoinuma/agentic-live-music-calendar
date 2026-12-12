@@ -35,7 +35,7 @@ SCOPE_RULES = [
     (r"implementations/alpha/a(\d+(?:\.\d+)?)-", lambda m: "A" + m.group(1)),
     (r"implementations/alpha/b(\d+)-", lambda m: "B" + m.group(1)),
     (r"implementations/alpha/c(\d+(?:\.\d+)?)-", lambda m: "C" + m.group(1)),
-    # A Beta milestone plan scopes its own designations by its milestone, as the alpha plans do: Beta2-D1.
+    # A Beta milestone plan scopes its own designations by its milestone, as the alpha plans do: Beta7-D1.
     (r"implementations/beta/beta(\d+)-", lambda m: "Beta" + m.group(1)),
     (r"alpha-build-plan\.md$", lambda m: "v0.1"),
     (r"alpha-deployment-plan\.md$", lambda m: "Dep"),

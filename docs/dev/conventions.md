@@ -19,7 +19,7 @@ carries that defining document's scope.
 | `v0.1` | `docs/dev/alpha-build-plan.md` (v0.1 is the alpha; the plan's header says so) |
 | `Dep` | `docs/dev/alpha-deployment-plan.md` (its plan-level decisions, `Dep-D1`; each C milestone in it gets its own scope when planned) |
 | `Beta` | `docs/dev/beta-build-plan.md` (its plan-level decisions, `Beta-D1`; each `Beta<n>` milestone in it gets its own scope when planned) |
-| `Beta2` | `docs/dev/implementations/beta/beta2-add-venues.md` |
+| `Beta7` | `docs/dev/implementations/beta/beta7-add-venues.md` |
 | `A1` | `docs/dev/implementations/alpha/a1-data-layer.md` |
 | `A2` | `docs/dev/implementations/alpha/a2-extraction-schema.md` |
 | `A2.1` | `docs/dev/implementations/alpha/a2.1-extraction-reliability.md` |
@@ -52,7 +52,7 @@ carries that defining document's scope.
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
 | `Req` | `docs/arch/requirements-master.md`, the current requirements (`Req-CAL-3`); its change-log rows are `Req-LOG-<n>`. `requirements-initial.md` is frozen and defines no IDs. Its capability codes are the table in that document |
 
-Beta milestones are numbered `Beta1`, `Beta2`, … so `Beta-D1` is a plan-level decision and `Beta1-D1` is milestone 1's. They are not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
+Beta milestones are numbered `Beta1`, `Beta2`, … so `Beta-D1` is a plan-level decision and `Beta1-D1` is milestone 1's. **The numbers follow the build order** (Ari, December 12, 2026): a milestone's number says when it is built, so a reader never has to look up whether `Beta6` comes before `Beta4`. A milestone added later takes a decimal, as the alpha did (`A2.1`, `C6.1`): `Beta4.1` is built after `Beta4` and before `Beta5`. A reorder renumbers everything in one mechanical commit, and the build plan's §2 "Formerly" column keeps the old number for anyone who meets it in an older record. They are not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
 
 Future milestones use their own IDs (`B6`, `C2`, …) the same way. A code quality review in `docs/dev/review/` takes
 `PQR<round>` as its scope, and numbers its findings `PQR<round>-<n>` with no letter (`PQR1-4`), so a later review

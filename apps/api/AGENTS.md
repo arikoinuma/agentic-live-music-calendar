@@ -103,9 +103,9 @@ command that reads it (`FLAG_WORKER_SCHEDULED_RUNS=true make worker`), never for
 them; adding one is in `docs/dev/environments.md` "Feature flags". Do not hand-edit `apps/calendar/lib/flag-registry.ts`
 (`make types` generates it). Plan: `docs/dev/implementations/alpha/c3.1-feature-flags.md`.
 
-## Venue hints (planned for Beta5)
+## Venue hints (planned for Beta9)
 
-Nothing here is built yet. When Beta5 builds hints (`docs/dev/beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]):
+Nothing here is built yet. When Beta9 builds hints (`docs/dev/beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]):
 
 - **A hint is data, never code or configuration.** It lives in `extraction_hint` and reaches the model only through the extraction prompt's labeled hints block. Don't read hints from a file or an environment variable.
 - **Only `approved` hints are used.** A `proposed` or `disabled` hint never enters a prompt.

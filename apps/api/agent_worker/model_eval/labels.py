@@ -102,7 +102,7 @@ VENUE_FACTS: dict[str, VenueFacts] = {
     "midway": VenueFacts(
         "The Midway Saloon",
         "https://www.themidwaysaloon.com/events",
-        blocked="listings drawn client-side by the site's Popmenu script (an HTTP 403 bot challenge until the Beta2 survey)",
+        blocked="listings drawn client-side by the site's Popmenu script (an HTTP 403 bot challenge until the Beta7 survey)",
     ),
     "seventh_st_entry": VenueFacts("7th St Entry", "https://first-avenue.com/shows/?venues=59161"),
     "mortimers": VenueFacts("Mortimer's", "https://www.mortimerscalendar.com/"),
@@ -123,7 +123,7 @@ VENUE_FACTS: dict[str, VenueFacts] = {
         "https://www.cloudlandtheater.com/",
         blocked="show details are in poster images; image route deferred (arch-initial.md §11)",
     ),
-    # The Beta2 survey found the whole calendar in the plain fetch, so 331 is no longer marked blocked.
+    # The Beta7 survey found the whole calendar in the plain fetch, so 331 is no longer marked blocked.
     "331": VenueFacts("331 Club", "https://331club.com/"),
     "hook_ladder": VenueFacts(
         "The Hook & Ladder",
@@ -137,8 +137,8 @@ VENUE_FACTS: dict[str, VenueFacts] = {
     ),
     "dakota": VenueFacts("Dakota", "https://www.dakotacooks.com/events/"),
     "icehouse": VenueFacts("Icehouse", "https://www.icehousempls.com/shows/"),
-    # The rest of Beta2's venue list, registered for the survey
-    # (docs/dev/implementations/beta/beta2-add-venues.md, "Per venue" step 1).
+    # The rest of Beta7's venue list, registered for the survey
+    # (docs/dev/implementations/beta/beta7-add-venues.md, "Per venue" step 1).
     "fine_line": VenueFacts("Fine Line Cafe", "https://first-avenue.com/shows/?venues=26148"),
     "first_avenue": VenueFacts("First Avenue", "https://first-avenue.com/shows/"),
     "schooner": VenueFacts(

@@ -45,7 +45,7 @@ approach — most "what should we do about X" questions have an answer with reas
 | How was a review finding, GitHub issue or reported bug resolved? (one record per `/resolve-issue` run) | `docs/dev/issues/` (rules and template in its `README.md`) |
 | What did a code quality review find, and which findings are resolved? | `docs/dev/review/` (each doc ends with a Resolution tracker) |
 | What does a designation like `A2.1-D5` or `v0.1-G6` mean, and how do I write one? | `docs/dev/conventions.md` |
-| How do I survey what each new Beta2 venue's site needs, and where do the results go? | `docs/dev/implementations/beta/beta2-add-venues.md` |
+| How do I survey what each new Beta7 venue's site needs, and where do the results go? | `docs/dev/implementations/beta/beta7-add-venues.md` |
 | How do I add a venue, or a new capture, to the hand-labelled evaluation pool (and mark pages held out)? | `docs/dev/adding-eval-venues.md` |
 | How do I measure the model and the pipeline, read the results, and compare runs (local now, hosted in C6)? | `docs/dev/evaluating-model-performance.md` |
 | Which code runs on every fetch, and which only measures a model? What is in `agent_worker/model_eval/`? | `apps/api/agent_worker/model_eval/README.md` |
@@ -127,8 +127,8 @@ mypy, pytest) and is not in the pipeline.
 
 ## Current phase
 
-**Beta is being built.** Its plan is `docs/dev/beta-build-plan.md` (a draft so far: the scope, milestones Beta1 to
-Beta9 and their dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
+**Beta is being built.** Its plan is `docs/dev/beta-build-plan.md` (a draft so far: the scope, milestones Beta6 to
+Beta3 and their dependencies, with no approved milestone plan yet, so each milestone still needs its own plan file in
 `docs/dev/implementations/` before any code), and its scope came from the deferred register, `docs/dev/deferred.md`.
 
 Production is public at `msp.pebblebeats.com` and its worker runs daily at 10:00 UTC. Merging to `main` deploys
@@ -232,7 +232,7 @@ the reviewer can check that the gaps are the right ones.
 
 Before non-trivial implementation work (any milestone in the build plan), **do not start
 coding from a plan that only exists in a chat or a scratch file.** The plan file,
-`docs/dev/implementations/<phase>/<milestone>-<slug>.md` (e.g. `alpha/a1-data-layer.md`, `beta/beta2-add-venues.md`; the phase folder is `alpha` or `beta`), is also **the only
+`docs/dev/implementations/<phase>/<milestone>-<slug>.md` (e.g. `alpha/a1-data-layer.md`, `beta/beta7-add-venues.md`; the phase folder is `alpha` or `beta`), is also **the only
 channel between author and reviewer**: each one reads the file, does its part, writes the result
 into the file, updates the header `Status`, and stops. Ari's prompts can then be one line ("review
 `b2-…md`", "resolve the review in `b2-…md`") with nothing pasted between models.

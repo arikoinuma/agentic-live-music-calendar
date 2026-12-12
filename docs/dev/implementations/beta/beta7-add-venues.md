@@ -1,16 +1,16 @@
-# Beta2 — Add venues
+# Beta7 — Add venues
 
-**Status:** Survey run on December 8, 2026, and Ari has decided which readers Beta2 builds ("Decisions for Ari" below). The held-out pages are chosen (decision 5). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta2`, because what gets built depends on what the survey finds.
+**Status:** Survey run on December 8, 2026, and Ari has decided which readers Beta7 builds ("Decisions for Ari" below). The held-out pages are chosen (decision 5). Plan not yet written. This file holds the venue list, the survey procedure and the survey's results. The milestone plan proper (context, test approach, steps, critical files, verification) is written after the survey, with `/plan-milestone Beta7`, because what gets built depends on what the survey finds.
 **Date:** December 8, 2026
 **Author model:** Claude Sonnet 5.5 (venue list, survey procedure and survey)
 **Reviewer model:** none yet
-**Spec:** `docs/dev/beta-build-plan.md`, "Beta2 — Venue coverage"; `docs/arch/requirements-master.md` ([Req-VEN-8: venues chosen by the operator], [Req-VEN-9: a venue needs a website with a calendar page], [Req-VEN-10: the calendar covers the metro's selected venues], [Req-VEN-11: a venue with no readable calendar is still listed])
+**Spec:** `docs/dev/beta-build-plan.md`, "Beta7 — Venue coverage"; `docs/arch/requirements-master.md` ([Req-VEN-8: venues chosen by the operator], [Req-VEN-9: a venue needs a website with a calendar page], [Req-VEN-10: the calendar covers the metro's selected venues], [Req-VEN-11: a venue with no readable calendar is still listed])
 
 The survey runs in a **local session**, because it needs a route to the venue websites and, for step 6, Ollama. A cloud session has neither (`AGENTS.md`, "Cloud sessions").
 
 ## The venue list
 
-The venues to add. The category column now says what the survey found on each site (it was first a guess from Ari's notes); the Notes column is still Ari's. The categories named in the rest of this paragraph are the original guesses. The accuracy-gate column is Ari's choice (December 8, 2026): one or two sites from each category are checked for accuracy in Beta3, and the rest are assumed accurate enough. First Avenue's three venues are covered by 7th St Entry, which the alpha already reads. Two categories have no gate venue, old plain HTML and mixed content: Ari treats the old plain-HTML sites as lower-tier, and left Padraigs off the accuracy check for now (December 8, 2026), so the only mixed-content site is not gated.
+The venues to add. The category column now says what the survey found on each site (it was first a guess from Ari's notes); the Notes column is still Ari's. The categories named in the rest of this paragraph are the original guesses. The accuracy-gate column is Ari's choice (December 8, 2026): one or two sites from each category are checked for accuracy in Beta8, and the rest are assumed accurate enough. First Avenue's three venues are covered by 7th St Entry, which the alpha already reads. Two categories have no gate venue, old plain HTML and mixed content: Ari treats the old plain-HTML sites as lower-tier, and left Padraigs off the accuracy check for now (December 8, 2026), so the only mixed-content site is not gated.
 
 
 | Venue                             | Category (from the survey)             | Accuracy gate           | Website                                   | Calendar URL                                        | Notes                                                                                                                           |
@@ -54,10 +54,10 @@ For each venue, one verdict:
 | Verdict | Meaning | What happens next |
 |---|---|---|
 | **Readable now** | The pipeline as it stands (plain GET, then the model route or a structured source) extracts the shows. | Add the venue to `app/db/seed.py` and move on. |
-| **Readable after `<item>`** | A named reader is missing. `<item>` is a deferred item ([DEF-29: Image-based show listings, a third route], [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway]) or a new one. | The reader is built in Beta2, once, and every venue that needs it benefits. |
+| **Readable after `<item>`** | A named reader is missing. `<item>` is a deferred item ([DEF-29: Image-based show listings, a third route], [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway]) or a new one. | The reader is built in Beta7, once, and every venue that needs it benefits. |
 | **Not readable** | A reasonable effort found no route. | Ari decides: the venue stays on the venues list with a note, and none of its shows reach the calendar ([Req-VEN-11: a venue with no readable calendar is still listed]). |
 
-The survey does **not** judge accuracy. Accuracy work waits for Beta3, and only the gate venues in the build plan's list are checked there.
+The survey does **not** judge accuracy. Accuracy work waits for Beta8, and only the gate venues in the build plan's list are checked there.
 
 ## Before you start
 
@@ -81,7 +81,7 @@ Work through the list in the build plan, one venue at a time. Start with one ven
 
 ### Held-out pages
 
-Ari decides which gate pages are held out **after the survey** (December 8, 2026). **He chose four on December 11, 2026 (decision 5 below); the model may now run on the other gate venues' captures, though the new readers make that of little use.** The eval harness asks that the choice be made before any model has run on the page (`docs/dev/adding-eval-venues.md`, step 5: choosing afterwards defeats the purpose). So the survey must not run the model on a gate venue's capture. For those 11 venues, decide the verdict from steps 1 to 5 alone (the page text, the structure and the detail pages), and mark it "model route not tried (gate venue)". Beta3 confirms them under the harness. The other venues, and 7th St Entry's family, may use step 6 freely.
+Ari decides which gate pages are held out **after the survey** (December 8, 2026). **He chose four on December 11, 2026 (decision 5 below); the model may now run on the other gate venues' captures, though the new readers make that of little use.** The eval harness asks that the choice be made before any model has run on the page (`docs/dev/adding-eval-venues.md`, step 5: choosing afterwards defeats the purpose). So the survey must not run the model on a gate venue's capture. For those 11 venues, decide the verdict from steps 1 to 5 alone (the page text, the structure and the detail pages), and mark it "model route not tried (gate venue)". Beta8 confirms them under the harness. The other venues, and 7th St Entry's family, may use step 6 freely.
 
 ### What to look for, by the categories in the list
 
@@ -192,13 +192,13 @@ Fill one row per venue as the survey goes. The columns:
 - **Dubliner and Berlin failed the trial** with `IncompleteOutputException`, and failed the same way on a second run made to keep the cut-off answer. Each used all 16,000 output tokens (`RequestOptions.max_tokens`) after writing 49 and 44 listings. Those answers are only about 21,000 and 15,000 characters, fewer than 16,000 tokens should give, so something else used part of the limit. The survey did not find out what.
 - Step 6 was also not run for the 8 non-gate venues whose capture holds no listings (Schooner, Bunker's, Uptown Arthouse, Underground, Midway, Blues Saloon, Crooners, Aster): there was nothing for the model to read.
 - Ginkgo's November 4 page is held out. The trial ran on the new December 8 capture, which is a different page that may repeat some of its shows.
-- The new captures are listed in `UNLABELLED_ON_PURPOSE` (`agent_worker/tests/model_eval/test_labels.py`) until Beta3 labels the gate pages. `VENUE_FACTS` also records the feeds found and which pages a plain fetch cannot read.
+- The new captures are listed in `UNLABELLED_ON_PURPOSE` (`agent_worker/tests/model_eval/test_labels.py`) until Beta8 labels the gate pages. `VENUE_FACTS` also records the feeds found and which pages a plain fetch cannot read.
 
 ## After the survey
 
-1. **Summarize by reader.** Group the venues by the reader they need. Each reader becomes an item in Beta2's plan, with the number of venues it unlocks, so the cost can be weighed against the coverage. A reader that unlocks one low-tier venue is a candidate for "Not readable, for now".
+1. **Summarize by reader.** Group the venues by the reader they need. Each reader becomes an item in Beta7's plan, with the number of venues it unlocks, so the cost can be weighed against the coverage. A reader that unlocks one low-tier venue is a candidate for "Not readable, for now".
 2. **Raise the decisions that are Ari's:** which readers are worth building, and which venues stay listed without a calendar.
-3. **Update the build plan** (the list's category column, and the Beta2 section's items) and `docs/dev/deferred.md` if a reader is new. Write the milestone plan for Beta2 (`docs/dev/implementations/`) from the summary, as `AGENTS.md` requires before any code.
+3. **Update the build plan** (the list's category column, and the Beta7 section's items) and `docs/dev/deferred.md` if a reader is new. Write the milestone plan for Beta7 (`docs/dev/implementations/`) from the summary, as `AGENTS.md` requires before any code.
 4. **Note anything non-obvious** in `docs/dev/notes.md`.
 
 ### Survey summary (December 8, 2026)
@@ -234,8 +234,8 @@ Fill one row per venue as the survey goes. The columns:
 
 ### Decisions for Ari
 
-1. **Build the iCal reader?** **Decided: yes (Ari, December 8, 2026).** Beta2 builds it for Bunker's, Driftwood and Uptown Arthouse; Padraigs and MetroNOME can use their feeds through it too.
-2. **May the worker read a venue's DICE page** instead of the venue's own site? **Decided: yes (Ari, December 8, 2026).** So Beta2 builds the DICE venue-page reader, for Cloudland, Zhora Darling and Underground (two pages, one per room). Checked the same day:
+1. **Build the iCal reader?** **Decided: yes (Ari, December 8, 2026).** Beta7 builds it for Bunker's, Driftwood and Uptown Arthouse; Padraigs and MetroNOME can use their feeds through it too.
+2. **May the worker read a venue's DICE page** instead of the venue's own site? **Decided: yes (Ari, December 8, 2026).** So Beta7 builds the DICE venue-page reader, for Cloudland, Zhora Darling and Underground (two pages, one per room). Checked the same day:
    - `https://dice.fm/robots.txt` allows every path to a general user agent, which the worker's is. It signals `search=yes, ai-train=no, use=reference` and says nothing about `ai-input`; it blocks named AI crawlers. The structured route still sends event titles to the model to split out the acts.
    - **DICE's terms of use were not read.** The page the venue pages link to is behind a bot check, which was not worked around: <https://dicefm.zendesk.com/hc/sections/4412940081425-Terms-of-Use>.
 3. **Green Room, Crooners, Aster, Midway: single-venue readers, a browser, or no calendar?** **Decided: one browser fetch for all four (Ari, December 8, 2026).**
@@ -244,10 +244,10 @@ Fill one row per venue as the survey goes. The columns:
    - **The pool is finite.** Each venue tuned on after being scored is burned, and there are no unlimited venues to replace it. All four are added to the production list at the end of Beta, so they are burned by then. Their held-out score is a single reading, taken once before that.
    - **The catch-all idea.** Ari expects a browser-screenshot reader to be a general fallback ("that's sort of what I had in mind when we started"), so a new venue would mean tweaking the engine, not holding pages back. If that reader is built, a held-out page is also how to test whether it generalizes.
 
-The build plan's Beta2 section and `docs/dev/deferred.md` carry these decisions. Next: `/plan-milestone Beta2`.
+The build plan's Beta7 section and `docs/dev/deferred.md` carry these decisions. Next: `/plan-milestone Beta7`.
 
 ## Not in the survey
 
 - Adding the venues to `app/db/seed.py`: that follows the verdict, and `Dep-D16` governs the one venue list.
-- Labeling pages: Beta3 does that, for the gate venues only ([DEF-61: The labeled accuracy sample, and the snapshot sampler]). The captures taken here are the starting material.
+- Labeling pages: Beta8 does that, for the gate venues only ([DEF-61: The labeled accuracy sample, and the snapshot sampler]). The captures taken here are the starting material.
 - Building any reader.

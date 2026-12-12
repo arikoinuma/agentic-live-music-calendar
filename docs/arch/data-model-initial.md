@@ -275,7 +275,7 @@ Append-only. "Every agent action, automatic or manually triggered, is recorded i
 
 ### `contributor`
 
-*Narrowed December 12, 2026 (Beta5): only the anonymous session is built in Beta. The `email` and `email_verified_at` columns wait for [DEF-76: Email identity, verification and contribution history].*
+*Narrowed December 12, 2026 (Beta9): only the anonymous session is built in Beta. The `email` and `email_verified_at` columns wait for [DEF-76: Email identity, verification and contribution history].*
 
 Backs the anonymous-session-first, optional-email identity model in `arch-initial.md` Section 7: "An email is optional at edit time... verification is what unlocks a contribution-history page and a later magic-link login."
 
@@ -378,7 +378,7 @@ the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 | `entity_type` | `venue`, `artist`, `show`, `event` | `audit_log.entity_type`, `flag.entity_type` (subset: `venue`, `show`) |
 | `submission_status` | `pending`, `accepted`, `invalid` | `venue_submission.status` |
 
-### Beta5 additions (planned, not built; December 12, 2026)
+### Beta9 additions (planned, not built; December 12, 2026)
 
 Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Three additions.
 
