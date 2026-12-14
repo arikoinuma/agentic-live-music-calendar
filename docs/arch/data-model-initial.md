@@ -205,7 +205,7 @@ Required field: **Date**. Several fields are described as "inherited by default 
 | `free_admission` | Boolean | Yes | `CHECK (NOT (free_admission AND (admission_advance IS NOT NULL OR admission_day IS NOT NULL)))` — mirrors the internal-consistency rule agents validate against in `requirements-initial.md`. Absence of a price does *not* imply `true`. |
 | `image_url` | String | Yes | Poster link. |
 | `original_url` | Text | Yes | The venue page this show was most recently extracted from; overwritten on each successful reconcile, not a history — history lives in `audit_log`. |
-| `status` | Enum `show_status` (`active`, `removed`) | No, default `active` | Soft delete per the reconciliation rule: a show missing from a subsequent fetch, within the date range that fetch covered, is marked `removed`, never hard-deleted. A cancelled or postponed listing the page marks is stored as `removed` too, with `cancelled` or `postponed` in the audit trail rather than a new status ([A5-D6: cancelled or postponed shows stored as removed]); a removed show that is listed again is set back to `active` ([A5-D7: re-listed removed show returns its row]). |
+| `status` | Enum `show_status` (`active`, `removed`; Beta6 adds `cancelled` and `postponed`, see "Beta6 additions") | No, default `active` | Soft delete per the reconciliation rule: a show missing from a subsequent fetch, within the date range that fetch covered, is marked `removed`, never hard-deleted. A cancelled or postponed listing the page marks is stored as `removed` too, with `cancelled` or `postponed` in the audit trail rather than a new status ([A5-D6: cancelled or postponed shows stored as removed]); a removed show that is listed again is set back to `active` ([A5-D7: re-listed removed show returns its row]). |
 
 ### `show_artist`
 
@@ -275,7 +275,7 @@ Append-only. "Every agent action, automatic or manually triggered, is recorded i
 
 ### `contributor`
 
-*Narrowed December 12, 2026 (Beta9): only the anonymous session is built in Beta. The `email` and `email_verified_at` columns wait for [DEF-76: Email identity, verification and contribution history].*
+*Not built in Beta (Ari, December 14, 2026; `beta-build-plan.md` `Beta-D6`): a visitor has no cookie, no session and no identity, so this table waits for [DEF-76: Email identity, verification and contribution history]. Before that (December 12, 2026) only the anonymous session was to be built.*
 
 Backs the anonymous-session-first, optional-email identity model in `arch-initial.md` Section 7: "An email is optional at edit time... verification is what unlocks a contribution-history page and a later magic-link login."
 
@@ -370,7 +370,7 @@ the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 | `social_platform` | `instagram`, `youtube`, `tiktok`, `facebook`, `x`, `spotify`, `bandcamp`, `soundcloud`, `other` | `venue_social.platform`, `artist_social.platform` |
 | `artist_format` | `solo`, `duo`, `trio`, `band` | `artist.format` |
 | `artist_repertoire` | `original`, `cover`, `both_other` | `artist.repertoire` |
-| `show_status` | `active`, `removed` | `show.status` |
+| `show_status` | `active`, `removed` (Beta6 adds `cancelled`, `postponed`) | `show.status` |
 | `run_trigger` | `scheduled`, `manual`, `submission`, `flag_threshold` | `agent_run.trigger` |
 | `step_type` | `fetch`, `extract`, `validate`, `reconcile`, `commit`, `escalate` | `audit_log.step_type` |
 | `audit_source` | `agent`, `user` | `audit_log.source` |
@@ -404,7 +404,6 @@ Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections
 |---|---|---|---|
 | `id` | Integer | PK | |
 | `show_id` | Integer, FK → `show.id` | No | |
-| `contributor_id` | Integer, FK → `contributor.id` | No | The anonymous session that made it. |
 | `status` | Enum (`pending`, `confirmed`, `rejected`, `unsettled`, `stale`) | No, default `pending` | `unsettled` is the page neither confirming nor contradicting; `stale` is the show having changed since `base_values` was taken. |
 | `changes` | JSONB | No | Only the changed fields, `{field: new value}`, and the lineup as a list. Its shape is checked on write by the same Pydantic model that validates an extracted show; a field present with a null means "cleared". |
 | `base_values` | JSONB | No | The same fields as they were when the suggestion was made, to show a diff and to detect `stale`. |
@@ -442,3 +441,7 @@ Carried forward from `requirements-initial.md` and `arch-initial.md` — not mod
 - **Contributor trust tier.** Verified contributors whose flags count more toward the re-trigger threshold — natural extension of `contributor.email_verified_at`, not built.
 - **Multi-metro scoping enforcement.** The `metro_id` split between metro-scoped and global tables exists in this schema but isn't enforced beyond the FK itself (e.g., no row-level security).
 - **Vector search embeddings.** Deferred until chat-based search is built (`arch-initial.md` Section 6, Upstash Vector) — not part of this Postgres schema.
+
+## Beta6 additions (planned, December 14, 2026)
+
+- **`show_status` gains `cancelled` and `postponed`** (so `active`, `cancelled`, `postponed`, `removed`), for `Req-SHW-1` (`beta-build-plan.md` `Beta-D5`). A cancelled or postponed listing is stored with its own status, no longer as `removed` (A5-D6 is amended). The migration only adds enum values. The previous code's enum has two values and raises a lookup error on a row holding a third, so a rollback first runs `UPDATE show SET status = 'removed' WHERE status IN ('cancelled', 'postponed')` (`Beta-D2`).
