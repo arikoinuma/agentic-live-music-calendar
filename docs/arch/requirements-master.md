@@ -71,7 +71,7 @@ should survive a change in how it is built.
 | `SEC` | Access and abuse protection | Keeping anonymous visitors, and what venue pages say, from doing harm: rate limits, safe fetching and rendering, bot checks, identity and sessions. No alpha requirements; Beta5 and Beta9 bring them | — |
 | `CMT` | Community edits and flags | Visitor corrections to shows, checked against the venue's page before they are applied. Beta9 brings them; flags and direct venue and artist edits wait | Manual & Flagged Re-processing (the flag bullet); `project-overview.md` |
 | `ADM` | Operator tools | Triggering and re-running runs, run health, review queues. Beta4 brings a read-only dashboard and review list; editing records stays deferred | Manual & Flagged Re-processing (the admin bullet) |
-| `OPS` | Scheduled runs, hosting and release | The daily run, and how releases reach production | Agentic Workflow Requirements (v1) ("run once a day") |
+| `OPS` | Scheduled runs, hosting and release | The daily run, and how releases reach production; Beta1 brings the promotion command, the environment proof and the hotfix lane | Agentic Workflow Requirements (v1) ("run once a day") |
 | `ANL` | Usage analytics | Measuring how visitors use the app and how the pages perform: page views, visitors, clicks, which venues and artists get attention, and Core Web Vitals. Beta3 brings it | — |
 
 `LOG` is not a capability: it is the form of a change-log row (§4).
@@ -317,6 +317,11 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | ID | Gloss | Requirement | Version | State | Built by | Source |
 |---|---|---|---|---|---|---|
 | OPS-1 | every venue fetched daily | Agents run once a day (about 4 AM local time), fetching every venue that has a live music calendar URL. | v0.1 | Built | C8 | `requirements-initial.md`, Agentic Workflow Requirements (v1), Agent Fetch Behavior. Production runs it at 10:00 UTC (`c11-go-live.md`); [DEF-26: Metro-aware fetch scheduling] covers a second metro's time zone |
+| OPS-2 | promotion refuses an unsafe moment | The command that promotes a commit to production refuses when CI is not green on the commit, when staging is not serving it, when a run is in progress or when the daily run is about to start. If it cannot tell whether a run is in progress, it refuses unless the operator states that they checked by hand. It also refuses an edit to a migration already applied, and prints the rehearsal command when a migration is new. | v0.2 | Planned | Beta1 | Ari, December 14, 2026; [DEF-8: Automating the promotion and its proofs] |
+| OPS-3 | environment proof script | One script proves an environment's settings (secrets present and working, the guard refusing an unauthenticated call) without printing any secret, and runs on every staging deploy so it does not rot. | v0.2 | Planned | Beta1 | [DEF-8: Automating the promotion and its proofs] (part 2) |
+| OPS-4 | hotfix lane to production | A fix can reach production between drops from a branch cut from `production`, and is then merged back into `main`. | v0.2 | Planned | Beta1 | Ari, December 12, 2026; `beta-build-plan.md` §5 |
+| OPS-5 | CI upgrades a populated database | A CI job upgrades a database seeded at the previous revision, so a migration over a populated table is exercised before it reaches production. | v0.2 | Planned | Beta1 | [DEF-8: Automating the promotion and its proofs] (part 3) |
+| OPS-6 | promotion workflow with approval | A promotion can be started from GitHub behind an approval step. | | Deferred | | [DEF-8: Automating the promotion and its proofs] (part 5); Ari, December 14, 2026 |
 
 ### ANL: Usage analytics
 

@@ -32,7 +32,7 @@ A workstream is not a requirement **capability** (`requirements-master.md`, "Cap
 
 | Milestone | Formerly | Name | Workstream | Covers |
 |---|---|---|---|---|
-| Beta1 | Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], [DEF-1: Lifespan startup failure on a Railway deploy (unverified)], [DEF-46: Running B6's end-to-end suite against a deployed staging] |
+| Beta1 | Beta7 | Release and environment tooling | Operations | [DEF-8: Automating the promotion and its proofs], [DEF-1: Lifespan startup failure on a Railway deploy (unverified)] |
 | Beta2 | Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), [DEF-54: American spelling: labeled] |
 | Beta3 | Beta9 | Usage analytics and Core Web Vitals | Operations | None from the deferred register: new features (Ari, December 8 and 11, 2026) |
 | Beta4 | Beta6 | Run health and review queues | Admin | [DEF-20: The MCP admin server, and the purpose of apps/admin], [DEF-21: Production run-health monitoring in the admin app], [DEF-23: needs_review queue for reconcile's flagged decisions] |
@@ -50,47 +50,66 @@ Each item gives what it is, the detail copied from its source, and what reopens 
 
 ### Beta1 — Release and environment tooling (Operations)
 
+The tools that make a production drop repeatable, built before the risky drop (§5). Ari went through the scope on December 14, 2026: it keeps [DEF-8: Automating the promotion and its proofs] (trimmed) and [DEF-1: Lifespan startup failure on a Railway deploy (unverified)], and two items left it ([DEF-7: Resetting staging's data from production] and [DEF-46: Running B6's end-to-end suite against a deployed staging]).
+
+**Done means (December 14, 2026).** (1) The promotion command is tested against fakes for git, CI, the host and the run check: it refuses on each condition of [Req-OPS-2: promotion refuses an unsafe moment] (red CI, staging not serving the commit, a run in progress, a run about to start, **cannot tell whether a run is in progress**, an edited applied migration), prints the rehearsal command when a migration is new, and in its dry-run mode pushes nothing. (2) The environment proof ([Req-OPS-3: environment proof script]) passes against staging, prints no secret in any outcome (a test checks that), and includes a small post-deploy smoke check (the health page answers, the home page renders). (3) The CI job upgrades a database seeded at the previous revision, and fails on a migration built to break over a populated table ([Req-OPS-5: CI upgrades a populated database]). (4) The hotfix lane is written, and the `production` branch's rules were checked to allow it ([Req-OPS-4: hotfix lane to production]). (5) The Railway check of DEF-1 was run once and recorded in `docs/dev/environments.md`.
+
 #### DEF-8 — Automating the promotion and its proofs (C11-DF3)
 
-**Built first, and trimmed (December 12, 2026).** This milestone now precedes the risky drop. Build the items with proven value first: the CI job that upgrades a populated database (part 3, which protects the largest migration chain) and `make promote` (part 1), then the environment proof script (part 2). Parts 4 and 5 wait until a drop shows they are needed. The first promotion was done by hand on December 3, so the steps that cost time are known from the C11 log, which is the basis for the trim. The same milestone defines the **hotfix lane** (below, §5).
+**Built first, and trimmed (December 12, 2026; confirmed December 14).** This milestone now precedes the risky drop. Build the items with proven value first: the CI job that upgrades a populated database (part 3, which protects the largest migration chain) and `make promote` (part 1), then the environment proof script (part 2). Part 4 is **replaced by Beta4's dashboard** (below) and part 5 stays out. The first promotion was done by hand on December 3, so the steps that cost time are known from the C11 log, which is the basis for the trim. The same milestone defines the **hotfix lane** (§5).
 
 **Gloss:** Automating the promotion and its proofs
 *Source: `c11-go-live.md` ("Deferred", [C11-DF3: automating promotion deferred]).*
 
 - **The five parts, in order of value for effort:**
-  1. `make promote SHA=…`: pin the SHA, check CI is green on it and that staging serves it, run the migration-diff check, refuse near 10:00 UTC, print the rehearsal command when a migration is new, push `<sha>:production`.
-  2. `make verify-env ENV=<staging or prod>`: Steps 4(d) and 9(e)'s proof lines as one script that reads the secret from the environment and never prints it, run on every staging deploy so it does not rot.
-  3. A CI job that upgrades a Postgres seeded at the previous revision, so a migration over a populated table (as `c4a1e5b7d903` is) is exercised without Neon credentials.
-  4. A `make burnin-check` for Step 8's morning reads (needs a read-only database credential, which is Ari's call).
-  5. A `workflow_dispatch` promotion workflow behind a GitHub Environment that needs Ari's approval.
+  1. `make promote SHA=…`: pin the SHA, check CI is green on it and that staging serves it, run the migration-diff check, refuse an unsafe moment ([Req-OPS-2: promotion refuses an unsafe moment]), print the rehearsal command when a migration is new, push `<sha>:production`. **In Beta1.**
+  2. `make verify-env ENV=<staging or prod>`: Steps 4(d) and 9(e)'s proof lines as one script that reads the secret from the environment and never prints it, run on every staging deploy so it does not rot ([Req-OPS-3: environment proof script]). It also checks the secrets each drop adds (the admin secret and the basic-auth credential in Drop A, Turnstile's keys in Drop C), so a drop's "new secrets staged" checklist item is a command and not a memory. **In Beta1**, with a small post-deploy smoke check.
+  3. A CI job that upgrades a Postgres seeded at the previous revision, so a migration over a populated table (as `c4a1e5b7d903` is) is exercised without Neon credentials ([Req-OPS-5: CI upgrades a populated database]). **In Beta1.**
+  4. A `make burnin-check` for Step 8's morning reads (needed a read-only database credential). **Replaced (December 14, 2026):** Beta4's dashboard and its stop checks ([Req-ADM-10: the admin app shows the drop stop checks]) read the same things through the admin endpoints, with no database credential.
+  5. A `workflow_dispatch` promotion workflow behind a GitHub Environment that needs Ari's approval. **Out** ([Req-OPS-6: promotion workflow with approval], deferred).
 - **Not automated:** secrets, dashboard settings (Railway has no config file), DNS, billing, and the rehearsal in CI (it would put a database role password into GitHub secrets).
+- **Who runs `make promote` (December 14, 2026).** Ari, from his machine, never unattended. The command refuses unsafe moments and prints what it would push, but the push to `production` stays Ari's act (`AGENTS.md`, "Current phase"). A dry-run mode prints the push without making it, which is how the command is tested without touching production.
+- **What "an unsafe moment" means (Ari asked whether it is only the time of day, December 14, 2026).** It is **not** only a time window. A time rule cannot see a run started by hand (`make worker-hosted`) at any hour, and the harm it guards against is that **a redeploy ends a run in progress** on Railway (`docs/dev/environments.md`, "The worker on Railway (C8)"). With about 31 venues and detail pages, a run is much longer than the alpha's few minutes. So the command asks the system whether a run is in progress, and keeps a time window as a backstop:
+  - **The signal.** An `agent_run` row with no `finished_at` is a run in progress ([`data-model-initial.md`, `agent_run`]; the saved query `unfinished_runs` in `docs/dev/audit-queries.sql` lists them). A manual run writes the same rows, so it is seen too. **A crashed run also leaves an open row**, so a row open longer than a threshold (hours, set in the milestone's plan) is reported as stale and does not block, and the operator decides.
+  - **How the command reads it.** Three ways, none verified yet: (a) the production database through a **read-only role**, with the connection given by a one-command environment override and never by editing `apps/api/.env` or pasting it anywhere (Ari's call whether to create the role); (b) Railway's own view of the scheduled run (`railway cron list -s worker-prod -e production` shows a run's status and duration, and whether it shows "running" is to be checked); (c) once Beta4 exists, `GET /admin/runs` with the admin secret, which needs no database credential, and the command moves to it. The first task is to check (b), and the command ships with whichever of (a) or (b) works.
+  - **It fails closed.** If it cannot tell, it refuses unless the operator passes an explicit flag saying that they checked by hand.
+  - **The time window stays** as a backstop, because a run that is about to start (10:00 UTC) leaves no row yet. Its size comes from the measured duration of a run at the new venue count, not an assumption.
+  - **"Staging serves this commit"** needs a way to read the deployed commit. `/health` reports the environment and no commit (none found in `apps/api/app/main.py`), so the command either asks the hosts' deployment status or `/health` gains a commit field (additive). The milestone plan chooses.
 - **Why it waited.** C11 was a runbook and the first run was done by hand (Ari's call, November 24, 2026); nothing was known about which steps repeat or cost time.
-- **Reopens when:** after the first promotion, decide from the Implementation log's record of which steps were manual and slow, and open one `/resolve-issue` record per item chosen. (The first promotion has happened, December 3, 2026.)
+- **Reopens when:** after the first promotion, decide from the Implementation log's record of which steps were manual and slow, and open one `/resolve-issue` record per item chosen. (The first promotion has happened, December 3, 2026; the items chosen are above.)
+
+#### The hotfix lane (Ari, December 12, 2026; [Req-OPS-4: hotfix lane to production])
+
+A branch cut from `production`, fast-forwarded into `production`, then merged back into `main`, so a production bug or a security patch does not wait for the next drop. Dependabot still merges to `main` and reaches production at the next drop. Until this milestone builds the tooling it is done by hand. The first task is to confirm that the `production` branch's ruleset accepts the push (it accepted a fast-forward from `main` on December 3, [C11-U1: fast-forward push accepted by ruleset]); a branch whose commits are not on `main` is a different case, and not verified. `make promote` takes a hotfix mode that applies the same refusals and then asks for the merge back into `main`.
 
 #### DEF-7 — Resetting staging's data from production (C11-DF2)
+
+**Moved out of Beta (Ari, December 14, 2026), back to the untriaged list.** The rehearsal on a Neon copy of production's data (C11 Step 3, and every drop's checklist) already gives a production-like database for the one job a reset would do, so staging does not need production's data. It reopens when staging's data has drifted from production's enough to matter for a rehearsal.
 
 **Gloss:** Resetting staging's data from production
 *Source: `c11-go-live.md` ("Deferred", [C11-DF2: staging reset from production deferred]; [Dep-D16: One venue list for every environment, production's], [C3-D10: lower environments get data differently]).*
 
 - **What.** "Reset from parent once production holds real data": staging holds the seed, and production's data has only just arrived.
 - **The cost.** A reset drops the staging role and needs C3's whole "Neon roles" sequence after it.
-- **Reopens when** the burn-in is over and staging's data has drifted from production's enough to matter for a rehearsal. Ari kept it deferred at C11 Step 12 (December 3, 2026).
 
 #### DEF-46 — Run B6's end-to-end suite against a deployed staging
+
+**Moved out of Beta (Ari, December 14, 2026), back to the untriaged list.** The suite relies on deterministic sample data, which a deployed staging does not hold, so running it there would need a seeded copy of its own. The environment proof's smoke check ([Req-OPS-3: environment proof script]) covers a broken deploy for a fraction of the cost. It reopens when a deployed-only fault gets past that check.
 
 **Gloss:** Running B6's end-to-end suite against a deployed staging
 *Source: `alpha-deployment-plan.md` §8; `b6-accessibility-and-e2e.md` ("Follow-ups").*
 
 - **What.** The hosted phase "may want the same suite against a deployed preview". The harness takes `E2E_BASE_URL`-style configuration, but B6 built it for the local stack only: the real FastAPI app serving `sample_data.py`, started by Playwright's `webServer` on dedicated ports (API 8101, proxy 8102, Next 3100), with a pinned test clock.
-- **Open point.** The suite relies on deterministic sample data, so what a deployed staging must hold for it to pass is part of this item (see §4).
 
 #### DEF-1 — C10-U3: a lifespan startup failure on Railway
 
 **Gloss:** Lifespan startup failure on a Railway deploy (unverified)
 *Source: `c10-wiring-and-guard-rails.md` ([C10-U3: lifespan failure keeps old deployment]); `environments.md`.*
 
-- **The check.** Delete `API_SHARED_SECRET` on staging and watch the redeploy fail while the old deploy keeps serving.
-- **State.** Not run. The lifespan refusal is covered locally by `test_api_guard.py` ([C10-T6: lifespan refuses hosted start without secret]); the Railway half stays unverified "until someone does it". It has no owner.
+- **The check.** Delete `API_SHARED_SECRET` on staging and watch the redeploy fail while the old deploy keeps serving. Run once in this milestone (Ari, December 14, 2026) and recorded in `environments.md`: Drop A adds required secrets (the admin secret and the basic-auth credential), so what a failed deploy does is worth knowing before they exist.
+- **State.** Not run. The lifespan refusal is covered locally by `test_api_guard.py` ([C10-T6: lifespan refuses hosted start without secret]); the Railway half stays unverified until Beta1 runs it. It is Ari's action on staging.
+
+**Open points for the milestone plan.** The age after which an open run row counts as stale; the window's size around 10:00 UTC; whether Ari creates a read-only database role (a) or the Railway view (b) is used; how the command learns which commit staging serves; the hotfix mode's exact refusals; and which of the refusal rules, if any, are `TODO(Ari)` gaps (the candidates are the stale-versus-running rule and the fail-closed rule, where the design decision lives).
 
 ### Beta2 — Code quality and conventions (Quality)
 
@@ -211,7 +230,7 @@ Option A is the first to check. Whichever is chosen, a feasibility check comes b
 
 **Done means (December 14, 2026).** (1) Each dashboard piece above renders from the audit data of the sample world in an automated test, with the colour-and-word rule checked. (2) The admin endpoints refuse a request with no admin secret or the public site's secret, and cannot write. (3) The page refuses a request with no password. (4) The stop checks are computed from a run, and a run built to cross each one is caught. (5) The review list is filled from reconcile's `needs_review` decisions, once per show and run. (6) The run page and the show page render a run's steps and a show's changes from the sample world. (7) Pointed at the production API from the operator's machine, the dashboard shows the last real daily runs, which Ari looks at before sign-off (a local session, since the hosted API is out of the cloud's reach).
 
-**Open points for the milestone plan.** The admin secret's name and where it is set; how the review list avoids filing the same show again every night; the stop checks' numbers; whether the host can notify on a failed cron run, which decides how a run-finished notice works (the channel is not decided; email is not planned in Beta); the hosting check above; and whether step 3 is built at all.
+**Open points for the milestone plan.** The admin secret's name and where it is set; whether a storage line (bytes of snapshots stored this month against the free 10 GB) is an attention flag, since [DEF-63: Automated purge of old page snapshots] and [DEF-2: Circuit breaker for R2 failures] have triggers the venue rollout meets and are in no milestone; how the review list avoids filing the same show again every night; the stop checks' numbers; whether the host can notify on a failed cron run, which decides how a run-finished notice works (the channel is not decided; email is not planned in Beta); the hosting check above; and whether step 3 is built at all.
 
 #### DEF-20 — The MCP admin server, and the purpose of apps/admin
 
@@ -637,7 +656,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 | 7 | Beta4 (Admin) | A password, no sessions | Decided (December 14, 2026): HTTP basic auth ([Req-ADM-3: admin pages need a password]), with admin endpoints that use a secret of their own. It does **not** wait on Beta9's sessions. Beta5 comes after Beta4 in the same drop, so the admin endpoints have no rate limit for a short time on staging (they are behind the secret). Serving the app at its own address waits on a hosting check (Beta4's "Hosting the deployed app"). |
 | 8 | Beta9 (Product) | Beta4's review queue first | A suggestion the validation agent cannot settle, and a hint waiting for approval ([DEF-11: Visitor corrections to shows, with Turnstile]), need a person. With Beta4 built first, they plug into the queue ([DEF-23: needs_review queue for reconcile's flagged decisions]) on day one and the queue is built once. No approval-by-command workaround is needed. |
 | 9 | Beta9 (Product) | An external account | Turnstile needs an account and keys on Vercel and Railway. This is a step only Ari can do. Resend is not needed in Beta (December 12, 2026). |
-| 10 | Beta1 ([DEF-46: Running B6's end-to-end suite against a deployed staging], [DEF-7: Resetting staging's data from production]) | Each other | The e2e suite runs on sample data. If DEF-7 puts production data on staging, the suite's assumptions change. Confirm. |
+| 10 | Beta1 | None left | [DEF-46: Running B6's end-to-end suite against a deployed staging] and [DEF-7: Resetting staging's data from production] left Beta on December 14, 2026, so they no longer constrain each other. |
 | 11 | Beta2 ([DEF-54: American spelling: labeled], [PQR1-10: Comment density and internal plan IDs make the code hard to read]) | A quiet repo | Step C of the spelling change renames identifiers repo-wide, and PQR1-10 touches comments in almost every file. Any branch open at the time conflicts. Beta2 runs early for this reason (December 12, 2026): after Beta1 and before any feature branch, with Ari's outstanding local work pushed first. The renumbering of the milestones is done in the same quiet window. |
 | 12 | Beta2, Beta6, Beta7, Beta8, Beta9 | A local session | Anything that calls the model, captures venue pages or runs the evaluation harness cannot run in a cloud session (no model, no route to venue sites). `AGENTS.md` ("Cloud sessions") has the list. The schema, API, reconcile and frontend halves of Beta6 are cloud-suited; extraction, labeling and the measurement in Beta8 are local. In Beta9, the validation agent and the extractor's use of hints are local. In Beta2, the migration of the old-key results files on Ari's laptop is local. |
 | 13 | Beta1 (tooling) | Before the risky drop | Beta6 to Beta8 are one production drop and carry the largest migration chain, so the CI job that upgrades a populated database and `make promote` ([DEF-8: Automating the promotion and its proofs]) exist first (December 12, 2026). |
@@ -695,6 +714,13 @@ A single show with a wrong time or artist is **not** a stop check. It is an accu
 **Not changed:** the order inside drop B (Beta6, then Beta7, then Beta8) and the dependencies in §4 that still hold.
 
 ## 6. Decisions and open points
+
+**Decided by Ari, December 14, 2026 (Beta1, release tooling):**
+
+- **The promotion command refuses an unsafe moment by asking whether a run is in progress**, not only by the time of day ([Req-OPS-2: promotion refuses an unsafe moment]). It fails closed, and keeps a time window as a backstop.
+- **The release tooling is trimmed:** `make promote`, the environment proof and the CI job on a populated database are in. `make burnin-check` is replaced by Beta4's dashboard, and the approval workflow stays out ([Req-OPS-6: promotion workflow with approval]).
+- **[DEF-7: Resetting staging's data from production] and [DEF-46: Running B6's end-to-end suite against a deployed staging] leave Beta**, and [DEF-1: Lifespan startup failure on a Railway deploy (unverified)] is run once in Beta1.
+- **[DEF-2: Circuit breaker for R2 failures] and [DEF-63: Automated purge of old page snapshots]** have triggers the venue rollout meets. They stay untriaged, with their triggers updated, and are Ari's call.
 
 **Decided by Ari, December 14, 2026 (Beta6, richer listings):**
 
