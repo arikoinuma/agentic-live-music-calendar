@@ -85,7 +85,10 @@ Chosen for the Beta scope on December 3, 2026 (the goal: what the app needs befo
 
 ### Triggered
 
-None yet. Placed during the triage pass.
+| ID | Gloss | Workstream | What | Where | Reopens when |
+|---|---|---|---|---|---|
+| DEF-79 | Pausing one venue's fetch, and listing a venue whose calendar can't be read | Operations | A per-venue switch (a column such as `fetch_enabled`) that stops the daily fetch of one venue, so a venue can be paused during a drop's burn-in, and a venue whose calendar no reader can parse can still be listed with a note ([Req-VEN-11: a venue with no readable calendar is still listed]). Deferred December 14, 2026 (Ari): every Beta venue is added by hand with a working URL that a reader can parse, and venue suggestions are out of Beta | `requirements-master.md` ([Req-VEN-11: a venue with no readable calendar is still listed], [Req-LOG-18: unreadable venues deferred]); `beta-build-plan.md` §5 (Beta-PR1-3) | The survey finds a venue Ari wants to list that no reader can parse, or a venue must be paused without a code change, or venue suggestions ([DEF-75: Venue suggestions, checked by an agent]) are built |
+| DEF-80 | Richer analytics with cookies | Operations | Following visitors across visits with cookies, for returning visitors, funnels and cohorts. Beta counts only ([Req-ANL-4: analytics privacy stance]); Ari, December 14, 2026: robust tracking comes once usage justifies it | `requirements-master.md` ([Req-ANL-6: richer analytics with cookies]); `beta-build-plan.md` Beta3 | The basic counts show steady use and a question they cannot answer. It brings a consent decision and a privacy notice change |
 
 ### Someday
 
