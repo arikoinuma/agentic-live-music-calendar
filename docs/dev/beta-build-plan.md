@@ -122,12 +122,12 @@ A branch cut from `production`, fast-forwarded into `production`, then merged ba
 | --- | --- | --- | --- | --- |
 | PQR1-6 | Four modules break the every-module-has-a-docstring rule | Medium, S | Four modules break the repo's own "every module opens with a docstring" rule: `app/main.py`, `agent_worker/graph.py`, `agent_worker/state.py`, `agent_worker/constants.py`. `constants.py` also has oddly indented docstrings with trailing whitespace and "Same as above". | Add the docstrings; rewrite the `constants.py` docstrings in PEP 257 form. |
 | PQR1-9 | Small duplications of one concept | Medium, S | Small duplications of one concept: `metro_today` exists twice with different signatures (`app/clock.py:19`, `agent_worker/nodes.py:75`); the local-host set `("localhost", "127.0.0.1", "::1")` appears five times; `state.fetched_on or metro_today(state.metro_timezone)` repeats in `nodes.py` (twice) and `trace.py`. | Have the worker call `app.clock.metro_today(datetime.now(UTC), tz)` or share one helper; one `LOCAL_HOSTS` constant with an `is_local_host()` helper; one `effective_fetch_date(state)`. |
-| PQR1-10 | Comment density and internal plan IDs make the code hard to read | Medium, L | **Ari's decision.** Comment density and internal plan IDs make the code hard to read for someone outside the project: 1,260 scoped plan references in non-test code, and many comments narrate history. `AGENTS.md` deliberately chose comment density for a learning project. | A middle path: keep every *why* sentence; move "what used to be here" notes to the plan files; replace a run of IDs with one pointer per module docstring. Do it gradually, file by file, as a comment-only pass. |
+| PQR1-10 | Comment density and internal plan IDs make the code hard to read | Medium, S | **Decided by Ari, December 14, 2026: existing comments are not touched.** Comment density and internal plan IDs make the code hard to read for someone outside the project, and `AGENTS.md` deliberately chose comment density for a learning project. Instead of a pass over about 1,260 plan references, the instructions for **future** comments change, so the problem stops growing (see "How Beta2 is built"). Older files keep what they have. | Edit the comment rules in `AGENTS.md` and the two style guides: keep every *why* sentence, cite one scoped ID at the decision it explains, and leave history narration ("this used to be…") and runs of IDs to the plan files. No code or comment in existing files changes. |
 | PQR1-13 | No lifespan hook, and import-time side effects | Low, S | No lifespan hook and import-time side effects (`Settings()`, the engine, the OpenAI clients and the compiled graph are created at import). C10 added a lifespan holding only the start-up check and left engine disposal for its own change ([C10-PR1-11: engine disposal excluded from scope]), because disposing the process-wide engine on exit adds a database side effect to every test that enters the lifespan. | `FastAPI(lifespan=…)` that runs `await engine.dispose()` on shutdown. Keep the import-time settings (they fail fast, deliberately, [C3-D4: refuse versus warn on mismatch]). |
-| PQR1-14 | Model-call timeout and retries are implicit | Medium, S | Model-call timeout and retries are implicit: the OpenAI client has no `timeout=` (SDK default 10 minutes) or `max_retries=` (SDK default 2), and instructor adds its own `max_retries=1` (`agent_worker/llm.py`). On a hosted per-token provider, a hung or retried call costs money and time unseen. | Pass `timeout=` and `max_retries=` from `Settings`, and document how the retry layers stack (tenacity for fetch, the SDK, instructor, `policy.py` attempts). |
-| PQR1-16 | The first migration's filename has no date prefix | Low, S | The first migration's filename has no date prefix (`migrations/versions/db2aedec0bb9_create_metro_and_venue_tables.py`). | Leave it alone (applied history) or rename the file only (Alembic keys on the revision id); mention it in `notes.md` if left. |
+| PQR1-14 | Model-call timeout and retries are implicit | Medium, S | Model-call timeout and retries are implicit: the OpenAI client has no `timeout=` (SDK default 10 minutes) or `max_retries=` (SDK default 2), and instructor adds its own `max_retries=1` (`agent_worker/llm.py`). On a hosted per-token provider, a hung or retried call costs money and time unseen. | Pass `timeout=` and `max_retries=` from `Settings`, and document how the retry layers stack (tenacity for fetch, the SDK, instructor, `policy.py` attempts). **Decided December 14, 2026:** make both explicit settings with today's SDK values as the defaults (the review gives 10 minutes and 2 retries; check them against the installed SDK version), so behavior does not change, and write down how the retry layers stack. Tuning waits for Beta8's measurements. |
+| PQR1-16 | The first migration's filename has no date prefix | Low, S | The first migration's filename has no date prefix (`migrations/versions/db2aedec0bb9_create_metro_and_venue_tables.py`). | Leave it alone (applied history) or rename the file only (Alembic keys on the revision id); mention it in `notes.md` if left. **Decided December 14, 2026:** leave the file alone and add a line to `notes.md`. |
 | PQR1-18 | Single-letter l as a variable name | Low, S | Single-letter `l` as a variable name, 13 times, in `agent_worker/reconcile.py` (ruff E741). <!-- designation-ok --> | Rename to `listing`. |
-| PQR1-19 | Graph nodes mutate the state in place and return the whole object | Low, M | Graph nodes mutate the state in place and return the whole object (`agent_worker/nodes.py`; `trace.py` runs them in a thread and rebinds `state`). LangGraph's idiom is a partial update dict. Safe today because runs are sequential. | Not urgent: if nodes are touched again, return `{"field": value}` updates or `state.model_copy(update=…)`. |
+| PQR1-19 | Graph nodes mutate the state in place and return the whole object | Low, M | Graph nodes mutate the state in place and return the whole object (`agent_worker/nodes.py`; `trace.py` runs them in a thread and rebinds `state`). LangGraph's idiom is a partial update dict. Safe today because runs are sequential. | Not urgent: if nodes are touched again, return `{"field": value}` updates or `state.model_copy(update=…)`. **Decided December 14, 2026:** not in Beta2. It stays deferred and reopens when Beta6 changes the nodes for detail pages. |
 
 #### DEF-54 — American spelling `labeled`
 
@@ -138,8 +138,40 @@ A branch cut from `production`, fast-forwarded into `production`, then merged ba
 - **Step B, prose and comments:** docstrings, comments, documents and test names, leaving every stored name alone. Low risk, no stored data touched, though the codebase would still mix both spellings in a few identifiers.
 - **Step C, everything:** B plus `PageScore.labelled`, the key `"labelled"` in the four committed baselines (`docs/dev/eval-baselines/c5-*.json`, 165 occurrences) and in every raw results file on Ari's laptop, and `labels.py`.
 - **The cost of C is a re-baseline.** `labels_sha` is the SHA-256 of the whole of `labels.py` and is recorded in those baselines, so any edit to that file, a comment included, makes the next run look incomparable with them (`notes.md`). If C is ever done, do it **together with a deliberate re-baseline** (new baselines on the same model, recorded as such), or make the readers accept both keys; do not do it quietly.
-- **Done whole, early (Ari, December 12, 2026).** Steps B and C both run in this milestone, while the codebase is smaller (558 occurrences in 57 files today, and it grows with every milestone). No re-baseline run is made for it: the old baselines stop being comparable at Beta6's prompt change anyway (§4, dependency 3), so the comparison tool accepts both keys, or the committed baselines' key is rewritten by a script and noted as predating the rename. An optional local eval run before and after the rename on the gated pages, recorded as the rename check, is the proof that behavior did not change (an AST comparison cannot prove an identifier rename). The raw results files on Ari's laptop that use the old key can only be migrated in a **local** session. PQR1-10's comment pass changes `labels.py` too (its hash includes comments), and runs in the same stroke.
+- **Done whole, early (Ari, December 12, 2026).** Steps B and C both run in this milestone, while the codebase is smaller (558 occurrences in 57 files today, and it grows with every milestone). No re-baseline run is made for it: the old baselines stop being comparable at Beta6's prompt change anyway (§4, dependency 3).
+- **Baselines and their readers (Ari, December 14, 2026).** The code that reads a results file (`aggregate_scores.py`, `markdown_report.py`) accepts both the `labeled` key and the old `labelled` key. The committed baselines in `docs/dev/eval-baselines/` stay exactly as saved, as frozen history, and the raw results files on Ari's laptop need no migration. The old key is named in one documented place in the readers.
+- **The rename check (Ari, December 14, 2026).** One local eval run before and after the rename, on the gated pages with the same model, is the proof that behavior did not change (a syntax-tree comparison cannot prove an identifier rename). Compare page scores, not `labels_sha`, which changes with the rename. It is the one local task in this milestone.
+- **Not everything named `labelled` is a spelling.** `labelledby`, the HTML accessibility attribute, stays as it is. Frozen records keep their wording.
 - **Reopens when** a re-baseline is happening anyway, or the remaining `labelled` bothers a reader more than the cost of B. Ari reopened it into Beta2 whole on December 12, 2026.
+
+#### How Beta2 is built (decided by Ari, December 14, 2026)
+
+**Marked [written].** No line in this milestone carries a design decision that reading finished code would not, so it has no `TODO(Ari)` gaps (`AGENTS.md`, "Picking the gaps").
+
+**One branch, four commits in this order, each green on `make check`:**
+
+| # | Commit | How it is proven |
+|---|---|---|
+| 1 | DEF-54 step B: `labelled` becomes `labeled` in prose, docstrings, comments and documents | A comment-only pass, so a syntax-tree comparison before and after shows no code changed, as `AGENTS.md` ("Conventions") requires. It goes first for that reason. |
+| 2 | DEF-54 step C: the identifiers (`LabelledShow`, `PageScore.labelled`, the test names and the rest), with the readers accepting both keys | The test suite, then the local rename check. |
+| 3 | The Python review findings: [PQR1-6: Four modules break the every-module-has-a-docstring rule], [PQR1-9: Small duplications of one concept], [PQR1-13: No lifespan hook, and import-time side effects], [PQR1-14: Model-call timeout and retries are implicit], [PQR1-18: Single-letter l as a variable name] | A failing test or check first where the finding is testable (for example a check that every module has a docstring), then the fix. |
+| 4 | The comment instruction ([PQR1-10: Comment density and internal plan IDs make the code hard to read]): the rules for future comments in `AGENTS.md` and the style guides | Read by Ari. No code changes. |
+
+**Left out on purpose:** the comment pass over existing files (PQR1-10, see its row above), [PQR1-16: The first migration's filename has no date prefix] (a line in `notes.md`) and [PQR1-19: Graph nodes mutate the state in place and return the whole object] (reopens in Beta6). Because there is no comment pass, `labels.py` changes only through the rename.
+
+**Where it runs.** Everything except the rename check can run in a cloud session. The rename check calls the model, so it runs on Ari's laptop, before commit 2 (the "before" run) and after it. The PR says so.
+
+**Prerequisites.** The documentation pull request (#156) is merged, and Ari's outstanding local work is pushed, before this branch starts (§4, dependency 11).
+
+**Open for the plan:** how the lifespan test avoids the database side effect the review warns about ([C10-PR1-11: engine disposal excluded from scope]), and the exact wording of the comment rules.
+
+**Done means:**
+
+1. No `labelled` remains in code, tests or live documents, apart from `labelledby`, the frozen records and the one documented place where the readers accept the old key.
+2. The syntax-tree comparison for commit 1 shows no code change, and the rename check shows the same page scores before and after.
+3. [PQR1-6: Four modules break the every-module-has-a-docstring rule], 9, 13, 14 and 18 are closed in the review's tracker, with PQR1-14's defaults unchanged from today's.
+4. `AGENTS.md` and both style guides state the comment rules, and no existing comment was edited for that.
+5. `make check` and `make designation-check` pass.
 
 ### Beta3 — Usage analytics and Core Web Vitals (Operations)
 
@@ -657,7 +689,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 | 8 | Beta9 (Product) | Beta4's review queue first | A suggestion the validation agent cannot settle, and a hint waiting for approval ([DEF-11: Visitor corrections to shows, with Turnstile]), need a person. With Beta4 built first, they plug into the queue ([DEF-23: needs_review queue for reconcile's flagged decisions]) on day one and the queue is built once. No approval-by-command workaround is needed. |
 | 9 | Beta9 (Product) | An external account | Turnstile needs an account and keys on Vercel and Railway. This is a step only Ari can do. Resend is not needed in Beta (December 12, 2026). |
 | 10 | Beta1 | None left | [DEF-46: Running B6's end-to-end suite against a deployed staging] and [DEF-7: Resetting staging's data from production] left Beta on December 14, 2026, so they no longer constrain each other. |
-| 11 | Beta2 ([DEF-54: American spelling: labeled], [PQR1-10: Comment density and internal plan IDs make the code hard to read]) | A quiet repo | Step C of the spelling change renames identifiers repo-wide, and PQR1-10 touches comments in almost every file. Any branch open at the time conflicts. Beta2 runs early for this reason (December 12, 2026): after Beta1 and before any feature branch, with Ari's outstanding local work pushed first. The renumbering of the milestones is done in the same quiet window. |
+| 11 | Beta2 ([DEF-54: American spelling: labeled]) | A quiet repo | Both steps of the spelling change touch many files: step B edits comments and docstrings, and step C renames identifiers repo-wide. Any branch open at the time conflicts. Beta2 runs early for this reason (December 12, 2026): after Beta1 and before any feature branch, with Ari's outstanding local work pushed first. The renumbering of the milestones is done in the same quiet window. |
 | 12 | Beta2, Beta6, Beta7, Beta8, Beta9 | A local session | Anything that calls the model, captures venue pages or runs the evaluation harness cannot run in a cloud session (no model, no route to venue sites). `AGENTS.md` ("Cloud sessions") has the list. The schema, API, reconcile and frontend halves of Beta6 are cloud-suited; extraction, labeling and the measurement in Beta8 are local. In Beta9, the validation agent and the extractor's use of hints are local. In Beta2, the migration of the old-key results files on Ari's laptop is local. |
 | 13 | Beta1 (tooling) | Before the risky drop | Beta6 to Beta8 are one production drop and carry the largest migration chain, so the CI job that upgrades a populated database and `make promote` ([DEF-8: Automating the promotion and its proofs]) exist first (December 12, 2026). |
 | 14 | Beta3 (analytics) | Before the new UI | Instrumentation is generic (one wrapper or event delegation), so Beta6's and Beta9's new elements are tracked without rework. |
@@ -714,6 +746,15 @@ A single show with a wrong time or artist is **not** a stop check. It is an accu
 **Not changed:** the order inside drop B (Beta6, then Beta7, then Beta8) and the dependencies in §4 that still hold.
 
 ## 6. Decisions and open points
+
+**Decided by Ari, December 14, 2026 (Beta2, code quality):**
+
+- **Existing comments are not touched** ([PQR1-10: Comment density and internal plan IDs make the code hard to read]). The rules for future comments are edited instead, in `AGENTS.md` and the style guides.
+- **Order:** step B (comment-only, proven by a syntax-tree comparison), then step C, then the Python findings, then the comment instruction, as four commits on one branch.
+- **The readers of results files accept both keys.** The committed baselines are untouched, and the laptop's raw files need no migration.
+- **A local rename check** before and after, comparing page scores.
+- **[PQR1-14: Model-call timeout and retries are implicit]** becomes explicit settings with today's values. [PQR1-16: The first migration's filename has no date prefix] is left alone and noted. [PQR1-19: Graph nodes mutate the state in place and return the whole object] waits for Beta6.
+- **Beta2 is [written]** and runs in a cloud session, except the rename check.
 
 **Decided by Ari, December 14, 2026 (Beta1, release tooling):**
 
@@ -784,7 +825,7 @@ A single show with a wrong time or artist is **not** a stop check. It is an accu
 
 **Open points (none decided):**
 
-- **[PQR1-14: Model-call timeout and retries are implicit] (model-call timeouts)** is in Beta2 but touches the worker's model client, which Beta8 also changes.
+- **[PQR1-14: Model-call timeout and retries are implicit] (model-call timeouts)** is in Beta2 with today's defaults, so behavior does not change, and Beta8, which also changes the worker's model client, tunes them.
 - **Revert ([DEF-17: Revert as a user-facing action]) is decided (December 12, 2026):** no user-facing revert in Beta. Visitors no longer write to records directly, and an operator reverts a bad confirmation by hand from the audit trail's previous values. Beta4 can add a tool.
 
 ## 7. To be written
