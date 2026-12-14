@@ -175,17 +175,45 @@ A branch cut from `production`, fast-forwarded into `production`, then merged ba
 
 ### Beta3 — Usage analytics and Core Web Vitals (Operations)
 
-A new feature, not from the deferred register (Ari, December 8, 2026, the first of the "new features the app does not have yet" in §1). **Moved early on December 12, 2026:** it is built before the risky milestones, so it measures the alpha app first and gives a baseline (posters, 31 venues and the edit mode can then be judged against it). The original reason for going last, to measure the finished Beta app, is superseded.
+A new feature, not from the deferred register (Ari, December 8, 2026, the first of the "new features the app does not have yet" in §1). **Moved early on December 12, 2026:** it is built before the risky milestones, so it measures the alpha app first and gives a baseline (posters, 31 venues and the edit mode can then be judged against it). The original reason for going last, to measure the finished Beta app, is superseded. The scope below was settled with Ari on December 14, 2026, in the read-through.
 
 - **What Ari wants.** Standard analytics, picked as a service and implemented. It must track granularly: every clickable element on screen, and which venues and artists are getting hit.
-- **Requirements.** [Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], whose wording is open, and [Req-ANL-5: Core Web Vitals measured].
-- **Core Web Vitals (Ari, December 11, 2026).** Ari wants them measured in the last Beta milestone, which is this one. The service chosen for analytics may already report them, which is a reason to choose the two together. One thing to design for earlier: `RemoteImage` reserves no space for a poster, so the layout shifts as it loads (accepted in B4, `alpha/b4-detail-pages.md`), and layout shift is one of the three measures. Beta6's poster work should give a poster a fixed box.
-- **Open: privacy and the service.** Ari: privacy is a real question and is settled when the analytics service is chosen. What counts as acceptable collection (no cookies and no personal data, or consent) narrows which services are possible. Choosing the service is a decision for this milestone's plan.
-- **A constraint to check.** The frontend is on Vercel's Hobby plan, which is non-commercial ([DEF-62: Moving the frontend off Vercel's Hobby plan]), and a host's own analytics has plan limits.
-- **Tracking must cover UI that does not exist yet (December 12, 2026).** Instrument through one shared wrapper or event delegation, with a rule in the frontend guide (`apps/calendar/AGENTS.md`) that every interactive element is tracked, so Beta6's and Beta9's new buttons and forms are covered without rework.
-- **Decisions this pulls forward:** the privacy stance ([Req-ANL-4: analytics privacy stance]), the service, and the Hobby plan question ([DEF-62: Moving the frontend off Vercel's Hobby plan]) are needed before this milestone starts, so they are Ari's next decisions.
-- **Layout shift and the posters.** Poster work in Beta6 gives a poster a fixed box ([Req-SHW-19: poster shown within a size limit]), and the baseline taken here is what it is judged against.
-- **What tracking every clickable costs.** An event on each link and control in `apps/calendar/`. The service and its setup are Operations, but most of the code lands in the public calendar's components, which the Product workstream owns.
+- **Requirements.** [Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], whose wording is drafted and awaits Ari's confirmation, and [Req-ANL-5: Core Web Vitals measured].
+
+#### Decided on December 14, 2026
+
+| Question | Decision |
+|---|---|
+| **Privacy stance** ([Req-ANL-4: analytics privacy stance]) | **Counts only.** No cookies, no personal data about a visitor, no following of one visitor across visits or sites, and no consent banner. A service that cannot meet this is not used. The draft wording is in the requirement and is Ari's to confirm once the service is chosen. |
+| **Which service** | **Decided during the milestone, not now.** Ari is not committed to Vercel long-term, so Vercel's own analytics is not the lean. **Front-runners: Umami** (self-hosted or its hosted plan) **and Cloudflare Web Analytics.** Also weighed: Plausible, PostHog and Google Analytics 4, the fallback, which uses cookies by default and so would need a privacy notice and goes against the stance above. |
+| **Core Web Vitals** ([Req-ANL-5: Core Web Vitals measured]) | **Measured apart from the analytics service**, with Google's free tools: the Search Console report built from real Chrome visitors (field data) and PageSpeed Insights or Lighthouse (lab data). That is Ari's belief and the writer's recollection, **not checked in this session**: the first task confirms it, including that a wildcard-subdomain site can be verified and how much traffic the report needs before it shows anything. If it cannot deliver, the chosen analytics service's own report is the fallback (Cloudflare's docs say it measures the three Core Web Vitals). |
+| **How every click is tracked** | **One function, `track()`, is the only code that knows which service is used**, so changing service later changes one file (this is what keeps Ari from being tied to a platform). Elements are marked with `data-track` attributes (for example `data-track="venue-link"` and the venue's id), and **one listener** at the top of the page catches every click (event delegation), so almost no page has to become a client component (today only `filter-header`, `scroll-row` and `error` are). |
+| **Enforcement** | A rule in `apps/calendar/AGENTS.md` that every interactive element is tracked, **and a test that fails when a link, button or form has no `data-track`.** The rule alone cannot catch a forgotten element, and Beta6's and Beta9's new UI is covered by the same test. |
+| **What an event carries** | The kind of element, the type of page, and a venue or artist id. **Nothing about the visitor.** |
+| **What is counted** | Production only (the gated staging hosts and local runs are left out), and known crawlers are filtered out, so the numbers mean visitors. |
+| **The baseline** | A **lab** reading of the Core Web Vitals on the home, day, venue, artist and show pages, taken on the alpha app at the end of this milestone and recorded in a document before Beta6 starts. **Field** data builds up behind it. Beta6's poster work is judged against it (a poster gets a fixed box, [Req-SHW-19: poster shown within a size limit], and `RemoteImage` reserves no space today, so layout shift is the measure to watch). |
+| **Marking** | **[fill-in]**, with one candidate `TODO(Ari)` gap: the **event vocabulary** (the event names and the data each carries), because that is where the design weight sits. The rest is [written]. |
+
+#### What the milestone has to check first
+
+- **The service's own documentation**, for each front-runner and for the fallback: custom events with properties, plan limits and price, whether it sets cookies, where the data lives, and what self-hosting would add to run (a service and a database, so an operations decision of Ari's). The first search was a first pass over vendor and comparison sites, and none of its numbers are verified.
+- **A test event** sent from the staging app and read back, before the service is chosen.
+- **The Hobby plan and the host ([DEF-62: Moving the frontend off Vercel's Hobby plan]).** Analytics is not a commercial feature, so DEF-62 is unchanged, and a service that is not Vercel's leaves no data tied to the host.
+- **The proxy and the headers.** The proxy that handles the metro subdomains and the gate must not block the analytics script or its requests, and Beta5's security headers (referrer policy and image-source rule) must allow them. Beta5 comes after this milestone, so its plan reads this one.
+
+#### Done means
+
+1. The chosen service counts page views, referrers and device types in production only, with bots filtered, and sets no cookie ([Req-ANL-1: visitor usage measured], [Req-ANL-4: analytics privacy stance]).
+2. Every link, button and form in `apps/calendar` carries `data-track`, and a test fails if one does not ([Req-ANL-2: every clickable element tracked]).
+3. Clicks and views can be read per venue and per artist ([Req-ANL-3: venue and artist attention counted]).
+4. The Core Web Vitals lab baseline is recorded, and the field report is switched on ([Req-ANL-5: Core Web Vitals measured]).
+5. `track()` is the only code that names the service, and the frontend guide carries the rule.
+6. `make check` passes.
+
+#### Notes kept from earlier
+
+- **Tracking must cover UI that does not exist yet (December 12, 2026).** Beta6's and Beta9's new buttons and forms are covered without rework, by the same marking and test.
+- **What tracking every clickable costs.** A `data-track` on each link and control in `apps/calendar/` (about 40 places today). The service and its setup are Operations, but most of the code lands in the public calendar's components, which the Product workstream owns.
 
 ### Beta4 — Run health and review queues (Admin)
 
@@ -702,7 +730,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 |---|---|---|---|
 | 1 | **Beta1** release and environment tooling (trimmed) | The hotfix lane and the promotion tooling must exist before the large drop (dependency 13) | **A** |
 | 2 | **Beta2** code quality and conventions, with the whole of DEF-54 | A quiet repo and a small codebase (dependency 11) | A |
-| 3 | **Beta3** usage analytics and Core Web Vitals | A baseline before the new UI, and a decision pulled forward: the privacy stance | A |
+| 3 | **Beta3** usage analytics and Core Web Vitals | A baseline before the new UI. The privacy stance is decided (counts only); the service is chosen inside the milestone | A |
 | 4 | **Beta4** run health, review queues and the admin gate (DEF-22 moved out) | Watches the rollout, and is the queue Beta9 plugs into (dependency 8) | A |
 | 5 | **Beta5** hardening for anonymous users | The fetch gate, URL checks, rate limit and referrer policy that the new readers, fields and posters need (dependency 1) | A |
 | 6 | **Beta6** richer listings | Fields first, so accuracy is measured on them; the schema change goes in an early PR (dependency 2) | **B** |
@@ -746,6 +774,14 @@ A single show with a wrong time or artist is **not** a stop check. It is an accu
 **Not changed:** the order inside drop B (Beta6, then Beta7, then Beta8) and the dependencies in §4 that still hold.
 
 ## 6. Decisions and open points
+
+**Decided by Ari, December 14, 2026 (Beta3, usage analytics):**
+
+- **Counts only** for privacy ([Req-ANL-4: analytics privacy stance]): no cookies, no personal data, no consent banner.
+- **The service is chosen during the milestone.** Umami and Cloudflare Web Analytics are the front-runners; not Vercel's own, because Ari is not committed to the platform. Google Analytics 4 is the fallback.
+- **Core Web Vitals use Google's free tools, apart from the analytics service**, if the first task confirms they work for the site ([Req-ANL-5: Core Web Vitals measured]).
+- **Event delegation with `data-track` and one `track()` function**, a test that fails on an untracked element, production only with bots filtered, and a lab baseline recorded before Beta6.
+- **Beta3 is [fill-in]** with one candidate gap, the event vocabulary.
 
 **Decided by Ari, December 14, 2026 (Beta2, code quality):**
 
