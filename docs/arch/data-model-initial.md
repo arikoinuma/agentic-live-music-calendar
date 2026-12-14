@@ -421,7 +421,7 @@ Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections
 | `source_suggestion_id` | Integer, FK → `show_suggestion.id` | No | Where the hint came from. |
 | `created_at` | Timestamptz | No | |
 
-**`artist.status`** (`active`, `assumed_invalid`; default `active`) is a new column. An artist replaced by a confirmed correction, whose only show that was, is marked `assumed_invalid` and hidden; it is never deleted. An artist a person has filled in is never marked. A separate rule hides any artist with no valid show in the metro ([Req-ART-11: an artist is listed only with a valid show in the metro]); the stub state ([Req-ART-7: unenriched artist stubs and merging duplicates]) could share this column.
+**`artist.status`** (`active`, `assumed_invalid`; default `active`) is a new column. An artist replaced by a confirmed correction, whose only show that was, is marked `assumed_invalid` and hidden; it is never deleted. An artist a person has filled in is never marked. A separate rule hides any artist with no valid show in the metro ([Req-ART-11: an artist is listed only with an existing show in the metro]); the stub state ([Req-ART-7: unenriched artist stubs and merging duplicates]) could share this column.
 
 ---
 
