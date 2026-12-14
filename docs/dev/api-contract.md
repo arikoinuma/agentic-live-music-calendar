@@ -38,6 +38,7 @@ Listed here as the agreed surface; each lands with its milestone. All routes exi
 | GET | `/artists/{id}` | `ArtistDetail` | `/artist/[id]` | A-track; DB-backed in C2 |
 | POST | `/shows/{id}/suggestions` | `SuggestionResponse` | A show page's edit mode (Beta9, planned: carries a Turnstile token; stores a suggestion and changes nothing) | Beta9 |
 | GET | `/calendar/months` | `CalendarMonthsResponse` | The month dropdown | A-track; DB-backed in C2 |
+| GET | `/admin/runs`, `/admin/venues`, `/admin/changes`, `/admin/attention`, `/admin/review-items`, `/admin/stop-checks` | Admin response models (planned) | The admin dashboard's run chart, venue table, change list, attention flags, review list and stop checks (Beta4, planned: read-only, bounded, need `X-Admin-Secret`) | Beta4 |
 | GET | `/metro` | `MetroSummary` | The root layout: footer metro name and the `description` metadata; the proxy's host check and the canonical URLs read its `slug` ([C4-D3: metro slug column rules], `C4-D4`) | B2 (DB-backed since C2; `slug` since C4) |
 
 **Filtering.** `venue_id` and `artist_id` repeat for multi-select (`?venue_id=1&venue_id=3`). Both filters are AND-ed with the date range and OR-ed within themselves — picking two venues means "either venue," which is what a multi-select visibly implies.
@@ -53,6 +54,8 @@ none, so the echoed range is always valid. `upcoming=false` is the same as leavi
 **Metro scoping.** Every response is implicitly scoped to the single live metro. No `metro_id` parameter exists yet; adding one later is additive. `arch-initial.md` Section 11 already tracks multi-metro enforcement as deferred.
 
 **Pagination.** None. One metro has tens of venues and hundreds of artists, and a four-week window has a bounded number of shows. The envelope shapes leave room to add it without a breaking change — see below.
+
+**Beta4 changes (planned, December 14, 2026).** The `/admin/` routes above are for the admin app only. They are read-only (no `POST`, no write), return bounded, paged lists ([Req-SEC-4: list endpoints are bounded]), and are guarded by a separate header, `X-Admin-Secret`, checked like the public secret in `app/security.py`, so the public site's secret does not open them ([Req-ADM-4: admin data comes from read-only admin endpoints]). Their response shapes are written when Beta4 is planned and join the generated types. The change list is built from the show-write audit rows (the reconcile action and reason), and the endpoints are not part of the public calendar's contract.
 
 **Beta9 changes (planned, December 12, 2026).** (1) Show responses gain `updated_at`, which the browser compares with the time it saved a pending suggestion ([Req-CMT-6: the submitter sees their own suggestion at once]); it is a contract change, so it goes in the early schema PR. (2) `/artists` lists only artists with at least one valid show (not cancelled, postponed or removed, past or future) at a venue in the metro, and `/artists/{id}` answers 404 for any other, including one marked assumed invalid ([Req-ART-11: an artist is listed only with a valid show in the metro]). (3) The suggestion endpoint above, which returns the stored suggestion so the browser can overlay it.
 

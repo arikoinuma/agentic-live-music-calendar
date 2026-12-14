@@ -378,6 +378,22 @@ the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 | `entity_type` | `venue`, `artist`, `show`, `event` | `audit_log.entity_type`, `flag.entity_type` (subset: `venue`, `show`) |
 | `submission_status` | `pending`, `accepted`, `invalid` | `venue_submission.status` |
 
+### Beta4 additions (planned, not built; December 14, 2026)
+
+The review list for the admin app (`beta-build-plan.md`, [DEF-23: needs_review queue for reconcile's flagged decisions]; [Req-ADM-9: the admin app lists items that need review]). One new table, `review_item`, additive, so the previous code runs on the new schema.
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | Integer | PK | |
+| `kind` | Enum (`needs_review`; Beta9 adds `unsettled_suggestion`, `proposed_hint`, `uncertain_split`) | No | One table for every kind of "a person should look at this", so the list is built once. |
+| `status` | Enum (`open`, `seen`, `dismissed`) | No, default `open` | Changed in the database in Beta4; the dashboard only displays it. |
+| `show_id` | Integer, FK to `show.id` | Yes | The show the item is about, when it has one. |
+| `run_id` | Integer, FK to `agent_run.id` | Yes | The run that raised it. |
+| `detail` | JSONB | No | What the item says: for `needs_review`, the reconcile decision (its action, reason and date). |
+| `created_at`, `updated_at` | DateTime | No | |
+
+How a show flagged on every night's run is filed only once is open for the milestone plan (a unique key on show and kind while the item is open is the likely shape). Nothing else changes: the dashboard's run and change data is read from `agent_run` and `audit_log` as they are.
+
 ### Beta9 additions (planned, not built; December 12, 2026)
 
 Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Three additions.

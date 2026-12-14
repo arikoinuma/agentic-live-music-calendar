@@ -35,7 +35,7 @@ A workstream is not a requirement **capability** (`requirements-master.md`, "Cap
 | Beta1 | Beta7 | Release and environment tooling | Operations | [DEF-7: Resetting staging's data from production], [DEF-8: Automating the promotion and its proofs], [DEF-1: Lifespan startup failure on a Railway deploy (unverified)], [DEF-46: Running B6's end-to-end suite against a deployed staging] |
 | Beta2 | Beta8 | Code quality and conventions | Quality | DEF-51 (the rest), [DEF-54: American spelling: labeled] |
 | Beta3 | Beta9 | Usage analytics and Core Web Vitals | Operations | None from the deferred register: new features (Ari, December 8 and 11, 2026) |
-| Beta4 | Beta6 | Run health and review queues | Admin | [DEF-21: Production run-health monitoring in the admin app], [DEF-23: needs_review queue for reconcile's flagged decisions] |
+| Beta4 | Beta6 | Run health and review queues | Admin | [DEF-20: The MCP admin server, and the purpose of apps/admin], [DEF-21: Production run-health monitoring in the admin app], [DEF-23: needs_review queue for reconcile's flagged decisions] |
 | Beta5 | Beta4 | Hardening for anonymous users | Platform | [DEF-5: Rate limiting, and the unused dependencies], [DEF-52: PQR1-5's id-list length cap], [DEF-51: Review findings that belong before anonymous users] (part: [PQR1-20: List endpoints are unpaginated and sorted in Python], [PQR1-21: The fetch trusts venue.calendar_url completely], [PQR1-22: Prompt injection is accepted by design, with one edge remaining]) |
 | Beta6 | Beta1 | Richer listings | Product, with Pipeline | [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing], [DEF-39: The detail-page fetch], [DEF-16: The display_artists field: artist text as written], [DEF-33: Per-act start times on the title-split route], [DEF-10: Showing cancelled and postponed shows with their status] |
 | Beta7 | Beta2 | Venue coverage | Pipeline, with Operations | [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader], [DEF-31: Browser fetching, and a sanctioned route for Midway], [DEF-29: Image-based show listings, a third route], [DEF-71: A reader for DICE venue pages], [DEF-72: Calendar pages that overrun the model's output limit] |
@@ -138,7 +138,69 @@ A new feature, not from the deferred register (Ari, December 8, 2026, the first 
 
 ### Beta4 — Run health and review queues (Admin)
 
-Ari decided on December 4, 2026 that the admin surface starts with **a simple gate**, not real sessions. What the gate is, is a decision for this milestone's plan.
+Ari decided on December 4, 2026 that the admin surface starts with **a simple gate**, not real sessions. The scope below was settled with Ari on December 14, 2026, in the read-through.
+
+**What gets built (Ari, December 14, 2026).** A **read-only dashboard** in `apps/admin` that shows how the daily runs are going and what they change. It does not edit anything: if something is wrong, the operator fixes it in the production database for now, and editing records from the admin app is deferred ([Req-ADM-12: admin can edit records], [DEF-77: Direct edits of venues and artists]). It is built in three steps, and only the first is certain:
+
+| Step | What | Status |
+|---|---|---|
+| 1 | The admin app, built so that it can be deployed from its first day (password in middleware, data through read-only API endpoints that use their own secret). It runs on the operator's machine first. It needs only the API's address and the admin secret, not the local development stack. | Certain |
+| 2 | Served at `admin.pebblebeats.com` ([Req-ADM-13: the admin app is served at its own address]). The permanent home, because the operator is not always at a development machine. A **feasibility check comes first** (see "Hosting the deployed app"), and the step is dropped from Beta if it is hard or changes the hosted architecture. Ari does not want the frontend moved off Vercel in Beta. | Conditional |
+| 3 | A read-only MCP server so Claude can ask questions of the same data ([Req-ADM-14: an MCP server answers admin questions]). It runs where the person who uses it runs it, so on the operator's laptop, and needs no development stack either. A hosted, authenticated MCP server is a larger piece of work and is not planned. | Optional, last |
+
+**The password ([Req-ADM-3: admin pages need a password]).** HTTP basic auth in the admin app's middleware, with the credential in an environment variable (Ari, December 14, 2026). There are no accounts and no sessions, so it does not wait on Beta9's identity work ([DEF-48: Authenticating /docs: identity, sessions and CSRF]).
+
+**The data ([Req-ADM-4: admin data comes from read-only admin endpoints]).** New `GET` endpoints under `/admin/` return the dashboard's data. They need a secret of their own, separate from the one the public site sends, so a leak from the public site does not expose the audit trail. They are bounded from the first day ([Req-SEC-4: list endpoints are bounded]). Beta5 (the next milestone in the same drop) adds the rate limit, so staging has them without a limit for a short time, behind the secret.
+
+**What the dashboard shows.**
+
+| Piece | What the operator sees | Requirement |
+|---|---|---|
+| Daily run chart | One bar per day, stacked: shows found, added, updated, cancelled, postponed, removed | [Req-ADM-5: the admin app shows each day's run result] |
+| Venue table | Per venue, its latest run, and a flag for a run that failed, never finished or found no shows | [Req-ADM-6: the admin app shows each venue's latest run] |
+| **Change list** | Every change a run made to a show, newest first: addition, update, cancellation, postponement, removal. Each has a colour **and a word**, since a colour alone is not enough for a person who cannot tell the colours apart (the frontend has keyboard and accessibility tests, and the admin app follows the same bar). A show that was removed and came back appears as two entries, so the pair is easy to spot (Ari: "we saw one venue where one show was removed one day and came back the next day") | [Req-ADM-7: the admin app lists every change to a show] |
+| Attention flags | Runs that did not finish, writes that failed, removals the guard held back, decisions marked for review | [Req-ADM-8: the admin app flags runs and venues that need attention] |
+| Review list | Items for a person to look at (below) | [Req-ADM-9: the admin app lists items that need review] |
+| Drop stop checks | Pass or fail for each check (below) | [Req-ADM-10: the admin app shows the drop stop checks] |
+| Visitor suggestions (Beta9 adds it) | Each suggestion with its show, venue and outcome, and the share confirmed per venue. It doubles as a label-free accuracy signal, with a limit: visitors only report what they notice | [Req-ADM-11: the admin app lists visitor suggestions] |
+
+- **The data already exists, which was checked.** Every show write is an audit row that records the reconcile decision's action and its reason. Reconcile's reasons today are: `new show` (an addition), `details changed` (an update), `reappeared` (a removed show came back), `cancelled` and `postponed` (a listing the page marks cancelled or postponed; each becomes a removal, [A5-D6: cancelled or postponed shows stored as removed]), and a removal for a show the page no longer lists. So the change list's categories come from what is recorded today (`agent_worker/reconcile.py`, `plan_for_listing` and `removed_by_absence`), and nothing new has to be recorded. The milestone plan confirms how the removal-by-absence reason is worded.
+- **Cancelled and postponed are removals until Beta6 is built.** Today a cancelled or postponed show is stored as `removed`, and the audit reason says which. Once [Req-SHW-1: cancelled shows displayed with status] is built in Beta6, such a show stays on the calendar with its status, and the change is an update of the status column. Beta6's plan must keep the change list's categories working (the extension rule below).
+- **Not in this milestone:** a weekly digest, push alerts, and any edit from the dashboard.
+
+**Drop stop checks ([Req-ADM-10: the admin app shows the drop stop checks]).** A **stop check** is a number agreed beforehand that, if crossed, tells the operator to pause and decide. Drop B is the first run of about 31 venues, so its checks are what the burn-in watches (§5 says what stopping means). Draft checks, with the numbers to be set in this milestone's plan and approved by Ari:
+
+1. A run did not finish.
+2. A venue that had shows in its previous runs returned none.
+3. A venue's show count fell to under half of its own recent median.
+4. The removal guard held back removals for more than a few venues in one run.
+
+**The review list ([Req-ADM-9: the admin app lists items that need review]).** One table of "things a person should look at", each with a `kind` and a status (`open`, `seen`, `dismissed`). Beta4 fills it from only one source: the decisions reconcile marks `needs_review` ([DEF-23: needs_review queue for reconcile's flagged decisions]). Later milestones add kinds to the same table (§4, dependency 8): suggestions the validation agent cannot settle, hints waiting for approval, and uncertain act splits ([DEF-22: Review flag and surface for uncertain act splits]). The list displays and nothing more in Beta4: an item's status is changed in the database. It needs one new table, planned in `data-model-initial.md` ("Beta4 additions").
+
+**Hosting the deployed app (step 2; open, to be checked first).** Ari's constraint: no moving the UI off Vercel in Beta, and no change to the hosted architecture. These are the options, with what is **not yet verified**:
+
+| Option | What it is | What to verify |
+|---|---|---|
+| A. A second Vercel project | `apps/admin` as its own project, with the project's root directory set to it | Whether Hobby allows it (the plan's limits and its non-commercial terms, [DEF-62: Moving the frontend off Vercel's Hobby plan]). Whether `admin.pebblebeats.com` can go to this project while the calendar project holds the wildcard metro subdomains; the calendar's host routing must also treat `admin` as reserved and not as a metro. |
+| B. Railway | The admin app runs as one more Railway service beside the API, with a custom domain | Cost and the extra service. It leaves the calendar on Vercel. |
+| C. Not deployed | Step 1 only, on the operator's machine | Nothing. It is the fallback, and the dashboard is the same either way. |
+
+Option A is the first to check. Whichever is chosen, a feasibility check comes before any work, and a "no" leaves the milestone complete without it.
+
+**Extending run health (the rule for later milestones).** Each later milestone's plan says which signals it adds and the change list's categories it affects: Beta6 (the status column and the new fields), Beta7 (reader failures and time per reader), Beta8 (shows held back by the weekday check, [Req-VAL-9: a weekday that disagrees with its date holds the show back], and the stability measure) and Beta9 (suggestions and hints).
+
+**Done means (December 14, 2026).** (1) Each dashboard piece above renders from the audit data of the sample world in an automated test, with the colour-and-word rule checked. (2) The admin endpoints refuse a request with no admin secret or the public site's secret, and cannot write. (3) The page refuses a request with no password. (4) The stop checks are computed from a run, and a run built to cross each one is caught. (5) The review list is filled from reconcile's `needs_review` decisions, once per show and run. (6) Pointed at the production API from the operator's machine, the dashboard shows the last real daily runs, which Ari looks at before sign-off (a local session, since the hosted API is out of the cloud's reach).
+
+**Open points for the milestone plan.** The admin secret's name and where it is set; how the review list avoids filing the same show again every night; the stop checks' numbers; whether the host can notify on a failed cron run, which decides how a run-finished notice works (the channel is not decided; email is not planned in Beta); the hosting check above; and whether step 3 is built at all.
+
+#### DEF-20 — The MCP admin server, and the purpose of apps/admin
+
+**Gloss:** The MCP admin server, and the purpose of apps/admin
+*Source: `alpha-deployment-plan.md` §8; `alpha-build-plan.md` §8 ("Not doing"); `arch-initial.md` §7 ("Manual triggering").*
+
+- **Today.** `apps/admin` is an untouched template with no v1 role (`arch-initial.md` §7), and the MCP admin server is not built. `arch-initial.md` §7 describes the server as a thin layer over the existing API that triggers runs, lists runs and retrieves an audit trail, over the same service-to-service auth, so that no admin frontend is needed first. The alpha left both out because they are interfaces onto a pipeline that should be finished first (`v0.1-G22` in `alpha-build-plan.md` §8).
+- **Decided December 14, 2026 (Ari).** The purpose of `apps/admin` is the read-only run-health dashboard above. The MCP server is an optional last step, and a read-only one: triggering runs stays the command it is today ([Req-ADM-1: admin can trigger a full run]). Serving the app at its own address is conditional on the hosting check.
+- **Reopens when** the pipeline is finished and an operational interface is wanted. It is wanted, so it is in Beta4. The deployed address and the MCP server go back to the register as untriaged if they do not fit.
 
 #### DEF-21 — Production run-health monitoring in the admin app
 
@@ -147,9 +209,9 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 - **Today.** A scheduled run leaves evidence and flags nothing: the audit trail (`agent_run`, `audit_log`, the MongoDB staging documents) and six saved queries in `docs/dev/audit-queries.sql` (run history, escalated runs, unfinished runs, failed commits, artist-match decisions, show history), plus a log line per venue run. Nothing is pushed and there is no dashboard.
 - **Signals with no query at all:** the removal guard holding back a mass removal (`withheld`), reconcile's `needs_review` flags, and **run-to-run instability of the model**, which should appear as churn (shows removed and re-inserted, reason `reappeared`, high update counts on an unchanged page) but is read by no query. ([DEF-67: The accuracy standard is not met]'s lineup flips are exactly this.)
-- **The intended surface** is `apps/admin`, which has no v1 role yet (`arch-initial.md` §7): a dashboard of possible issues per venue and per run.
+- **The intended surface** is `apps/admin`, which had no v1 role (`arch-initial.md` §7): a dashboard of possible issues per venue and per run. Its role is settled above (December 14, 2026).
 - **Candidate signals, all computable without labels:** escalations and their reasons, retry rate, confidence trend per venue, churn per venue, withheld removals, `needs_review` counts, runs that never finished, `all_failed` commits.
-- **The smallest first step** is a few more saved queries over the audit data; a weekly digest and push alerts come after.
+- **The smallest first step** was a few more saved queries over the audit data; a weekly digest and push alerts come after. Ari chose a dashboard (December 14, 2026), and the saved queries stay as the way to check one by hand. The digest and the alerts are not in Beta4.
 - **Built before the risky milestones (December 12, 2026).** It watches today's four venues first, then the rollout to about 31. Each later milestone adds its own signals and its plan says which: reader failures and time per reader (Beta7), shows held back by the weekday check ([Req-VAL-9: a weekday that disagrees with its date holds the show back]) and the stability measure (Beta8), and unsettled suggestions and proposed hints (Beta9).
 - **What C5 contributes:** the aggregate's definitions of retry rate and escalation (`model_eval/saved_run_reports/aggregate_scores.py`) can be reused, but its accuracy numbers need hand-written labels and cannot run in production, so production monitoring relies on label-free signals.
 - **Reopens when** the hosted alpha has run on a schedule for about a week of real runs. It has.
@@ -173,7 +235,7 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 *Source: `a5-reconcile.md` and `a6-commit.md` ("Not doing"; "Settled details").*
 
 - **Today.** `needs_review` is set only where a guess was involved (for example, null times in the unmatched leftovers on a date, or a tie settled by tie-break), and it lives in the audit row only. A6 writes it to the audit row; no review queue exists.
-- **What it needs.** A review UI or queue, "a later feature". It shares a surface with [DEF-21: Production run-health monitoring in the admin app] (the counts) and [DEF-22: Review flag and surface for uncertain act splits] (uncertain splits); Beta9's suggestions that cannot be settled, and its hints waiting for approval, may feed the same queue (§4).
+- **What it needs.** A review UI or queue, "a later feature". Beta4 builds a display-only list (December 14, 2026), and a reviewer's actions are not part of it. It shares a surface with [DEF-21: Production run-health monitoring in the admin app] (the counts) and [DEF-22: Review flag and surface for uncertain act splits] (uncertain splits); Beta9's suggestions that cannot be settled, and its hints waiting for approval, may feed the same queue (§4).
 
 ### Beta5 — Hardening for anonymous users (Platform)
 
@@ -545,7 +607,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 | 4 | Beta6 ([DEF-39: The detail-page fetch]) and Beta7 ([DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader]) | Shared detail-page fetch | DEF-30 overlaps DEF-9's detail-page fetch (First Avenue detail pages). Beta6 builds that fetch, including First Avenue's times, and Beta7 builds only the iCal part of DEF-30, so Beta7's venues reuse what Beta6 builds (Ari, December 11, 2026). |
 | 5 | Beta8 | Beta7's venues, then the measurement ([DEF-61: The labeled accuracy sample, and the snapshot sampler]) | The labeled sample covers the gate venues (the complex sites Ari picks), so it is built after the venues are added. DEF-61's own trigger names "Beta's venue additions". Beta7 captures each new venue's page while it surveys what the site needs; labeling those captures is Beta8's work. |
 | 6 | Beta7 (Pipeline) | Operations: worker image and cost | [DEF-31: Browser fetching, and a sanctioned route for Midway] needs a Chromium in the worker image ([C8-D2: base image from Playwright] left one out), which changes the image the `Worker image` CI check builds. [DEF-29: Image-based show listings, a third route] adds one vision call per poster to the DeepInfra bill. Confirm both against C8 and `arch-initial.md` §10. |
-| 7 | Beta4 (Admin) | A gate, no sessions | Decided: a simple gate. `apps/admin/` is an untouched template with no v1 role (`arch-initial.md` §7), so what the gate is, and whether the MCP admin server (which `arch-initial.md` §7 says is served over the same service-to-service auth) or the Next.js admin app is the surface, are for Beta4's plan. It does **not** wait on Beta5's sessions. |
+| 7 | Beta4 (Admin) | A password, no sessions | Decided (December 14, 2026): HTTP basic auth ([Req-ADM-3: admin pages need a password]), with admin endpoints that use a secret of their own. It does **not** wait on Beta9's sessions. Beta5 comes after Beta4 in the same drop, so the admin endpoints have no rate limit for a short time on staging (they are behind the secret). Serving the app at its own address waits on a hosting check (Beta4's "Hosting the deployed app"). |
 | 8 | Beta9 (Product) | Beta4's review queue first | A suggestion the validation agent cannot settle, and a hint waiting for approval ([DEF-11: Visitor corrections to shows, with Turnstile]), need a person. With Beta4 built first, they plug into the queue ([DEF-23: needs_review queue for reconcile's flagged decisions]) on day one and the queue is built once. No approval-by-command workaround is needed. |
 | 9 | Beta9 (Product) | An external account | Turnstile needs an account and keys on Vercel and Railway. This is a step only Ari can do. Resend is not needed in Beta (December 12, 2026). |
 | 10 | Beta1 ([DEF-46: Running B6's end-to-end suite against a deployed staging], [DEF-7: Resetting staging's data from production]) | Each other | The e2e suite runs on sample data. If DEF-7 puts production data on staging, the suite's assumptions change. Confirm. |
@@ -573,7 +635,7 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 **What each drop carries.**
 
 - **Drop A** (Beta1, Beta2, Beta3, Beta4, Beta5): additive and behavior-neutral work, plus the admin gate and analytics. Beta1's tooling and Beta2's renames are not production behavior. A short burn-in.
-- **Drop B** (Beta6, Beta7, Beta8): the largest change since go-live: new fields and a migration chain, about 27 new venues and four readers, and the accuracy fixes. Production runs about 31 venues in place of 4 (at go-live a run took about 139 s for 4 venues, about 35 s each, which suggests about 18 minutes for 31; an estimate to re-check). A defined burn-in with a stop condition, watched through Beta4's run health, with Ari's visual checks on the non-gate venues, which Beta8 only assumes accurate.
+- **Drop B** (Beta6, Beta7, Beta8): the largest change since go-live: new fields and a migration chain, about 27 new venues and four readers, and the accuracy fixes. Production runs about 31 venues in place of 4 (at go-live a run took about 139 s for 4 venues, about 35 s each, which suggests about 18 minutes for 31; an estimate to re-check). A defined burn-in with stop checks (below), watched on Beta4's dashboard, with Ari's visual checks on the non-gate venues, which Beta8 only assumes accurate.
 - **Drop C** (Beta9): the first anonymous writes, Turnstile, hints, rate limits. The edit mode ships **behind a feature flag** (`docs/dev/environments.md`, "Feature flags"), so the code deploys first and writes switch on after a short burn-in.
 
 **Rules for every drop.**
@@ -584,11 +646,28 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 - **Hotfix lane (Ari, December 12, 2026).** A branch off `production`, fast-forwarded into `production`, then merged back into `main`. Used by hand until Beta1 builds the tooling. It carries a production bug (the GitHub #129 faults, if a fix cannot wait) or a security patch between drops. Dependabot still merges to `main` and reaches production at the next drop.
 - **Risk accepted in drop B:** the readers run in production without anonymous endpoints, so the only addresses they fetch are venues you chose by hand.
 
+**What stopping a drop means (Ari asked, December 14, 2026).** A drop's burn-in watches the stop checks on the admin dashboard ([Req-ADM-10: the admin app shows the drop stop checks]), from the first run after the promotion until the days the drop's plan names have passed clean. A crossed check is a decision, and the response is, in order:
+
+1. **One venue.** Stop fetching that venue and let the rest run. Today a venue is skipped when it has no live calendar URL ([Req-OPS-1: every venue fetched daily]), so the way to pause one is to be settled in Beta4's plan.
+2. **The whole run.** Roll the code back to the previous pinned sha. It works because every migration in a drop is additive, so the old code runs on the new schema (C11's rollback pair).
+3. **The data itself is wrong.** Restore from Neon's history. This is why the checklist has a rehearsal on a copy of production's data first.
+
+Nothing is automatic: the checks tell the operator, and the operator decides.
+
 **What "Built" means now.** A milestone is signed off when it is merged to `main` and green on staging. `requirements-master.md` marks a row `Built` for that (it says "in production or staging"). Which drop put a requirement in production is in this table, and `docs/dev/environments.md` ("Current state") and `AGENTS.md` ("Current phase") are updated at every drop.
 
 **Not changed:** the order inside drop B (Beta6, then Beta7, then Beta8) and the dependencies in §4 that still hold.
 
 ## 6. Decisions and open points
+
+**Decided by Ari, December 14, 2026 (the run-health milestone, Beta4):**
+
+- **A read-only dashboard** in `apps/admin`, a password by HTTP basic auth, and editing records deferred ([Req-ADM-12: admin can edit records]).
+- **The permanent home is `admin.pebblebeats.com`**, but it is not required in Beta: a feasibility check comes first, and the app stays on the operator's machine if serving it is hard or changes the hosted architecture. Ari does not want to move the UI off Vercel in Beta.
+- **The change list covers every change**: additions and updates as well as cancellations, postponements and removals, colour-coded, so a show that was removed and came back is easy to see.
+- **Visitor suggestions appear on the dashboard** once Beta9 builds them, as a way to watch accuracy.
+- **One review list** with a `kind`, built in Beta4 and displayed only; Beta9 adds kinds.
+- [DEF-20: The MCP admin server, and the purpose of apps/admin] joins Beta4. The MCP server is an optional, read-only, last step.
 
 **Decided by Ari, December 12, 2026 (build order and drops):**
 
