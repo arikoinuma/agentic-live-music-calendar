@@ -207,7 +207,7 @@ It cannot trigger a run (that stays a command, [Req-ADM-1: admin can trigger a f
 
 Option A is the first to check. Whichever is chosen, a feasibility check comes before any work, and a "no" leaves the milestone complete without it.
 
-**Extending run health (the rule for later milestones).** Each later milestone's plan says which signals it adds and the change list's categories it affects: Beta6 (the status column and the new fields), Beta7 (reader failures and time per reader), Beta8 (shows held back by the weekday check, [Req-VAL-9: a weekday that disagrees with its date holds the show back], and the stability measure) and Beta9 (suggestions and hints).
+**Extending run health (the rule for later milestones).** Each later milestone's plan says which signals it adds and the change list's categories it affects: Beta6 (the status column and the new fields, and how many detail pages were followed and how many model calls were skipped as unchanged), Beta7 (reader failures and time per reader), Beta8 (shows held back by the weekday check, [Req-VAL-9: a weekday that disagrees with its date holds the show back], and the stability measure) and Beta9 (suggestions and hints).
 
 **Done means (December 14, 2026).** (1) Each dashboard piece above renders from the audit data of the sample world in an automated test, with the colour-and-word rule checked. (2) The admin endpoints refuse a request with no admin secret or the public site's secret, and cannot write. (3) The page refuses a request with no password. (4) The stop checks are computed from a run, and a run built to cross each one is caught. (5) The review list is filled from reconcile's `needs_review` decisions, once per show and run. (6) The run page and the show page render a run's steps and a show's changes from the sample world. (7) Pointed at the production API from the operator's machine, the dashboard shows the last real daily runs, which Ari looks at before sign-off (a local session, since the hosted API is out of the cloud's reach).
 
@@ -372,9 +372,15 @@ Several things Ari wants shown to visitors (a ticket link, door time, a descript
 **Gloss:** The detail-page fetch
 *Source: `arch-initial.md` §11 (this is the fetch half of [DEF-9: Richer listing fields: ticket link, doors time, description, room, pricing]).*
 
-- **A second level of fetch that follows each listing's link, lazily.** Reconcile already knows which shows are new or changed, so only those are followed: a first run of a 41-event page is about 41 requests, and afterwards a handful a day.
-- **Existing shows and the detail-page fields (December 12, 2026).** Every venue is scanned every night, so a field shown on the calendar page fills in on the first run after the drop: reconcile sees a stored show with an empty field and a page with a value, and updates it ([Req-REC-2: each fetch adds, updates or leaves a show]). A field found only on a detail page does not: a show whose calendar entry is unchanged is not "new or changed", so its detail page is never followed. The first production run after the drop therefore needs **one forced pass** that follows the detail page of every upcoming show, and the drop checklist (§5) says so. Expect a burst of `update` rows in the audit trail from the new prompt.
-- **Each page followed gets its own R2 snapshot,** as every page traversed does (`arch-initial.md` §7).
+- **A second level of fetch that follows each upcoming listing's link, on every fetch (Ari, December 14, 2026, changing the lazy design).** The first design followed only the shows reconcile found new or changed. That misses a change visible only on a detail page (a price, a ticket link, a description): the calendar entry is unchanged, so its page is never read ([Req-EXT-21: a listing's detail page followed for richer fields], [Req-LOG-13: detail pages followed on every fetch]).
+- **The cost stays tied to change, not to the number of shows.** Every detail page is fetched, but the model reads one **only when its text has changed** since the last fetch. A page's main text, or its structured data, is normalised and hashed, and an equal hash skips the model. Illustrative scale, not measured: about 30 upcoming shows at each of 31 venues is roughly 900 fetches a night, and a handful of model calls on a quiet night.
+  - **Pacing.** Fetches are paced per host (a small delay, one or two at a time), so no venue site sees a burst. Beta5's shared fetch gate covers every follow ([PQR1-21: The fetch trusts venue.calendar_url completely]).
+  - **Which shows.** All upcoming shows at first. A horizon (for example the next 60 days) is a lever to pull if cost or run time bites, at the price of a far-off show's change waiting until it enters the window.
+  - **The hash can be noisy.** A page that changes every night for reasons that are not the show (ads, a "tickets left" counter, a token) would defeat the skip. The hash covers the main content or the structured data only, and a venue that stays noisy falls back to a model call each night. Which venues are noisy is found in the milestone, not assumed.
+  - **Where the last hash lives** is for the milestone plan: the audit rows already store a fetched page's SHA-256, so a lookup there needs no schema change, but a small column is simpler to query.
+  - **Likeliest mistake, and a test for it:** when the model is skipped, the listing arrives with no detail fields, and **absent is not the same as empty**. Reconcile must keep the stored values for a skipped page, not blank them. A test pins this: a show with a stored ticket link, an unchanged detail page and a skipped model keeps its link.
+- **Existing shows need no special pass.** Every upcoming detail page is read on the first run after the drop, so a field found only on a detail page fills in on that run, with a burst of `update` rows from the new prompt. The forced pass planned on December 12 is no longer needed. That first run is also the heaviest, which is the steady state, so drop B's burn-in reads its duration against the stop check "a run did not finish" ([Req-ADM-10: the admin app shows the drop stop checks]).
+- **Snapshots only on change.** A page keeps its own snapshot in Cloudflare R2 when its hash differs from the last one, so nightly copies of an unchanged page do not pile up.
 - **Structured data first.** Hook & Ladder's detail pages carry JSON-LD (Ari, November 4), so price, ticket link and description may be readable in code with no model, as the calendar JSON-LD route is ([A2.1-D4: structured data first, model as fallback]).
 - **Shared with [DEF-30: Deeper venue sources: detail pages, Mortimer's data, an iCal reader].** First Avenue's detail pages ([A2.1-E9: First Avenue detail pages for times]) are the other case; see Beta7.
 
@@ -656,14 +662,14 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 **What each drop carries.**
 
 - **Drop A** (Beta1, Beta2, Beta3, Beta4, Beta5): additive and behavior-neutral work, plus the admin gate and analytics. Beta1's tooling and Beta2's renames are not production behavior. A short burn-in.
-- **Drop B** (Beta6, Beta7, Beta8): the largest change since go-live: new fields and a migration chain, about 27 new venues and four readers, and the accuracy fixes. Production runs about 31 venues in place of 4 (at go-live a run took about 139 s for 4 venues, about 35 s each, which suggests about 18 minutes for 31; an estimate to re-check). A defined burn-in with stop checks (below), watched on Beta4's dashboard, with Ari's visual checks on the non-gate venues, which Beta8 only assumes accurate.
+- **Drop B** (Beta6, Beta7, Beta8): the largest change since go-live: new fields and a migration chain, about 27 new venues and four readers, and the accuracy fixes. Production runs about 31 venues in place of 4 (at go-live a run took about 139 s for 4 venues, about 35 s each, which suggests about 18 minutes for 31, before the detail pages that [Req-EXT-21: a listing's detail page followed for richer fields] now follows on every run; an estimate to re-check). A defined burn-in with stop checks (below), watched on Beta4's dashboard, with Ari's visual checks on the non-gate venues, which Beta8 only assumes accurate.
 - **Drop C** (Beta9): the first anonymous writes, Turnstile, hints, rate limits. The edit mode ships **behind a feature flag** (`docs/dev/environments.md`, "Feature flags"), so the code deploys first and writes switch on after a short burn-in.
 
 **Rules for every drop.**
 
 - **Every migration in a drop is additive**, so the previous drop's code runs on the new schema and a code-only rollback works ([C11-D8: promotion is one pinned fast-forward]). The migration-diff check enforces it.
 - **A drop is one pinned fast-forward** of `production` ("Later promotions" in `c11-go-live.md`). Milestones merge to `main` in order, so the pin is the last commit of the drop's last milestone.
-- **Checklist.** Additive migrations; a rehearsal of the whole migration chain on a copy of production's data (a Neon branch); new secrets and settings staged (Turnstile keys, the browser in the worker image); the cost and cron-window check; the rollback pair for each service; a push clear of the 10:00 UTC run. Drop B also has the one forced detail-page pass ([DEF-39: The detail-page fetch]) and a Lighthouse check of staging against Beta3's baseline.
+- **Checklist.** Additive migrations; a rehearsal of the whole migration chain on a copy of production's data (a Neon branch); new secrets and settings staged (Turnstile keys, the browser in the worker image); the cost and cron-window check; the rollback pair for each service; a push clear of the 10:00 UTC run. Drop B's first run follows every upcoming detail page ([DEF-39: The detail-page fetch]; it is the steady state, not a special pass, so its duration is read against the stop checks) and a Lighthouse check of staging against Beta3's baseline.
 - **Hotfix lane (Ari, December 12, 2026).** A branch off `production`, fast-forwarded into `production`, then merged back into `main`. Used by hand until Beta1 builds the tooling. It carries a production bug (the GitHub #129 faults, if a fix cannot wait) or a security patch between drops. Dependabot still merges to `main` and reaches production at the next drop.
 - **Risk accepted in drop B:** the readers run in production without anonymous endpoints, so the only addresses they fetch are venues you chose by hand.
 
@@ -690,6 +696,11 @@ A single show with a wrong time or artist is **not** a stop check. It is an accu
 
 ## 6. Decisions and open points
 
+**Decided by Ari, December 14, 2026 (Beta6, richer listings):**
+
+- **Every upcoming listing's detail page is followed on every fetch**, and the model reads a page only when its text has changed ([Req-EXT-21: a listing's detail page followed for richer fields], [Req-LOG-13: detail pages followed on every fetch]). All upcoming shows at first, with a horizon as a later lever; where the last hash lives is for the milestone plan. The forced backfill pass is dropped.
+- **The show name has its own column**, `show.name`, in the DEF-9 field table, and the description is its own field, `show.description` ([Req-SHW-18: show name shown], [Req-SHW-12: listing description shown]).
+
 **Decided by Ari, December 14, 2026 (the run-health milestone, Beta4):**
 
 - **A read-only dashboard** in `apps/admin`, a password by HTTP basic auth, and editing records deferred ([Req-ADM-12: admin can edit records]).
@@ -706,7 +717,7 @@ A single show with a wrong time or artist is **not** a stop check. It is an accu
 - **Beta2 does the whole of DEF-54 in one go**, with no re-baseline run for it.
 - **Beta4 is split:** DEF-22 follows Beta8, and lands in Beta9 (the last drop), confirmed by Ari the same day.
 - **Beta1 is trimmed** to the items with proven value first.
-- **An early forced detail-page pass** at drop B, and the edit mode behind a feature flag at drop C.
+- **An early forced detail-page pass** at drop B (superseded on December 14, 2026: detail pages are followed on every fetch, so no special pass is needed), and the edit mode behind a feature flag at drop C.
 - **The milestone numbers are renumbered to match the order**, as the last step of this scoping (a script-checked, mechanical commit). The new numbers (old to new): 7 to 1, 8 to 2, 9 to 3, 6 to 4, 4 to 5, 1 to 6, 2 to 7, 3 to 8, 5 to 9. A milestone added later takes a decimal, as the alpha did (A2.1, C6.1).
 
 **Decided by Ari, December 12, 2026:**
