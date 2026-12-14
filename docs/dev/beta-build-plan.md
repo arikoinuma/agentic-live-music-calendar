@@ -146,9 +146,11 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 |---|---|---|
 | 1 | The admin app, built so that it can be deployed from its first day (password in middleware, data through read-only API endpoints that use their own secret). It runs on the operator's machine first. It needs only the API's address and the admin secret, not the local development stack. | Certain |
 | 2 | Served at `admin.pebblebeats.com` ([Req-ADM-13: the admin app is served at its own address]). The permanent home, because the operator is not always at a development machine. A **feasibility check comes first** (see "Hosting the deployed app"), and the step is dropped from Beta if it is hard or changes the hosted architecture. Ari does not want the frontend moved off Vercel in Beta. | Conditional |
-| 3 | A read-only MCP server so Claude can ask questions of the same data ([Req-ADM-14: an MCP server answers admin questions]). It runs where the person who uses it runs it, so on the operator's laptop, and needs no development stack either. A hosted, authenticated MCP server is a larger piece of work and is not planned. | Optional, last |
+| 3 | A read-only MCP server so Claude can ask questions of the same data, with the tools listed below ([Req-ADM-14: an MCP server answers admin questions]). It runs where the person who uses it runs it, so on the operator's laptop, and needs no development stack either. A hosted, authenticated MCP server is a larger piece of work and is not planned. | Optional, last |
 
 **The password ([Req-ADM-3: admin pages need a password]).** HTTP basic auth in the admin app's middleware, with the credential in an environment variable (Ari, December 14, 2026). There are no accounts and no sessions, so it does not wait on Beta9's identity work ([DEF-48: Authenticating /docs: identity, sessions and CSRF]).
+
+**The admin app fetches only from its server (CORS, Ari's question, December 14, 2026).** CORS is a rule browsers enforce when page JavaScript calls another address. The calendar already avoids it: `apps/calendar/lib/api.ts` is `server-only`, so the Next.js server calls the API and the browser never does, and the API has no CORS setup. The admin app follows the same rule, so running it on the operator's machine against the production API raises no CORS problem, and it needs only the API's address and the admin secret, not the local development stack. The rule also keeps the admin secret out of any browser bundle. A client component that called the API directly would be refused by the browser, correctly, and the frontend guide for `apps/admin` says not to write one.
 
 **The data ([Req-ADM-4: admin data comes from read-only admin endpoints]).** New `GET` endpoints under `/admin/` return the dashboard's data. They need a secret of their own, separate from the one the public site sends, so a leak from the public site does not expose the audit trail. They are bounded from the first day ([Req-SEC-4: list endpoints are bounded]). Beta5 (the next milestone in the same drop) adds the rate limit, so staging has them without a limit for a short time, behind the secret.
 
@@ -160,6 +162,7 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 | Venue table | Per venue, its latest run, and a flag for a run that failed, never finished or found no shows | [Req-ADM-6: the admin app shows each venue's latest run] |
 | **Change list** | Every change a run made to a show, newest first: addition, update, cancellation, postponement, removal. Each has a colour **and a word**, since a colour alone is not enough for a person who cannot tell the colours apart (the frontend has keyboard and accessibility tests, and the admin app follows the same bar). A show that was removed and came back appears as two entries, so the pair is easy to spot (Ari: "we saw one venue where one show was removed one day and came back the next day") | [Req-ADM-7: the admin app lists every change to a show] |
 | Attention flags | Runs that did not finish, writes that failed, removals the guard held back, decisions marked for review | [Req-ADM-8: the admin app flags runs and venues that need attention] |
+| **Run page and show page** | One run: each step it took (fetch, extract, validate, reconcile, commit) with its details. One show: every change ever made to it. They explain a flag without opening the database, which a stop check needs (below) | [Req-ADM-15: the admin app shows a run's and a show's history] |
 | Review list | Items for a person to look at (below) | [Req-ADM-9: the admin app lists items that need review] |
 | Drop stop checks | Pass or fail for each check (below) | [Req-ADM-10: the admin app shows the drop stop checks] |
 | Visitor suggestions (Beta9 adds it) | Each suggestion with its show, venue and outcome, and the share confirmed per venue. It doubles as a label-free accuracy signal, with a limit: visitors only report what they notice | [Req-ADM-11: the admin app lists visitor suggestions] |
@@ -170,10 +173,27 @@ Ari decided on December 4, 2026 that the admin surface starts with **a simple ga
 
 **Drop stop checks ([Req-ADM-10: the admin app shows the drop stop checks]).** A **stop check** is a number agreed beforehand that, if crossed, tells the operator to pause and decide. Drop B is the first run of about 31 venues, so its checks are what the burn-in watches (§5 says what stopping means). Draft checks, with the numbers to be set in this milestone's plan and approved by Ari:
 
+A stop check says that a drop **might** have gone wrong, not what went wrong. The operator's decision is a triage, written out in §5 ("What stopping a drop means"): re-run once for a transient failure, pause one venue, roll back the code, or restore the data. It is about the health of a run, not the accuracy of a single show: a wrong time or artist is found through the corrections list (Beta9), spot checks and Beta8.
+
 1. A run did not finish.
 2. A venue that had shows in its previous runs returned none.
 3. A venue's show count fell to under half of its own recent median.
 4. The removal guard held back removals for more than a few venues in one run.
+
+**The MCP server's tools (a proposal for the milestone plan, December 14, 2026).** Eight read-only tools, one for each dashboard piece plus the two history pages. The server runs on the operator's machine and calls the same `/admin/` endpoints with the admin secret, so it is a thin layer.
+
+| Tool | Returns |
+|---|---|
+| `get_daily_results` | Found, added, updated, cancelled, postponed and removed per day, for a date range |
+| `get_venue_status` | Each venue's latest run and its flags |
+| `list_show_changes` | Changes to shows, filterable by venue, kind and date |
+| `list_attention_flags` | Unfinished runs, failed writes, withheld removals and `needs_review` decisions |
+| `list_review_items` | The review list |
+| `get_stop_checks` | Pass or fail for each stop check |
+| `get_run_audit` | One run's steps with their details |
+| `get_show_history` | Every change ever made to one show |
+
+It cannot trigger a run (that stays a command, [Req-ADM-1: admin can trigger a full run]), write or edit anything ([Req-ADM-12: admin can edit records]), or read the public calendar. What it adds to the dashboard is **questions nobody drew a chart for** ("which venues lost shows after the prompt change?"), answered with reasoning over the same data. Everything else is a convenience, and a local Claude session can already read production through a one-command `DATABASE_URL=…` override. So **step 3 is decided after the dashboard exists**, by whether the operator misses it.
 
 **The review list ([Req-ADM-9: the admin app lists items that need review]).** One table of "things a person should look at", each with a `kind` and a status (`open`, `seen`, `dismissed`). Beta4 fills it from only one source: the decisions reconcile marks `needs_review` ([DEF-23: needs_review queue for reconcile's flagged decisions]). Later milestones add kinds to the same table (§4, dependency 8): suggestions the validation agent cannot settle, hints waiting for approval, and uncertain act splits ([DEF-22: Review flag and surface for uncertain act splits]). The list displays and nothing more in Beta4: an item's status is changed in the database. It needs one new table, planned in `data-model-initial.md` ("Beta4 additions").
 
@@ -189,7 +209,7 @@ Option A is the first to check. Whichever is chosen, a feasibility check comes b
 
 **Extending run health (the rule for later milestones).** Each later milestone's plan says which signals it adds and the change list's categories it affects: Beta6 (the status column and the new fields), Beta7 (reader failures and time per reader), Beta8 (shows held back by the weekday check, [Req-VAL-9: a weekday that disagrees with its date holds the show back], and the stability measure) and Beta9 (suggestions and hints).
 
-**Done means (December 14, 2026).** (1) Each dashboard piece above renders from the audit data of the sample world in an automated test, with the colour-and-word rule checked. (2) The admin endpoints refuse a request with no admin secret or the public site's secret, and cannot write. (3) The page refuses a request with no password. (4) The stop checks are computed from a run, and a run built to cross each one is caught. (5) The review list is filled from reconcile's `needs_review` decisions, once per show and run. (6) Pointed at the production API from the operator's machine, the dashboard shows the last real daily runs, which Ari looks at before sign-off (a local session, since the hosted API is out of the cloud's reach).
+**Done means (December 14, 2026).** (1) Each dashboard piece above renders from the audit data of the sample world in an automated test, with the colour-and-word rule checked. (2) The admin endpoints refuse a request with no admin secret or the public site's secret, and cannot write. (3) The page refuses a request with no password. (4) The stop checks are computed from a run, and a run built to cross each one is caught. (5) The review list is filled from reconcile's `needs_review` decisions, once per show and run. (6) The run page and the show page render a run's steps and a show's changes from the sample world. (7) Pointed at the production API from the operator's machine, the dashboard shows the last real daily runs, which Ari looks at before sign-off (a local session, since the hosted API is out of the cloud's reach).
 
 **Open points for the milestone plan.** The admin secret's name and where it is set; how the review list avoids filing the same show again every night; the stop checks' numbers; whether the host can notify on a failed cron run, which decides how a run-finished notice works (the channel is not decided; email is not planned in Beta); the hosting check above; and whether step 3 is built at all.
 
@@ -652,7 +672,16 @@ Each row is a place where one workstream has to wait for, or coordinate with, an
 2. **The whole run.** Roll the code back to the previous pinned sha. It works because every migration in a drop is additive, so the old code runs on the new schema (C11's rollback pair).
 3. **The data itself is wrong.** Restore from Neon's history. This is why the checklist has a rehearsal on a copy of production's data first.
 
-Nothing is automatic: the checks tell the operator, and the operator decides.
+Nothing is automatic: the checks tell the operator, and the operator decides. **The first response to any crossed check is to re-run once** (`make worker-hosted ENV=prod`, which runs from the operator's machine with that service's variables), because a venue's site being down or Neon being slow is transient. If it repeats, the table says what the check usually means and what to decide. The dashboard's run page ([Req-ADM-15: the admin app shows a run's and a show's history]) is where the cause is read.
+
+| Check crossed | What it usually means | What the operator decides |
+|---|---|---|
+| A run did not finish | A crash, a timeout (31 venues make a longer run) or a redeploy ended it | Re-run. If it fails the same way, read the failing step on the run page. If it began with the drop, roll back the code. |
+| A venue that had shows returned none | Its page changed, a reader broke or the site blocked the fetch | Pause that venue and let the rest run, then fix its reader or prompt at leisure. |
+| A venue's count fell below half its recent median | The same causes, or a partial read of the page | Compare with the page by hand. A changed page means a reader fix. A prompt change means tweak or revert the prompt. |
+| Removals held back for several venues | Reconcile thinks many shows vanished, usually a layout change or a bad extraction | The guard already protects the data. Decide whether it is one venue's page (pause it) or the drop's code (roll back). |
+
+A single show with a wrong time or artist is **not** a stop check. It is an accuracy problem, found through the corrections list (Beta9), spot checks and Beta8.
 
 **What "Built" means now.** A milestone is signed off when it is merged to `main` and green on staging. `requirements-master.md` marks a row `Built` for that (it says "in production or staging"). Which drop put a requirement in production is in this table, and `docs/dev/environments.md` ("Current state") and `AGENTS.md` ("Current phase") are updated at every drop.
 

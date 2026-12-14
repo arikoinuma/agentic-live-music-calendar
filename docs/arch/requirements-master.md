@@ -310,6 +310,7 @@ items in the tables are written scoped, with the gloss the plan stores, as `conv
 | ADM-12 | admin can edit records | An admin can correct a show, a venue or an artist from the admin app. Today that is done in the database. | | Deferred | | Ari, December 14, 2026; [DEF-77: Direct edits of venues and artists] |
 | ADM-13 | the admin app is served at its own address | The admin app is served at its own address, `admin.pebblebeats.com`, behind the password. Beta4 first checks that this fits the Vercel Hobby plan and the hosting; if it does not, the app runs on the operator's machine. | | Deferred | | Ari, December 14, 2026; [DEF-20: The MCP admin server, and the purpose of apps/admin]; [DEF-62: Moving the frontend off Vercel's Hobby plan] |
 | ADM-14 | an MCP server answers admin questions | A read-only MCP server lets Claude ask questions of the run and show-change data. | | Deferred | | `arch-initial.md` §7; Ari, December 14, 2026; DEF-20 |
+| ADM-15 | the admin app shows a run's and a show's history | The admin app has a page for one run, showing each step the run took (fetch, extract, validate, reconcile, commit) with its details, and a page for one show, showing every change ever made to it, so a flag on the dashboard can be explained without opening the database. | v0.2 | Planned | Beta4 | Ari's question, December 14, 2026; `docs/dev/audit-queries.sql` (run history, show history) |
 
 ### OPS: Scheduled runs, hosting and release
 

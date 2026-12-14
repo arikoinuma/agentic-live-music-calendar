@@ -38,7 +38,7 @@ Listed here as the agreed surface; each lands with its milestone. All routes exi
 | GET | `/artists/{id}` | `ArtistDetail` | `/artist/[id]` | A-track; DB-backed in C2 |
 | POST | `/shows/{id}/suggestions` | `SuggestionResponse` | A show page's edit mode (Beta9, planned: carries a Turnstile token; stores a suggestion and changes nothing) | Beta9 |
 | GET | `/calendar/months` | `CalendarMonthsResponse` | The month dropdown | A-track; DB-backed in C2 |
-| GET | `/admin/runs`, `/admin/venues`, `/admin/changes`, `/admin/attention`, `/admin/review-items`, `/admin/stop-checks` | Admin response models (planned) | The admin dashboard's run chart, venue table, change list, attention flags, review list and stop checks (Beta4, planned: read-only, bounded, need `X-Admin-Secret`) | Beta4 |
+| GET | `/admin/runs`, `/admin/runs/{id}`, `/admin/venues`, `/admin/changes`, `/admin/attention`, `/admin/review-items`, `/admin/stop-checks`, `/admin/shows/{id}/history` | Admin response models (planned) | The admin dashboard's run chart, venue table, change list, attention flags, review list and stop checks (Beta4, planned: read-only, bounded, need `X-Admin-Secret`) | Beta4 |
 | GET | `/metro` | `MetroSummary` | The root layout: footer metro name and the `description` metadata; the proxy's host check and the canonical URLs read its `slug` ([C4-D3: metro slug column rules], `C4-D4`) | B2 (DB-backed since C2; `slug` since C4) |
 
 **Filtering.** `venue_id` and `artist_id` repeat for multi-select (`?venue_id=1&venue_id=3`). Both filters are AND-ed with the date range and OR-ed within themselves — picking two venues means "either venue," which is what a multi-select visibly implies.
