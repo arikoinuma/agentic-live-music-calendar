@@ -6,13 +6,13 @@ rendering that a script corrects in the live browser), so no model can read the 
 The same page carries the right ones, with the metro's offset, in one `<astro-island>` element whose `props`
 attribute holds every event as JSON, and in each event's URL slug (`...-november-06-2026-730408`).
 
-This is the second source for the structured route that `sources/jsonld.py` started (C6.1-D1): it returns events
+This is the second source for the structured route that `sources/jsonld.py` started ([C6.1-D1: route renamed structured]): it returns events
 in schema.org's shape (`name`, `startDate`, `endDate`, `image`, `eventStatus`), so `jsonld.to_structured_show`
 maps them unchanged, and `jsonld.local_wall_clock` is still the one place a timestamp with an offset or a `Z`
-becomes the metro's clock (A2.1-K1). A model is still needed for one thing: which acts a title names.
+becomes the metro's clock ([A2.1-K1: local wall-clock conversion]). A model is still needed for one thing: which acts a title names.
 
-What it does not do, on purpose: it reads no price (C6.1-D5: the visible page states none and the labels hold none),
-and it does not use `performers` as the acts list (C6.1-D8: only the support names are added to the title, because
+What it does not do, on purpose: it reads no price ([C6.1-D5: this source maps no price]: the visible page states none and the labels hold none),
+and it does not use `performers` as the acts list ([C6.1-D8: listing text as the page displays it]: only the support names are added to the title, because
 the page prints them and the island's `title` omits them).
 
 If the island's shape is not one this module understands it returns nothing, and the page falls back to the
@@ -20,7 +20,7 @@ model route, which is the behaviour before C6.1. That is quiet by design; the sl
 (`validation.check_slug_dates`) and the evaluation are what would show the old date errors coming back.
 
 How to read it: `find_events` (island -> events) -> `_decode` (Astro's wrapping) -> `_event` (one item -> one
-schema.org-shaped dict, with the start-time rule of C6.1-D3) -> `slug_date`.
+schema.org-shaped dict, with the start-time rule of [C6.1-D3: which time is the start time]) -> `slug_date`.
 """
 
 import calendar
@@ -67,7 +67,7 @@ def _parse(value: Any) -> datetime.datetime | None:
 
 
 def _start(item: dict[str, Any]) -> str | None:
-    """The start, as a string `jsonld.local_wall_clock` can read (C6.1-D3, Ari's rule).
+    """The start, as a string `jsonld.local_wall_clock` can read ([C6.1-D3: which time is the start time], Ari's rule).
 
     `startTime` if the event has one; otherwise the listed `date`, but only when it points at a time: a
     timestamp is not a start time merely because it is a timestamp. One that reads midnight *in its own
@@ -75,7 +75,7 @@ def _start(item: dict[str, Any]) -> str | None:
     date-only value (the written calendar date, no time, no conversion). Converting it would move a UTC
     midnight to the previous evening in Chicago, the one-day error this reader exists to remove. A `startTime`
     that reads midnight is skipped like any other non-time; when both fields read midnight the day is `date`'s,
-    never `startTime`'s (C6.1-CR1-3).
+    never `startTime`'s ([C6.1-CR1-3: one _start case untested]).
     """
     for key in ("startTime", "date"):
         parsed = _parse(item.get(key))
@@ -87,7 +87,7 @@ def _start(item: dict[str, Any]) -> str | None:
 
 def _displayed_title(item: dict[str, Any]) -> str:
     """The title as the page shows the listing: the island's `title`, then ` with ` and the support
-    performers' names when there are any (C6.1-D8). The visible page prints that line under the title and the
+    performers' names when there are any ([C6.1-D8: listing text as the page displays it]). The visible page prints that line under the title and the
     island's `title` omits it; without it the act splitter would be given a bare event name. A support name the
     title already contains is not repeated."""
     title = str(item["title"]).strip()
@@ -120,7 +120,7 @@ def _event(item: dict[str, Any]) -> dict[str, Any] | None:
         "@type": "Event",
         "name": _displayed_title(item),
         "startDate": start,
-        # A cancelled event keeps its status (A2.1-D12), the way JSON-LD's eventStatus does.
+        # A cancelled event keeps its status ([A2.1-D12: cancelled and postponed listings]), the way JSON-LD's eventStatus does.
         "eventStatus": "https://schema.org/EventCancelled"
         if item.get("canceledAt")
         else "https://schema.org/EventScheduled",
@@ -172,7 +172,7 @@ _SLUG_DATE = re.compile(r"-(" + "|".join(_MONTHS) + r")-(\d{1,2})-(\d{4})(?:-\d+
 def slug_date(slug: str | None) -> datetime.date | None:
     """The local date a venue URL slug names in words (`...-november-06-2026-730408` -> 2026-11-06), or None
     if it names none or an impossible one. The venue wrote this for people, in its own time, so it is evidence
-    for `validation.check_slug_dates` that does not depend on any timestamp (C6.1-D6)."""
+    for `validation.check_slug_dates` that does not depend on any timestamp ([C6.1-D6: slug cross-check is a warning])."""
     match = _SLUG_DATE.search(slug or "")
     if match is None:
         return None

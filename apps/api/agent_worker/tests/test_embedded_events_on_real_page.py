@@ -52,7 +52,7 @@ def test_the_reader_finds_every_event_and_the_labeled_dates() -> None:
 
 
 def test_the_start_time_is_the_start_time_not_the_doors() -> None:
-    # Proves (C6.1-D3): Paul Cebar & Tomorrow Sound is listed at 6:30 pm (doors) with a startTime of
+    # Proves ([C6.1-D3: which time is the start time]): Paul Cebar & Tomorrow Sound is listed at 6:30 pm (doors) with a startTime of
     # 7:30 pm. The expected 19:30 is what the page's data says the show starts, by Ari's rule (use
     # startTime when present). The label still holds the printed 6:30 pm; relabeling is Ari's.
     events = [e for e in read_events() if str(e["name"]).startswith("Paul Cebar")]
@@ -61,7 +61,7 @@ def test_the_start_time_is_the_start_time_not_the_doors() -> None:
 
 
 def test_a_support_line_reaches_the_splitter() -> None:
-    # Proves (C6.1-D8): Sleepy Weekend prints its nine acts in a "with" line the island's title lacks;
+    # Proves ([C6.1-D8: listing text as the page displays it]): Sleepy Weekend prints its nine acts in a "with" line the island's title lacks;
     # the reader's title includes them, so the splitter can return them.
     titles = [str(e["name"]) for e in read_events()]
     sleepy = next(t for t in titles if t.startswith("Sleepy Weekend"))
@@ -69,7 +69,7 @@ def test_a_support_line_reaches_the_splitter() -> None:
 
 
 def test_the_page_takes_the_structured_route_and_validation_does_not_send_it_to_the_model() -> None:
-    # Proves (C6.1-D1, C6.1-D10, C6.1-PR1-1): the page routes as structured, and the visible (shifted)
+    # Proves ([C6.1-D1: route renamed structured], [C6.1-D10: under-report check not run for embedded], [C6.1-PR1-1: under-report check fires on real page]): the page routes as structured, and the visible (shifted)
     # dates do not make validation fail the attempt, so `route_falls_back` is false. Before the fix the
     # page named 10 upcoming dates with no event and the policy handed attempts 2 and 3 to the model.
     html = _PATH.read_text()

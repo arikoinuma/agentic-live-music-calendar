@@ -11,14 +11,14 @@ everything. `write_plan` (the loop) is tested here too, with the real writer whe
 How to read it, top to bottom:
   1. Setup: `world` seeds a venue, two artists (Nona, Zhora) and an open run; `ops_for` builds the operations the way the
      pipeline does (the real reader, `reconcile` and `commit.build_ops`), so a test states only the listing it is about.
-  2. The writes (A6-K1): insert, update, remove, the snapshots, atomicity, the errors the database raises, revert.
-  3. `write_plan` and failures (A6-K2): a shared new artist, a rolled-back artist, one bad show, a lost connection.
+  2. The writes ([A6-K1: one show, one transaction]): insert, update, remove, the snapshots, atomicity, the errors the database raises, revert.
+  3. `write_plan` and failures ([A6-K2: what survives a failed show]): a shared new artist, a rolled-back artist, one bad show, a lost connection.
   4. `is_decision_error` on the shapes the driver really produces.
 
 Expected values come from `data-model-initial.md` (columns, §3 snapshots), the A5 and A6 decisions, and the literal inputs,
 never from the code under test. The helpers use `polyfactory` for filler columns only (names, dates and times are explicit,
-so the expected values do not depend on a random seed: A5-PR1-15). Rows that are updated are seeded with a literal past
-`updated_at`, because inside the test transaction `now()` is the transaction's start and never moves (A6-PR1-3).
+so the expected values do not depend on a random seed: [A5-PR1-15: polyfactory seeding unexplained]). Rows that are updated are seeded with a literal past
+`updated_at`, because inside the test transaction `now()` is the transaction's start and never moves ([A6-PR1-3: updated_at assertions wrong in transaction]).
 """
 
 import dataclasses
@@ -158,7 +158,7 @@ async def count(factory: async_sessionmaker[AsyncSession], model: Any, *where: A
 
 
 # ---------------------------------------------------------------------------
-# The writes (A6-K1)
+# The writes ([A6-K1: one show, one transaction])
 # ---------------------------------------------------------------------------
 
 
@@ -209,7 +209,7 @@ async def test_an_update_changes_only_the_named_columns_and_leaves_the_lineup_al
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A5-D4): an update sets the changed columns (a new end time and a day price) and nothing else: the lineup is
+    # Proves ([A5-D4: keep stored value when a field is blank]): an update sets the changed columns (a new end time and a day price) and nothing else: the lineup is
     # untouched (same rows), the start time stays, and `updated_at` moves from its seeded literal.
     show_id = await seed_show(factory, world, day(20), at(20), end_time=None)
     [op] = await ops_for(factory, world, listed(0, day(20), at(20), acts=["Nona"], end_time=at(23), admission_day=20.0))
@@ -233,7 +233,7 @@ async def test_a_lineup_only_update_replaces_the_lineup_and_still_moves_updated_
 ) -> None:
     # Proves (A6 "Settled details"): an opener added to a stored show replaces the lineup (both acts, in order) and no
     # `show` column changes, yet `updated_at` moves: an ORM update that changed no column would issue no UPDATE, so the
-    # writer sets it explicitly. Asserted against the literal past value the row was seeded with (A6-PR1-3).
+    # writer sets it explicitly. Asserted against the literal past value the row was seeded with ([A6-PR1-3: updated_at assertions wrong in transaction]).
     show_id = await seed_show(factory, world, day(20), at(20))
     [op] = await ops_for(factory, world, listed(0, day(20), at(20), acts=["Zhora", "Nona"]))
     assert op.values == {} and op.lineup is not None
@@ -247,7 +247,7 @@ async def test_a_removal_keeps_the_row_and_its_lineup_and_a_return_sets_it_back_
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A5-D6, A5-D7; data-model-initial.md §2 "Soft delete"): a removed show is `status = removed` with its row and
+    # Proves ([A5-D6: cancelled or postponed shows stored as removed], [A5-D7: re-listed removed show returns its row]; data-model-initial.md §2 "Soft delete"): a removed show is `status = removed` with its row and
     # lineup still there, and the same show listed again is the same row back to `active`.
     show_id = await seed_show(factory, world, day(20), at(20))
     # The page lists a different show on the 24th, so the stored show on the 20th is absent from it (inside the window):
@@ -272,7 +272,7 @@ async def test_previous_value_is_the_row_before_the_change(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-K1, A6-M1): the snapshot taken BEFORE the write shows the old values and the one taken after shows the
+    # Proves ([A6-K1: one show, one transaction], [A6-M1: read previous value before the write]): the snapshot taken BEFORE the write shows the old values and the one taken after shows the
     # new ones. The ORM hands back the same, mutated object after a change, so a `previous` read after the write would
     # equal `new_value`; here the end time is None before and 23:00 after, in the two columns of the same audit row.
     show_id = await seed_show(factory, world, day(20), at(20), end_time=None)
@@ -289,7 +289,7 @@ async def test_a_failed_write_rolls_back_the_show_the_artist_and_the_audit_row(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-K1): a write that fails after its show was inserted leaves NOTHING. The lineup names an artist id that
+    # Proves ([A6-K1: one show, one transaction]): a write that fails after its show was inserted leaves NOTHING. The lineup names an artist id that
     # does not exist, so the foreign key fails at the lineup flush, after the show insert and after a new artist
     # ("Sunny Day") was created. Afterwards there is no show, no new artist and no audit row. (This proves the DATA rolls
     # back; the failure comes before the audit rows are added, so the next test is the one about the audit rows.)
@@ -320,7 +320,7 @@ async def test_a_write_uses_exactly_one_session(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-K1, A6-M2): everything about one show, its audit rows included, goes through ONE session and so one
+    # Proves ([A6-K1: one show, one transaction], [A6-M2: audit rows roll back with the write]): everything about one show, its audit rows included, goes through ONE session and so one
     # transaction. In these tests every session shares the test connection in savepoint mode, so a second session's
     # savepoint is nested inside the first and rolls back with it: a writer that wrote its audit rows through a second
     # session (`AuditWriter.record`) would look atomic here by accident. Counting the sessions is what catches it.
@@ -343,7 +343,7 @@ async def test_audit_rows_roll_back_with_the_write(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-K1, A6-M2): the audit rows are in the SAME transaction as the change. The writer here raises right after
+    # Proves ([A6-K1: one show, one transaction], [A6-M2: audit rows roll back with the write]): the audit rows are in the SAME transaction as the change. The writer here raises right after
     # producing the real audit rows; with the rows only added to the transaction nothing survives (no show, no artist,
     # no audit row). A writer that wrote its audit rows through `AuditWriter.record` (its own session, committed at
     # once) or committed before adding them would leave rows for a show that was never written, and this test would fail.
@@ -375,7 +375,7 @@ async def test_an_overflowing_price_is_a_plain_dbapi_error_with_a_class_22_sqlst
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-PR1-1): a price that does not fit `Numeric(10, 2)` raises a plain `DBAPIError` (NOT `IntegrityError`, and
+    # Proves ([A6-PR1-1: decision errors tuple misses case]): a price that does not fit `Numeric(10, 2)` raises a plain `DBAPIError` (NOT `IntegrityError`, and
     # `DataError` never occurs on this driver) with SQLSTATE 22003, and `is_decision_error` calls it one show's problem.
     # Measured against the installed asyncpg dialect by the plan review, asserted here so a driver change is noticed.
     [op] = await ops_for(factory, world, listed(0, day(20), at(20), acts=["Nona"], admission_day=99_999_999_999.0))
@@ -390,7 +390,7 @@ async def test_a_vanished_show_is_a_show_gone_failure_not_an_attribute_error(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-PR1-7): an update naming a stored show that was deleted by hand between reconcile and commit raises
+    # Proves ([A6-PR1-7: previous snapshot read before lock]): an update naming a stored show that was deleted by hand between reconcile and commit raises
     # `ShowGoneError` from the FIRST (locked) read, which `is_decision_error` calls one show's failure, instead of a
     # `NoResultFound` or `AttributeError` that would look like a bug and stop the run.
     show_id = await seed_show(factory, world, day(20), at(20), end_time=None)
@@ -479,7 +479,7 @@ async def test_restoring_previous_value_reproduces_the_row_as_it_was(
 
 
 # ---------------------------------------------------------------------------
-# write_plan and failures (A6-K2)
+# write_plan and failures ([A6-K2: what survives a failed show])
 # ---------------------------------------------------------------------------
 
 
@@ -487,7 +487,7 @@ async def test_a_new_artist_named_by_two_shows_is_created_once_and_both_link_to_
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (requirements, "Agent Artist Creation & Matching"; A6-K2): "Sunny Day" on two shows is ONE artist row, and
+    # Proves (requirements, "Agent Artist Creation & Matching"; [A6-K2: what survives a failed show]): "Sunny Day" on two shows is ONE artist row, and
     # the second show links to the id the first created (the loop hands the first show's created ids to the second).
     ops = await ops_for(
         factory,
@@ -532,7 +532,7 @@ async def test_a_rolled_back_artist_is_not_remembered(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-K1, A6-M3): the first show names a new artist and its write fails AFTER the artist was created; the
+    # Proves ([A6-K1: one show, one transaction], [A6-M3: rolled-back artists not remembered]): the first show names a new artist and its write fails AFTER the artist was created; the
     # transaction rolls the artist back. The second show names the same artist, so it must create it AGAIN and link to
     # the new id. A writer that remembered the first, rolled-back id (a cache that outlives the transaction) would link
     # the second show to an artist that does not exist and fail on the foreign key.
@@ -560,7 +560,7 @@ async def test_an_overflowing_price_fails_only_its_show(
     factory: async_sessionmaker[AsyncSession],
     world: World,
 ) -> None:
-    # Proves (A6-D2; the A6-D2 scenario): of three new shows, the middle one has a price that overflows `Numeric(10, 2)`.
+    # Proves ([A6-D2: other shows still written after one fails]; the A6-D2 scenario): of three new shows, the middle one has a price that overflows `Numeric(10, 2)`.
     # The other two are written, the bad one is not, and it is recorded: a failure row (no outcome, no snapshots) that says
     # WHICH show (October 21, 8 PM, an insert has no id), the SQLSTATE and the error; and the result has one failure.
     ops = await ops_for(
@@ -605,7 +605,7 @@ async def test_an_overflowing_price_fails_only_its_show(
     ids=["lost_connection", "08006", "57P01", "bug"],
 )
 async def test_a_connection_error_stops_the_run(error: BaseException) -> None:
-    # Proves (A6-D2, A6-M6): a failure that is not about one row propagates and nothing after it is attempted. The first
+    # Proves ([A6-D2: other shows still written after one fails], [A6-M6: connection errors stop the run]): a failure that is not about one row propagates and nothing after it is attempted. The first
     # write succeeds, the second raises, and the third is never tried. The errors are the real shapes the driver produces
     # (`fakes.lost_connection()` is an `InterfaceError` with `orig.sqlstate = None`: the shape a `getattr(..., "")[:2]`
     # implementation crashes on), plus a server-side connection error and a bare bug (a `ValueError`, not a `RuntimeError`: the scaffold's
@@ -618,7 +618,7 @@ async def test_a_connection_error_stops_the_run(error: BaseException) -> None:
 
 
 async def test_a_failing_show_is_recorded_and_skipped_and_the_loop_goes_on() -> None:
-    # Proves (A6-D2): with a fake writer, a class-23 failure on the second of three operations is recorded (one failure
+    # Proves ([A6-D2: other shows still written after one fails]): with a fake writer, a class-23 failure on the second of three operations is recorded (one failure
     # row through the audit writer, which identifies the show) and the first and third are still written.
     plan = plan_for([listed(i, day(20 + i), at(20), acts=["Nona"]) for i in range(3)])
     writer, audit = FakeWriter(fail={1: fakes.check_violation()}), RecordingAudit()
@@ -631,10 +631,10 @@ async def test_a_failing_show_is_recorded_and_skipped_and_the_loop_goes_on() -> 
 
 
 async def test_a_show_gone_error_in_the_loop_is_recorded_and_skipped_like_a_refused_row() -> None:
-    # Proves (A6-D2, A6-PR1-7, A6-CR1-1): a stored show deleted by hand between reconcile and commit raises `ShowGoneError`
+    # Proves ([A6-D2: other shows still written after one fails], [A6-PR1-7: previous snapshot read before lock], [A6-CR1-1: half of A6-K2 untested]): a stored show deleted by hand between reconcile and commit raises `ShowGoneError`
     # from the writer, which is one show's problem, not the run's: the other two writes happen, the failure is recorded
     # with no SQLSTATE (it is not a database error) and an error that names `ShowGoneError`, and one failure row says which
-    # show. An A6-K2 that catches only `DBAPIError` lets it escape and stops the venue's run, and this test fails.
+    # show. An [A6-K2: what survives a failed show] that catches only `DBAPIError` lets it escape and stops the venue's run, and this test fails.
     plan = plan_for([listed(i, day(20 + i), at(20), acts=["Nona"]) for i in range(3)])
     writer, audit = FakeWriter(fail={1: ShowGoneError("show 3 is not in the calendar")}), RecordingAudit()
     result = await write_plan(build_ops(plan, 1, URL), writer, audit, run_id=1, attempt_number=1)
@@ -646,7 +646,7 @@ async def test_a_show_gone_error_in_the_loop_is_recorded_and_skipped_like_a_refu
 
 
 async def test_an_all_failed_run_is_flagged() -> None:
-    # Proves (A6-PR2-2): three operations that all fail set `all_failed` (it looks like a bug in the writes, not three bad
+    # Proves ([A6-PR2-2: A6-D2 claim about bugs stopping run]): three operations that all fail set `all_failed` (it looks like a bug in the writes, not three bad
     # listings); two that all fail do not (too few to say).
     three = plan_for([listed(i, day(20 + i), at(20), acts=["Nona"]) for i in range(3)])
     result = await write_plan(
@@ -669,7 +669,7 @@ async def test_an_all_failed_run_is_flagged() -> None:
 
 
 async def test_the_artists_created_so_far_are_passed_to_each_later_write() -> None:
-    # Proves (A6-K2): after a show creates "Sunny Day", the NEXT write is handed that artist's id (so it links instead of
+    # Proves ([A6-K2: what survives a failed show]): after a show creates "Sunny Day", the NEXT write is handed that artist's id (so it links instead of
     # creating again); the first write was handed none.
     plan = plan_for([listed(0, day(20), at(20), acts=["Sunny Day"]), listed(1, day(21), at(20), acts=["Sunny Day"])])
     writer = FakeWriter()
@@ -678,7 +678,7 @@ async def test_the_artists_created_so_far_are_passed_to_each_later_write() -> No
 
 
 # ---------------------------------------------------------------------------
-# is_decision_error, on the shapes the driver really produces (A6-PR2-1)
+# is_decision_error, on the shapes the driver really produces ([A6-PR2-1: decision error check crashes on lost connection])
 # ---------------------------------------------------------------------------
 
 
@@ -699,11 +699,11 @@ async def test_the_artists_created_so_far_are_passed_to_each_later_write() -> No
     ids=["check", "fk", "overflow", "show_gone", "lost_connection", "client_side", "08006", "57P01", "bug", "lookup"],
 )
 def test_is_decision_error_on_the_real_shapes(error: BaseException, expected: bool) -> None:
-    # Proves (A6-D2, A6-PR1-1, A6-PR2-1): the rule is the SQLSTATE class, 22 or 23, of the error's `orig`. The real lost
+    # Proves ([A6-D2: other shows still written after one fails], [A6-PR1-1: decision errors tuple misses case], A6-PR2-1): the rule is the SQLSTATE class, 22 or 23, of the error's `orig`. The real lost
     # connection (an `InterfaceError` whose `orig.sqlstate` is `None` and which is `connection_invalidated`) is False AND
     # does not raise (a `getattr(err.orig, "sqlstate", "")[:2]` implementation raises `TypeError` on it); the same for a
     # client-side error with `sqlstate = None` that is NOT an invalidated connection (the case that tests the SQLSTATE
-    # expression alone, since the invalidated flag is checked first: A6-PR2-1); a server-side
+    # expression alone, since the invalidated flag is checked first: [A6-PR2-1: decision error check crashes on lost connection]); a server-side
     # connection error (08006, 57P01), a bare bug and an unrelated `LookupError` are False; a vanished show is True.
     assert is_decision_error(error) is expected
 

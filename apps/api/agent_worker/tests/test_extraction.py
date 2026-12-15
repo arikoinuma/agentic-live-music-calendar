@@ -1,13 +1,13 @@
 """Tests for the one extraction entry point (`agent_worker/extraction.py`) and its wiring.
 
-A2.1 adds a routing decision (JSON-LD first, the model as fallback — A2.1-D4), a second model
+A2.1 adds a routing decision (JSON-LD first, the model as fallback — [A2.1-D4: structured data first, model as fallback]), a second model
 call (the act splitter) and the experiment switches (`ExtractionConfig`). A2 found that
 the pipeline and the eval drift apart when each builds its own request, so both now call
 `extract_page`, and these tests prove (a) the route is chosen correctly, (b) every switch
 reaches what is actually *sent*, and (c) the pipeline and the harness send the same thing.
 
 How to read it: a fake client stands in for `instructor` (no model is called) -> routing
-(A2.1-K3) -> the JSON-LD route's output -> the switches, checked against the sent
+([A2.1-K3: routing a page to structured data or the model]) -> the JSON-LD route's output -> the switches, checked against the sent
 request -> the year rule -> pipeline/harness wiring -> fetch_node. HTML snippets are written
 here in the fixtures' shapes; the fixtures themselves are never read.
 """
@@ -116,7 +116,7 @@ def model_show(day: int, *acts: str, year: int = 2026) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Routing (A2.1-K3)
+# Routing ([A2.1-K3: routing a page to structured data or the model])
 # ---------------------------------------------------------------------------
 
 
@@ -155,7 +155,7 @@ def test_events_without_a_start_date_are_not_usable() -> None:
 
 
 def test_route_model_ignores_json_ld() -> None:
-    # Proves: the ladder's switch works (A2.1-PR1-3) — `route="model"` measures the model
+    # Proves: the ladder's switch works ([A2.1-PR1-3: no switch turns JSON-LD route off]) — `route="model"` measures the model
     # route even on a page that has usable JSON-LD, and no splitter call is made.
     html = jsonld_page(ws_event("Nona", "2026-08-17T21:00:00-05:00"))
     client = fake_client()
@@ -173,7 +173,7 @@ def test_the_json_ld_route_builds_shows_from_events_and_the_splitter() -> None:
     # Proves: dates and times come from JSON-LD (converted into the metro's zone), acts from
     # the splitter, the venue from the caller; a title the splitter gave no acts (a non-music
     # entry) is kept with `acts: []` for A3 to drop, and noted; a cancelled event keeps its
-    # status (A2.1-D12). `confidence` 1.0 is a recorded placeholder (A2.1-PR1-15).
+    # status ([A2.1-D12: cancelled and postponed listings]). `confidence` 1.0 is a recorded placeholder ([A2.1-PR1-15: pass could read as 95 percent extraction]).
     html = jsonld_page(
         ws_event("Lent w. Gills", "2026-08-20T21:00:00-05:00"),
         ws_event("Open Jam", "2026-08-21T23:00:00Z"),
@@ -200,7 +200,7 @@ def test_the_json_ld_route_builds_shows_from_events_and_the_splitter() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Switches reach what is sent (A2.1-PR1-1, A2.1-PR1-3; A2.1-PR2-4)
+# Switches reach what is sent ([A2.1-PR1-1: cleaning erases act boundaries], [A2.1-PR1-3: no switch turns JSON-LD route off]; [A2.1-PR2-4: A2.1-K3 bypasses cleaning switch])
 # ---------------------------------------------------------------------------
 
 BR_PAGE = "<h2>Friday August 28th<br/>Man Down<br/>Justin Payne / Larrkins</h2>"
@@ -219,7 +219,7 @@ def test_clean_text_keeps_line_breaks_only_when_asked() -> None:
 
 def test_every_switch_reaches_the_sent_request() -> None:
     # Proves: each switch changes the request actually sent through `extract_page`, not
-    # just a helper (A2.1-PR2-4): line breaks in the page text, the status field in the
+    # just a helper ([A2.1-PR2-4: A2.1-K3 bypasses cleaning switch]): line breaks in the page text, the status field in the
     # response schema and its sentence in the instruction, the conventions text, and the
     # split-acts description in the schema. And each is off by default (today's behaviour).
     def sent(**config: Any) -> tuple[str, str]:
@@ -242,7 +242,7 @@ def test_every_switch_reaches_the_sent_request() -> None:
 
 def test_old_rules_survive_the_move() -> None:
     # Proves: `include_new_rules=False` (A2's `schema-only` instruction) still omits the two
-    # A2 rules through the new entry point (A2.1-PR1-16).
+    # A2 rules through the new entry point ([A2.1-PR1-16: extract_page required arguments missing]).
     client = fake_client()
     run("<p>x</p>", client, include_new_rules=False)
     assert "karaoke" not in sent_content(client).lower()
@@ -270,7 +270,7 @@ def test_temperature_and_seed_are_top_level_arguments() -> None:
 
 
 def test_the_pipeline_runs_at_temperature_zero() -> None:
-    # Proves: A2.1-D8 as adopted by Ari (October 10, 2026, after a21-temp0-quick): the pipeline sends
+    # Proves: [A2.1-D8: adopting a temperature] as adopted by Ari (October 10, 2026, after a21-temp0-quick): the pipeline sends
     # temperature 0. It scored about the same as the model's default of 1 and made 5 of 6 pages
     # byte-identical run to run — a calendar re-extracted daily must not flicker between answers.
     plain = fake_client()
@@ -279,12 +279,12 @@ def test_the_pipeline_runs_at_temperature_zero() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The year rule (A2.1-D13)
+# The year rule ([A2.1-D13: supplying the year in code])
 # ---------------------------------------------------------------------------
 
 
 def test_the_year_rule_rewrites_model_route_years_only_when_on() -> None:
-    # Proves: the A2.1-D13 rung changes exactly one thing. Mortimer's states no year and the model
+    # Proves: the [A2.1-D13: supplying the year in code] rung changes exactly one thing. Mortimer's states no year and the model
     # guessed 2024; with the rule on, the fetch date decides.
     on = run("<p>x</p>", fake_client(page_shows=[model_show(31, "Band", year=2024)]), year_rule=True, **SHOWS_ROUTE)
     off = run("<p>x</p>", fake_client(page_shows=[model_show(31, "Band", year=2024)]), year_rule=False, **SHOWS_ROUTE)
@@ -298,7 +298,7 @@ def test_the_year_rule_rewrites_model_route_years_only_when_on() -> None:
 
 
 def test_the_harness_with_no_flags_is_the_pipeline() -> None:
-    # Proves: the eval keeps measuring the adopted pipeline (A2.1-PR2-5) — with no override
+    # Proves: the eval keeps measuring the adopted pipeline ([A2.1-PR2-5: adopted rung defaults drift]) — with no override
     # flags the harness builds exactly the pipeline's options and config, and one flag
     # changes exactly one field.
     assert run_eval.configure(run_eval.parse_overrides([])) == (
@@ -394,8 +394,8 @@ def test_events_without_a_name_are_not_usable() -> None:
 
 
 def test_schema_variants_keep_the_class_descriptions() -> None:
-    # Proves: A2.1-CR1-2. A variant schema differs from the base ONLY by its change — the
-    # `status` property for A2.1-D12 — so a rung measures one thing. `create_model` drops class
+    # Proves: [A2.1-CR1-2: schema variants drop class descriptions]. A variant schema differs from the base ONLY by its change — the
+    # `status` property for [A2.1-D12: cancelled and postponed listings] — so a rung measures one thing. `create_model` drops class
     # docstrings unless told otherwise, which would silently remove two descriptions the model
     # is sent.
     from agent_worker.schemas import page_model
@@ -411,7 +411,7 @@ def test_schema_variants_keep_the_class_descriptions() -> None:
 
 
 def test_fetch_node_keeps_a_fetch_date_it_was_given(tmp_path: Path) -> None:
-    # Proves: A2.1-CR1-7. local_test runs an AUGUST fixture; once the year rule is on, a
+    # Proves: [A2.1-CR1-7: fetched_on uses today's date for fixtures]. local_test runs an AUGUST fixture; once the year rule is on, a
     # fetch date of today would put its shows a year ahead. A caller that knows when the page
     # was captured passes `fetched_on`, and fetch_node keeps it.
     page = tmp_path / "page.html"
@@ -451,8 +451,8 @@ def test_fetch_node_reads_a_local_image_as_base64_and_leaves_the_html_unset(tmp_
 def test_extract_node_and_the_harness_send_identical_image_requests(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Proves: A2.1-CR1-12 — the image route has the same pipeline/harness parity as the
-    # page route, and the year rule (A2.1-D13) rewrites a poster's guessed year there too.
+    # Proves: [A2.1-CR1-12: image extraction untested] — the image route has the same pipeline/harness parity as the
+    # page route, and the year rule ([A2.1-D13: supplying the year in code]) rewrites a poster's guessed year there too.
     poster = tmp_path / "poster.png"
     poster.write_bytes(b"not really a png")
     b64 = run_eval.load_image_fixture(poster)
@@ -488,7 +488,7 @@ def test_extract_node_and_the_harness_send_identical_image_requests(
 
 
 def test_the_json_ld_route_keeps_only_end_times_the_page_states() -> None:
-    # Proves: A2.1-D10 end to end — the JSON-LD route checks endDate against the page's own visible
+    # Proves: [A2.1-D10: JSON-LD end times] end to end — the JSON-LD route checks endDate against the page's own visible
     # text, so a platform default end time never reaches the extraction.
     stated = ws_event("Nona", "2026-08-17T18:00:00-05:00", endDate="2026-08-17T20:00:00-05:00")
     unstated = ws_event("Lent", "2026-08-18T18:00:00-05:00", endDate="2026-08-18T22:00:00-05:00")
@@ -528,7 +528,7 @@ def test_the_pipeline_adopts_conventions_line_breaks_and_title_split() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The cancelled/postponed status question (A2.1-D12, as decided by Ari on October 11)
+# The cancelled/postponed status question ([A2.1-D12: cancelled and postponed listings], as decided by Ari on October 11)
 # ---------------------------------------------------------------------------
 
 CANCELLED_PAGE = (
@@ -554,7 +554,7 @@ def test_no_status_question_when_the_page_never_says_cancelled() -> None:
 
 
 def test_the_status_question_marks_matched_shows_and_adds_skipped_ones() -> None:
-    # Proves: A2.1-D12 by a narrow second question, not a schema field (the field hurt act splitting,
+    # Proves: [A2.1-D12: cancelled and postponed listings] by a narrow second question, not a schema field (the field hurt act splitting,
     # a21-cancelled). A cancelled listing the main extraction returned gets its status; one it
     # skipped is added with its status, so reconcile can still find the stored show. The year
     # rule applies to the added show's date as to every other.
@@ -592,7 +592,7 @@ def test_the_pipeline_asks_the_status_question() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Title split on the model route (A2-S6, October 11, 2026)
+# Title split on the model route ([A2-S6: two passes: list entries, then parse], October 11, 2026)
 # ---------------------------------------------------------------------------
 
 
@@ -652,8 +652,8 @@ def test_title_split_sends_layout_but_not_the_splitting_conventions_to_the_page_
 
 
 def test_every_listing_field_carries_over_to_its_show() -> None:
-    # Proves: A2.1-CR2-11 — on the title-split route a listing's fields (time, end
-    # time, prices, free admission after A2-F1, image, ambiguity, confidence) reach the show
+    # Proves: [A2.1-CR2-11: field carry-over log item] — on the title-split route a listing's fields (time, end
+    # time, prices, free admission after [A2-F1: false written where no admission is stated], image, ambiguity, confidence) reach the show
     # unchanged; and ListingExtraction has exactly ShowExtraction's fields, with `title` in place
     # of `acts`, so a field added to one and not the other fails here instead of silently dropping.
     assert set(schemas.ListingExtraction.model_fields) == (set(schemas.ShowExtraction.model_fields) - {"acts"}) | {
@@ -684,12 +684,12 @@ def test_every_listing_field_carries_over_to_its_show() -> None:
 
 
 # ---------------------------------------------------------------------------
-# A page that lists the same event twice (C6.1-D11)
+# A page that lists the same event twice ([C6.1-D11: duplicate listings are one show])
 # ---------------------------------------------------------------------------
 
 
 def test_an_event_a_page_lists_twice_is_one_show() -> None:
-    # Proves (C6.1-D11): Dakota's JSON-LD carries 13 events twice (same url and start, one copy without an
+    # Proves ([C6.1-D11: duplicate listings are one show]): Dakota's JSON-LD carries 13 events twice (same url and start, one copy without an
     # "@id"), which committed 64 shows for 51 real ones and put every one of those on the calendar twice.
     # The invented page repeats one event with and without an "@id"; `usable_events` keeps the first copy
     # (the richer one) only.
@@ -706,7 +706,7 @@ def test_an_event_a_page_lists_twice_is_one_show() -> None:
 
 
 def test_two_sets_the_same_night_are_not_repeats() -> None:
-    # Proves (C6.1-D11): the limit of the rule. Dakota runs two sets of one act on one date at different times,
+    # Proves ([C6.1-D11: duplicate listings are one show]): the limit of the rule. Dakota runs two sets of one act on one date at different times,
     # and the same act can play two nights; only an event that repeats name AND start AND url is dropped, or a
     # real second set would vanish from the calendar.
     early = ws_event("Ada Fox", "2026-11-05T18:00:00-06:00", url="https://x.example/ada-fox/")
@@ -716,7 +716,7 @@ def test_two_sets_the_same_night_are_not_repeats() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Splitting a long page into chunks (C6.1-D15, an experiment: off by default)
+# Splitting a long page into chunks ([C6.1-D15: long pages in pieces, not adopted], an experiment: off by default)
 # ---------------------------------------------------------------------------
 
 

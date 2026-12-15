@@ -41,13 +41,13 @@ async def list_shows(
     # the value belongs in the request *body*, which for a GET means it
     # never arrives. This is the single most surprising thing about
     # FastAPI's parameter inference. `IdFilter` carries that marker, and
-    # the int32 bounds on each id (app/dependencies.py, PQR1-5).
+    # the int32 bounds on each id (app/dependencies.py, [PQR1-5: An out-of-range id is a 500, not a 404 or 422]).
     #
     # Repeat the key to pass several: ?venue_id=1&venue_id=3
     venue_id: IdFilter = None,
     artist_id: IdFilter = None,
     # "Every show from today on, however far out" -- the artist page's
-    # "upcoming shows" (B4-D2). A client can't ask for that with
+    # "upcoming shows" ([B4-D2: artist page lists upcoming shows]). A client can't ask for that with
     # dates: the server owns "now" (api-contract.md section 3), and an
     # open-ended range has no end date to send. A plain bool needs no
     # Query() marker, unlike the list parameters above.
@@ -78,7 +78,7 @@ async def list_shows(
     """
     # The server decides what "now" means, not the browser — its clock
     # and timezone aren't the metro's. `today` is the metro's local date, from
-    # the injected clock (app/clock.py, C2-D2).
+    # the injected clock (app/clock.py, [C2-D2: clock injected, not frozen by env]).
     if upcoming:
         if start is not None or end is not None:
             raise unprocessable("upcoming", "`upcoming` cannot be combined with `start` or `end`", upcoming)

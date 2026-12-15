@@ -691,7 +691,7 @@ join repeats each show once per act. `test_the_statement_count_does_not_grow_wit
 
 The route tests write the sample world with a session and the route reads through the same one, so without
 `session.expunge_all()` between them the route is handed the loader's in-memory objects: `Decimal('10')` where Postgres
-stores `Decimal('10.00')`. The `sample_client` fixture expunges after loading ([C2-PR1-2: shared session between route tests and T4]). Any test that edits a row and then
+stores `Decimal('10.00')`. The `sample_client` fixture expunges after loading ([C2-PR1-2: shared session between route tests and C2-T4]). Any test that edits a row and then
 calls a route needs the same `await session.flush(); session.expunge_all()` (`_settle` in `test_routers.py`).
 
 ---

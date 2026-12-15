@@ -1,10 +1,10 @@
-"""Rehearse the pending migrations on a throwaway Neon branch before they touch a real database (C4-PR1-9).
+"""Rehearse the pending migrations on a throwaway Neon branch before they touch a real database ([C4-PR1-9: rollout order around migration has holes]).
 
 Run, from the repository root:   make rehearse-migration ENV=staging ARGS='--sql "select slug from metro"'
 or from apps/api:                uv run python -m scripts.rehearse_migration staging [options]
 
 WHY: a migration that passes on the local test database can still fail on a hosted branch, because the hosted branch has
-real rows, its own login role and table ownership that a fresh test database does not (C3-PR1-2 was exactly that). The
+real rows, its own login role and table ownership that a fresh test database does not ([C3-PR1-2: new Neon roles lack table ownership] was exactly that). The
 rehearsal finds out first, on a copy, and never touches the real branch.
 
 WHAT IT DOES:

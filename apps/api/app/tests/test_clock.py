@@ -1,4 +1,4 @@
-"""The API's notion of "today": the metro's local date, not UTC's (C2-D5).
+"""The API's notion of "today": the metro's local date, not UTC's ([C2-D5: read rules for show queries]).
 
 No database. Expected values are calendar arithmetic from the zone's stated offset: America/Chicago is
 UTC-5 (CDT) until the first Sunday of November (November 1, 2026) and UTC-6 (CST) after it.
@@ -18,7 +18,7 @@ def _utc(year: int, month: int, day: int, hour: int = 0, minute: int = 0) -> dat
 
 
 def test_today_is_the_metros_date_not_utcs() -> None:
-    # Proves (C2-M3): at 03:30 UTC on October 8 it is 22:30 on October 7 in Minneapolis (CDT, UTC-5), so "today" is
+    # Proves ([C2-M3: today from UTC date]): at 03:30 UTC on October 8 it is 22:30 on October 7 in Minneapolis (CDT, UTC-5), so "today" is
     # the 7th. This is the case that separates "metro-local" from "UTC": a window that starts on the UTC date would
     # show tomorrow's shows to everyone planning the evening.
     assert metro_today(_utc(2026, 10, 8, 3, 30), CHICAGO) == datetime.date(2026, 10, 7)

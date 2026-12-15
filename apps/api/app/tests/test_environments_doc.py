@@ -1,4 +1,4 @@
-"""Tests that `docs/dev/environments.md` lists exactly the variables `Settings` reads (C3-T6).
+"""Tests that `docs/dev/environments.md` lists exactly the variables `Settings` reads ([C3-T6: settings inventory matches docs]).
 
 HOW TO READ THIS
   `docs/dev/environments.md` carries the secrets inventory: every variable, per environment, with no values. It is
@@ -46,7 +46,7 @@ def test_the_inventory_lists_no_variable_settings_does_not_read() -> None:
 
 @pytest.mark.parametrize("prefix", ["R2_", "API_SHARED_SECRET"])
 def test_no_row_is_left_marked_reserved_outside_the_inventory_once_its_setting_exists(prefix: str) -> None:
-    # Proves (C9-T14, C9-PR1-13, C10-T10): the two tests above read only the block between the markers, so an old
+    # Proves ([C9-T14: new settings documented in environments], [C9-PR1-13: test table bookkeeping], [C10-T10: settings inventory test goes red]): the two tests above read only the block between the markers, so an old
     # "reserved" row for a variable (outside them, in the table of variables `Settings` does not read) would survive the
     # milestone that built it without either failing. Once the four R2 settings (C9) and `API_SHARED_SECRET` (C10) exist
     # and are in the inventory, a leftover row saying they are reserved for a later milestone is stale documentation, and

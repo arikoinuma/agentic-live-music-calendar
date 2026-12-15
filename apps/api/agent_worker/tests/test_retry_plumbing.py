@@ -12,10 +12,10 @@ How to read it, in order:
    attempt, with no hint, must still send exactly these. The expectation is a literal on purpose: a test
    that rebuilt it from `prompts.py` would follow a refactor of `prompts.py` instead of catching it.
 2. The retry hints: each reaches the call that produces the field, and no other.
-3. `clean_text` with image links (v0.1-G25).
+3. `clean_text` with image links ([v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]).
 4. The status merge's `added_indices`.
 5. Fetch: transient errors retried, 4xx not, an empty page is a failure, not a pass; then (GH-90, the same issue as
-   PQR1-4) a redirect is followed, the request names the project, and only an http(s) URL is fetched over HTTP.
+   [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched]) a redirect is followed, the request names the project, and only an http(s) URL is fetched over HTTP.
 6. The eval's image-URL check.
 """
 
@@ -159,7 +159,7 @@ def model_route(**config: Any) -> Any:
 
 
 def test_a_page_hint_reaches_the_page_instruction_and_nothing_else() -> None:
-    # Proves (A3-PR1-5): a date problem's hint is appended to the page model's instruction, and the act
+    # Proves ([A3-PR1-5: hint sent to both calls regardless]): a date problem's hint is appended to the page model's instruction, and the act
     # splitter's request is byte-identical to the unhinted one — a date sentence can't perturb the call
     # A2.1 found most sensitive.
     plain, hinted = model_route(), model_route(**HINTED)
@@ -170,7 +170,7 @@ def test_a_page_hint_reaches_the_page_instruction_and_nothing_else() -> None:
 
 
 def test_a_splitter_hint_reaches_the_splitters_instruction_and_nothing_else() -> None:
-    # Proves (A3-PR1-5): the reverse.
+    # Proves ([A3-PR1-5: hint sent to both calls regardless]): the reverse.
     plain = model_route()
     hinted = model_route(splitter_hint="- return every id")
     assert "return every id" in message_text(completions(hinted).calls_for(SPLITTER)[0])
@@ -187,7 +187,7 @@ def test_the_splitter_hint_reaches_the_json_ld_route_where_it_is_the_only_model_
 
 
 def test_the_splitter_hint_reaches_the_status_merges_own_splitter_call() -> None:
-    # Proves (A3-PR2-11): the status merge calls `split_titles` a third time (to split the acts of a
+    # Proves ([A3-PR2-11: status merge splitter loose ends]): the status merge calls `split_titles` a third time (to split the acts of a
     # cancelled listing the main extraction skipped); it gets the same hint, and the shows it adds are
     # recorded in `notes["added_indices"]` for validation to leave out of the confidence.
     html = text_page("Ghost Band Oct 20 CANCELLED")
@@ -232,12 +232,12 @@ def test_a_request_with_no_hint_adds_no_hint_text() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 3. Image links in cleaned text (v0.1-G25)
+# 3. Image links in cleaned text ([v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled])
 # ---------------------------------------------------------------------------
 
 
 def test_image_urls_stay_in_the_cleaned_text_where_the_image_sat_when_asked() -> None:
-    # Proves (v0.1-G25): an <img src> becomes a "[image: URL]" line at its position, so the model has the URL
+    # Proves ([v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]): an <img src> becomes a "[image: URL]" line at its position, so the model has the URL
     # as text to copy. Before A3 `image_url` was null in practice on every text page.
     html = '<p>Nona</p><img src="https://v.example/uploads/nona.png"><p>8 pm</p>'
     text = extraction.clean_text(html, keep_line_breaks=True, keep_image_urls=True)
@@ -246,7 +246,7 @@ def test_image_urls_stay_in_the_cleaned_text_where_the_image_sat_when_asked() ->
 
 def test_the_default_cleaning_is_unchanged() -> None:
     # Proves: with the switch off (the default) the cleaned text is what it was — the property the 56/60
-    # score depends on (A3-D12).
+    # score depends on ([A3-D12: image links kept behind a switch, off by default]).
     html = '<p>Nona</p><img src="https://v.example/nona.png"><p>8 pm</p>'
     assert extraction.clean_text(html, keep_line_breaks=True) == "Nona\n8 pm"
     assert extraction.clean_text(html, keep_line_breaks=False) == "Nona 8 pm"
@@ -333,7 +333,7 @@ def fetch(monkeypatch: pytest.MonkeyPatch, get: FakeGet) -> VenueGraphState:
 
 
 def test_three_server_errors_are_three_calls_then_a_recorded_fetch_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (A3-D6): a 5xx is transient — retried with backoff, three attempts in all (arch-initial.md §7) —
+    # Proves ([A3-D6: fetch failures retried, then recorded]): a 5xx is transient — retried with backoff, three attempts in all (arch-initial.md §7) —
     # and the failure that survives is recorded in `fetch_error`, not raised out of the graph.
     get = FakeGet((503, "unavailable"))
     state = fetch(monkeypatch, get)
@@ -364,7 +364,7 @@ def test_a_server_error_then_a_page_is_a_page(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_an_empty_body_is_retried_and_then_a_fetch_error_not_a_page(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (A3-PR1-3, A3-PR2-8): arch-initial.md §7 counts an empty response as a fetch failure that
+    # Proves ([A3-PR1-3: empty HTTP 200 treated as confirmed empty], [A3-PR2-8: empty-response rule narrower than text]): arch-initial.md §7 counts an empty response as a fetch failure that
     # is retried with backoff; one that survives is recorded, never handed to a model.
     get = FakeGet((200, "<html><body></body></html>"))
     state = fetch(monkeypatch, get)
@@ -433,7 +433,7 @@ def test_the_capture_script_still_gets_an_empty_page_it_asked_for(monkeypatch: p
     assert nodes.fetch_html(URL) == "<html></html>"
 
 
-# --- Redirects, User-Agent and the URL check (GH-90 / PQR1-4) ---------------------------------------------------
+# --- Redirects, User-Agent and the URL check (GH-90 / [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched]) ---------------------------------------------------
 
 MOVED_URL = "http://venue.example/calendar"  # the old address; the venue now answers it with a 301 to URL
 
@@ -462,7 +462,7 @@ class RedirectingSite:
 
 
 def test_a_redirected_page_is_fetched_from_where_it_moved(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (GH-90, PQR1-4): a venue page that answers 301 is read from its new address and handed on to extract,
+    # Proves (GH-90, [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched]): a venue page that answers 301 is read from its new address and handed on to extract,
     # instead of escalating on every run. Before the fix `httpx.get` didn't follow (its default), and
     # `raise_for_status()` raised "Redirect response '301 Moved Permanently'", which `_is_transient` doesn't retry.
     site = RedirectingSite()
@@ -518,7 +518,7 @@ def test_only_an_http_or_https_url_is_fetched_over_http(
 ) -> None:
     # Proves (GH-90): the HTTP branch is chosen by the URL's scheme, not by `startswith("http")`, which sent
     # `httpfoo://…` to httpx and sent an upper-case `HTTPS://…` to the local-file branch. Anything that isn't
-    # http(s) stays on the local-file branch, as before (the stricter rules are PQR1-21, out of scope here).
+    # http(s) stays on the local-file branch, as before (the stricter rules are [PQR1-21: The fetch trusts venue.calendar_url completely], out of scope here).
     site = RedirectingSite()
     monkeypatch.setattr(nodes.httpx, "get", site)
     nodes.fetch_node(
@@ -544,7 +544,7 @@ def _extraction_dump(*urls: str) -> dict[str, Any]:
 
 
 def test_the_eval_does_not_count_a_json_ld_url_as_invented() -> None:
-    # Proves (A3-PR1-11): a21-confirm reported 225 "invented" image URLs, every one a JSON-LD show
+    # Proves ([A3-PR1-11: eval half of v0.1-G25 missing]): a21-confirm reported 225 "invented" image URLs, every one a JSON-LD show
     # checked against cleaned text that can't contain them. The check is source-aware.
     score = run_eval.score_extraction(
         _extraction_dump("https://v.example/a.png"),
@@ -579,7 +579,7 @@ def test_the_eval_scoring_without_a_source_keeps_checking_as_before() -> None:
 
 
 def test_the_image_urls_flag_is_an_override_of_the_pipeline_config() -> None:
-    # Proves (v0.1-G25 rung a3-image-urls): `--image-urls` flips exactly one field, and no flag leaves the pipeline's own.
+    # Proves ([v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] rung a3-image-urls): `--image-urls` flips exactly one field, and no flag leaves the pipeline's own.
     parser = run_eval.argparse.ArgumentParser()
     run_eval.add_override_flags(parser)
     on = run_eval.overrides_from(parser.parse_args(["--image-urls"]))

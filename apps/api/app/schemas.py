@@ -55,8 +55,8 @@ class MetroSummary(BaseModel):
     # browser's — a venue's Friday show is Friday in Minneapolis
     # regardless of where the person reading the page happens to be.
     timezone: str
-    # The metro's short code in its web address (`msp` in msp.<domain>, Dep-D3). The frontend reads it from here
-    # to check the host it was reached on and to build canonical URLs (C4-D4, C4-D8).
+    # The metro's short code in its web address (`msp` in msp.<domain>, [Dep-D3: Three-letter metro slugs]). The frontend reads it from here
+    # to check the host it was reached on and to build canonical URLs (C4-D4, [C4-D8: canonical URLs from configuration]).
     slug: str
 
 
@@ -297,9 +297,9 @@ class HealthResponse(BaseModel):
     """
 
     message: str
-    # The environment this process was configured with (C3-D6): `local`, `dev`, `staging` or `prod`.
+    # The environment this process was configured with ([C3-D6: health reports app_env]): `local`, `dev`, `staging` or `prod`.
     app_env: str
-    # The effective feature-flag values (`app.flags.effective_flags()`, C3.1-D16): every flag Python reads, outside
+    # The effective feature-flag values (`app.flags.effective_flags()`, [C3.1-D16: health lists flags outside production]): every flag Python reads, outside
     # production. `null` in production, whose `/health` is public and stays unauthenticated after C10 (the deploy check
     # needs it open), and whether the cron is armed is operational state. Required-but-nullable on purpose, so a
     # client can tell "hidden" (`null`) from "an older API that does not report flags" (the key is absent).

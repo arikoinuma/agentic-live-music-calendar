@@ -98,7 +98,7 @@ RESULTS_DIR = Path(__file__).parent / "results"
 # reasoning — much more reliable in practice for this model/backend.
 client, instructor_client = build_clients(settings)
 
-# Per-run counters (C6-PR1-6). instructor re-asks the model when its output fails Pydantic validation and emits
+# Per-run counters ([C6-PR1-6: thread concurrency breaks counters]). instructor re-asks the model when its output fails Pydantic validation and emits
 # "parse:error" on every failed parse, including the final attempt, which is then raised rather than retried. (An
 # IncompleteOutputException, the Phase 5 failure, is re-raised immediately and never emits this hook, so it only
 # shows up as an outcome.) Its completion hook carries the response's token `usage`. Both hooks are registered once
@@ -347,7 +347,7 @@ def parse_overrides(argv: list[str]) -> dict[str, Any]:
 
 def configure(overrides: dict[str, Any]) -> tuple[RequestOptions, extraction.ExtractionConfig]:
     """Start from the pipeline's configuration and apply the overrides. With none, the result
-    IS the pipeline's (A2.1-PR2-5): a label measures whatever the pipeline has adopted."""
+    IS the pipeline's ([A2.1-PR2-5: adopted rung defaults drift]): a label measures whatever the pipeline has adopted."""
     options = extraction.PIPELINE_OPTIONS
     if "temperature" in overrides:
         options = replace(options, temperature=overrides["temperature"])
@@ -401,7 +401,7 @@ def score_extraction(
     returned one". `leaks` are returned acts matching a non-music term. Both are only as
     good as reference.py, which is written by hand and kept deliberately small.
 
-    `source` and `page_html` make the invented-image-URL count meaningful (A3-PR1-11): a URL on
+    `source` and `page_html` make the invented-image-URL count meaningful ([A3-PR1-11: eval half of v0.1-G25 missing]): a URL on
     a JSON-LD show came from structured data, not a model, and an image run has no page to check,
     so neither can be "invented" — checked against the cleaned text, every JSON-LD URL was (225 in
     a21-confirm). The rest are checked against the unescaped HTML as well as the text: the same
@@ -446,7 +446,7 @@ def score_extraction(
         "leaks": leaks,
         "borderline": borderline,
         # A start time the page never states. Under the baseline schema `time` is
-        # required, so every show on such a page counts — that is v0.1-G8's cost, measured.
+        # required, so every show on such a page counts — that is [v0.1-G8: A required time field forces the model to invent a time]'s cost, measured.
         "invented_time": 0 if ref.states_start_time else fills["time"],
         "invented_end_time": 0 if ref.states_end_time else fills["end_time"],
         "invented_price": 0 if ref.states_price else sum(fills[f] for f in _PRICE_FIELDS),
@@ -698,10 +698,10 @@ def aggregate(runs: list[dict[str, Any]]) -> dict[str, Any]:
             "leaks": [r["score"]["leaks"] for r in mine_ok],
             "page_readable": [r["page_readable"] for r in mine_ok],
             # Whether every successful run returned the same extraction. At temperature 0 the
-            # runs may be identical, which makes "worst of 5" one sample in disguise (A2.1-D1,
-            # A2.1-CR1-3); the comparison has to be able to say so.
+            # runs may be identical, which makes "worst of 5" one sample in disguise ([A2.1-D1: accuracy standard and how it is scored],
+            # [A2.1-CR1-3: identical-run recording claim]); the comparison has to be able to say so.
             # Compared per page file (a venue key can hold several pages); claimed only when every
-            # page has two or more successful runs — otherwise unknown, None (A2.1-CR2-5).
+            # page has two or more successful runs — otherwise unknown, None ([A2.1-CR2-5: identical-run check vacuously true]).
             "runs_identical": _runs_identical(mine_ok),
         }
     out["per_fixture"] = per_fixture
@@ -718,7 +718,7 @@ def request_record(config: extraction.ExtractionConfig, legacy: bool) -> dict[st
     instruction = legacy_config.LEGACY_INSTRUCTION if legacy else extraction.instruction_for(config)
     model_cls = legacy_config.VenuePageExtraction if legacy else extraction.page_model_for(config)
     schema = json.dumps(model_cls.model_json_schema(), sort_keys=True)
-    # Every prompt the label can send, not only the page model's (A2.1-CR2-3): the
+    # Every prompt the label can send, not only the page model's ([A2.1-CR2-3: results no longer record prompts]): the
     # act splitter's (it carries the conventions on the JSON-LD and title-split routes), the
     # status question's, and the image route's (which never uses title split).
     others = (
@@ -746,7 +746,7 @@ def rescore(label: str) -> None:
 
     The model output (`extraction`) is the raw data and doesn't change, so scoring — A2's
     reference metrics and A2.1's label scores — can be redone without a model call. Written to
-    `results/a21-rescore-<label>.json`; the original stays byte-identical (A2.1-PR1-13).
+    `results/a21-rescore-<label>.json`; the original stays byte-identical ([A2.1-PR1-13: rescore overwrites results in place]).
     """
     source = RESULTS_DIR / f"{label}.json"
     data = json.loads(source.read_text())
@@ -789,9 +789,9 @@ def map_runs(fn: Any, jobs: list[Any], *, concurrency: int = 1) -> list[Any]:
 
 
 def act_title_check(results: dict[str, Any]) -> dict[str, int]:
-    """C6-D6: how often `validation.check_act_in_title` would have flagged the splitter's act mistakes.
+    """[C6-D6: reuse act-in-title check]: how often `validation.check_act_in_title` would have flagged the splitter's act mistakes.
 
-    `run_eval` runs no validation, so the A2.1-E3 check ("every act name appears in its title") is replayed
+    `run_eval` runs no validation, so the [A2.1-E3: check that acts appear in the title] check ("every act name appears in its title") is replayed
     here over a saved results file. A run's shows are matched to `notes["titles"]` by position, which is only
     safe when the counts are equal; any other run is skipped and counted. Each flagged show is compared with
     the label scorer's "acts wrong <date>" errors for the same run and date: a finding on an erroring date is
@@ -826,7 +826,7 @@ def act_title_check(results: dict[str, Any]) -> dict[str, int]:
 def _gate_line(results: dict[str, Any], scope: str) -> str:
     """'PASS' / 'FAIL (n)' for one scope of a results file's gate, or '-' if it has none."""
     gates = results.get("aggregate", {}).get("gate", {})
-    # A file written before C6.1 keys the structured route's gate "jsonld" (C6.1-D1); read it as today's name.
+    # A file written before C6.1 keys the structured route's gate "jsonld" ([C6.1-D1: route renamed structured]); read it as today's name.
     gate = gates.get(scope) or next(
         (gates[old] for old, new in policy.LEGACY_ROUTE_NAMES.items() if new == scope and old in gates), None
     )
@@ -901,8 +901,8 @@ def compare(labels: list[str]) -> None:
 
 def select_fixtures(which: str, only: str | None) -> list[Path]:
     """The fixtures a label runs: drawn only from `labels.PAGE_LABELS` (so an unlabelled file,
-    such as the Uptown Art House .ics feed with no reader yet, is never run as a page — A2.1-PR2-10), filtered by set and by `--only`, and present on disk (fixtures are git-ignored)."""
-    # `held_out` (C5-D3) is its own set: "all" does not include it, so a run that scores everything else never sees those pages.
+    such as the Uptown Art House .ics feed with no reader yet, is never run as a page — [A2.1-PR2-10: Uptown ics fixture run as page]), filtered by set and by `--only`, and present on disk (fixtures are git-ignored)."""
+    # `held_out` ([C5-D3: held-out pages shared with C6]) is its own set: "all" does not include it, so a run that scores everything else never sees those pages.
     names = {
         "gated": gated_fixtures(),
         "informational": informational_fixtures(),
@@ -975,7 +975,7 @@ def main() -> None:
     overrides = overrides_from(args)
     options, config = configure(overrides)
     roles = configure_roles(overrides)
-    # The worker's start-up rule applies here too (C6-CR1-9): a hosted provider with the placeholder key would
+    # The worker's start-up rule applies here too ([C6-CR1-9: eval harness skips endpoint problem check]): a hosted provider with the placeholder key would
     # otherwise run every fixture and run as a 401 outcome instead of stopping at once.
     problem = model_endpoint_problem(
         settings.app_env, options.provider, settings.model_base_url, settings.model_api_key.get_secret_value()
@@ -1028,7 +1028,7 @@ def main() -> None:
                     "temperature": "model default" if options.temperature is None else options.temperature,
                 },
                 # One entry per distinct model any role used, so a local splitter rung's model build is recorded too
-                # (C6-CR1-7); the page model is first.
+                # ([C6-CR1-7: provenance recorded for page model only]); the page model is first.
                 "provenance": {
                     m: model_provenance(replace(options, model=m), settings.model_base_url)
                     for m in dict.fromkeys(

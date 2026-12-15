@@ -1,4 +1,4 @@
-"""Tests for the configurable model endpoint and the per-role model options (C6-D2, C6-D4, C6-D5).
+"""Tests for the configurable model endpoint and the per-role model options (C6-D2, [C6-D4: what escalation means with roles], C6-D5).
 
 HOW TO READ THIS
   C6 moves inference from a hard-coded local Ollama to a configurable endpoint (DeepInfra when hosted) and gives
@@ -6,11 +6,11 @@ HOW TO READ THIS
 
   * **Settings -> roles** (`llm.roles_from_settings`): with no new variable set, every role is exactly today's
     options, so the request A2.1 measured (56 of 60) is unchanged; a role with its own model name uses it.
-  * **The provider decides the request's extras** (`llm.request_kwargs`, C6-D5): Ollama gets its `num_ctx`
+  * **The provider decides the request's extras** (`llm.request_kwargs`, [C6-D5: provider-specific request options]): Ollama gets its `num_ctx`
     option, a hosted OpenAI-compatible endpoint gets nothing extra.
   * **Threading**: the act splitter and the status question receive their own role's options, including the
     splitter call the status merge makes for a listing it adds.
-  * **The worker's start-up rule** (`main.model_endpoint_problem`, C6-PR1-1): a hosted worker must not point at
+  * **The worker's start-up rule** (`main.model_endpoint_problem`, [C6-PR1-1: environment check would refuse hosted API]): a hosted worker must not point at
     localhost. It lives in the worker, not in `Settings`, because the hosted API builds `Settings` too and never
     sets a model endpoint.
 
@@ -98,7 +98,7 @@ def test_with_no_new_variable_every_role_is_todays_options_and_todays_request() 
 
 
 def test_a_role_with_its_own_model_name_uses_it_and_the_others_keep_the_page_model() -> None:
-    # Proves (C6-D2): the splitter alone can run a larger model, which is how A2.1-E1 is tried and a change in
+    # Proves (C6-D2): the splitter alone can run a larger model, which is how [A2.1-E1: larger model for the act splitter only] is tried and a change in
     # the numbers is put down to the splitter.
     roles = roles_from_settings(make_settings(splitter_model_name="big-model"), temperature=0.0)
     assert roles.splitter.model == "big-model"
@@ -107,21 +107,21 @@ def test_a_role_with_its_own_model_name_uses_it_and_the_others_keep_the_page_mod
 
 @pytest.mark.parametrize("name", ["", None])
 def test_an_empty_role_model_name_means_not_configured(name: str | None) -> None:
-    # Proves (A3-CR1-3's shape): `SPLITTER_MODEL_NAME=` left empty is read as "", which must fall back to the
+    # Proves ([A3-CR1-3: empty escalation model name misrecorded]'s shape): `SPLITTER_MODEL_NAME=` left empty is read as "", which must fall back to the
     # page model and not become a model named "".
     roles = roles_from_settings(make_settings(splitter_model_name=name, status_model_name=name), temperature=0.0)
     assert roles.splitter.model == roles.status.model == "page-model"
 
 
 def test_the_api_key_is_a_secret_that_a_settings_repr_does_not_print() -> None:
-    # Proves (C6-PR1-7): the key is a `SecretStr`, so a traceback or a log of `Settings` cannot leak it.
+    # Proves ([C6-PR1-7: DeepInfra key location stated three ways]): the key is a `SecretStr`, so a traceback or a log of `Settings` cannot leak it.
     settings = make_settings(model_api_key="sk-not-a-real-key")
     assert "sk-not-a-real-key" not in repr(settings)
     assert settings.model_api_key.get_secret_value() == "sk-not-a-real-key"
 
 
 def test_the_hosted_api_builds_settings_without_any_model_endpoint() -> None:
-    # Proves (C6-PR1-1): the API runs hosted with `APP_ENV=prod` and never sets a model endpoint, so the new
+    # Proves ([C6-PR1-1: environment check would refuse hosted API]): the API runs hosted with `APP_ENV=prod` and never sets a model endpoint, so the new
     # fields' defaults (a localhost URL) must not make `Settings` refuse to build there.
     settings = Settings(  # type: ignore[call-arg]
         _env_file=None,
@@ -134,12 +134,12 @@ def test_the_hosted_api_builds_settings_without_any_model_endpoint() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The provider decides the request's extras (C6-D5)
+# The provider decides the request's extras ([C6-D5: provider-specific request options])
 # ---------------------------------------------------------------------------
 
 
 def test_a_hosted_provider_sends_no_ollama_options() -> None:
-    # Proves (C6-D5): `extra_body.options.num_ctx` is Ollama's; a hosted OpenAI-compatible endpoint may reject
+    # Proves ([C6-D5: provider-specific request options]): `extra_body.options.num_ctx` is Ollama's; a hosted OpenAI-compatible endpoint may reject
     # or ignore it, so it is not sent. Everything else is unchanged.
     options = RequestOptions(model="m", temperature=0.0, provider="openai_compatible")
     kwargs = request_kwargs(options, seed=3)
@@ -166,12 +166,12 @@ def test_the_clients_are_built_from_the_settings() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Escalation (C6-D4)
+# Escalation ([C6-D4: what escalation means with roles])
 # ---------------------------------------------------------------------------
 
 
 def test_escalation_swaps_page_splitter_and_status_but_not_the_matcher() -> None:
-    # Proves (C6-D4, C6-PR1-2): tier 3 uses the larger model for the three extraction calls, as it did when they
+    # Proves ([C6-D4: what escalation means with roles], [C6-PR1-2: escalation description misstates today]): tier 3 uses the larger model for the three extraction calls, as it did when they
     # shared one `options`; reconcile's matcher keeps its own role (it never followed the attempt count).
     roles = roles_from_settings(make_settings(splitter_model_name="split"), temperature=0.0)
     escalated = roles.escalated("gemma-big")
@@ -254,7 +254,7 @@ def test_without_role_options_every_call_uses_the_page_options() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The worker's start-up rule (C6-PR1-1)
+# The worker's start-up rule ([C6-PR1-1: environment check would refuse hosted API])
 # ---------------------------------------------------------------------------
 
 ENDPOINT_CASES = [
@@ -304,7 +304,7 @@ ENDPOINT_CASES = [
 def test_the_workers_model_endpoint_rule(
     app_env: str, provider: str, base_url: str | None, api_key: str, problem: bool, why: str
 ) -> None:
-    # Proves (C6-PR1-1): the rule that stops a hosted worker pointing at localhost, or a hosted endpoint with the
+    # Proves ([C6-PR1-1: environment check would refuse hosted API]): the rule that stops a hosted worker pointing at localhost, or a hosted endpoint with the
     # placeholder key, before the first model call fails with a connection error or a 401. `why` names each row.
     result = model_endpoint_problem(app_env, provider, base_url, api_key)  # type: ignore[arg-type]
     assert (result is not None) == problem, why
@@ -313,7 +313,7 @@ def test_the_workers_model_endpoint_rule(
 def test_no_endpoint_url_is_built_into_the_code() -> None:
     # Proves (Ari's comment on PR 80): the model endpoint comes only from the environment (`MODEL_BASE_URL`), never from a URL
     # written in `Settings`. With nothing set the field is None, and the worker's start-up rule is what refuses to run;
-    # the hosted API, which never sets it, still builds `Settings` (C6-PR1-1). Fails if a default URL is put back.
+    # the hosted API, which never sets it, still builds `Settings` ([C6-PR1-1: environment check would refuse hosted API]). Fails if a default URL is put back.
     assert make_settings().model_base_url is None
     assert make_settings(model_base_url="https://api.example.test/v1").model_base_url == "https://api.example.test/v1"
 
@@ -327,7 +327,7 @@ def test_a_client_built_with_no_endpoint_never_reaches_a_real_provider() -> None
 
 
 # ---------------------------------------------------------------------------
-# The roles reach the real call sites (C6-CR1-1)
+# The roles reach the real call sites ([C6-CR1-1: roles never tested to reach calls])
 # ---------------------------------------------------------------------------
 
 
@@ -368,7 +368,7 @@ def _script() -> Any:
 
 
 def test_extract_node_sends_each_call_its_roles_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C6-CR1-1): the graph's extract node hands the attempt's roles to `extract_page`, so the splitter
+    # Proves ([C6-CR1-1: roles never tested to reach calls]): the graph's extract node hands the attempt's roles to `extract_page`, so the splitter
     # and status calls go out with their own role's model and not the page model. With every role equal (the
     # default) this wiring is invisible, which is why the roles here differ.
     from agent_worker import nodes
@@ -383,7 +383,7 @@ def test_extract_node_sends_each_call_its_roles_model(monkeypatch: pytest.Monkey
 
 
 def test_a_tier_three_attempt_sends_the_larger_model_on_the_extraction_calls(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C6-D4, C6-CR1-1): on the larger-model attempt the page and splitter calls carry the escalation
+    # Proves ([C6-D4: what escalation means with roles], [C6-CR1-1: roles never tested to reach calls]): on the larger-model attempt the page and splitter calls carry the escalation
     # model, through the graph node and not only through the policy's plan.
     from agent_worker import nodes
     from agent_worker.policy import AttemptRecord, RetryPolicy
@@ -418,7 +418,7 @@ def test_a_tier_three_attempt_sends_the_larger_model_on_the_extraction_calls(mon
 
 
 def test_reconcile_node_uses_the_matcher_role_even_on_a_tier_three_attempt(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C6-D4, C6-CR1-1): reconcile's artist question is configured by the matcher role and not by the
+    # Proves ([C6-D4: what escalation means with roles], [C6-CR1-1: roles never tested to reach calls]): reconcile's artist question is configured by the matcher role and not by the
     # attempt, so escalating extraction does not change reconcile's model (it never did).
     from agent_worker import nodes
 

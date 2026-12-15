@@ -17,12 +17,12 @@ from app.config import settings  # noqa: E402
 
 @pytest.fixture(autouse=True)
 def _no_shared_secret_unless_a_test_sets_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Start every test with no `API_SHARED_SECRET`, whatever a laptop's `apps/api/.env` holds (C10-D16, C10-PR1-2).
+    """Start every test with no `API_SHARED_SECRET`, whatever a laptop's `apps/api/.env` holds ([C10-D16: written throughout, two small gaps], [C10-PR1-2: laptop env could hide Python suite]).
 
     The guard (`app/security.py`) lets a request through when the secret is unset and `APP_ENV` is `local`, which is what
     every route test relies on: they call the app with no header. A developer who put a secret in `.env` to try the
     wiring by hand would otherwise see 401 from the whole suite. A test that is about the guard sets the secret itself
     afterwards (an autouse fixture runs first), and `monkeypatch` puts the real value back. The same pattern pins the R2
-    settings for the worker's tests (C9-D8).
+    settings for the worker's tests ([C9-D8: two checks in fixed order]).
     """
     monkeypatch.setattr(settings, "api_shared_secret", None)

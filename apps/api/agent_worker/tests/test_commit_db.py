@@ -9,9 +9,9 @@ removed one the page lists again (Oct 24), a new show with an artist stored unde
 
 Sections:
   1. Run 1 against the seeded calendar: the simulator's prediction (`reconcile_support.apply_plan`) against the real rows.
-  2. Run 2 on the same page: all no-ops, nothing rewritten (A6-M4).
+  2. Run 2 on the same page: all no-ops, nothing rewritten ([A6-M4: prices written via to_price]).
   3. Run 3 on an edited page, and the saved queries over the result.
-  4. A run in which one show is refused, and a run that dies mid-commit (A6-D2, A6-M5).
+  4. A run in which one show is refused, and a run that dies mid-commit ([A6-D2: other shows still written after one fails], [A6-M5: crashed commit counts as unfinished]).
 
 Expected values are the requirements' rules applied to the seeded table by hand (as test_reconcile_db.py does) and the literal
 pages. Dates are October 2026, fetched October 12.
@@ -180,13 +180,15 @@ async def test_each_decision_was_written_as_the_requirements_say(
     run1: Committed,
     factory: async_sessionmaker[AsyncSession],
 ) -> None:
-    # Proves (A5-D6, A5-D7, A6-D1): after run 1, by the seeded table worked by hand: the Oct 23 show is removed, the
+    # Proves ([A5-D6: cancelled or postponed shows stored as removed], [A5-D7: re-listed removed show returns its row], [A6-D1: audit row for shows that didn't change]): after run 1, by the seeded table worked by hand: the Oct 23 show is removed, the
     # Oct 24 show is back to active, the Oct 22 show has both acts in order, the November show is untouched, Oct 28 and 31
     # are new rows, and Oct 20 (a no-op) was not rewritten (its `original_url` and lineup are as seeded).
     by_date = {s.date: s for s in await PostgresCalendarReader(factory).stored_shows(run1.venue.id, *RANGE)}
     assert by_date[datetime.date(2026, 10, 23)].status is ShowStatus.REMOVED
     assert by_date[datetime.date(2026, 10, 24)].status is ShowStatus.ACTIVE
-    assert by_date[datetime.date(2026, 10, 24)].id == run1.ids["show_back"]  # the same row came back (A5-D7)
+    assert (
+        by_date[datetime.date(2026, 10, 24)].id == run1.ids["show_back"]
+    )  # the same row came back ([A5-D7: re-listed removed show returns its row])
     assert [e.artist_name for e in by_date[datetime.date(2026, 10, 22)].ordered_lineup()] == ["Zhora", "Prince"]
     assert (
         by_date[datetime.date(2026, 11, 20)].status is ShowStatus.ACTIVE
@@ -202,7 +204,7 @@ async def test_an_unchanged_show_gets_no_audit_row_and_every_write_gets_one(
     run1: Committed,
     factory: async_sessionmaker[AsyncSession],
 ) -> None:
-    # Proves (A6-D1): run 1 wrote five shows (an update, a removal, a reactivation, two inserts: five writes), so five
+    # Proves ([A6-D1: audit row for shows that didn't change]): run 1 wrote five shows (an update, a removal, a reactivation, two inserts: five writes), so five
     # show rows plus one artist row (Sunny Day) plus the summary; the unchanged Oct 20 show has none. Every show row has the
     # outcome of its decision.
     rows = await commit_rows(factory, run1.state.run_id)
@@ -230,7 +232,7 @@ async def test_the_artists_table_holds_the_old_artists_plus_the_new_one_once(
     run1: Committed,
     factory: async_sessionmaker[AsyncSession],
 ) -> None:
-    # Proves (A5-D8, A6): the four artists seeded plus "Sunny Day", each once: "Poliça" matched the stored "Polica"
+    # Proves ([A5-D8: artist names match after tidying], A6): the four artists seeded plus "Sunny Day", each once: "Poliça" matched the stored "Polica"
     # instead of becoming a second row, and nothing else was created.
     async with factory() as session:
         names = sorted((await session.execute(select(Artist.name))).scalars().all())
@@ -262,8 +264,8 @@ async def test_the_second_run_is_all_no_ops(
     # (and the shows past the window untouched), no row is added or rewritten, and no per-show commit row is added, only
     # the summary. Every show's `updated_at` is first set to a literal past time: inside the test transaction `now()` never
     # moves, so a rewritten row would get the transaction's start, a different value, while comparing two `now()`s would
-    # prove nothing (A6-PR1-3). This page has no prices, so it says nothing about the price conversion: that is
-    # `test_a_price_round_trips_exactly_and_a_second_run_does_not_rewrite_it` (A6-M4, A6-CR1-2).
+    # prove nothing ([A6-PR1-3: updated_at assertions wrong in transaction]). This page has no prices, so it says nothing about the price conversion: that is
+    # `test_a_price_round_trips_exactly_and_a_second_run_does_not_rewrite_it` ([A6-M4: prices written via to_price], [A6-CR1-2: no-op test claims A6-M4 guard]).
     await db_conn.execute(update(Show).values(updated_at=LONG_AGO))
     before = await counts_and_stamps(factory)
     state = await run_page(factory, run1.venue, run1.page, PAGE, ACTS, monkeypatch)
@@ -283,7 +285,7 @@ async def test_a_price_round_trips_exactly_and_a_second_run_does_not_rewrite_it(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (build plan A6, the [written] price item, end to end; A6-M4): a model-route listing with a day price of 19.99
+    # Proves (build plan A6, the [written] price item, end to end; [A6-M4: prices written via to_price]): a model-route listing with a day price of 19.99
     # and an advance price of 0.125 (a HALF cent) is stored as exactly Decimal("19.99") and Decimal("0.12"), and the second
     # run compares them equal, so it is a no-op and not an update. The half cent is what makes this a test of the write's
     # conversion: `to_price` rounds half to even (0.12) but Postgres `numeric` rounds half away from zero (0.13), so a write
@@ -338,7 +340,7 @@ async def test_an_edited_page_writes_exactly_its_changes_and_show_history_tells_
     db_conn: AsyncConnection,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves (A6-D1, saved query `show_history`): the third run changes only what the page changed: the Oct 22 show loses its
+    # Proves ([A6-D1: audit row for shows that didn't change], saved query `show_history`): the third run changes only what the page changed: the Oct 22 show loses its
     # opener (an update, lineup only) and the Oct 24 show is gone (a removal); everything else is a no-op. And
     # `show_history` for the Oct 22 show returns its two writes in order, the run-1 update (opener added) then the run-3
     # update (opener dropped), each with before and after: "what changed about this show, and when".
@@ -373,7 +375,7 @@ async def bare_venue(factory: async_sessionmaker[AsyncSession]) -> VenueFacts:
 
 
 # The first show has an end time (refused below). The JSON-LD route keeps a structured end time only when the page's own
-# text states it after the show's title (A2.1-D10), so the body says "11:00 pm" right after "Nona".
+# text states it after the show's title ([A2.1-D10: JSON-LD end times]), so the body says "11:00 pm" right after "Nona".
 TWO_NEW = jsonld_page(
     event("Nona", "2026-10-20T20:00:00-05:00", endDate="2026-10-20T23:00:00-05:00"),
     event("Zhora", "2026-10-21T20:00:00-05:00"),
@@ -388,7 +390,7 @@ async def test_a_run_with_one_refused_show_writes_the_rest_and_is_not_unfinished
     monkeypatch: pytest.MonkeyPatch,
     db_conn: AsyncConnection,
 ) -> None:
-    # Proves (A6-D2): a constraint added for this test, inside the test transaction (DDL is transactional, so the outer
+    # Proves ([A6-D2: other shows still written after one fails]): a constraint added for this test, inside the test transaction (DDL is transactional, so the outer
     # rollback removes it), refuses any show that has an end time. Of two new shows the first has one: it is refused
     # (a class-23 `IntegrityError`) and the second is written. The failure is a row that says which show (October 20, 8 PM),
     # `failed_commits` returns it, the summary was written so `unfinished_runs` does not list the run, and the result
@@ -437,7 +439,7 @@ async def test_a_run_that_crashed_mid_commit_is_unfinished(
     monkeypatch: pytest.MonkeyPatch,
     db_conn: AsyncConnection,
 ) -> None:
-    # Proves (A6-M5, A6-PR2-4): the writer delegates to the real one for the FIRST operation, then raises the real lost-
+    # Proves ([A6-M5: crashed commit counts as unfinished], [A6-PR2-4: companion test for A6-M5 missing]): the writer delegates to the real one for the FIRST operation, then raises the real lost-
     # connection shape on the second. Exactly one per-show `commit` row exists (the first show was written), NO summary row
     # exists, and `unfinished_runs` lists the run with `commit` as its furthest step. (A writer that raised on the first
     # operation would leave no commit row at all, and a query that counted any commit row as "finished" would still list

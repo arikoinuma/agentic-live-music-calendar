@@ -1,15 +1,15 @@
-"""Tests for the scheduled-run gate in `agent_worker/main.py` (C3.1-T11).
+"""Tests for the scheduled-run gate in `agent_worker/main.py` ([C3.1-T11: gate returns zero with flag off]).
 
 HOW TO READ THIS
   A worker started with `--trigger scheduled` exits 0 with one log line when the feature flag
-  `worker.scheduled_runs` is off, and runs when it is on; `--trigger manual` ignores the flag (C3.1-D1, C3.1-D13,
-  Dep-D12). The gate sits after the model-endpoint and `MONGODB_URI` checks and before the Atlas ping
-  (C3.1-D14, C8-D6), so a skipped run proves the configuration is complete without opening a connection.
+  `worker.scheduled_runs` is off, and runs when it is on; `--trigger manual` ignores the flag ([C3.1-D1: who builds the scheduled-run gate], [C3.1-D13: skipped run opens nothing],
+  [Dep-D12: Production shows an empty calendar until a worker run fills it]). The gate sits after the model-endpoint and `MONGODB_URI` checks and before the Atlas ping
+  ([C3.1-D14: order inside main], C8-D6), so a skipped run proves the configuration is complete without opening a connection.
 
   Everything `main` would connect to is replaced: `AsyncMongoClient` by a stand-in (that raises if built, or whose
   ping fails, or that answers), `run_all` and `PostgresAuditWriter` by recorders, and the log by a list. The
   tests patch `agent_worker.main.is_enabled`, the name `main` imports (the seam C8's tests also use), except one
-  that runs the real function. Exit codes are C8-D6's: 0 for a skip, 2 for a configuration problem. Expected
+  that runs the real function. Exit codes are [C8-D6: order inside main]'s: 0 for a skip, 2 for a configuration problem. Expected
   values are written here from the plan, not read from the code under test.
 """
 
@@ -94,17 +94,17 @@ class DeadClient:
 
 
 # ---------------------------------------------------------------------------
-# A skipped scheduled run (C3.1-D13)
+# A skipped scheduled run ([C3.1-D13: skipped run opens nothing])
 # ---------------------------------------------------------------------------
 
 
 async def test_a_scheduled_run_with_the_flag_off_exits_zero_and_opens_nothing(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C3.1-T11, C3.1-D1, C3.1-D13): with the flag off, `--trigger scheduled` returns 0 and touches
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D1: who builds the scheduled-run gate], [C3.1-D13: skipped run opens nothing]): with the flag off, `--trigger scheduled` returns 0 and touches
     # nothing: no MongoDB client is built, no run is opened (`run_all` is never called, so the session factory is
     # never used), and no audit writer is made. Exit 0, not non-zero, because a non-zero exit may be retried by
-    # Railway's restart policy (C8-U2). The three replacements raise if reached, so a gate placed too late fails
+    # Railway's restart policy ([C8-U2: non-zero exit retried by restart policy]). The three replacements raise if reached, so a gate placed too late fails
     # loudly instead of passing by doing nothing.
     async def must_not_run(*_: Any, **__: Any) -> int:
         raise AssertionError("run_all was reached: the skipped run opened runs")
@@ -123,7 +123,7 @@ async def test_a_scheduled_run_with_the_flag_off_exits_zero_and_opens_nothing(
 async def test_the_skip_logs_one_line_naming_the_flag_and_its_variable(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C3.1-T11, C3.1-D13): a skipped run says so once, naming the flag and the variable that arms it, so
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D13: skipped run opens nothing]): a skipped run says so once, naming the flag and the variable that arms it, so
     # whoever reads the Railway log knows it was deliberate and how to change it. A silent exit 0 would look
     # exactly like a worker that ran and found nothing to do. Expected strings are the plan's.
     monkeypatch.setattr(main, "is_enabled", flag(False))
@@ -141,7 +141,7 @@ async def test_the_skip_logs_one_line_naming_the_flag_and_its_variable(
 async def test_the_gate_asks_for_the_scheduled_runs_flag_and_nothing_else(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C3.1-T11, C3.1-D14): the gate reads exactly `worker.scheduled_runs`, and passes no metro (it is
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D14: order inside main]): the gate reads exactly `worker.scheduled_runs`, and passes no metro (it is
     # process-level; the flag is environment-scoped). C8's tests patch the same name on the same seam.
     asked: list[str] = []
     monkeypatch.setattr(main, "is_enabled", flag(False, asked))
@@ -153,9 +153,9 @@ async def test_the_gate_asks_for_the_scheduled_runs_flag_and_nothing_else(
 
 
 async def test_the_real_flag_is_off_when_its_variable_is_unset(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C3.1-T11, C3.1-D1): with nothing patched and the variable unset, a scheduled run skips: the default
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D1: who builds the scheduled-run gate]): with nothing patched and the variable unset, a scheduled run skips: the default
     # is off in every environment, so a freshly created Railway cron service does no work until someone arms it.
-    # This is the path that needs `resolve_value` (C3.1-K1) to be filled in.
+    # This is the path that needs `resolve_value` ([C3.1-K1: flags.py resolve precedence gap]) to be filled in.
     monkeypatch.delenv("FLAG_WORKER_SCHEDULED_RUNS", raising=False)
     monkeypatch.setattr(main, "AsyncMongoClient", NeverBuilt)
 
@@ -164,8 +164,8 @@ async def test_the_real_flag_is_off_when_its_variable_is_unset(monkeypatch: pyte
 
 
 async def test_the_real_flag_arms_the_run_when_its_variable_is_true(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C3.1-T11, C3.1-D1): with the variable set to `true` and nothing patched, a scheduled run gets past the
-    # gate (it reaches the MongoDB client and fails at the ping, 2). Needs `resolve_value` (C3.1-K1) filled in.
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D1: who builds the scheduled-run gate]): with the variable set to `true` and nothing patched, a scheduled run gets past the
+    # gate (it reaches the MongoDB client and fails at the ping, 2). Needs `resolve_value` ([C3.1-K1: flags.py resolve precedence gap]) filled in.
     monkeypatch.setenv("FLAG_WORKER_SCHEDULED_RUNS", "true")
     monkeypatch.setattr(main, "AsyncMongoClient", DeadClient)
 
@@ -173,14 +173,14 @@ async def test_the_real_flag_arms_the_run_when_its_variable_is_true(monkeypatch:
 
 
 # ---------------------------------------------------------------------------
-# A scheduled run with the flag on, and a manual run (C3.1-D13, Dep-D12)
+# A scheduled run with the flag on, and a manual run ([C3.1-D13: skipped run opens nothing], [Dep-D12: Production shows an empty calendar until a worker run fills it])
 # ---------------------------------------------------------------------------
 
 
 async def test_a_scheduled_run_with_the_flag_on_proceeds_past_the_gate(
     monkeypatch: pytest.MonkeyPatch, log: Log
 ) -> None:
-    # Proves (C3.1-T11, C3.1-D14): with the flag on, the run is not skipped: it builds the MongoDB client and pings
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D14: order inside main]): with the flag on, the run is not skipped: it builds the MongoDB client and pings
     # it (the dead stand-in then makes `main` return 2). That `DeadClient` was built is the evidence the gate let
     # the run through; the exit code alone could not tell "gated" from "proceeded and failed".
     DeadClient.built = 0
@@ -193,7 +193,7 @@ async def test_a_scheduled_run_with_the_flag_on_proceeds_past_the_gate(
 
 
 async def test_a_manual_run_ignores_the_flag(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C3.1-T11, C3.1-D13, Dep-D12): `--trigger manual` (the default) proceeds with the flag off, and does
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D13: skipped run opens nothing], [Dep-D12: Production shows an empty calendar until a worker run fills it]): `--trigger manual` (the default) proceeds with the flag off, and does
     # not even consult it. A gate that applied to every trigger would stop Ari's own `make worker` runs.
     asked: list[str] = []
     DeadClient.built = 0
@@ -208,7 +208,7 @@ async def test_a_manual_run_ignores_the_flag(monkeypatch: pytest.MonkeyPatch, lo
 
 @pytest.mark.parametrize("trigger", [RunTrigger.SUBMISSION, RunTrigger.FLAG_THRESHOLD])
 async def test_the_triggers_nothing_starts_yet_are_refused(trigger: RunTrigger) -> None:
-    # Proves (C3.1-T11, C3.1-D13): `submission` and `flag_threshold` are real `RunTrigger` values but nothing
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D13: skipped run opens nothing]): `submission` and `flag_threshold` are real `RunTrigger` values but nothing
     # starts them, and `main` would run every venue for them with the gate skipped. Argument parsing refuses them
     # (argparse exits with status 2), so a mistyped cron command cannot walk past the gate. Widen `choices` when
     # something starts them, on purpose.
@@ -218,12 +218,12 @@ async def test_the_triggers_nothing_starts_yet_are_refused(trigger: RunTrigger) 
 
 
 # ---------------------------------------------------------------------------
-# The gate's place in the order (C3.1-D14, C8-D6)
+# The gate's place in the order ([C3.1-D14: order inside main], [C8-D6: order inside main])
 # ---------------------------------------------------------------------------
 
 
 async def test_a_skipped_run_still_requires_the_model_endpoint(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C3.1-T11, C3.1-D14, C8-D6): with the flag OFF, a missing `MODEL_BASE_URL` still returns 2. The skip
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D14: order inside main], [C8-D6: order inside main]): with the flag OFF, a missing `MODEL_BASE_URL` still returns 2. The skip
     # therefore proves the service's configuration is complete; if the gate came first, a cron service with a
     # broken model endpoint would "skip" happily and fail only on the day someone armed it. Mutation M5 (the gate
     # moved above these checks) turns this and the next test red.
@@ -236,7 +236,7 @@ async def test_a_skipped_run_still_requires_the_model_endpoint(monkeypatch: pyte
 
 
 async def test_a_skipped_run_still_requires_mongodb_uri(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C3.1-T11, C3.1-D14, C8-D6): the same for `MONGODB_URI`, the second check before the gate.
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D14: order inside main], [C8-D6: order inside main]): the same for `MONGODB_URI`, the second check before the gate.
     monkeypatch.setattr(main.settings, "mongodb_uri", None)
     monkeypatch.setattr(main, "is_enabled", flag(False))
     monkeypatch.setattr(main, "AsyncMongoClient", NeverBuilt)
@@ -246,12 +246,12 @@ async def test_a_skipped_run_still_requires_mongodb_uri(monkeypatch: pytest.Monk
 
 
 # ---------------------------------------------------------------------------
-# The recorded snapshot (C3.1-D15)
+# The recorded snapshot ([C3.1-D15: what is recorded, and when])
 # ---------------------------------------------------------------------------
 
 
 async def test_main_hands_the_flag_snapshot_to_the_audit_writer(monkeypatch: pytest.MonkeyPatch, log: Log) -> None:
-    # Proves (C3.1-T11, C3.1-D15): `main` takes ONE snapshot (`effective_flags()`) and gives it to the writer, which
+    # Proves ([C3.1-T11: gate returns zero with flag off], [C3.1-D15: what is recorded, and when]): `main` takes ONE snapshot (`effective_flags()`) and gives it to the writer, which
     # writes it on every run. The snapshot is a sentinel dict the real function would never return, so a `main` that
     # built the writer without it, or with a different dict, fails here. Mutation M4 (drop `feature_flags=`)
     # turns this red. Nothing is connected to: the client, the stager and `run_all` are stand-ins.

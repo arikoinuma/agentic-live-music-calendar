@@ -1,4 +1,4 @@
-"""Production code never imports the test helpers, the sample world included (C2-M7).
+"""Production code never imports the test helpers, the sample world included ([C2-M7: sample world imported from router]).
 
 No database. After C2 the routes read Postgres, but every route test runs on the sample world, so a route
 that quietly fell back to `app.testing.sample_data` would pass them all. This test is what stops that: it
@@ -52,7 +52,7 @@ def test_the_scan_finds_the_production_modules() -> None:
 
 
 def test_no_production_module_imports_app_testing() -> None:
-    # Proves (C2-M7): nothing under `app/` or `agent_worker/` outside the tests and harness imports `app.testing`.
+    # Proves ([C2-M7: sample world imported from router]): nothing under `app/` or `agent_worker/` outside the tests and harness imports `app.testing`.
     # Fails if a router adds `from app.testing import sample_data`.
     offenders = [str(path.relative_to(API_DIR)) for path in _production_modules() if _imports_testing(path)]
     assert offenders == []

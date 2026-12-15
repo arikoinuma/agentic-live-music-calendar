@@ -41,7 +41,7 @@ T = datetime.time
 
 
 def test_the_policy_flags_build_on_the_default_policy_so_the_escalation_model_survives() -> None:
-    # Proves: C5-PR1-12 (c), C5-D5. `--threshold`/`--max-attempts` change only those fields of the default policy; a fresh
+    # Proves: [C5-PR1-12: serialisation and policy gaps] (c), [C5-D5: vary retry policy from harness]. `--threshold`/`--max-attempts` change only those fields of the default policy; a fresh
     # `RetryPolicy(...)` would drop the configured `escalation_model`. No flags means no policy (the default is used).
     from agent_worker.policy import DEFAULT_POLICY
 
@@ -100,7 +100,7 @@ def test_rescore_rebuilds_scores_from_the_stored_extractions_and_leaves_the_orig
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: the A2.1-PR1-13 rule, for the graph file. A label corrected after a run (here: one more labelled show) changes
+    # Proves: the [A2.1-PR1-13: rescore overwrites results in place] rule, for the graph file. A label corrected after a run (here: one more labelled show) changes
     # the scores on --rescore with no model call; the rescored data goes to a NEW file and the original is byte-identical.
     page = tmp_path / "page.html"
     page.write_text("<html></html>")
@@ -158,7 +158,7 @@ async def test_run_pages_runs_each_page_alone_on_an_empty_calendar(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: C5-D2 and the reset between pages. Two independent pages of one venue are run in turn; the second page's committed
+    # Proves: [C5-D2: scratch Postgres scores the database] and the reset between pages. Two independent pages of one venue are run in turn; the second page's committed
     # rows hold ONLY its own show, because the harness cleared the first page's before it ran (otherwise the second page's
     # committed column would also hold the first page's show, a fabrication). Records carry the run index and the scores.
     first, second = tmp_path / "one.html", tmp_path / "two.html"
@@ -196,7 +196,7 @@ def test_two_run_scenarios_are_the_ones_the_command_line_offers() -> None:
 
 
 def test_rescore_also_rescores_the_scenarios_database_score(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves: C5-CR1-3. A corrected label must reach the scenario block too, or the rescored file contradicts itself: the
+    # Proves: [C5-CR1-3: rescore leaves scenario results stale]. A corrected label must reach the scenario block too, or the rescored file contradicts itself: the
     # database score is recomputed from the last run's stored rows and the scenario's page labels. Here a corrected label adds
     # a show the stored rows never held, so the scenario's database score gains a miss (0 before, 1 after).
     monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
@@ -252,7 +252,7 @@ def test_the_snapshot_flag() -> None:
 
 
 def test_only_the_second_run_of_a_sequence_or_overlap_is_left_out_of_the_committed_column() -> None:
-    # Proves: C5-CR1-1, the rule that was a string comparison inside `evaluate` and is now a function. The second run of a
+    # Proves: [C5-CR1-1: sequence second run counts committed rows], the rule that was a string comparison inside `evaluate` and is now a function. The second run of a
     # sequence or overlap leaves an earlier page's rows too, so its committed column is not scored against its own label; every
     # other run (the first of those scenarios, and both runs of a repeat or perturbed one) is scored. Expected flags are the rule.
     def scenario(kind: str) -> dict[str, Any]:
@@ -278,7 +278,7 @@ def test_only_the_second_run_of_a_sequence_or_overlap_is_left_out_of_the_committ
 
 
 def test_force_retries_sets_the_forced_threshold_and_keeps_the_rest_of_the_default() -> None:
-    # Proves (C7-D3, C7-M7): `--force-retries` is the default policy with the threshold at FORCED_THRESHOLD, nothing else changed,
+    # Proves ([C7-D3: how to force a retry], [C7-M7: escalation model builds fresh policy]): `--force-retries` is the default policy with the threshold at FORCED_THRESHOLD, nothing else changed,
     # and it is refused beside an explicit threshold (two answers to one question). Neither flag still means "the default".
     from agent_worker.model_eval.saved_run_reports.policy_questions import (
         FORCED_THRESHOLD,
@@ -295,7 +295,7 @@ def test_force_retries_sets_the_forced_threshold_and_keeps_the_rest_of_the_defau
 
 
 def test_the_escalation_model_flag_sets_or_clears_the_configured_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C7-PR1-14, C7-M7): with ESCALATION_MODEL_NAME set in the environment (here, a default policy that carries one),
+    # Proves ([C7-PR1-14: escalation flag cannot turn off setting], [C7-M7: escalation model builds fresh policy]): with ESCALATION_MODEL_NAME set in the environment (here, a default policy that carries one),
     # `--escalation-model none` clears it, so an unescalated run can say so; `--escalation-model X` sets X; and the other fields of
     # the default survive (a fresh RetryPolicy would reset the cap).
     from agent_worker.policy import DEFAULT_POLICY
@@ -316,7 +316,7 @@ def test_the_c7_flags_parse() -> None:
 
 
 def test_force_retries_with_a_threshold_is_refused_before_anything_runs() -> None:
-    # Proves (C7-D3): the command line exits 2 on the contradiction, before it checks the model endpoint or builds a database.
+    # Proves ([C7-D3: how to force a retry]): the command line exits 2 on the contradiction, before it checks the model endpoint or builds a database.
     assert run_labeled_pages.main(["--label", "x", "--force-retries", "--threshold", "0.9"]) == 2
 
 
@@ -328,7 +328,7 @@ async def test_rescore_fills_the_c7_fields_of_an_older_file_and_leaves_tokens_ab
     # scripted model-route run is stored with the C7 fields removed; the rescore fills `confidence`, `show_confidences`,
     # `judged_indices` and `excluded_indices` with exactly the values the fresh run had, derives seconds from `staged_at` (attempt 1
     # None: the run's start is not on the record), leaves `tokens` and `recorded_confidence` absent (they are not in the staging
-    # document, C7-PR1-4), and the original file stays byte-identical (A2.1-PR1-13).
+    # document, [C7-PR1-4: recorded confidence defaults to None]), and the original file stays byte-identical ([A2.1-PR1-13: rescore overwrites results in place]).
     from agent_worker.tests.model_eval.test_run_one_page import (
         MODEL_LABEL,
         MODEL_PAGE,
@@ -375,7 +375,7 @@ def test_the_policy_report_refuses_runs_scored_against_different_labels(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # Proves (C7-PR1-9): `make eval-policy` pools only runs scored against the same labels; `labels_sha` hashes the whole label file,
+    # Proves ([C7-PR1-9: labels note changes labels hash]): `make eval-policy` pools only runs scored against the same labels; `labels_sha` hashes the whole label file,
     # so runs scored before and after a label edit carry different shas and pooling them would mix two answer keys. Exit 2, and
     # the message names both. With equal shas it writes the pooled report, one header line per label.
     monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)

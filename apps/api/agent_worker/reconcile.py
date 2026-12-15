@@ -300,7 +300,7 @@ def excluded_listing_dates(
 def covered_window(
     listings: Sequence[Listing], excluded_dates: Iterable[datetime.date], fetched_on: datetime.date
 ) -> Coverage | None:
-    """A5-D1: from `fetched_on` to the latest date the page evidences (a kept listing, cancelled ones included, or a
+    """[A5-D1: how far the page reaches]: from `fetched_on` to the latest date the page evidences (a kept listing, cancelled ones included, or a
     listing we left out). None when there is no evidence of reach: a confirmed-empty page ([A5-D2: an empty page removes nothing]), or a page whose
     listings are all before `fetched_on`, which would give `end < start`."""
     dates = [listing.date for listing in listings] + list(excluded_dates)
@@ -338,7 +338,7 @@ def load_request(inputs: ReconcileInputs) -> tuple[datetime.date, datetime.date]
 
 
 # ---------------------------------------------------------------------------
-# A5-K1: pairing listings with stored shows
+# [A5-K1: composite-key match of listings to stored shows]: pairing listings with stored shows
 # ---------------------------------------------------------------------------
 
 
@@ -403,7 +403,7 @@ def _assign_by_acts(
 
 
 def _null_time_pairs(listings: list[Listing], stored: list[StoredShow]) -> list[tuple[Listing, StoredShow, bool]]:
-    """A5-K1: pair what the timed pass left over on one date, where a missing time is involved ([A5-D3: an untimed show matches its stored twin]).
+    """[A5-K1: composite-key match of listings to stored shows]: pair what the timed pass left over on one date, where a missing time is involved ([A5-D3: an untimed show matches its stored twin]).
 
     Two different times never pair (that is a time change: a cancelled show plus a new one). A missing time on
     EITHER side is the only thing that can pair across times. With exactly one listing and one stored show left it is
@@ -536,8 +536,8 @@ def show_changes(
 ) -> dict[str, tuple[Any, Any]]:
     """What differs between the stored show and the listing: `{field: (old, new)}`, empty meaning no-op.
 
-    A5-D4: a field the listing leaves blank never erases a stored value; only a different non-blank value is a change.
-    A5-D5: `admission_advance`, `admission_day` and `free_admission` are one unit. If the listing states any of them it
+    [A5-D4: keep stored value when a field is blank]: a field the listing leaves blank never erases a stored value; only a different non-blank value is a change.
+    [A5-D5: price fields update as one unit]: `admission_advance`, `admission_day` and `free_admission` are one unit. If the listing states any of them it
     replaces all three (an unstated one becomes blank, so the result can never be "free" and priced at once, which
     the table's CHECK forbids); if it states none, all three stay as stored.
     The extraction's `time` is the column `start_time`. `lineup` is the resolved lineup after `merge_lineup`.
@@ -570,7 +570,7 @@ def show_changes(
 
 
 # ---------------------------------------------------------------------------
-# A5-K3: what a listing means
+# [A5-K3: what a cancelled or postponed listing means]: what a listing means
 # ---------------------------------------------------------------------------
 
 
@@ -613,7 +613,7 @@ def plan_for_listing(
 
 
 # ---------------------------------------------------------------------------
-# A5-K2: the soft delete, and its guard
+# [A5-K2: the soft delete and its guard]: the soft delete, and its guard
 # ---------------------------------------------------------------------------
 
 
@@ -645,7 +645,7 @@ def removed_by_absence(
 def withhold_if_mass_removal(
     removals: list[StoredShow], in_window_active: list[StoredShow], policy: ReconcilePolicy
 ) -> tuple[list[StoredShow], list[StoredShow]]:
-    """A5-D10: `(removals to do, removals withheld)`. A page that is merely truncated passes validation and would wipe
+    """[A5-D10: guard against removing most shows]: `(removals to do, removals withheld)`. A page that is merely truncated passes validation and would wipe
     most of the calendar silently, so a run that would remove at least `min_removals_to_guard` shows AND more than
     `max_removal_share` of the active shows in the window removes none of them, and the plan says so."""
     if len(removals) >= policy.min_removals_to_guard and len(removals) > policy.max_removal_share * len(

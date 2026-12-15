@@ -1,4 +1,4 @@
-"""The real API for the end-to-end job: the production app, with its clock frozen (C2-D2).
+"""The real API for the end-to-end job: the production app, with its clock frozen ([C2-D2: clock injected, not frozen by env]).
 
 Uvicorn starts this instead of `app.main` (`apps/calendar/playwright.config.ts`). Nothing about the
 production app changes: the pin is a dependency override applied here, in a module production never imports

@@ -27,7 +27,7 @@ from agent_worker.model_eval.labels import PageLabel
 from agent_worker.model_eval.saved_run_reports import policy_questions as pq
 from agent_worker.model_eval.saved_run_reports.aggregate_scores import COLUMNS
 
-# The fields the standard judges besides date and acts, in the order the labels and the schema list them (A2.1-D1): missing is
+# The fields the standard judges besides date and acts, in the order the labels and the schema list them ([A2.1-D1: accuracy standard and how it is scored]): missing is
 # tolerated up to a tenth of the values the page states, a wrong value never.
 FIELD_ORDER = ("time", "end_time", "admission_advance", "admission_day", "free_admission", "status", "image_url")
 MISSING_LIMIT = scoring.MISSING_TOLERANCE  # one decision, made in scoring.py
@@ -53,7 +53,7 @@ def _table(header: list[str], rows: list[list[str]]) -> list[str]:
 
 
 def _policy_words(policy: Mapping[str, Any]) -> str:
-    """A run's retry policy in words; a forced run says so, since its threshold is not one anybody would ship (C7-D3)."""
+    """A run's retry policy in words; a forced run says so, since its threshold is not one anybody would ship ([C7-D3: how to force a retry])."""
     threshold = policy.get("confidence_threshold")
     forced = " (forced retries)" if threshold == pq.FORCED_THRESHOLD else ""
     return (
@@ -358,7 +358,7 @@ NOT_RECORDED = (
 
 
 def _confidence(records: list[Mapping[str, Any]], labels: Mapping[str, PageLabel]) -> list[str]:
-    """C7-Q4: the wrong rate per confidence value over the judged shows of attempt 1, pooled and per venue, and C7-R1's reading."""
+    """[C7-Q4: Whether confidence tracks correctness]: the wrong rate per confidence value over the judged shows of attempt 1, pooled and per venue, and [C7-R1: The reading for C7-Q4, confidence against correctness]'s reading."""
     lines = ["## Confidence and correctness (C7-Q4)", ""]
     rows = pq.rows_by_venue(records, labels)
     table = [
@@ -395,7 +395,7 @@ def _confidence(records: list[Mapping[str, Any]], labels: Mapping[str, PageLabel
 
 
 def _sweep(records: list[Mapping[str, Any]], labels: Mapping[str, PageLabel]) -> list[str]:
-    """C7-Q1: what each threshold would have done to attempt 1, gated pages in the table and informational ones below it."""
+    """[C7-Q1: The confidence threshold]: what each threshold would have done to attempt 1, gated pages in the table and informational ones below it."""
     lines = ["## Threshold sweep (C7-Q1)", ""]
     out = pq.sweep(records, labels)
     gated = [[f"{t:g}", *(str(cells[c]) for c in pq.CELLS)] for t, cells in out["gated"].items()]
@@ -424,7 +424,7 @@ def _sweep(records: list[Mapping[str, Any]], labels: Mapping[str, PageLabel]) ->
 
 
 def _retry_group(records: list[Mapping[str, Any]]) -> list[str]:
-    """One policy's retries: C7-K3's transitions, the noise band, and C7-R3 and C7-R4 per page."""
+    """One policy's retries: [C7-K3: transition, churn and retry effect]'s transitions, the noise band, and [C7-R3: The reading for C7-Q3, whether a retry helps on a page] and [C7-R4: The reading for C7-Q2, the attempt cap] per page."""
     transitions = [
         [
             r["transition"],
@@ -466,8 +466,8 @@ def _retry_group(records: list[Mapping[str, Any]]) -> list[str]:
 
 
 def _retries(records: list[Mapping[str, Any]]) -> list[str]:
-    """C7-Q3 and C7-Q2, per retry policy found in the records (so a forced run with and without an escalation model can be pooled
-    and compared), then the escalated tier against the unescalated one (C7-R3's last clause)."""
+    """[C7-Q3: Whether a retry recovers failures] and [C7-Q2: The attempt cap], per retry policy found in the records (so a forced run with and without an escalation model can be pooled
+    and compared), then the escalated tier against the unescalated one ([C7-R3: The reading for C7-Q3, whether a retry helps on a page]'s last clause)."""
     lines = ["## What each retry changed (C7-Q3, C7-Q2)", ""]
     if not any(len(r.get("attempts") or []) > 1 for r in records):
         return [*lines, "No page made a second attempt.", ""]

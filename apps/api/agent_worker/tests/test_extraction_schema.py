@@ -77,7 +77,7 @@ TIME_FIELDS = [
 
 def test_required_fields_are_exactly_the_five_the_requirements_demand() -> None:
     # Proves: the JSON schema `instructor` sends lists exactly these as required — the
-    # strongest single guard for v0.1-G8 (a required `time` forces the model to invent one
+    # strongest single guard for [v0.1-G8: A required time field forces the model to invent a time] (a required `time` forces the model to invent one
     # when a page states none). Catches the Pydantic v2 trap where `X | None` with no
     # `= None` is *still required*.
     required = set(ShowExtraction.model_json_schema()["required"])
@@ -142,11 +142,11 @@ def test_a_minimal_show_validates_with_everything_optional_none() -> None:
 
 
 def test_free_admission_false_becomes_not_stated() -> None:
-    # Proves: A2-F1 of the A2 eval — the model wrote `free_admission: false` on 56 shows whose
+    # Proves: [A2-F1: false written where no admission is stated] of the A2 eval — the model wrote `free_admission: false` on 56 shows whose
     # pages state no admission at all. `false` carries no meaning downstream (absence of a
     # price never means "not free"), so the schema turns it into None; `true` is kept. The
     # JSON schema the model sees is unchanged (`boolean | null`), as with the time
-    # normalizer. A2.1-D6.
+    # normalizer. [A2.1-D6: who owns which A2 failure].
     assert validate_field(ShowExtraction, "free_admission", False) is None
     assert validate_field(ShowExtraction, "free_admission", True) is True
     prop = ShowExtraction.model_json_schema()["properties"]["free_admission"]
@@ -229,7 +229,7 @@ def test_every_optional_field_tells_the_model_how_to_say_not_stated(model: type[
 
 
 def test_the_price_descriptions_state_the_lone_price_rule() -> None:
-    # Proves: the two price descriptions tell the model the C6.1-D13 rule: a labeled price
+    # Proves: the two price descriptions tell the model the [C6.1-D13: lone unlabeled price is door price] rule: a labeled price
     # fills only its own field; a lone unlabeled price is the door price; and a lone
     # unlabeled price whose listing has a buy link is the advance price too. The
     # descriptions are the model's only instruction on this (the prompt says nothing about
@@ -255,7 +255,7 @@ def test_every_time_field_asks_for_24_hour_hh_mm(model: type[BaseModel], name: s
 @pytest.mark.parametrize(("model", "name"), TIME_FIELDS)
 def test_every_time_field_tells_the_model_to_assume_pm(model: type[BaseModel], name: str) -> None:
     # Proves: the "no AM/PM means PM" rule (Ari, October 10, 2026; a2-extraction-schema.md
-    # A2-D2) reaches the model, not just the normalizer. The model is asked
+    # [A2-D2: reject ambiguous times like 7:30]) reaches the model, not just the normalizer. The model is asked
     # for 24-hour HH:MM, so it does the 12-to-24 conversion itself: a page's bare "10:30"
     # comes back as "10:30" or "22:30" depending on what the model assumed, and the
     # normalizer can't tell which (two-digit HH:MM is the format we asked for). Only the
@@ -306,7 +306,7 @@ def test_show_time_means_when_the_music_starts_not_doors() -> None:
         ("19:30:00.500", datetime.time(19, 30, 0, 500000)),
         # No AM/PM and not zero-padded: assume PM (Ari, October 10, 2026 — live music is
         # overwhelmingly afternoon/evening, and a listing that really is in the morning
-        # says AM). A2-D2 in the A2 plan; this reverses the original
+        # says AM). [A2-D2: reject ambiguous times like 7:30] in the A2 plan; this reverses the original
         # "reject and re-ask" choice.
         ("7:30", datetime.time(19, 30)),
         ("7", datetime.time(19, 0)),

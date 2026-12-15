@@ -10,7 +10,7 @@ How to read it:
 - `ExtractionConfig` holds the switches A2.1's experiment ladder flips one at a time. Each
   defaults to today's behaviour; `PIPELINE_CONFIG` / `PIPELINE_OPTIONS` are what the pipeline
   runs, and adopting a rung means changing a default there (plan, "Experiment protocol").
-- `extract_page` chooses a route (A2.1-K3): the structured route (the venue's own
+- `extract_page` chooses a route ([A2.1-K3: routing a page to structured data or the model]): the structured route (the venue's own
   JSON-LD, or the events embedded in an `<astro-island>`; C6.1) when the page has usable events, otherwise the full-page model extraction A2 built.
 - `_from_model` and `_from_structured` are the two routes; `PageExtractionResult` records which
   one ran, the text sent, and anything worth noting, for the eval now and the audit trail
@@ -66,10 +66,10 @@ class ExtractionConfig:
     """The experiment ladder's switches. Every default is today's (A2's) behaviour, so the
     `a21-rebaseline` label is current code and each rung flips exactly one field."""
 
-    # "auto" = A2.1-K3's routing (JSON-LD first); "model" = always the full-page model route.
+    # "auto" = [A2.1-K3: routing a page to structured data or the model]'s routing (JSON-LD first); "model" = always the full-page model route.
     route: Literal["auto", "model"] = "model"
     # Clean with get_text(separator="\n") instead of " ": keeps the act boundaries Terminal
-    # Bar marks with <br> (A2.1-PR1-1). Rung `a21-newlines`.
+    # Bar marks with <br> ([A2.1-PR1-1: cleaning erases act boundaries]). Rung `a21-newlines`.
     keep_line_breaks: bool = False
     # False = A2's `schema-only` instruction (no exclusion / one-show rules); kept so A2's
     # middle label can still be reproduced.
@@ -78,29 +78,29 @@ class ExtractionConfig:
     status_field: bool = False
     # A2.1-D13: each model-route date's year set from the fetch date, in code. Rung `a21-year`.
     year_rule: bool = False
-    # A2.1-D5's conventions sent on the model route too (A2.1-PR2-2). Rung `a21-act-conventions`.
+    # [A2.1-D5: labelling conventions for acts]'s conventions sent on the model route too ([A2.1-PR2-2: act conventions reach only JSON-LD splitter]). Rung `a21-act-conventions`.
     act_conventions: bool = False
     # A2-F9: the `acts` description that says to split listings into separate acts. Rung
     # `a21-acts-desc`.
     acts_split_description: bool = False
-    # A2.1-D12 as decided by Ari (October 11): cancelled/postponed listings found by a separate narrow
+    # [A2.1-D12: cancelled and postponed listings] as decided by Ari (October 11): cancelled/postponed listings found by a separate narrow
     # question (status_check.py) instead of a schema field. Rung `a21-status-pass`.
     status_pass: bool = False
-    # A2-S6 (October 11): the page model copies each listing's performer text verbatim and the act
+    # [A2-S6: two passes: list entries, then parse] (October 11): the page model copies each listing's performer text verbatim and the act
     # splitter splits it, as on the JSON-LD route. Rung `a21-title-split`.
     title_split: bool = False
-    # A3, v0.1-G25: keep each <img> URL in the cleaned text as a "[image: URL]" line so the model can copy
+    # A3, [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]: keep each <img> URL in the cleaned text as a "[image: URL]" line so the model can copy
     # a poster's address (it was null in practice before: cleaning kept visible text only). Off until
-    # one gated eval run shows the gate holds (A3-D12) — adding text to every page the model reads
+    # one gated eval run shows the gate holds ([A3-D12: image links kept behind a switch, off by default]) — adding text to every page the model reads
     # is exactly the kind of change that moved act splitting before.
     keep_image_urls: bool = False
-    # A3, v0.1-G5: what a retry adds to its requests. Empty on the first attempt, which leaves the
+    # A3, [v0.1-G5: Retries are identical re-calls, not escalating approaches]: what a retry adds to its requests. Empty on the first attempt, which leaves the
     # request byte-identical to the one that scored 56/60. `policy.plan_for_attempt` sets them from
     # what the earlier attempts failed on, each aimed at the call that produces the field: `retry_hint`
     # is appended to the page model's instruction, `splitter_hint` to the act splitter's.
     retry_hint: str = ""
     splitter_hint: str = ""
-    # C6.1-D15 (an experiment, not adopted): when above 0, the model route reads the page in pieces of about
+    # [C6.1-D15: long pages in pieces, not adopted] (an experiment, not adopted): when above 0, the model route reads the page in pieces of about
     # this many characters, one call each, and joins the answers, so the model has a few shows to attend to
     # instead of 47. 0 sends the page whole, as every measured run did.
     chunk_chars: int = 0
@@ -108,7 +108,7 @@ class ExtractionConfig:
 
 # What the pipeline runs. The harness starts from this same pair and overrides one field per
 # flag (run_eval.configure), so a later label measures whatever the pipeline has adopted.
-# Temperature 0: adopted by Ari on October 10, 2026 (A2.1-D8), after `a21-temp0-quick` scored about the
+# Temperature 0: adopted by Ari on October 10, 2026 ([A2.1-D8: adopting a temperature]), after `a21-temp0-quick` scored about the
 # same as the model's default of 1 and made 5 of 6 gated pages byte-identical run to run.
 # C6-D2: one `RequestOptions` per kind of call. With no `*_MODEL_NAME` variable set every role equals the old single
 # options, so the request A2.1 measured is unchanged. `PIPELINE_OPTIONS` stays as the page role's, for the callers (and
@@ -153,7 +153,7 @@ def clean_text(html: str, keep_line_breaks: bool, keep_image_urls: bool = False)
     97% markup around 2.7 KB of content). With `keep_line_breaks`, each element and <br> line
     becomes its own line instead of being joined with spaces.
 
-    With `keep_image_urls` (A3, v0.1-G25) each <img> becomes a "[image: URL]" piece of text where it sits,
+    With `keep_image_urls` (A3, [v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled]) each <img> becomes a "[image: URL]" piece of text where it sits,
     so a poster's address is something the model can copy. The URL is the attribute as the page wrote
     it (entities already unescaped by the parser), not resolved against the page's address, so it
     stays checkable as "appears verbatim in the page". `data-src` stands in when `src` is absent or a
@@ -207,8 +207,8 @@ def usable_events(html: str) -> list[dict[str, Any]]:
     routing condition, shared by `extract_page`, `nodes._route_for` and `nodes._nothing_to_read`
     (which records the route an attempt used even when the attempt fails).
 
-    Two readers supply events (C6.1-D1): the page's JSON-LD, and, only when that finds none, the
-    events embedded in an `<astro-island>` (C6.1-D2: a page with both lists the same events twice, and
+    Two readers supply events ([C6.1-D1: route renamed structured]): the page's JSON-LD, and, only when that finds none, the
+    events embedded in an `<astro-island>` ([C6.1-D2: JSON-LD wins, embedded reader second]: a page with both lists the same events twice, and
     keeping JSON-LD first leaves every JSON-LD page exactly as it was measured). Each event is tagged
     with `_source` (`"json-ld"` or `"astro-island"`) so the route can say which reader it used."""
     ld = [{**e, "_source": "json-ld"} for e in jsonld.find_events(html) if e.get("startDate") and e.get("name")]
@@ -218,7 +218,7 @@ def usable_events(html: str) -> list[dict[str, Any]]:
 
 
 def _without_repeats(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Keep the first of any events that repeat name, start and url (C6.1-D11).
+    """Keep the first of any events that repeat name, start and url ([C6.1-D11: duplicate listings are one show]).
 
     Dakota's JSON-LD lists 13 of its events twice (the same url and start; one copy has no "@id"), so
     the pipeline committed 64 shows for 51 real ones and the calendar would show each of those twice.
@@ -244,7 +244,7 @@ def page_model_for(config: ExtractionConfig) -> type[BaseModel]:
 
 
 def _apply_year_rule(extraction: VenuePageExtraction, fetch_date: datetime.date) -> None:
-    """A2.1-D13: every show's year from the fetch date, not the model (in place)."""
+    """[A2.1-D13: supplying the year in code]: every show's year from the fetch date, not the model (in place)."""
     for show in extraction.shows:
         show.date = infer_year(show.date, fetch_date)
 
@@ -260,7 +260,7 @@ _LINK_LINE = re.compile(r"^(more info|buy tickets|get tickets|tickets|rsvp|learn
 
 
 def chunk_page_text(text: str, chunk_chars: int) -> list[str]:
-    """The cleaned text in pieces of about `chunk_chars` characters, cut only between listings (C6.1-D15).
+    """The cleaned text in pieces of about `chunk_chars` characters, cut only between listings ([C6.1-D15: long pages in pieces, not adopted]).
 
     A cut falls after the last of a run of link lines once a piece has reached the size, so a card is never
     split between its title and its date. A page with no link lines is cut at the size on a line boundary
@@ -290,7 +290,7 @@ def chunk_page_text(text: str, chunk_chars: int) -> list[str]:
 
 
 def _joined(answers: list[Any], config: ExtractionConfig) -> Any:
-    """One answer from the pieces' answers (C6.1-D15): the first piece's, with every piece's listings (title split)
+    """One answer from the pieces' answers ([C6.1-D15: long pages in pieces, not adopted]): the first piece's, with every piece's listings (title split)
     or shows added in order. `page_readable` is true when any piece was readable. A single answer is returned as is."""
     if len(answers) == 1:
         return answers[0]
@@ -385,7 +385,7 @@ def _shows_from_listings(
     """The title-split route's second step: split every listing's verbatim title into acts with
     the act splitter (the JSON-LD route's narrow task), keeping every other field as the page
     model read it. A title the splitter gives no acts is kept with `acts: []` for A3, as on both
-    other routes. The titles go into `notes` (the verbatim display text, A2.1-D5)."""
+    other routes. The titles go into `notes` (the verbatim display text, [A2.1-D5: labelling conventions for acts])."""
     titles = [item.title for item in listings.listings]
     split = act_split.split_titles(titles, client=client, options=options, seed=seed, hint=hint)
     shows = [
@@ -417,16 +417,16 @@ def _from_structured(
     seed: int | None,
     hint: str = "",
 ) -> PageExtractionResult:
-    """Shows from the venue's structured events (JSON-LD, or an `<astro-island>`'s embedded events: C6.1-D1); only the
+    """Shows from the venue's structured events (JSON-LD, or an `<astro-island>`'s embedded events: [C6.1-D1: route renamed structured]); only the
     acts come from a model (act_split.py).
 
     A title the splitter gives no acts (a non-music entry: a structured source lists the whole calendar)
     is kept with `acts: []`, exactly as the model route does, so A3's completeness check sees
     the same shapes from both routes (A2 Design, "Consequences"). `confidence` 1.0 is a
     placeholder: it claims a certainty about acts the splitter doesn't have, and A3's decision
-    on combining checks with confidence replaces it (A2.1-PR1-15).
+    on combining checks with confidence replaces it ([A2.1-PR1-15: pass could read as 95 percent extraction]).
     """
-    # The page's own visible text, so an end time is kept only where the page states it (A2.1-D10).
+    # The page's own visible text, so an end time is kept only where the page states it ([A2.1-D10: JSON-LD end times]).
     page_text = clean_text(html, keep_line_breaks=False)
     names = [str(e.get("name", "")) for e in events]
     structured = [jsonld.to_structured_show(e, metro_timezone, page_text, names) for e in events]
@@ -460,12 +460,12 @@ def _from_structured(
         "no_acts": [t for t, acts in zip(titles, split.acts, strict=True) if not acts],
         "missing_ids": split.missing_ids,
         "title_mismatches": split.title_mismatches,
-        # Which reader supplied the events (C6.1-D1): the audit trail and the checks that only make sense for
+        # Which reader supplied the events ([C6.1-D1: route renamed structured]): the audit trail and the checks that only make sense for
         # one of them (the visible-dates guard, the slug cross-check) read this.
         "structured_source": events[0].get("_source", "json-ld") if events else "json-ld",
     }
     if notes["structured_source"] == embedded_events.SOURCE:
-        # The venue's URL slug per show, in show order, for validation.check_slug_dates (C6.1-D6).
+        # The venue's URL slug per show, in show order, for validation.check_slug_dates ([C6.1-D6: slug cross-check is a warning]).
         notes["slugs"] = [e.get("_slug") for e in events]
     return PageExtractionResult(
         extraction=page_cls(page_readable=True, shows=shows),
@@ -501,13 +501,13 @@ def extract_page(
     `venue_name` and `metro_timezone` are facts from the venue's database row; the worker
     doesn't read the database yet (A4/A5), so the caller passes them — there is deliberately
     no default zone in this code (`metro.timezone` is the source of truth). `fetch_date` is
-    when the page was fetched (A2.1-D13's year rule).
+    when the page was fetched ([A2.1-D13: supplying the year in code]'s year rule).
     """
     splitter_options = splitter_options or options
     status_options = status_options or options
     if config.route == "auto":
         # Deterministic first, the model only where judgement is needed. The decision is recorded
-        # (`source` on the result) so an audit can see which path ran (A2.1-D4 and Design §3).
+        # (`source` on the result) so an audit can see which path ran ([A2.1-D4: structured data first, model as fallback] and Design §3).
         # The test is subtle: every page carries SOME JSON-LD (WebSite, Restaurant…), so "the page
         # has JSON-LD" is the wrong test. An Event that can't produce a show doesn't count either: it
         # needs a start (the date) and a name (what the splitter reads). `usable_events` applies that.

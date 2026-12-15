@@ -2,7 +2,7 @@
 
 Each is a plain function of `VenueGraphState` (state.py); graph.py wires them. A3 made the first three
 real: fetch records a failure instead of raising, extract records a failed model call as an attempt
-instead of crashing the graph (v0.1-G2), and validate reads the evidence from validation.py and the
+instead of crashing the graph ([v0.1-G2: extract_node has no error handling]), and validate reads the evidence from validation.py and the
 policy from policy.py to produce a verdict. A5 made reconcile real (its rules are in reconcile.py and
 artist_match.py; this file's node only wires them to the state). A6 made commit real: its rules are in commit.py, the
 writes in calendar_writer.py; this file's node only turns the plan into operations.
@@ -64,7 +64,7 @@ IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 # file that can't be read, or a page with nothing on it.
 FETCH_ERRORS = (httpx.HTTPError, OSError, UnicodeDecodeError)
 
-# How every page fetch is made (GH-90, the same issue as review finding PQR1-4). `httpx.get` doesn't follow
+# How every page fetch is made (GH-90, the same issue as review finding [PQR1-4: The fetch does not follow redirects, so a redirecting venue page cannot be fetched]). `httpx.get` doesn't follow
 # redirects by default, and `raise_for_status()` raises on a 3xx, so a venue page that moved (http to https,
 # `www` added, a trailing slash) escalated on every run. Following them, the final page's status is what counts.
 # A redirect loop raises `TooManyRedirects`, an `httpx.HTTPError`, so it lands in `FETCH_ERRORS` like any other
@@ -93,7 +93,7 @@ class EmptyPageError(Exception):
 def metro_today(metro_timezone: str) -> datetime.date:
     """Today's date on the metro's clock, not the machine's: a worker running in UTC late on a
     Chicago evening is already on tomorrow's date, which would shift the year rule's window
-    (A2.1-D13)."""
+    ([A2.1-D13: supplying the year in code])."""
     return datetime.datetime.now(ZoneInfo(metro_timezone)).date()
 
 
@@ -147,7 +147,7 @@ def fetch_node(state: VenueGraphState) -> VenueGraphState:
     """Reads a venue's page: over HTTP when calendar_url is an actual URL, from a local file
     otherwise (local_test.py and the tests depend on that path).
 
-    A3-D6: a failure to read the page — a network error that survived the retries, an error
+    [A3-D6: fetch failures retried, then recorded]: a failure to read the page — a network error that survived the retries, an error
     status, an unreadable file, an empty page — is recorded in `state.fetch_error` and routed to
     escalate by `route_after_fetch`, instead of raising out of the graph. An empty text page is
     treated the same way (see `EmptyPageError`).
@@ -156,11 +156,11 @@ def fetch_node(state: VenueGraphState) -> VenueGraphState:
     page like terminalbarmn.com, where the actual show info is inside images embedded in the HTML,
     needs its own detection-and-download logic (arch-initial.md §11), and Playwright waits for a
     venue that needs click-driven pagination. This node stays a pure function of the state: the page's R2 snapshot is
-    written by `trace.audited` AFTER it, from `state.page_html`, because a node cannot await (C9-D6; A4-D1).
+    written by `trace.audited` AFTER it, from `state.page_html`, because a node cannot await ([C9-D6: write lives in trace.audited]; [A4-D1: async graph, sync node bodies]).
     """
     state.fetch_error = None
     # The raw HTML is kept in `page_html` (the JSON-LD route needs the <script> blocks that cleaning
-    # strips), and the date is recorded for the year rule (A2.1-D13). A caller that knows when the
+    # strips), and the date is recorded for the year rule ([A2.1-D13: supplying the year in code]). A caller that knows when the
     # page was captured (local_test's August fixture) passes it; otherwise it is today on the metro's clock.
     state.fetched_on = state.fetched_on or metro_today(state.metro_timezone)
     try:
@@ -227,7 +227,7 @@ def extract_node(state: VenueGraphState) -> VenueGraphState:
 
     The MongoDB raw-staging write the architecture doc calls for ("Extract --> Staging[('MongoDB —
     raw staging doc')]") and this node's audit row are written by `trace.audited` after this function
-    returns (A4-D1), from what it leaves in the state; nothing here touches a store.
+    returns ([A4-D1: async graph, sync node bodies]), from what it leaves in the state; nothing here touches a store.
     """
     plan = plan_for_attempt(
         state.attempt_count + 1,
@@ -247,7 +247,7 @@ def extract_node(state: VenueGraphState) -> VenueGraphState:
     # A failed model call is an OUTCOME, not a crash. The retry loop exists for exactly this failure
     # (a thinking model exhausting its budget on a judgment call, env-setup.md Phase 5). Two things
     # make it work. The attempt is COUNTED before the call, so an exception can't skip the increment
-    # and kill the graph (alpha-build-plan.md v0.1-G2; arch-initial.md §7). And only a NAMED tuple of
+    # and kill the graph (alpha-build-plan.md [v0.1-G2: extract_node has no error handling]; arch-initial.md §7). And only a NAMED tuple of
     # expected errors (`EXTRACTION_ERRORS`, above) is caught, never `Exception`. A failed attempt
     # leaves `extraction` None, and validate_node fails it with reason `extract_failed`, so the
     # existing `retry` edge handles it with no new edge.
@@ -328,7 +328,7 @@ def reconcile_node(state: VenueGraphState) -> VenueGraphState:
     the audit trail (arch-initial.md §7).
 
     The stored calendar arrives in `state.stored_shows` / `state.known_artists`, put there by `trace.audited`
-    before this runs (it awaits the database; this body stays a plain function, A4-D1). The ambiguous-artist
+    before this runs (it awaits the database; this body stays a plain function, [A4-D1: async graph, sync node bodies]). The ambiguous-artist
     question is a branch inside `reconcile.build_plan`, not a node: it is still reconcile deciding, with a model
     involved for that one case. The rules are in reconcile.py and artist_match.py.
     """
@@ -360,9 +360,9 @@ def commit_node(state: VenueGraphState) -> VenueGraphState:
     because "decide what should happen" and "make it happen" are different failure modes worth attributing separately
     in the audit trail — a bad reconcile decision is a logic bug, a failed commit is a database/connectivity problem.
 
-    This body is a plain function and touches no database (A4-D1): the writes are awaited by `trace.audited` right
+    This body is a plain function and touches no database ([A4-D1: async graph, sync node bodies]): the writes are awaited by `trace.audited` right
     after it returns, through the `CalendarWriter` on the worker context, one transaction per show with its audit row
-    inside it. What counts as a write, and what its columns are, is `commit.build_ops` (A6-D1).
+    inside it. What counts as a write, and what its columns are, is `commit.build_ops` ([A6-D1: audit row for shows that didn't change]).
     """
     plan = state.reconcile_plan
     state.commit_ops = build_ops(plan, state.venue_id, state.calendar_url) if plan else ()
@@ -397,7 +397,7 @@ def escalation_reason(state: VenueGraphState) -> str:
 
 def escalate_node(state: VenueGraphState) -> VenueGraphState:
     """Reached when a fetch fails or validate_node's retry cap is exhausted (the policy's cap: 2
-    since C7-R4, 3 before; `RetryPolicy.max_attempts`) — flags the run for human review rather than looping indefinitely.
+    since [C7-R4: The reading for C7-Q2, the attempt cap], 3 before; `RetryPolicy.max_attempts`) — flags the run for human review rather than looping indefinitely.
 
     A3 composes `state.escalation_reason`; A4's `trace.audited` writes the audit row marking the run for
     human review (`outcome='escalated'`) from it. No retry, no further LLM calls here either way — this node's

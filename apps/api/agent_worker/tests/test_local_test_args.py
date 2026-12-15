@@ -1,4 +1,4 @@
-"""The manual replay script's command line (C2-D10). No database, no model: only the argument parsing is tested."""
+"""The manual replay script's command line ([C2-D10: local verification replays two captures]). No database, no model: only the argument parsing is tested."""
 
 import datetime
 

@@ -1,9 +1,9 @@
-"""Tests for `scripts/flags.py`: the table, the effective values, the TypeScript it generates (C3.1-T13).
+"""Tests for `scripts/flags.py`: the table, the effective values, the TypeScript it generates ([C3.1-T13: flags table lists removal conditions]).
 
 HOW TO READ THIS
   The script renders the registry for people (`registry_table`, `effective_report`) and for the web code base
   (`render_ts`). The checks it runs are tested in `app/tests/test_flag_hygiene.py`. Expected text is written out
-  here by hand from the plan (C3.1-D17, C3.1-D18); the committed `flag-registry.ts` is compared with a fresh render, a
+  here by hand from the plan ([C3.1-D17: TypeScript registry generation], [C3.1-D18: hygiene runs as pytest]); the committed `flag-registry.ts` is compared with a fresh render, a
   quick local mirror of `make contract-check`.
 """
 
@@ -15,7 +15,7 @@ from scripts.flags import TS_OUT, effective_report, main, registry_table, render
 
 
 def test_the_table_lists_every_flag_with_its_owner_and_removal_condition() -> None:
-    # Proves (C3.1-T13, C3.1-D18): `make flags` shows, for each flag, the name, variable, scope, surfaces, default,
+    # Proves ([C3.1-T13: flags table lists removal conditions], [C3.1-D18: hygiene runs as pytest]): `make flags` shows, for each flag, the name, variable, scope, surfaces, default,
     # owner, creation date and the condition for deleting it, so a flag with no way out is visible. Expected
     # fragments are the registry entry's, written by hand.
     table = registry_table(FLAGS)
@@ -26,8 +26,8 @@ def test_the_table_lists_every_flag_with_its_owner_and_removal_condition() -> No
 
 
 def test_effective_reports_a_default_and_a_set_value_with_their_sources() -> None:
-    # Proves (C3.1-T13): an unset flag reads `default` and a set one reads `environment`, so "where did this value
-    # come from" has an answer on a Railway shell. Needs `resolve_value` (C3.1-K1) to be filled in.
+    # Proves ([C3.1-T13: flags table lists removal conditions]): an unset flag reads `default` and a set one reads `environment`, so "where did this value
+    # come from" has an answer on a Railway shell. Needs `resolve_value` ([C3.1-K1: flags.py resolve precedence gap]) to be filled in.
     assert effective_report(FLAGS, {}) == "worker.scheduled_runs = false   (default)"
     assert effective_report(FLAGS, {"FLAG_WORKER_SCHEDULED_RUNS": "true"}) == (
         "worker.scheduled_runs = true   (environment)"
@@ -35,14 +35,14 @@ def test_effective_reports_a_default_and_a_set_value_with_their_sources() -> Non
 
 
 def test_effective_refuses_to_report_a_bad_environment() -> None:
-    # Proves (C3.1-T13, C3.1-D12): a value `Settings` would refuse at startup is not reported as an effective
+    # Proves ([C3.1-T13: flags table lists removal conditions], [C3.1-D12: startup refusal of bad flags]): a value `Settings` would refuse at startup is not reported as an effective
     # value. It raises with the startup problem, which the command line turns into exit status 1.
     with pytest.raises(ValueError, match="FLAG_WORKER_SCHEDULED_RUNS"):
         effective_report(FLAGS, {"FLAG_WORKER_SCHEDULED_RUNS": "yes"})
 
 
 def test_the_generated_typescript_for_the_real_registry() -> None:
-    # Proves (C3.1-T13, C3.1-D17): the one registered flag appears as a literal with its scope, surfaces and
+    # Proves ([C3.1-T13: flags table lists removal conditions], [C3.1-D17: TypeScript registry generation]): the one registered flag appears as a literal with its scope, surfaces and
     # default, and `WebFlagName` is `never` because no flag has the web surface: `isEnabled("worker.scheduled_runs")`
     # must not type-check. The fragments are the plan's, written by hand.
     text = render_ts(FLAGS)
@@ -56,7 +56,7 @@ def test_the_generated_typescript_for_the_real_registry() -> None:
 
 
 def test_the_generated_typescript_names_the_web_readable_flags() -> None:
-    # Proves (C3.1-T13, C3.1-D17): with the case table's registry, `WebFlagName` is the union of exactly the flags
+    # Proves ([C3.1-T13: flags table lists removal conditions], [C3.1-D17: TypeScript registry generation]): with the case table's registry, `WebFlagName` is the union of exactly the flags
     # declaring the web surface, in registry order (the table's: scoped, web_only, unread), and not the Python-only one.
     text = render_ts(CASE_FLAGS)
     assert 'export type WebFlagName = "demo.scoped" | "demo.web_only" | "demo.unread";' in text
@@ -65,13 +65,13 @@ def test_the_generated_typescript_names_the_web_readable_flags() -> None:
 
 
 def test_the_committed_typescript_is_what_the_generator_writes() -> None:
-    # Proves (C3.1-T13, C3.1-D17): `lib/flag-registry.ts` is not hand-edited and not stale. `make contract-check`
+    # Proves ([C3.1-T13: flags table lists removal conditions], [C3.1-D17: TypeScript registry generation]): `lib/flag-registry.ts` is not hand-edited and not stale. `make contract-check`
     # checks the same in CI; this is the quick local mirror.
     assert TS_OUT.read_text() == render_ts(FLAGS)
 
 
 def test_the_command_line_prints_the_table_and_checks_clean(capsys: pytest.CaptureFixture[str]) -> None:
-    # Proves (C3.1-T13): `python -m scripts.flags` with no mode prints the table, and `--check` over the real
+    # Proves ([C3.1-T13: flags table lists removal conditions]): `python -m scripts.flags` with no mode prints the table, and `--check` over the real
     # repository exits 0 and says how many flags it saw (the hygiene rules themselves are in test_flag_hygiene.py).
     assert main([]) == 0
     assert env_key("worker.scheduled_runs") in capsys.readouterr().out

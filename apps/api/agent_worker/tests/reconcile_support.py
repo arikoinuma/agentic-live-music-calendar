@@ -26,7 +26,7 @@ THE ONE NON-OBVIOUS PIECE: apply_plan
   a real database round trip.
 
 Dates are October 2026, and `FETCHED` (October 12) is the fetch date, matching `fakes.FETCHED`: a listing on the 20th is
-a week ahead, one on the 8th is four days in the past. Plan references use the A5 scope (`A5-D1` and so on), as
+a week ahead, one on the 8th is four days in the past. Plan references use the A5 scope (`[A5-D1: how far the page reaches]` and so on), as
 `docs/dev/conventions.md` asks of code.
 """
 
@@ -59,7 +59,7 @@ from app.enums import ShowStatus
 # Constants every test shares
 # ---------------------------------------------------------------------------
 
-# The date the (imaginary) fetch ran. Reconcile's window starts here (A5-D1), so a stored show before this date is
+# The date the (imaginary) fetch ran. Reconcile's window starts here ([A5-D1: how far the page reaches]), so a stored show before this date is
 # "past" and one after it is "upcoming". The same date as `fakes.FETCHED`, so a graph test and a pure test agree.
 FETCHED = datetime.date(2026, 10, 12)
 
@@ -162,7 +162,7 @@ def inputs_for(
 
     `excluded` are the dates of listings validation left out for naming no act (they are still on the page, so they
     protect a stored show on their date from the soft delete). The window, from the fetch date to the latest date the
-    page evidences, is derived by the same `covered_window` the pipeline uses (A5-D1), not typed in by the test, so a
+    page evidences, is derived by the same `covered_window` the pipeline uses ([A5-D1: how far the page reaches]), not typed in by the test, so a
     test cannot drift from the real rule.
     """
     excluded = frozenset(excluded)
@@ -286,7 +286,7 @@ def violates_free_check(show: StoredShow, changes: dict[str, tuple[Any, Any]]) -
 
     The `show` table forbids `free_admission` together with a price (`show_free_admission_check`,
     data-model-initial.md). A6's write would fail with a database error on such a row. This mirrors the constraint so a
-    test can assert, without a database, that reconcile never produces an update that breaks it (A5-D5). For each of
+    test can assert, without a database, that reconcile never produces an update that breaks it ([A5-D5: price fields update as one unit]). For each of
     the three admission fields it takes the value after the change if the change names it, else the stored value.
     """
     advance = changes["admission_advance"][1] if "admission_advance" in changes else show.admission_advance

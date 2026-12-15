@@ -8,9 +8,9 @@ HOW TO READ THIS
     and the reader). `PostgresCalendarWriter` is the real one; the graph tests use `fakes.FakeWriter`.
   * `PostgresCalendarWriter.write_show` writes ONE show in ONE transaction: the artists it is first to need, the `show`
     row, its lineup, and the `audit_log` rows that record all of it, with the row's snapshots from before and after
-    (**A6-K1**). Nothing is visible until the transaction commits; any error rolls all of it back.
-  * `write_plan` is the loop over a plan's operations. A show the database refuses (**A6-D2**) is recorded and the loop
-    goes on; a lost connection or a bug stops the run (**A6-K2**).
+    (**[A6-K1: one show, one transaction]**). Nothing is visible until the transaction commits; any error rolls all of it back.
+  * `write_plan` is the loop over a plan's operations. A show the database refuses (**[A6-D2: other shows still written after one fails]**) is recorded and the loop
+    goes on; a lost connection or a bug stops the run (**[A6-K2: what survives a failed show]**).
 
 WHY IT'S SHAPED THIS WAY
   * **The audit row is in the write's own transaction.** `AuditWriter.record` opens its own session and commits on its
@@ -61,7 +61,7 @@ from app.enums import AuditOutcome
 log = structlog.get_logger()
 
 # ---------------------------------------------------------------------------
-# What counts as "this show's problem" (A6-D2)
+# What counts as "this show's problem" ([A6-D2: other shows still written after one fails])
 # ---------------------------------------------------------------------------
 
 # SQLSTATE classes that say the database refused THIS ROW: 22 (a data exception, such as a price that overflows
@@ -76,14 +76,14 @@ class ShowGoneError(LookupError):
 
 
 def is_decision_error(err: BaseException) -> bool:
-    """A failure about ONE show (A6-D2): the show vanished, or the database rejected its row by SQLSTATE class 22 / 23.
+    """A failure about ONE show ([A6-D2: other shows still written after one fails]): the show vanished, or the database rejected its row by SQLSTATE class 22 / 23.
 
     Decided by SQLSTATE, not by Python class: asyncpg maps only integrity violations to `IntegrityError`, and an overflow
-    is a plain `DBAPIError` (A6-PR1-1). The expression is `getattr(err.orig, "sqlstate", None) or ""`, **not** a
+    is a plain `DBAPIError` ([A6-PR1-1: decision errors tuple misses case]). The expression is `getattr(err.orig, "sqlstate", None) or ""`, **not** a
     `getattr(..., "")` default: the dialect always SETS `sqlstate`, to `None` for an error asyncpg gives none (a real lost
     connection is an `InterfaceError` with `orig.sqlstate = None`), so a default is never used and `None[:2]` would raise a
     `TypeError` inside `write_plan`'s `except`, an exception outside `main.RUN_ERRORS` that crashes the whole worker
-    (A6-PR2-1). An error with `connection_invalidated` set is False before the SQLSTATE is looked at. Everything else (a
+    ([A6-PR2-1: decision error check crashes on lost connection]). An error with `connection_invalidated` set is False before the SQLSTATE is looked at. Everything else (a
     lost connection, an error outside classes 22 / 23, a bug that raises) is False.
     """
     if isinstance(err, ShowGoneError):
@@ -165,7 +165,7 @@ class PostgresCalendarWriter:
     async def write_show(
         self, op: ShowOp, artist_ids: Mapping[str, int], *, run_id: int | None, attempt_number: int
     ) -> ShowWritten:
-        # A write and its record are one unit (a6-commit.md, A6-K1; arch-initial.md §7): the audit rows are added to this same
+        # A write and its record are one unit (a6-commit.md, [A6-K1: one show, one transaction]; arch-initial.md §7): the audit rows are added to this same
         # session and transaction as the change, so they commit or roll back together. A rolled-back show leaves no audit
         # row, and a committed one can't lose its record. The snapshots are taken in a deliberate order: `previous` before
         # the change (afterwards the ORM hands back the same, mutated object) and `new` after the flush, so it holds what
@@ -293,7 +293,7 @@ async def write_plan(
 ) -> CommitResult:
     """Do every operation, in order, each its own transaction; return what happened.
 
-    A show the database refuses (`is_decision_error`) is recorded and skipped (A6-D2); the run goes on. Anything else
+    A show the database refuses (`is_decision_error`) is recorded and skipped ([A6-D2: other shows still written after one fails]); the run goes on. Anything else
     propagates: a lost connection or a bug in our code is not about one show.
     """
     artist_ids: dict[
@@ -302,7 +302,7 @@ async def write_plan(
     tally = {"inserted": 0, "updated": 0, "removed": 0}
     failures: list[ShowFailure] = []
     for op in ops:
-        # A failure about one show is not a reason to stop, and a failure about the run is (a6-commit.md, A6-K2, A6-D2).
+        # A failure about one show is not a reason to stop, and a failure about the run is (a6-commit.md, [A6-K2: what survives a failed show], [A6-D2: other shows still written after one fails]).
         # The line between them is what the database says about this row, not which Python class the driver raised: SQLSTATE
         # class 22 (a data exception, such as the overflow) and 23 (an integrity violation) are about the row, while a lost
         # connection or a bug in our code must propagate. `is_decision_error` holds that rule, so the `except` clause names the

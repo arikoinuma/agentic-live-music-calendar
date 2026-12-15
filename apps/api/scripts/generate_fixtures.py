@@ -14,7 +14,7 @@ The files exist for frontend tests that shouldn't need a running backend
 
 What the bodies are lives in `app.testing.sample_data.fixture_payloads()`, not
 here, so that `test_fixtures_agree.py` can compare the real routes (over the same
-world loaded into Postgres) with exactly what this script writes (C2-D1).
+world loaded into Postgres) with exactly what this script writes ([C2-D1: sample world stays typed Python]).
 """
 
 import json

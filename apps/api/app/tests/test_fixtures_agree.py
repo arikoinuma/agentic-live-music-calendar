@@ -1,4 +1,4 @@
-"""The keystone test: the real routes over the sample world return exactly what the fixtures hold (C2-D1).
+"""The keystone test: the real routes over the sample world return exactly what the fixtures hold ([C2-D1: sample world stays typed Python]).
 
 The frontend's JSON fixtures are written from the sample world's pure builders (`fixture_payloads`, no
 database). The API answers from Postgres. This test loads the same world, calls each route a fixture
@@ -38,7 +38,7 @@ def test_every_fixture_has_a_route_here() -> None:
 @pytest.mark.parametrize("name", sorted(ROUTES))
 async def test_the_route_returns_the_fixture(sample_client: AsyncClient, name: str) -> None:
     # Proves: the route's JSON equals the fixture's JSON, strictly (list order included: shows.json is stored in the
-    # order the API returns, C2-PR1-1). Also covers the one place the sample's rules and the database's could differ
+    # order the API returns, [C2-PR1-1: C2-T4 cannot pass for shows as written]). Also covers the one place the sample's rules and the database's could differ
     # without another test noticing: Decimal and time round-tripping through Numeric(10, 2) and Time.
     response = await sample_client.get(ROUTES[name])
     assert response.status_code == 200

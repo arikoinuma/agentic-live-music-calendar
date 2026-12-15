@@ -1,4 +1,4 @@
-"""The database the end-to-end job runs against: dropped, rebuilt and loaded on every run (C2-D7).
+"""The database the end-to-end job runs against: dropped, rebuilt and loaded on every run ([C2-D7: e2e job gets own database]).
 
 Run as `python -m app.testing.e2e_database` (Playwright does, as the first half of the API's start command,
 `apps/calendar/playwright.config.ts`). It reads `DATABASE_URL`, refuses anything but a local database named
@@ -79,7 +79,7 @@ async def _recreate(url: URL) -> None:
 async def _migrate_and_load(url: URL) -> None:
     # NullPool: connections are not reused across the migration and the load. The migration runs through
     # `run_alembic` on an injected connection, because the stock migrations/env.py calls asyncio.run, which
-    # cannot run inside this running loop (app/testing/db.py, trap 2; C2-PR1-10).
+    # cannot run inside this running loop (app/testing/db.py, trap 2; [C2-PR1-10: async e2e database also runs migrations]).
     engine = create_async_engine(url, poolclass=NullPool)
     try:
         await run_alembic(engine, "upgrade", "head")

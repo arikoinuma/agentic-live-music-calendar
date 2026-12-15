@@ -45,6 +45,7 @@ The full documentation map, with the implementation logs for each milestone, is 
 make setup   # first time only: install deps, start Postgres, migrate, seed
 make dev     # Postgres + FastAPI (:8000) + Next.js (:3000) together; Ctrl-C stops them
 make check   # everything CI runs — do this before calling something done
+make check-docs   # seconds, not minutes: the pre-commit gate when only .md files changed
 make e2e     # just the Playwright end-to-end tests (builds the app, starts its own API and Next on other ports)
 ```
 

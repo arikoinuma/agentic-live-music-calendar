@@ -1,4 +1,4 @@
-"""The migration rehearsal on a throwaway Neon branch (C4-PR1-9; docs/dev/environments.md, "Rehearsing a migration").
+"""The migration rehearsal on a throwaway Neon branch ([C4-PR1-9: rollout order around migration has holes]; docs/dev/environments.md, "Rehearsing a migration").
 
 WHAT THIS COVERS
   `rehearse` (scripts/rehearse_migration.py) cuts a short-lived branch from a hosted environment's Neon branch, runs

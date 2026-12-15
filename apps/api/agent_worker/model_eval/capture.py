@@ -34,7 +34,7 @@ _THIN_PAGE = 500
 
 
 def default_venues() -> list[str]:
-    """The venues a bare `capture` run fetches: all but the blocked ones (A2.1-D3: Midway answered
+    """The venues a bare `capture` run fetches: all but the blocked ones ([A2.1-D3: unreachable venues stay out of A2.1]: Midway answered
     with a bot challenge and isn't asked again; Zhora's listings need a browser). A blocked
     venue can still be captured by naming it."""
     return sorted(key for key, facts in VENUE_FACTS.items() if not facts.blocked)
@@ -43,7 +43,7 @@ def default_venues() -> list[str]:
 def capture(venue: str, today: datetime.date, force: bool = False) -> None:
     """Fetch one venue's calendar (and feed, if any) and save it under CAPTURED_PAGES_DIR. An existing
     fixture is never replaced unless `force`: a label describes that exact page, and
-    re-capturing means re-labelling (A2.1-CR1-10)."""
+    re-capturing means re-labelling ([A2.1-CR1-10: capture with no arguments refetches all])."""
     facts = VENUE_FACTS[venue]
     targets = [(facts.url, "html")] + ([(facts.feed_url, "ics")] if facts.feed_url else [])
     for url, suffix in targets:

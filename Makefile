@@ -15,7 +15,7 @@ WEB := calendar
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
         migrate migration rehearse-migration seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
-        e2e check clean
+        e2e check check-docs clean
 
 help: ## Show this help
 	@echo "Agentic Live Music Calendar — local development"
@@ -213,6 +213,24 @@ contract-check: ## Fail if the generated contract output is stale
 # ---------------------------------------------------------------------
 
 check: lint typecheck test contract-check designation-check e2e ## Run everything CI runs
+
+# The light check for a change that touches Markdown files only. It runs BEFORE you commit; CI still runs everything on
+# the PR, so this is a faster local gate, not a way around one. Three steps:
+#   1. check_docs_only.py: refuses (and says to run `make check`) if the branch changed anything that is not a .md file.
+#      That guard is what makes skipping the rest safe, so it comes first.
+#   2. designation-check: the one `make check` step whose subject IS documentation (bare D5/K2 IDs in added lines).
+#   3. DOC_TESTS and `flags --check`: the few checks that read a .md file as input. docs/dev/environments.md carries
+#      the settings inventory, the feature-flag inventory and the Railway worker runbook, and each is compared with
+#      code, so a doc-only edit there can still fail the full suite. Add a test here when a new one reads a doc.
+# Needs no Postgres, no browser and no Node. Skipped on purpose: ruff, mypy, the rest of pytest, vitest, tsc, eslint,
+# contract-check and e2e, none of which read a .md file.
+DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py
+
+check-docs: ## Light check for documentation-only changes (guard + designations + the tests that read docs)
+	@python3 scripts/check_docs_only.py $(BASE)
+	@$(MAKE) --no-print-directory designation-check
+	cd $(API_DIR) && uv run pytest -q $(DOC_TESTS)
+	cd $(API_DIR) && uv run python -m scripts.flags --check
 
 format: ## Auto-format the Python code (ruff format); `make lint` and CI fail on unformatted code
 	cd $(API_DIR) && uv run ruff format .

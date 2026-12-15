@@ -35,7 +35,7 @@ SPLITTER = act_split.ActSplitAnswer
 STATUS = status_check.StatusAnswer
 ARTIST_MATCH = artist_match.ArtistMatchAnswer  # the ambiguous-artist question (A5)
 
-# The three-attempt policy the retry-loop tests run under. The shipped default is 2 attempts since C7 (C7-R4, decided
+# The three-attempt policy the retry-loop tests run under. The shipped default is 2 attempts since C7 ([C7-R4: The reading for C7-Q2, the attempt cap], decided
 # November 6, 2026), but these tests pin the three-tier machinery (initial, narrowed, larger model) that arch-initial.md
 # §7 specifies and a measurement run still uses with --max-attempts 3, so they ask for the cap they exercise.
 THREE_ATTEMPTS = replace(DEFAULT_POLICY, max_attempts=3)
@@ -184,12 +184,12 @@ class RecordingStager:
 
 
 class RecordingSnapshots:
-    """A `SnapshotStore` that keeps the pages it was given and returns a key for each (C9-T11).
+    """A `SnapshotStore` that keeps the pages it was given and returns a key for each ([C9-T11: graph writes snapshot before audit row]).
 
     Stands in for R2 in the graph tests, the way `RecordingStager` stands in for MongoDB. What it records:
       * `pages`: the text of each page it was given, in order;
       * `rows_at_put`: how many audit rows already existed when each put arrived, which is how a test proves the
-        snapshot is written BEFORE the fetch row that records its key (C9-D6; the key must exist before its row).
+        snapshot is written BEFORE the fetch row that records its key ([C9-D6: write lives in trace.audited]; the key must exist before its row).
     `fail` is a `SnapshotError` raised by the first `fail_times` puts (default 1 when `fail` is given), after which
     puts succeed, so a test can fail one venue and let the next one through. It is told the audit recorder so it can
     count rows; it never writes one.
@@ -255,7 +255,7 @@ class _DriverError(Exception):
     """Stands in for the exception the database driver wraps: it carries the `sqlstate` the dialect copies onto `orig`.
 
     On the real driver (SQLAlchemy 2.0 with asyncpg) this attribute is ALWAYS present: a server error has its five
-    character SQLSTATE and a client-side error (a lost connection) has `None` (A6-PR2-1)."""
+    character SQLSTATE and a client-side error (a lost connection) has `None` ([A6-PR2-1: decision error check crashes on lost connection])."""
 
     def __init__(self, message: str, sqlstate: str | None) -> None:
         super().__init__(message)

@@ -24,7 +24,7 @@ WHY IT'S SHAPED THIS WAY
   * **One short session per call, committed.** Each row is durable the moment it is written, so a crash later
     in the run cannot roll back the record of what led up to it. A long transaction spanning the run would
     lose exactly the rows that explain the crash.
-  * **`detail` carries the why.** The typed columns say who/what kind; `detail` (JSONB, plan A4-D2) carries the
+  * **`detail` carries the why.** The typed columns say who/what kind; `detail` (JSONB, plan [A4-D2: audit_log.detail JSONB column]) carries the
     evidence: validate's verdict and reasons, fetch's error, extract's route and staging id, escalate's
     reason. The keys are what `docs/dev/audit-queries.sql` reads; change one in both places.
 
@@ -59,7 +59,7 @@ class AuditEntry:
 
     `previous_value` / `new_value` are the row snapshots a future revert restores (`commit.snapshot_of`); only
     commit's per-show and per-artist rows carry them. `snapshot_key` is the R2 object holding the page a FETCH row
-    fetched (C9-D6): only a fetch row ever has one, and it is `None` when no store is configured or the write failed
+    fetched ([C9-D6: write lives in trace.audited]): only a fetch row ever has one, and it is `None` when no store is configured or the write failed
     (then `detail.snapshot_error` says why). `created_at` is the database's.
     """
 
@@ -106,7 +106,7 @@ def audit_confidence(value: float | None) -> decimal.Decimal | None:
 
     Two rules, both from earlier decisions:
 
-    * **None stays None.** A3 decided (A3-D9) that "no confidence" is no evidence, not zero: the JSON-LD
+    * **None stays None.** A3 decided ([A3-D9: confidence signal]) that "no confidence" is no evidence, not zero: the JSON-LD
       route's 1.0 is a placeholder, and a page with nothing kept has nothing to be confident about. The
       audit trail is where A8 will measure calibration, so a 0.000 would read as "the model was certain it
       was wrong" and corrupt that check.
@@ -114,7 +114,7 @@ def audit_confidence(value: float | None) -> decimal.Decimal | None:
       (0.1000000000000000055511151231257827...), not the number the model said; `Decimal("0.1")` is. Then
       `quantize` fits it to three places, the column's scale (`app/db/models/audit.py`).
 
-    (A4-K2 in the plan; re-marked [written] by Ari at approval, so written complete here.)
+    ([A4-K2: Decimal storage and null confidence] in the plan; re-marked [written] by Ari at approval, so written complete here.)
     """
     if value is None:
         return None
@@ -221,7 +221,7 @@ def _detail(
                 "staging_id": staging_id,
                 "shows": len(state.extraction.shows) if state.extraction else None,
                 "larger_model_used": plan.larger_model_used if plan else False,
-                # The model of each kind of call this route made (C6-PR1-3); `model_used` on the row stays the page model.
+                # The model of each kind of call this route made ([C6-PR1-3: audit trail records only one model]); `model_used` on the row stays the page model.
                 "models": plan.models_used(state.route_attempted) if plan and state.route_attempted else None,
             }
         case StepType.VALIDATE:
@@ -238,7 +238,7 @@ def _detail(
                 # acts is excluded with a warning and never reaches the calendar, so this is the only place a
                 # missed show can be found afterwards (docs/dev/audit-queries.sql, `excluded_listings`).
                 "excluded_listings": _excluded_listings(state),
-                # Events read from a page's embedded data only (C6.1-D10, C6.1-CR1-1): the visible dates no event falls on.
+                # Events read from a page's embedded data only ([C6.1-D10: under-report check not run for embedded], [C6.1-CR1-1: C6.1-D10 count never stored]): the visible dates no event falls on.
                 # None = the check did not apply to this route, which is not the same as zero.
                 "visible_unmatched_dates": result.visible_unmatched_dates if result else None,
             }
@@ -255,11 +255,11 @@ def _detail(
 
 
 def _reconcile_detail(state: VenueGraphState) -> dict[str, Any]:
-    """Reconcile's summary row (A5-D11): what it decided, over what range, and what a person should look at.
+    """Reconcile's summary row ([A5-D11: reconcile's audit trail]): what it decided, over what range, and what a person should look at.
 
     Keys (also listed in docs/dev/audit-queries.sql): `counts` (decisions per action), `coverage` (the window
     removals were judged inside, or null for a page with no dates), `needs_review` (decisions where a guess
-    was involved), `withheld` (removals the guard held back, A5-D10), `artists` (resolutions per outcome) and
+    was involved), `withheld` (removals the guard held back, [A5-D10: guard against removing most shows]), `artists` (resolutions per outcome) and
     `model_decisions` (how many the model made; each has its own row).
     """
     plan = state.reconcile_plan
@@ -332,7 +332,7 @@ def show_write_entry(
     previous: dict[str, Any] | None,
     new: dict[str, Any],
 ) -> AuditEntry:
-    """The row for a show commit wrote (A6-D1: only writes get one): the outcome, the two snapshots a revert restores,
+    """The row for a show commit wrote ([A6-D1: audit row for shows that didn't change]: only writes get one): the outcome, the two snapshots a revert restores,
     and in `detail` why (the reconcile reason), which columns changed, and whether a guess was involved."""
     changed = sorted(op.values) + (["lineup"] if op.lineup is not None else [])
     return AuditEntry(
@@ -395,7 +395,7 @@ def show_failure_entry(failure: ShowFailure, *, run_id: int | None, attempt_numb
 
 
 def model_decision_entries(state: VenueGraphState) -> list[AuditEntry]:
-    """One reconcile row for each artist the MODEL decided (A5-D11), with `model_used` and `confidence`.
+    """One reconcile row for each artist the MODEL decided ([A5-D11: reconcile's audit trail]), with `model_used` and `confidence`.
 
     A rule-decided artist (exact or new) needs no row of its own: the summary counts it. A model decision does,
     because it is a judgement call that changed what the calendar links to, and "why did the app think
@@ -441,11 +441,11 @@ def entry_for(
     """The audit row for `step`, given the state after that node ran. Pure: no I/O.
 
     `staging_id` is the MongoDB document id for an extract step (trace.audited stages first, then calls
-    this); it is recorded in `detail` and is how the two stores join (plan A4-D4).
+    this); it is recorded in `detail` and is how the two stores join (plan [A4-D4: extraction record lives in Mongo staging]).
 
-    `snapshot` and `snapshot_error` are the outcome of storing a fetch step's page (C9-D6; `trace.audited` stores it first,
+    `snapshot` and `snapshot_error` are the outcome of storing a fetch step's page ([C9-D6: write lives in trace.audited]; `trace.audited` stores it first,
     then calls this): the reference puts the key in the `snapshot_key` column and its size and hash in `detail.snapshot`; a
-    failure leaves the key NULL and puts the failure's kind, code and message in `detail.snapshot_error` (C9-D1, C9-D14).
+    failure leaves the key NULL and puts the failure's kind, code and message in `detail.snapshot_error` ([C9-D1: unstorable page fails its venue], [C9-D14: failed write says what kind]).
     Only a fetch row takes either: no other step has a page behind it.
     """
     plan = state.last_plan
@@ -503,11 +503,11 @@ class PostgresAuditWriter:
         feature_flags: dict[str, bool] | None = None,
     ) -> None:
         self._session_factory = session_factory
-        # The environment written on every run this writer opens (C3-D5). Handed in by the entry point
+        # The environment written on every run this writer opens ([C3-D5: app_env column on agent runs]). Handed in by the entry point
         # (`settings.app_env`), not read from global settings here, so a test can prove the value is the one
         # injected. `None` writes NULL: "unknown", the same as a run recorded before C3.
         self._app_env = app_env
-        # The feature-flag values written on every run this writer opens (C3.1-D15): one snapshot, taken by the
+        # The feature-flag values written on every run this writer opens ([C3.1-D15: what is recorded, and when]): one snapshot, taken by the
         # entry point when the process started (`app.flags.effective_flags()`), handed in like `app_env` so a test
         # can prove the value is the one injected. `None` writes NULL: "recorded before C3.1, or the writer did
         # not know" (the eval harness and hand-built writers), never "every flag off".
@@ -519,7 +519,7 @@ class PostgresAuditWriter:
             session.add(run)
             # flush assigns the id; read it BEFORE commit. After a commit a session built with SQLAlchemy's
             # default `expire_on_commit=True` has expired the attribute, and reading it under asyncio raises
-            # `MissingGreenlet`, an error that doesn't point at the cause (A4-CR1-4).
+            # `MissingGreenlet`, an error that doesn't point at the cause ([A4-CR1-4: start_run and record return ids late]).
             await session.flush()
             run_id = run.id
             await session.commit()
@@ -540,7 +540,7 @@ class PostgresAuditWriter:
         # `clock_timestamp()`, Postgres's real current time, not `now()` (the transaction's start, which
         # inside one transaction, as in the tests, equals `started_at`) and not the worker's own clock:
         # `started_at` and `created_at` come from the database, so a run's duration should be one clock's
-        # difference and not go negative under worker/database skew (A4-CR1-5).
+        # difference and not go negative under worker/database skew ([A4-CR1-5: finished_at uses worker clock]).
         async with self._session_factory() as session:
             await session.execute(
                 update(AgentRun).where(AgentRun.id == run_id).values(finished_at=func.clock_timestamp())

@@ -1,9 +1,9 @@
-"""The laptop command that starts a manual worker run against a hosted environment (C8-D3, C8-D14).
+"""The laptop command that starts a manual worker run against a hosted environment ([C8-D3: how a manual run starts], [C8-D14: guard against accidental inference cost]).
 
 WHAT THIS COVERS
   `launch` (scripts/hosted_worker.py) runs `python -m agent_worker.main --trigger manual` on the developer's machine with
   a Railway service's variables loaded into it (`railway run`), so a manual extraction can be started at will on staging
-  or production while the schedule is off (Dep-D12). The risk it manages is that it executes the LAPTOP'S CHECKOUT and
+  or production while the schedule is off ([Dep-D12: Production shows an empty calendar until a worker run fills it]). The risk it manages is that it executes the LAPTOP'S CHECKOUT and
   not the deployed image, against a real hosted database: so it refuses unless the tree is clean and `HEAD` is the commit
   the environment deploys, asks for a typed name before touching production, and gives the child a minimal environment
   so nothing in the developer's shell (a `FLAG_*` variable, a stray `DATABASE_URL`) reaches the run.
@@ -98,12 +98,12 @@ def go(env: str, git: FakeGit, run: FakeRun, **overrides: Any) -> tuple[int, lis
 
 
 # ---------------------------------------------------------------------------
-# The command that runs (C8-D3)
+# The command that runs ([C8-D3: how a manual run starts])
 # ---------------------------------------------------------------------------
 
 
 def test_staging_runs_railway_with_the_pinned_selectors_and_a_manual_trigger() -> None:
-    # Proves (C8-D3): the `railway run` command names the project (`-p`), the `worker` service (`-s`) and the Railway
+    # Proves ([C8-D3: how a manual run starts]): the `railway run` command names the project (`-p`), the `worker` service (`-s`) and the Railway
     # environment (`-e staging`), passes `--no-local` (so a docker-compose override cannot change the variables), puts
     # every Railway flag BEFORE `--`, and runs the worker with `--trigger manual` from the API project with `uv`. With
     # no linked project (the run starts in an empty directory) any selector left out would fall back to whatever the CLI
@@ -145,7 +145,7 @@ def test_every_environment_the_command_accepts_has_a_branch_a_railway_environmen
 
 
 def test_prod_maps_to_railways_environment_named_production() -> None:
-    # Proves (C8-D3): `ENV=prod` is this project's name for the environment; Railway calls it `production`, and `-e prod`
+    # Proves ([C8-D3: how a manual run starts]): `ENV=prod` is this project's name for the environment; Railway calls it `production`, and `-e prod`
     # would be an unknown environment (or, worse, a different one). The mapping is written here from environments.md.
     code, _, _ = go("prod", FakeGit(), run := FakeRun())
     assert code == 0
@@ -154,7 +154,7 @@ def test_prod_maps_to_railways_environment_named_production() -> None:
 
 
 def test_a_venue_is_passed_through_and_left_out_when_not_given() -> None:
-    # Proves (C8-D3): `VENUE=3` becomes `--venue 3` after the worker's module name, and no `--venue` appears otherwise,
+    # Proves ([C8-D3: how a manual run starts]): `VENUE=3` becomes `--venue 3` after the worker's module name, and no `--venue` appears otherwise,
     # so an unset `VENUE` cannot become a run of one venue named "None".
     _, _, _ = go("staging", FakeGit(), with_venue := FakeRun(), venue=3)
     assert with_venue.calls[0]["argv"][-2:] == ["--venue", "3"]
@@ -163,7 +163,7 @@ def test_a_venue_is_passed_through_and_left_out_when_not_given() -> None:
 
 
 def test_the_run_starts_in_an_empty_directory_with_a_minimal_environment() -> None:
-    # Proves (C8-D3): the child starts in the EMPTY working directory (so `Settings` finds no `apps/api/.env` to load,
+    # Proves ([C8-D3: how a manual run starts]): the child starts in the EMPTY working directory (so `Settings` finds no `apps/api/.env` to load,
     # the lesson of the migration rehearsal, whose first real run printed a key from a developer's .env), and its
     # environment is exactly PATH, HOME and PYTHONPATH (the API directory, so `app` and `agent_worker` import from
     # elsewhere). Nothing else of the developer's shell crosses over, and `railway` adds the service's own variables.
@@ -174,7 +174,7 @@ def test_the_run_starts_in_an_empty_directory_with_a_minimal_environment() -> No
 
 
 def test_the_workers_own_exit_status_is_the_commands_exit_status() -> None:
-    # Proves (C8-D3): a worker that exits 1 (a venue failed) or 2 (a configuration problem) makes this command exit 1 or
+    # Proves ([C8-D3: how a manual run starts]): a worker that exits 1 (a venue failed) or 2 (a configuration problem) makes this command exit 1 or
     # 2, so a script or a person can tell a failed run from a clean one. The guards use a different status (4), which no
     # worker exits with, so a refusal is never mistaken for a run.
     for worker_code in (0, 1, 2):
@@ -184,12 +184,12 @@ def test_the_workers_own_exit_status_is_the_commands_exit_status() -> None:
 
 
 # ---------------------------------------------------------------------------
-# The guards (C8-D3, C8-PR1-4)
+# The guards ([C8-D3: how a manual run starts], [C8-PR1-4: manual run uses laptop checkout])
 # ---------------------------------------------------------------------------
 
 
 def test_a_dirty_working_tree_is_refused_and_nothing_runs() -> None:
-    # Proves (C8-PR1-4): `railway run` executes the laptop's files, so uncommitted edits would run against a hosted
+    # Proves ([C8-PR1-4: manual run uses laptop checkout]): `railway run` executes the laptop's files, so uncommitted edits would run against a hosted
     # database with code nobody reviewed. The guard refuses before any network call (not even `git fetch`), and says why.
     git, run = FakeGit(dirty=True), FakeRun()
     code, said, _ = go("staging", git, run)
@@ -200,7 +200,7 @@ def test_a_dirty_working_tree_is_refused_and_nothing_runs() -> None:
 
 
 def test_a_head_that_is_not_the_deployed_branch_is_refused_and_both_commits_are_shown() -> None:
-    # Proves (C8-PR1-4): `HEAD` must equal `origin/main` for staging (after a fetch, so a stale local copy of the branch
+    # Proves ([C8-PR1-4: manual run uses laptop checkout]): `HEAD` must equal `origin/main` for staging (after a fetch, so a stale local copy of the branch
     # cannot pass). An unmerged branch would otherwise run its own reconcile logic against the real schema. The message
     # shows the two commits, shortened, so the person can see which way they differ.
     git, run = FakeGit(head=OTHER, upstream=SHA), FakeRun()
@@ -212,7 +212,7 @@ def test_a_head_that_is_not_the_deployed_branch_is_refused_and_both_commits_are_
 
 
 def test_production_compares_head_with_origin_production_not_main() -> None:
-    # Proves (C8-PR1-4): the branch compared is the one the environment deploys from: `production` for prod (which is
+    # Proves ([C8-PR1-4: manual run uses laptop checkout]): the branch compared is the one the environment deploys from: `production` for prod (which is
     # often behind `main`: 205 commits on November 9, 2026), `main` for staging. A rule that always compared with `main`
     # would refuse every production run until a promotion, or, if it compared nothing, run unpromoted code on prod.
     git = FakeGit()
@@ -223,7 +223,7 @@ def test_production_compares_head_with_origin_production_not_main() -> None:
 
 
 def test_a_failed_fetch_is_refused() -> None:
-    # Proves (C8-PR1-4): when `git fetch` fails (offline, no access), the comparison would use a stale remote branch, so
+    # Proves ([C8-PR1-4: manual run uses laptop checkout]): when `git fetch` fails (offline, no access), the comparison would use a stale remote branch, so
     # the run is refused rather than trusting it.
     git, run = FakeGit(fetch_fails=True), FakeRun()
     code, said, _ = go("staging", git, run)
@@ -233,16 +233,16 @@ def test_a_failed_fetch_is_refused() -> None:
 
 
 def test_the_commit_that_runs_is_printed() -> None:
-    # Proves (C8-PR1-4): before the run starts, the output names the commit (shortened) and the environment, so the
+    # Proves ([C8-PR1-4: manual run uses laptop checkout]): before the run starts, the output names the commit (shortened) and the environment, so the
     # log of a manual run says exactly which code produced the rows.
     _, said, _ = go("staging", FakeGit(), FakeRun())
     assert any(SHA[:12] in line and "staging" in line for line in said)
 
 
 def test_production_asks_for_the_environment_name_and_staging_does_not() -> None:
-    # Proves (C8-D3, C8-D14): production needs the Railway environment's name typed, "production", which differs from
+    # Proves ([C8-D3: how a manual run starts], [C8-D14: guard against accidental inference cost]): production needs the Railway environment's name typed, "production", which differs from
     # the `prod` on the command line so it cannot be satisfied by copying the command; staging asks nothing. A typed
-    # `prod` or an empty answer is refused and nothing runs. This is the guard a console run does not have (C8-D15).
+    # `prod` or an empty answer is refused and nothing runs. This is the guard a console run does not have ([C8-D15: how Ari starts a run at will]).
     for wrong in ("prod", "", "Production!", "staging"):
         run = FakeRun()
         code, _, prompts = go("prod", FakeGit(), run, typed=wrong)
@@ -257,7 +257,7 @@ def test_production_asks_for_the_environment_name_and_staging_does_not() -> None
 
 
 def test_the_guards_run_before_the_prompt() -> None:
-    # Proves (C8-D3): a dirty tree is refused BEFORE the person is asked to type the production name, so they are not
+    # Proves ([C8-D3: how a manual run starts]): a dirty tree is refused BEFORE the person is asked to type the production name, so they are not
     # asked to confirm something that will be refused anyway.
     _, _, prompts = go("prod", FakeGit(dirty=True), FakeRun())
     assert prompts == []
@@ -265,7 +265,7 @@ def test_the_guards_run_before_the_prompt() -> None:
 
 @pytest.mark.parametrize("bad", ["dev", "production", "local", "nope", ""])
 def test_an_unknown_environment_is_refused_before_anything_runs(bad: str) -> None:
-    # Proves (C8-D1): only `staging` and `prod` have a worker service (dev has no Railway environment, C3-D1), so
+    # Proves ([C8-D1: which environments get a worker now]): only `staging` and `prod` have a worker service (dev has no Railway environment, [C3-D1: cost finding and its effect]), so
     # `dev` is refused, and so is Railway's own spelling `production`: the command takes this project's names. Nothing
     # (not even git) is touched.
     git, run = FakeGit(), FakeRun()
@@ -276,7 +276,7 @@ def test_an_unknown_environment_is_refused_before_anything_runs(bad: str) -> Non
 
 
 def test_a_missing_project_id_is_refused_with_a_clear_message() -> None:
-    # Proves (C8-D3): the Railway project id is not a secret but it is required (the run starts in an empty directory,
+    # Proves ([C8-D3: how a manual run starts]): the Railway project id is not a secret but it is required (the run starts in an empty directory,
     # so there is no linked project to default to). Without it the person is told where to put it.
     git, run = FakeGit(), FakeRun()
     code, said, _ = go("staging", git, run, project_id="")
@@ -286,21 +286,21 @@ def test_a_missing_project_id_is_refused_with_a_clear_message() -> None:
 
 
 def test_a_missing_railway_cli_is_a_clear_message_not_a_traceback() -> None:
-    # Proves (C8-D3): with no `railway` on PATH the person sees how to install it and the exit status is the refusal's.
+    # Proves ([C8-D3: how a manual run starts]): with no `railway` on PATH the person sees how to install it and the exit status is the refusal's.
     code, said, _ = go("staging", FakeGit(), FakeRun(missing=True))
     assert code == EXIT_REFUSED
     assert any("railway" in line.lower() and "install" in line.lower() for line in said)
 
 
 # ---------------------------------------------------------------------------
-# The real launcher and the command line (C8-D3)
+# The real launcher and the command line ([C8-D3: how a manual run starts])
 # ---------------------------------------------------------------------------
 
 
 def test_the_real_launcher_gives_the_child_only_the_environment_it_is_given(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    # Proves (C8-D3, C3.1-D11): `run_command` REPLACES the child's environment, it does not add to the parent's. A flag
+    # Proves ([C8-D3: how a manual run starts], [C3.1-D11: values from process environment only]): `run_command` REPLACES the child's environment, it does not add to the parent's. A flag
     # variable exported in the developer's shell (`FLAG_WORKER_SCHEDULED_RUNS`) must not reach the run: flags are read
     # from the process environment only, and `Settings` refuses a misspelled one or lets a stray one decide a scheduled
     # run. Uses a real subprocess (this interpreter), because the bug would be in how the environment is passed.
@@ -314,7 +314,7 @@ def test_the_real_launcher_gives_the_child_only_the_environment_it_is_given(
 
 
 def test_main_takes_the_project_id_from_the_option_or_the_shell(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (C8-D3): `--project-id` wins over `RAILWAY_PROJECT_ID`, and either is enough; the same value reaches
+    # Proves ([C8-D3: how a manual run starts]): `--project-id` wins over `RAILWAY_PROJECT_ID`, and either is enough; the same value reaches
     # `launch`. A stand-in `launch` records its arguments, so no git or railway is involved.
     seen: list[dict[str, Any]] = []
 

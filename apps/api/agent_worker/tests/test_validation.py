@@ -6,7 +6,7 @@ clock — the date is always passed in. They also stand in for the "unit tests f
 checks" the build plan filed under A7, pulled forward because tests come first.
 
 How to read it: sections follow the order in validation.py. Every expectation is a literal whose source
-is named in the test: the 31/366-day window is plan decision A3-D2, the dates in the "Nona" case are
+is named in the test: the 31/366-day window is plan decision [A3-D2: dates near the fetch date are plausible], the dates in the "Nona" case are
 White Squirrel's own listing ("9:00 pm - 12:00 am", requirements-initial.md Show), the verdict table
 is plan §1. Nothing reads its expectation from the code under test. The pages are small synthetic
 HTML in the shapes of the fixtures (which are gitignored, so CI has none); the real-page layer is
@@ -86,28 +86,28 @@ def codes(result: validation.ValidationResult, severity: Severity | None = None)
 
 
 # ---------------------------------------------------------------------------
-# Page outcome (A3-K2)
+# Page outcome ([A3-K2: classify_page in validation.py])
 # ---------------------------------------------------------------------------
 
 
 def test_page_outcome_has_shows() -> None:
-    # Proves (A3-K2): a readable page with shows is the normal case.
+    # Proves ([A3-K2: classify_page in validation.py]): a readable page with shows is the normal case.
     assert validation.classify_page(page(show())) is PageOutcome.HAS_SHOWS
 
 
 def test_page_outcome_confirmed_empty() -> None:
-    # Proves (A3-K2): `page_readable` true with no shows is a *confirmed empty* calendar — a
-    # legitimate pass, the field's whole reason for existing (v0.1-G3).
+    # Proves ([A3-K2: classify_page in validation.py]): `page_readable` true with no shows is a *confirmed empty* calendar — a
+    # legitimate pass, the field's whole reason for existing ([v0.1-G3: An empty shows list sets confidence to 0 and burns every retry]).
     assert validation.classify_page(page()) is PageOutcome.CONFIRMED_EMPTY
 
 
 def test_page_outcome_unreadable() -> None:
-    # Proves (A3-K2): an unreadable page with no shows is a failure, not an empty calendar.
+    # Proves ([A3-K2: classify_page in validation.py]): an unreadable page with no shows is a failure, not an empty calendar.
     assert validation.classify_page(page(readable=False)) is PageOutcome.UNREADABLE
 
 
 def test_page_outcome_unreadable_wins_over_returned_shows() -> None:
-    # Proves (A3-K2): readability is asked first. A model that says "I couldn't read this" and then
+    # Proves ([A3-K2: classify_page in validation.py]): readability is asked first. A model that says "I couldn't read this" and then
     # returns a show anyway is not trusted on the show; testing `shows` first would read it as normal.
     assert validation.classify_page(page(show(), readable=False)) is PageOutcome.UNREADABLE
 
@@ -154,14 +154,14 @@ def test_a_blank_act_name_is_an_error() -> None:
 def test_a_listing_the_splitter_left_out_is_an_error_not_an_exclusion() -> None:
     # Proves: `missing_ids` (a title the splitter's answer skipped) is told apart from a genuine
     # exclusion — act_split.split_titles gives both acts: [], so without this a dropped real show
-    # looks like a karaoke night. Source: act_split.py `missing_ids`; A3-PR1-8.
+    # looks like a karaoke night. Source: act_split.py `missing_ids`; [A3-PR1-8: dropped splitter answer looks like exclusion].
     result, _ = validate(page(show()), notes={"missing_ids": [0]})
     [finding] = [f for f in result.errors if f.code is CheckCode.SPLITTER_DROPPED]
     assert finding.target is Target.SPLITTER and finding.show_index == 0
 
 
 def test_an_act_not_in_its_title_is_a_warning_not_an_error() -> None:
-    # Proves (A2.1-E3): an invented act name is flagged, and flagged only as a warning (the
+    # Proves ([A2.1-E3: check that acts appear in the title]): an invented act name is flagged, and flagged only as a warning (the
     # splitter legitimately drops parentheticals and "w." markers, so the guard can't be an error).
     extraction = page(show(datetime.date(2026, 10, 20), "Devilsoundguy"))
     result, _ = validate(extraction, notes={"titles": ["Dave Wilson w. Gills"]})
@@ -186,7 +186,7 @@ def test_the_title_checks_are_skipped_when_titles_and_shows_do_not_line_up() -> 
 
 
 def test_when_every_show_is_excluded_a_dated_page_is_not_a_confirmed_empty_pass() -> None:
-    # Proves (A3-PR1-4): the empty-page guard keys on *kept* shows, so a dated page whose every
+    # Proves ([A3-PR1-4: all shows returned, outcome unstated]): the empty-page guard keys on *kept* shows, so a dated page whose every
     # show was excluded can't slip past the guard that exists for an empty list.
     extraction = page(
         ShowExtraction.model_validate(
@@ -226,12 +226,12 @@ def test_when_every_show_is_excluded_an_undated_page_passes_with_no_confidence()
 
 
 # ---------------------------------------------------------------------------
-# Plausibility (A3-K3)
+# Plausibility ([A3-K3: date window and next-morning end time])
 # ---------------------------------------------------------------------------
 
 
 def test_the_date_window_boundaries_on_the_model_route() -> None:
-    # Proves (A3-K3): the window is 31 days back to 366 days ahead of the FETCH date (plan A3-D2, from
+    # Proves ([A3-K3: date window and next-morning end time]): the window is 31 days back to 366 days ahead of the FETCH date (plan [A3-D2: dates near the fetch date are plausible], from
     # the year rule's lookback and the build plan's "a month past, a year out"). 2026-09-11 is 31
     # days before 2026-10-12 and passes; 09-10 is 32 and fails. 2027-10-13 is 366 ahead and passes;
     # 10-14 is 367 and fails. On the model route an out-of-window date is an error (a retry can re-read).
@@ -246,7 +246,7 @@ def test_the_date_window_boundaries_on_the_model_route() -> None:
 
 
 def test_an_out_of_window_json_ld_event_is_excluded_with_a_warning_not_failed() -> None:
-    # Proves (A3-D13): on the JSON-LD route the date is the source's own and no retry changes it; the
+    # Proves ([A3-D13: out-of-window JSON-LD events excluded with a warning]): on the JSON-LD route the date is the source's own and no retry changes it; the
     # model route's year rule would re-date it into a plausible, wrong date. So the show is left out,
     # visibly, and the page still passes.
     extraction = page(show(datetime.date(2026, 10, 20)), show(datetime.date(2027, 11, 30), "Festival Act"))
@@ -267,7 +267,7 @@ def test_a_feb_29_that_the_year_rule_leaves_alone_is_caught_by_the_window() -> N
 
 
 def test_an_end_time_earlier_than_the_start_is_the_next_morning_and_raises_nothing() -> None:
-    # Proves (A3-K3): White Squirrel lists "Nona ... 9:00 pm - 12:00 am", which extracts correctly as
+    # Proves ([A3-K3: date window and next-morning end time]): White Squirrel lists "Nona ... 9:00 pm - 12:00 am", which extracts correctly as
     # start 21:00, end 00:00 (requirements, Show: "an end time earlier than its start is the next
     # morning"). A naive `end <= start` check would flag or repair a correct record.
     result, kept = validate(page(show(time="21:00", end="00:00")), source="structured")
@@ -277,7 +277,7 @@ def test_an_end_time_earlier_than_the_start_is_the_next_morning_and_raises_nothi
 
 @pytest.mark.parametrize("source", ["structured", "model", "image"])
 def test_an_end_time_equal_to_the_start_is_dropped_as_a_repair_never_a_failure(source: validation.Source) -> None:
-    # Proves (A3-PR2-4): a zero-length show is repaired on every source, not failed and not a reason
+    # Proves ([A3-PR2-4: end_equals_start as error too broad]): a zero-length show is repaired on every source, not failed and not a reason
     # to change route. jsonld._end_time accepts it and end_time_is_stated is satisfied by the stated
     # *start*, so a plugin that writes endDate == startDate would otherwise fail on every run.
     result, kept = validate(page(show(time="20:00", end="20:00")), source=source)
@@ -288,7 +288,7 @@ def test_an_end_time_equal_to_the_start_is_dropped_as_a_repair_never_a_failure(s
 
 
 def test_an_end_time_with_no_start_is_dropped_as_a_repair() -> None:
-    # Proves (A3-D4): A2's eval showed the poster route putting a start in `end_time` with `time` null
+    # Proves ([A3-D4: a repair drops a failed value, never rewrites it]): A2's eval showed the poster route putting a start in `end_time` with `time` null
     # (terminal_bar_show_2, 21:00 on every seed). The code can't know which it is, so it drops the end:
     # missing is tolerated (about 1 in 10), a wrong value never. Not moved into `time` — a guess.
     result, kept = validate(page(show(end="21:00")), source="image")
@@ -337,7 +337,7 @@ def test_free_alone_and_a_price_alone_are_consistent() -> None:
 
 
 def test_an_image_url_on_the_page_is_kept_and_one_that_is_not_is_dropped_and_recorded() -> None:
-    # Proves (A2-F6, A3-D4): a poster URL must appear verbatim in the page, or it is dropped — a Repair
+    # Proves ([A2-F6: invented values in new fields], [A3-D4: a repair drops a failed value, never rewrites it]): a poster URL must appear verbatim in the page, or it is dropped — a Repair
     # records it. A model can invent a plausible URL; only the page can vouch for one.
     html = '<img src="https://v.example/uploads/poster.png">'
     kept_url, _ = validate(page(show(image_url="https://v.example/uploads/poster.png")), html=html)
@@ -365,7 +365,7 @@ def test_the_image_url_check_runs_on_the_model_route_only(source: validation.Sou
 
 
 def test_a_model_route_end_time_the_page_does_not_state_is_dropped() -> None:
-    # Proves (A2.1-D10 for the model route): an end time must be one the page states. "8pm - 11pm" in
+    # Proves ([A2.1-D10: JSON-LD end times] for the model route): an end time must be one the page states. "8pm - 11pm" in
     # the text vouches for 23:00; "8pm" alone does not.
     stated, _ = validate(page(show(time="20:00", end="23:00")), text="The Band Oct 20 8pm - 11pm")
     unstated, kept = validate(page(show(time="20:00", end="23:00")), text="The Band Oct 20 8pm")
@@ -375,7 +375,7 @@ def test_a_model_route_end_time_the_page_does_not_state_is_dropped() -> None:
 
 
 def test_the_end_time_check_is_scoped_to_the_listings_own_title_when_titles_line_up() -> None:
-    # Proves (A3-PR1-14): A2.1's own docstring says page-wide lets "another listing's '11:00 pm'
+    # Proves ([A3-PR1-14: page-wide end-time check reused]): A2.1's own docstring says page-wide lets "another listing's '11:00 pm'
     # vouch for a default end". With titles aligned to shows, Alpha's end of 23:00 is checked only in
     # Alpha's slice of the text (up to Beta's title), where nothing states it; Beta's own is stated.
     text = "Alpha Band Oct 15 8:00 pm Beta Group Oct 16 8:00 pm - 11:00 pm"
@@ -399,7 +399,7 @@ def _listing(day: str, doors: str, music: str) -> str:
 
 
 def test_a_start_time_that_is_the_doors_time_is_dropped_when_the_page_states_a_music_time() -> None:
-    # Proves (C6.1-D14): the model put the doors time (6:00 pm) in `time` where the page says the
+    # Proves ([C6.1-D14: contradicting start time dropped]): the model put the doors time (6:00 pm) in `time` where the page says the
     # music starts at 8:00 pm. A doors time in the start-time field is a WRONG time, which the standard
     # never tolerates, so the value is dropped (a missing time is tolerated) and the repair is recorded.
     text = _listing("December 11, 2026", "6:00 pm", "8:00 pm")
@@ -409,7 +409,7 @@ def test_a_start_time_that_is_the_doors_time_is_dropped_when_the_page_states_a_m
 
 
 def test_a_start_time_stated_nowhere_in_its_listing_is_dropped() -> None:
-    # Proves (C6.1-D14): Willy Porter came back at 19:00 against Doors 6:00 / Music 8:00. 19:00 is not
+    # Proves ([C6.1-D14: contradicting start time dropped]): Willy Porter came back at 19:00 against Doors 6:00 / Music 8:00. 19:00 is not
     # the doors time either, so the doors rule can't see it; the page states no 7:00 pm in that
     # listing, so the value is invented and is dropped.
     text = _listing("December 4, 2026", "6:00 pm", "8:00 pm")
@@ -458,7 +458,7 @@ def test_the_start_time_check_runs_on_the_model_route_only() -> None:
 
 
 def test_a_poster_run_keeps_its_end_time_when_it_has_a_start() -> None:
-    # Proves (A3-PR1-6): the image route has no page text, so the page-reading repairs must not run
+    # Proves ([A3-PR1-6: end-time evidence attributed to wrong route]): the image route has no page text, so the page-reading repairs must not run
     # on it — an `source != "structured"` implementation would drop every poster's valid end time.
     result, kept = validate(page(show(time="20:00", end="23:00")), source="image")
     assert result.repairs == [] and kept[0].end_time is not None
@@ -477,7 +477,7 @@ def test_upcoming_dates_are_found_in_the_spellings_pages_use() -> None:
 
 
 def test_only_the_past_31_days_are_ignored_so_an_older_archive_still_counts() -> None:
-    # Proves (A3-PR2-2): "ignored if before the fetch date" is applied after `infer_year` places each
+    # Proves ([A3-PR2-2: upcoming-pairs rule filters wrongly]): "ignored if before the fetch date" is applied after `infer_year` places each
     # pair, which drops only the past 31 days. Aug 1 is more than 31 days before 2026-10-12, so it is
     # placed in 2027 and counts as an upcoming date — accepted, and stated in the module docstring.
     assert validation.upcoming_dates("Sep 20", FETCHED) == set()
@@ -485,7 +485,7 @@ def test_only_the_past_31_days_are_ignored_so_an_older_archive_still_counts() ->
 
 
 def test_json_ld_that_lists_fewer_events_than_the_page_names_is_under_reported() -> None:
-    # Proves (A2.1-E16): three or more upcoming dates in the text with no extracted show on them means the
+    # Proves ([A2.1-E16: validation guards on the JSON-LD route]): three or more upcoming dates in the text with no extracted show on them means the
     # structured data is partial. Six dates named, two with shows, four unmatched -> error.
     text = "Oct 20 Oct 21 Oct 22 Oct 23 Oct 24 Oct 25"
     extraction = page(show(datetime.date(2026, 10, 20)), show(datetime.date(2026, 10, 21)))
@@ -517,7 +517,7 @@ def test_a_json_ld_page_whose_dates_all_have_shows_is_not_under_reported() -> No
 
 
 def test_an_archive_of_recent_past_dates_is_not_counted_as_under_reporting() -> None:
-    # Proves (A3-PR1-20, A3-PR2-2): 7th St Entry's text lists Oct 1-9 against an Oct 10 capture.
+    # Proves ([A3-PR1-20: under-report guard counts past dates], [A3-PR2-2: upcoming-pairs rule filters wrongly]): 7th St Entry's text lists Oct 1-9 against an Oct 10 capture.
     # Dates in the 31 days before the fetch aren't upcoming events, so they can't make a page look
     # under-reported.
     text = "Oct 1 Oct 2 Oct 3 Oct 4 Oct 5"
@@ -526,14 +526,14 @@ def test_an_archive_of_recent_past_dates_is_not_counted_as_under_reporting() -> 
 
 
 def test_an_empty_list_on_a_page_that_names_dates_is_an_error() -> None:
-    # Proves (A3-D10): `page_readable: true, shows: []` is the most dangerous output (A5 would soft-delete
+    # Proves ([A3-D10: unreadable pages are not confirmed empty]): `page_readable: true, shows: []` is the most dangerous output (A5 would soft-delete
     # every stored show), so it isn't a confirmed-empty pass when the visible text names dates.
     result, _ = validate(page(), text="Oct 20 Oct 21 Oct 22 Oct 23 Oct 24")
     assert CheckCode.EMPTY_BUT_DATED in codes(result, Severity.ERROR)
 
 
 def test_dates_that_extracted_shows_already_sit_on_do_not_make_a_page_empty_but_dated() -> None:
-    # Proves (A3-CR1-1): the empty-page guard compares against every extracted show's
+    # Proves ([A3-CR1-1: stale JSON-LD page passes date rule]): the empty-page guard compares against every extracted show's
     # date, excluded ones included — exactly as the under-report guard does. A JSON-LD page whose
     # events are all out of window has all of them excluded; their dates are in the text, but the page
     # isn't "empty with dates it ignored", and the guard must not fire on them (it sent such a page to
@@ -545,11 +545,11 @@ def test_dates_that_extracted_shows_already_sit_on_do_not_make_a_page_empty_but_
 
 
 def test_a_json_ld_page_whose_every_event_is_out_of_window_passes_with_each_exclusion_reported() -> None:
-    # Proves (A3-CR1-1; A3-D13): all events stale -> all excluded with a warning each, no
+    # Proves ([A3-CR1-1: stale JSON-LD page passes date rule]; [A3-D13: out-of-window JSON-LD events excluded with a warning]): all events stale -> all excluded with a warning each, no
     # `empty_but_dated` error, so no route fallback is triggered. Aug 1-3 2026 against a 2026-10-12 fetch
     # are more than 31 days back, so `upcoming_dates` places them in 2027 and they COUNT as dated text:
     # the guard has to subtract the shows' own dates, not rely on "past dates are ignored".
-    # (A3-K3: the window.)
+    # ([A3-K3: date window and next-morning end time]: the window.)
     stale = [show(datetime.date(2026, 8, d), f"Band {d}") for d in (1, 2, 3)]
     result, kept = validate(
         page(*stale), source="structured", text="Band 1 Aug 1 8 pm Band 2 Aug 2 8 pm Band 3 Aug 3 8 pm"
@@ -580,7 +580,7 @@ def test_an_unreadable_page_is_not_also_reported_as_empty_but_dated() -> None:
 
 
 def test_confidence_is_the_minimum_over_the_kept_shows_a_model_judged() -> None:
-    # Proves (A3-D9): the minimum, not the mean — one doubtful show is the thing to look at. An excluded
+    # Proves ([A3-D9: confidence signal]): the minimum, not the mean — one doubtful show is the thing to look at. An excluded
     # show's confidence is ignored (it isn't in the record being judged).
     extraction = page(
         show(datetime.date(2026, 10, 20), confidence=0.95),
@@ -600,14 +600,14 @@ def test_confidence_is_the_minimum_over_the_kept_shows_a_model_judged() -> None:
 
 
 def test_json_ld_confidence_is_none_because_its_one_point_zero_is_a_placeholder() -> None:
-    # Proves (A3-D9, A2.1-PR1-15): the JSON-LD route stamps `confidence=1.0` on every show,
+    # Proves ([A3-D9: confidence signal], [A2.1-PR1-15: pass could read as 95 percent extraction]): the JSON-LD route stamps `confidence=1.0` on every show,
     # claiming a certainty about acts the splitter doesn't have. It must not read as evidence.
     result, _ = validate(page(show(confidence=1.0)), source="structured")
     assert result.confidence is None
 
 
 def test_shows_the_status_merge_added_are_left_out_of_the_confidence() -> None:
-    # Proves (A3-PR2-11): the merge adds shows with a placeholder confidence of 1.0 that no model
+    # Proves ([A3-PR2-11: status merge splitter loose ends]): the merge adds shows with a placeholder confidence of 1.0 that no model
     # judged; they are listed in notes["added_indices"] and must not raise the minimum.
     extraction = page(
         show(datetime.date(2026, 10, 20), confidence=0.6), show(datetime.date(2026, 10, 21), confidence=1.0)
@@ -624,7 +624,7 @@ def test_shows_the_status_merge_added_are_left_out_of_the_confidence() -> None:
 
 
 def test_ambiguous_and_possible_merge_are_warnings_only() -> None:
-    # Proves (A3-D3): `is_ambiguous` means "a human may want to look" and never fails a page; acts with
+    # Proves ([A3-D3: is_ambiguous is a warning, never a route]): `is_ambiguous` means "a human may want to look" and never fails a page; acts with
     # different start times are flagged as a possible merge (A5 reads it) but are legitimately one
     # show when it has one ticket link.
     merged = ShowExtraction.model_validate(
@@ -666,10 +666,10 @@ SHIFTED_TEXT = "Oct 20 Oct 21 Oct 22 Oct 23 Oct 24 Oct 25"  # the page's visible
 
 
 def test_visible_dates_that_embedded_events_overrule_do_not_make_the_page_under_reported() -> None:
-    # Proves (C6.1-D10): on Hook & Ladder the visible dates are the wrong ones, so four unmatched
+    # Proves ([C6.1-D10: under-report check not run for embedded]): on Hook & Ladder the visible dates are the wrong ones, so four unmatched
     # dates are expected, not a sign of a partial list. Without the skip the check fails the attempt
     # and the policy falls back to the model route, which reads the wrong dates again
-    # (C6.1-PR1-1). The count is kept on the result instead of being thrown away.
+    # ([C6.1-PR1-1: under-report check fires on real page]). The count is kept on the result instead of being thrown away.
     extraction = page(show(datetime.date(2026, 10, 20)), show(datetime.date(2026, 10, 21)))
     result, _ = validate(
         extraction,
@@ -682,8 +682,8 @@ def test_visible_dates_that_embedded_events_overrule_do_not_make_the_page_under_
 
 
 def test_the_under_reported_check_still_guards_json_ld() -> None:
-    # Proves (C6.1-D10): the skip is for the embedded source only; the same page read from JSON-LD
-    # still fails the check, as in A2.1-E16.
+    # Proves ([C6.1-D10: under-report check not run for embedded]): the skip is for the embedded source only; the same page read from JSON-LD
+    # still fails the check, as in [A2.1-E16: validation guards on the JSON-LD route].
     extraction = page(show(datetime.date(2026, 10, 20)), show(datetime.date(2026, 10, 21)))
     result, _ = validate(
         extraction,
@@ -696,7 +696,7 @@ def test_the_under_reported_check_still_guards_json_ld() -> None:
 
 
 def test_a_show_whose_date_differs_from_its_slugs_date_is_a_warning() -> None:
-    # Proves (C6.1-D6): the venue's URL names the local date; a show dated otherwise means the feed
+    # Proves ([C6.1-D6: slug cross-check is a warning]): the venue's URL names the local date; a show dated otherwise means the feed
     # contradicts itself. A warning on that show only (it reports, it does not repair or drop). The
     # slugs are in show order, as `notes["slugs"]` is written.
     extraction = page(show(datetime.date(2026, 11, 6)), show(datetime.date(2026, 11, 8)))
@@ -711,7 +711,7 @@ def test_a_show_whose_date_differs_from_its_slugs_date_is_a_warning() -> None:
 
 
 def test_a_slug_that_agrees_or_names_no_date_raises_nothing() -> None:
-    # Proves (C6.1-D6): agreement is silent, and so is a slug with no date or a missing slug (None),
+    # Proves ([C6.1-D6: slug cross-check is a warning]): agreement is silent, and so is a slug with no date or a missing slug (None),
     # so the check cannot invent a finding where it has no evidence.
     extraction = page(
         show(datetime.date(2026, 11, 6)), show(datetime.date(2026, 11, 7)), show(datetime.date(2026, 11, 8))

@@ -267,7 +267,7 @@ def fields_file() -> dict[str, Any]:
 
 
 def test_the_fields_table_applies_the_standard_to_every_field() -> None:
-    # Proves: field-level accuracy, the last "done when" item of C5, is printed and judged by Ari's standard (A2.1-D1): other fields
+    # Proves: field-level accuracy, the last "done when" item of C5, is printed and judged by Ari's standard ([A2.1-D1: accuracy standard and how it is scored]): other fields
     # may be missing at most 10% of the values the page states, and a wrong value is never allowed. Expected, worked from the
     # hand-built tallies: time 2 of 80 missing = 2.5% (ok); end_time 5 of 25 = 20% (over the limit); admission_day has one wrong
     # value (WRONG, whatever the missing rate); image_url states nothing to be missing, 40 correct (ok).
@@ -293,7 +293,7 @@ _ = (D, LabelledShow, PageLabel, FINDING)
 
 
 # ---------------------------------------------------------------------------
-# Code review round 2 (C5-CR2-6): the console views of an aggregate
+# Code review round 2 ([C5-CR2-6: console formatting in two places]): the console views of an aggregate
 # ---------------------------------------------------------------------------
 
 
@@ -324,7 +324,7 @@ def test_the_closing_summary_has_a_line_per_column_and_the_retry_loop() -> None:
 
 
 def test_the_missing_value_limit_is_the_standards_not_a_second_copy() -> None:
-    # Proves: C5-CR2-7. The report's "over 10% missing" verdict follows `scoring.MISSING_TOLERANCE`, so changing the standard
+    # Proves: [C5-CR2-7: duplicated constants encode one decision]. The report's "over 10% missing" verdict follows `scoring.MISSING_TOLERANCE`, so changing the standard
     # moves the gate and the report together.
     from agent_worker.model_eval import scoring
 
@@ -357,7 +357,7 @@ def test_a_file_without_per_attempt_confidences_says_to_rescore_it() -> None:
 
 
 def test_a_forced_run_says_so_in_the_header() -> None:
-    # Proves (C7-D3): a forced run's threshold (above 1) is not one anybody would ship, so the header says "forced retries" beside it.
+    # Proves ([C7-D3: how to force a retry]): a forced run's threshold (above 1) is not one anybody would ship, so the header says "forced retries" beside it.
     from agent_worker.model_eval.saved_run_reports.policy_questions import (
         FORCED_THRESHOLD,
     )
@@ -425,7 +425,7 @@ def test_a_c7_file_gets_the_three_policy_sections() -> None:
     assert "C7-R3 tier 2" in text and "C7-R4" in text
     assert (
         "- structured-route pages (no confidence" in text and "0.8: 0/0/0/1" in text
-    )  # info.html is structured (C7-CR1-4)
+    )  # info.html is structured ([C7-CR1-4: sweep pools structured-route pages])
 
 
 def test_the_pooled_policy_report_names_each_label() -> None:
