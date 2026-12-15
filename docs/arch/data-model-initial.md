@@ -396,7 +396,7 @@ How a show flagged on every night's run is filed only once is open for the miles
 
 ### Beta9 additions (planned, not built; December 12, 2026)
 
-Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Three additions.
+Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Four additions.
 
 **`show_suggestion`** holds a visitor's correction until it is validated. It has typed header columns and one JSONB of the changed fields, not a copy of the `show` table: every field added to `show` would otherwise need a migration here too, a null could not tell "unchanged" from "cleared", and a suggestion is short-lived (the `show` table and `audit_log` hold the truth afterwards).
 
@@ -404,7 +404,7 @@ Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections
 |---|---|---|---|
 | `id` | Integer | PK | |
 | `show_id` | Integer, FK → `show.id` | No | |
-| `status` | Enum (`pending`, `confirmed`, `rejected`, `unsettled`, `stale`) | No, default `pending` | `unsettled` is the page neither confirming nor contradicting; `stale` is the show having changed since `base_values` was taken. |
+| `status` | Enum (`pending`, `confirmed`, `applied_unverified`, `rejected`, `unsettled`, `stale`) | No, default `pending` | `applied_unverified` is the page neither confirming nor contradicting, on fields trusted without a check (start, end and door time, room, pricing); `unsettled` is the same on any other field, so it is not applied and waits for a person; `stale` is the show having changed since `base_values` was taken. |
 | `changes` | JSONB | No | Only the changed fields, `{field: new value}`, and the lineup as a list. Its shape is checked on write by the same Pydantic model that validates an extracted show; a field present with a null means "cleared". |
 | `base_values` | JSONB | No | The same fields as they were when the suggestion was made, to show a diff and to detect `stale`. |
 | `run_id` | Integer, FK → `agent_run.id` | Yes | The validation run. |
@@ -420,6 +420,8 @@ Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections
 | `status` | Enum (`proposed`, `approved`, `disabled`) | No, default `proposed` | The extractor uses only `approved` hints. `disabled` keeps the row. |
 | `source_suggestion_id` | Integer, FK → `show_suggestion.id` | No | Where the hint came from. |
 | `created_at` | Timestamptz | No | |
+
+**`show.extracted_values`** (JSONB, nullable) holds the value the extractor last returned for each tracked field, never shown to a visitor. Reconcile compares each night's listing with it instead of with the stored value, so a visitor's correction (a stored value that differs from this column) stays until the page changes what the extractor reads (`beta-build-plan.md` `Beta-D7`). A null means "treat extracted as equal to stored", so existing shows need no backfill. It is additive: the previous code ignores it.
 
 **`artist.status`** (`active`, `assumed_invalid`; default `active`) is a new column. An artist replaced by a confirmed correction, whose only show that was, is marked `assumed_invalid` and hidden; it is never deleted. An artist a person has filled in is never marked. A separate rule hides any artist with no valid show in the metro ([Req-ART-11: an artist is listed only with an existing show in the metro]); the stub state ([Req-ART-7: unenriched artist stubs and merging duplicates]) could share this column.
 
