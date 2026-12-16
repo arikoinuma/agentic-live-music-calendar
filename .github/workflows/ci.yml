@@ -24,33 +24,9 @@ jobs:
     # `calendar_test` themselves, so the service only has to accept
     # connections. `ports` is required because this job runs on the runner
     # host, not inside a container.
-    services:
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      # A4: the one real-MongoDB test (agent_worker/tests/test_staging_mongo.py) runs here. It skips
-      # where no server answers, but fails under CI, so a missing service can't pass silently.
-      mongo:
-        # Pinned to 7.0 to match docker-compose.yml: MongoDB 8.x won't start on Linux kernel 6.19+ (see docs/dev/notes.md).
-        image: mongo:7.0
-        ports:
-          - 27017:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1}).ok'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
       # DATABASE_URL only has to make Settings() resolve at import time; the
       # tests never write to it. They use calendar_test, via the variable
       # below. Live model extraction still isn't exercised here.
@@ -59,6 +35,25 @@ jobs:
       MODEL_NAME: ci-placeholder
       MONGODB_TEST_URI: mongodb://localhost:27017
     steps:
+      # Service containers start before any step, so a login step cannot authenticate their pulls. They are started
+      # here, after the login, with the same images, ports and health checks as the `services:` they replace.
+      # Logs in to Docker Hub so these pulls use our account, not the runner's shared anonymous limit (the 429 and 401
+      # errors of 16 Dec 2026). Skipped when the secret is absent, as on Dependabot's PRs, which receive no secrets.
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Start Postgres and MongoDB
+        run: |
+          wait_for() { for i in $(seq 1 30); do "$@" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timed out: $*"; return 1; }
+          docker run -d --name ci-postgres -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ci postgres:18
+          docker run -d --name ci-mongo -p 27017:27017 mongo:7.0
+          wait_for docker exec ci-postgres pg_isready -U postgres
+          wait_for docker exec ci-mongo mongosh --quiet --eval 'db.runCommand({ping:1}).ok'
+
       - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
@@ -155,23 +150,26 @@ jobs:
     # service and loads the sample world into it, then starts the real FastAPI app on a frozen clock, a
     # pass-through proxy and `next start` on a production build. A separate job from `js` so a JS-only
     # change still gets fast feedback, and so Python and a browser are installed only here.
-    services:
-      # The same image and credentials as the python job. The harness drops and creates the database
-      # itself, so the service only has to accept connections.
-      postgres:
-        image: postgres:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
+      # Started here, not as a `services:` entry, so the login below covers the pull (see the python job).
+      # Logs in to Docker Hub so these pulls use our account, not the runner's shared anonymous limit (the 429 and 401
+      # errors of 16 Dec 2026). Skipped when the secret is absent, as on Dependabot's PRs, which receive no secrets.
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Start Postgres
+        run: |
+          wait_for() { for i in $(seq 1 30); do "$@" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timed out: $*"; return 1; }
+          docker run -d --name ci-postgres -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ci postgres:18
+          wait_for docker exec ci-postgres pg_isready -U postgres
+
       - uses: actions/checkout@v7
 
       - uses: astral-sh/setup-uv@v7
@@ -234,8 +232,20 @@ jobs:
     name: Worker image (docker build and run)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v7
+
+      # Logs in to Docker Hub so these pulls use our account, not the runner's shared anonymous limit (the 429 and 401
+      # errors of 16 Dec 2026). Skipped when the secret is absent, as on Dependabot's PRs, which receive no secrets.
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
 
       - name: Build the image
         run: docker build -f apps/api/Dockerfile.worker -t worker-image apps/api
