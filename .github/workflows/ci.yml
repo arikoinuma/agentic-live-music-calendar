@@ -47,6 +47,8 @@ jobs:
           password: ${{ env.DOCKERHUB_TOKEN }}
 
       - name: Start Postgres and MongoDB
+        # The job's default directory (apps/api) is checked out only by the step below, so this step runs at the repo root.
+        working-directory: ${{ github.workspace }}
         run: |
           wait_for() { for i in $(seq 1 30); do "$@" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timed out: $*"; return 1; }
           docker run -d --name ci-postgres -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ci postgres:18
