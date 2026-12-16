@@ -271,9 +271,9 @@ class _DriverError(Exception):
 def connection_error() -> openai.APIConnectionError:
     """A real `openai` connection error, as the pipeline sees when the model server is unreachable.
 
-    openai 2.x takes an `httpx.Request` and 3.x an `httpx2.Request`. The error only stores the request and the
-    tests never read it, so it is passed as `Any` and one helper builds it for both versions, instead of every
-    test choosing a library that the lockfile and a plain upgrade disagree on.
+    openai 2.x types the request as an `httpx.Request` and 3.x as an `httpx2.Request`. This helper passes an
+    `httpx.Request` to both, because the error only stores the request and no test reads it. The mismatch is
+    harmless for that reason. A test that ever reads `.request` must build an `httpx2.Request` instead.
     """
     request: Any = httpx.Request("POST", "http://localhost:11434/v1")
     return openai.APIConnectionError(request=request)

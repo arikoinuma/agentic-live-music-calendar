@@ -1,0 +1,3838 @@
+{
+  "label": "hosted26-openai3-baseline",
+  "started_at": "2026-12-16T19:39:43+00:00",
+  "set": "all",
+  "scenario": null,
+  "labels_sha": "9a4968e4512af29003f6b748e6e8ff4993a87f92f62b815792e30b5c179a2f15",
+  "held_out_scored": false,
+  "harness_commit": "b370414113e2b2fe97d04bc5e5e5339d618f2640",
+  "config": {
+    "route": "auto",
+    "keep_line_breaks": true,
+    "include_new_rules": true,
+    "status_field": false,
+    "year_rule": true,
+    "act_conventions": true,
+    "acts_split_description": false,
+    "status_pass": true,
+    "title_split": true,
+    "keep_image_urls": false,
+    "retry_hint": "",
+    "splitter_hint": "",
+    "chunk_chars": 0
+  },
+  "request_options": {
+    "model": "google/gemma-4-26B-A4B-it",
+    "temperature": 0.0,
+    "max_tokens": 16000,
+    "max_retries": 1,
+    "num_ctx": 32768,
+    "provider": "openai_compatible"
+  },
+  "policy": {
+    "confidence_threshold": 0.8,
+    "max_attempts": 2,
+    "escalation_model": null
+  },
+  "provenance": {
+    "google/gemma-4-26B-A4B-it": {
+      "provider": "openai_compatible",
+      "base_url_host": "api.deepinfra.com",
+      "model": "google/gemma-4-26B-A4B-it"
+    }
+  },
+  "aggregate": {
+    "runs": 10,
+    "columns": {
+      "raw": {
+        "labelled": 120,
+        "returned": 120,
+        "dropped_empty": 2,
+        "missed": 0,
+        "acts_wrong": 6,
+        "fabricated": 0,
+        "leaks": 0,
+        "found": 114,
+        "rates": {
+          "found": 114,
+          "labelled": 120,
+          "returned": 120,
+          "recall": 0.95,
+          "precision": 0.95,
+          "precision_lenient": 0.95
+        },
+        "fields": {
+          "time": {
+            "stated": 48,
+            "correct": 48,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "end_time": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "admission_advance": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "admission_day": {
+            "stated": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": null
+          },
+          "status": {
+            "stated": 120,
+            "correct": 120,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 43,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": null
+          }
+        }
+      },
+      "validated": {
+        "labelled": 120,
+        "returned": 120,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 6,
+        "fabricated": 0,
+        "leaks": 0,
+        "found": 114,
+        "rates": {
+          "found": 114,
+          "labelled": 120,
+          "returned": 120,
+          "recall": 0.95,
+          "precision": 0.95,
+          "precision_lenient": 0.95
+        },
+        "fields": {
+          "time": {
+            "stated": 48,
+            "correct": 48,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "end_time": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "admission_advance": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "admission_day": {
+            "stated": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": null
+          },
+          "status": {
+            "stated": 120,
+            "correct": 120,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 43,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": null
+          }
+        }
+      },
+      "committed": {
+        "labelled": 117,
+        "returned": 117,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 6,
+        "fabricated": 0,
+        "leaks": 0,
+        "found": 111,
+        "rates": {
+          "found": 111,
+          "labelled": 117,
+          "returned": 117,
+          "recall": 0.9487179487179487,
+          "precision": 0.9487179487179487,
+          "precision_lenient": 0.9487179487179487
+        },
+        "fields": {
+          "time": {
+            "stated": 48,
+            "correct": 48,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "end_time": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "admission_advance": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "admission_day": {
+            "stated": 2,
+            "correct": 2,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": null
+          },
+          "status": {
+            "stated": 117,
+            "correct": 117,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": 0.0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 43,
+            "missing": 0,
+            "wrong": 0,
+            "missing_rate": null
+          }
+        }
+      }
+    },
+    "gate": {
+      "raw": {
+        "passed": true,
+        "failures": [],
+        "pages": 5
+      },
+      "validated": {
+        "passed": true,
+        "failures": [],
+        "pages": 5
+      },
+      "committed": {
+        "passed": true,
+        "failures": [],
+        "pages": 5
+      }
+    },
+    "retry": {
+      "runs": 10,
+      "retried": 0,
+      "retry_rate": 0.0,
+      "mean_attempts": 1.0,
+      "escalated": 0,
+      "recovered": 0,
+      "attempts_by_tier": {
+        "initial": 10
+      },
+      "reasons": {},
+      "errors_first_attempt": 0,
+      "errors_final_attempt": 0
+    },
+    "validation": {
+      "total": 6,
+      "caught": 0,
+      "flagged": 0,
+      "silent": 6,
+      "recall": 0.0,
+      "by_kind": {
+        "acts_wrong": {
+          "caught": 0,
+          "flagged": 0,
+          "silent": 6
+        }
+      },
+      "findings_fired": {
+        "excluded_no_acts": 2
+      },
+      "stopped": 0,
+      "findings_disagree": 0,
+      "confidence_disagree": 0,
+      "route_mismatches": 0
+    },
+    "per_fixture": {
+      "Archives_ Events - The White Squirrel Bar.html": {
+        "runs": 1,
+        "seconds": [
+          4.3
+        ],
+        "runs_identical": null
+      },
+      "Events — Zhora Darling.html": {
+        "runs": 1,
+        "seconds": [
+          12.9
+        ],
+        "runs_identical": null
+      },
+      "Terminal Bar – The Terminal Bar.html": {
+        "runs": 1,
+        "seconds": [
+          8.7
+        ],
+        "runs_identical": null
+      },
+      "mortimers-2026-10-10.html": {
+        "runs": 1,
+        "seconds": [
+          9.2
+        ],
+        "runs_identical": null
+      },
+      "seventh_st_entry-2026-10-10.html": {
+        "runs": 1,
+        "seconds": [
+          49.2
+        ],
+        "runs_identical": null
+      },
+      "terminal-2026-10-10.html": {
+        "runs": 1,
+        "seconds": [
+          15.8
+        ],
+        "runs_identical": null
+      },
+      "terminal_bar_show_1.png": {
+        "runs": 1,
+        "seconds": [
+          1.9
+        ],
+        "runs_identical": null
+      },
+      "terminal_bar_show_2.webp": {
+        "runs": 1,
+        "seconds": [
+          3.2
+        ],
+        "runs_identical": null
+      },
+      "turf_club-2026-11-04.html": {
+        "runs": 1,
+        "seconds": [
+          27.6
+        ],
+        "runs_identical": null
+      },
+      "white_squirrel-2026-10-10.html": {
+        "runs": 1,
+        "seconds": [
+          6.8
+        ],
+        "runs_identical": null
+      }
+    },
+    "cost": {
+      "mean_seconds": 14.0,
+      "mean_seconds_by_route": {
+        "structured": 8.0,
+        "model": 22.1,
+        "image": 2.5
+      }
+    }
+  },
+  "request": {
+    "instruction_sha": "1c13629a64",
+    "response_schema_chars": 3560,
+    "response_schema_sha": "078ed17a52"
+  },
+  "runs": [
+    {
+      "fixture": "Archives_ Events - The White Squirrel Bar.html",
+      "venue_id": 1,
+      "run_id": 1,
+      "seconds": 4.3,
+      "source": "structured",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 12,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 12,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "Archives_ Events - The White Squirrel Bar.html",
+        "route": "model",
+        "labelled": 12,
+        "returned": 12,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "Archives_ Events - The White Squirrel Bar.html",
+        "route": "model",
+        "labelled": 12,
+        "returned": 12,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "Archives_ Events - The White Squirrel Bar.html",
+        "route": "model",
+        "labelled": 12,
+        "returned": 12,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 12,
+            "correct": 12,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "structured",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "Archives_ Events - The White Squirrel Bar.html",
+            "route": "model",
+            "labelled": 12,
+            "returned": 12,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 1,
+            "fields": {
+              "time": {
+                "stated": 12,
+                "correct": 12,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 12,
+                "correct": 12,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 12,
+                "correct": 12,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 10,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": null,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": null,
+          "seconds": 4.06,
+          "tokens": {
+            "prompt": 1344,
+            "completion": 451
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "Events — Zhora Darling.html",
+      "venue_id": 2,
+      "run_id": 1,
+      "seconds": 12.9,
+      "source": "structured",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 23,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 23,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "Events — Zhora Darling.html",
+        "route": "model",
+        "labelled": 23,
+        "returned": 23,
+        "dropped_empty": 1,
+        "missed": 0,
+        "acts_wrong": 2,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 1,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-29: ['The Return of MC Pirate Pants'] vs ['MC Pirate Pants']",
+          "acts wrong 2026-09-19: ['Syncline & Scorched Waves', 'Toadstool'] vs ['Syncline', 'Scorched Waves', 'Toadstool']"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-29",
+            "index": 9,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-09-19",
+            "index": 18,
+            "field": null
+          }
+        ]
+      },
+      "validated_score": {
+        "fixture": "Events — Zhora Darling.html",
+        "route": "model",
+        "labelled": 23,
+        "returned": 23,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 2,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 1,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-29: ['The Return of MC Pirate Pants'] vs ['MC Pirate Pants']",
+          "acts wrong 2026-09-19: ['Syncline & Scorched Waves', 'Toadstool'] vs ['Syncline', 'Scorched Waves', 'Toadstool']"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-29",
+            "index": 8,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-09-19",
+            "index": 17,
+            "field": null
+          }
+        ]
+      },
+      "committed_score": {
+        "fixture": "Events — Zhora Darling.html",
+        "route": "model",
+        "labelled": 23,
+        "returned": 23,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 2,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 1,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 23,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 23,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-29: ['The Return of MC Pirate Pants'] vs ['MC Pirate Pants']",
+          "acts wrong 2026-09-19: ['Syncline & Scorched Waves', 'Toadstool'] vs ['Syncline', 'Scorched Waves', 'Toadstool']"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-29",
+            "index": 8,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-09-19",
+            "index": 17,
+            "field": null
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "structured",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "Events — Zhora Darling.html",
+            "route": "model",
+            "labelled": 23,
+            "returned": 23,
+            "dropped_empty": 1,
+            "missed": 0,
+            "acts_wrong": 2,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 1,
+            "order_differs": 0,
+            "fields": {
+              "time": {
+                "stated": 23,
+                "correct": 23,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 23,
+                "correct": 23,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 23,
+                "correct": 23,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 23,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [
+              "acts wrong 2026-08-29: ['The Return of MC Pirate Pants'] vs ['MC Pirate Pants']",
+              "acts wrong 2026-09-19: ['Syncline & Scorched Waves', 'Toadstool'] vs ['Syncline', 'Scorched Waves', 'Toadstool']"
+            ],
+            "items": [
+              {
+                "kind": "acts_wrong",
+                "date": "2026-08-29",
+                "index": 9,
+                "field": null
+              },
+              {
+                "kind": "acts_wrong",
+                "date": "2026-09-19",
+                "index": 18,
+                "field": null
+              }
+            ]
+          },
+          "errors": [],
+          "warnings": [
+            {
+              "code": "excluded_no_acts",
+              "severity": "warning",
+              "message": "show 8 '4th Annual SummerSlam of Tribute Bands' names no act and was left out; it may be a real show the act splitter missed",
+              "show_index": 8
+            }
+          ],
+          "recorded_errors": [],
+          "confidence": null,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23
+          ],
+          "excluded_indices": [
+            8
+          ],
+          "recorded_confidence": null,
+          "seconds": 12.51,
+          "tokens": {
+            "prompt": 1605,
+            "completion": 1062
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "Terminal Bar – The Terminal Bar.html",
+      "venue_id": 3,
+      "run_id": 1,
+      "seconds": 8.7,
+      "source": "model",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 8,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 8,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "Terminal Bar – The Terminal Bar.html",
+        "route": "model",
+        "labelled": 8,
+        "returned": 8,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 3,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 3,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 8,
+            "correct": 8,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-14: ['Sigtones', 'Muffleur Dirty 930'] vs ['Sigtones', 'Muffleur', 'Dirty 930']",
+          "acts wrong 2026-08-28: ['Man Down Justin Payne', 'Larrkins'] vs ['Man Down', 'Justin Payne', 'Larrkins']",
+          "acts wrong 2026-08-29: ['Fighting the Urge Scarlett Tangerines'] vs ['Fighting the Urge', 'Scarlett Tangerines']"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-14",
+            "index": 2,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-28",
+            "index": 6,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-29",
+            "index": 7,
+            "field": null
+          }
+        ]
+      },
+      "validated_score": {
+        "fixture": "Terminal Bar – The Terminal Bar.html",
+        "route": "model",
+        "labelled": 8,
+        "returned": 8,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 3,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 3,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 8,
+            "correct": 8,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-14: ['Sigtones', 'Muffleur Dirty 930'] vs ['Sigtones', 'Muffleur', 'Dirty 930']",
+          "acts wrong 2026-08-28: ['Man Down Justin Payne', 'Larrkins'] vs ['Man Down', 'Justin Payne', 'Larrkins']",
+          "acts wrong 2026-08-29: ['Fighting the Urge Scarlett Tangerines'] vs ['Fighting the Urge', 'Scarlett Tangerines']"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-14",
+            "index": 2,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-28",
+            "index": 6,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-29",
+            "index": 7,
+            "field": null
+          }
+        ]
+      },
+      "committed_score": {
+        "fixture": "Terminal Bar – The Terminal Bar.html",
+        "route": "model",
+        "labelled": 8,
+        "returned": 8,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 3,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 3,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 8,
+            "correct": 8,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-14: ['Sigtones', 'Muffleur Dirty 930'] vs ['Sigtones', 'Muffleur', 'Dirty 930']",
+          "acts wrong 2026-08-28: ['Man Down Justin Payne', 'Larrkins'] vs ['Man Down', 'Justin Payne', 'Larrkins']",
+          "acts wrong 2026-08-29: ['Fighting the Urge Scarlett Tangerines'] vs ['Fighting the Urge', 'Scarlett Tangerines']"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-14",
+            "index": 2,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-28",
+            "index": 6,
+            "field": null
+          },
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-29",
+            "index": 7,
+            "field": null
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "model",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "Terminal Bar – The Terminal Bar.html",
+            "route": "model",
+            "labelled": 8,
+            "returned": 8,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 3,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 3,
+            "order_differs": 0,
+            "fields": {
+              "time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 8,
+                "correct": 8,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [
+              "acts wrong 2026-08-14: ['Sigtones', 'Muffleur Dirty 930'] vs ['Sigtones', 'Muffleur', 'Dirty 930']",
+              "acts wrong 2026-08-28: ['Man Down Justin Payne', 'Larrkins'] vs ['Man Down', 'Justin Payne', 'Larrkins']",
+              "acts wrong 2026-08-29: ['Fighting the Urge Scarlett Tangerines'] vs ['Fighting the Urge', 'Scarlett Tangerines']"
+            ],
+            "items": [
+              {
+                "kind": "acts_wrong",
+                "date": "2026-08-14",
+                "index": 2,
+                "field": null
+              },
+              {
+                "kind": "acts_wrong",
+                "date": "2026-08-28",
+                "index": 6,
+                "field": null
+              },
+              {
+                "kind": "acts_wrong",
+                "date": "2026-08-29",
+                "index": 7,
+                "field": null
+              }
+            ]
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 1.0,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 1.0,
+          "seconds": 8.53,
+          "tokens": {
+            "prompt": 3310,
+            "completion": 947
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "mortimers-2026-10-10.html",
+      "venue_id": 4,
+      "run_id": 1,
+      "seconds": 9.2,
+      "source": "model",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 7,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 7,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "mortimers-2026-10-10.html",
+        "route": "model",
+        "labelled": 7,
+        "returned": 7,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 7,
+            "correct": 7,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "mortimers-2026-10-10.html",
+        "route": "model",
+        "labelled": 7,
+        "returned": 7,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 7,
+            "correct": 7,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "mortimers-2026-10-10.html",
+        "route": "model",
+        "labelled": 7,
+        "returned": 7,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 7,
+            "correct": 7,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "model",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "mortimers-2026-10-10.html",
+            "route": "model",
+            "labelled": 7,
+            "returned": 7,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 1,
+            "fields": {
+              "time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 7,
+                "correct": 7,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 0.9,
+          "show_confidences": [
+            0.9,
+            0.9,
+            0.9,
+            0.9,
+            0.9,
+            0.9,
+            0.9
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 0.9,
+          "seconds": 9.07,
+          "tokens": {
+            "prompt": 3529,
+            "completion": 974
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "seventh_st_entry-2026-10-10.html",
+      "venue_id": 5,
+      "run_id": 1,
+      "seconds": 49.2,
+      "source": "model",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 27,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 3
+      },
+      "commit_written": {
+        "inserted": 27,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "seventh_st_entry-2026-10-10.html",
+        "route": "model",
+        "labelled": 30,
+        "returned": 30,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 30,
+            "correct": 30,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "seventh_st_entry-2026-10-10.html",
+        "route": "model",
+        "labelled": 30,
+        "returned": 30,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 30,
+            "correct": 30,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "seventh_st_entry-2026-10-10.html",
+        "route": "model",
+        "labelled": 27,
+        "returned": 27,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 27,
+            "correct": 27,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "model",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "seventh_st_entry-2026-10-10.html",
+            "route": "model",
+            "labelled": 30,
+            "returned": 30,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 1,
+            "fields": {
+              "time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 30,
+                "correct": 30,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 1.0,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 1.0,
+          "seconds": 48.98,
+          "tokens": {
+            "prompt": 8444,
+            "completion": 4680
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "terminal-2026-10-10.html",
+      "venue_id": 3,
+      "run_id": 1,
+      "seconds": 15.8,
+      "source": "model",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 10,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 10,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "terminal-2026-10-10.html",
+        "route": "model",
+        "labelled": 10,
+        "returned": 10,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 10,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "terminal-2026-10-10.html",
+        "route": "model",
+        "labelled": 10,
+        "returned": 10,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 10,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "terminal-2026-10-10.html",
+        "route": "model",
+        "labelled": 10,
+        "returned": 10,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 10,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "model",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "terminal-2026-10-10.html",
+            "route": "model",
+            "labelled": 10,
+            "returned": 10,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 0,
+            "fields": {
+              "time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 10,
+                "correct": 10,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 1.0,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 1.0,
+          "seconds": 15.58,
+          "tokens": {
+            "prompt": 3403,
+            "completion": 1280
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "terminal_bar_show_1.png",
+      "venue_id": 3,
+      "run_id": 1,
+      "seconds": 1.9,
+      "source": "image",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 1,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 1,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "terminal_bar_show_1.png",
+        "route": "model",
+        "labelled": 1,
+        "returned": 1,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 1,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-07: ['The Envies', 'Mullet', \"Kurt Russell's Muscles\"] vs ['THE ENVIES', 'MÜLLET', \"KURT RUSSELL'S MUSCLES\"]"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-07",
+            "index": 0,
+            "field": null
+          }
+        ]
+      },
+      "validated_score": {
+        "fixture": "terminal_bar_show_1.png",
+        "route": "model",
+        "labelled": 1,
+        "returned": 1,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 1,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-07: ['The Envies', 'Mullet', \"Kurt Russell's Muscles\"] vs ['THE ENVIES', 'MÜLLET', \"KURT RUSSELL'S MUSCLES\"]"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-07",
+            "index": 0,
+            "field": null
+          }
+        ]
+      },
+      "committed_score": {
+        "fixture": "terminal_bar_show_1.png",
+        "route": "model",
+        "labelled": 1,
+        "returned": 1,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 1,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [
+          "acts wrong 2026-08-07: ['The Envies', 'Mullet', \"Kurt Russell's Muscles\"] vs ['THE ENVIES', 'MÜLLET', \"KURT RUSSELL'S MUSCLES\"]"
+        ],
+        "items": [
+          {
+            "kind": "acts_wrong",
+            "date": "2026-08-07",
+            "index": 0,
+            "field": null
+          }
+        ]
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "image",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "terminal_bar_show_1.png",
+            "route": "model",
+            "labelled": 1,
+            "returned": 1,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 1,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 0,
+            "fields": {
+              "time": {
+                "stated": 1,
+                "correct": 1,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 1,
+                "correct": 1,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 1,
+                "correct": 1,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [
+              "acts wrong 2026-08-07: ['The Envies', 'Mullet', \"Kurt Russell's Muscles\"] vs ['THE ENVIES', 'MÜLLET', \"KURT RUSSELL'S MUSCLES\"]"
+            ],
+            "items": [
+              {
+                "kind": "acts_wrong",
+                "date": "2026-08-07",
+                "index": 0,
+                "field": null
+              }
+            ]
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 0.9,
+          "show_confidences": [
+            0.9
+          ],
+          "judged_indices": [
+            0
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 0.9,
+          "seconds": 1.82,
+          "tokens": {
+            "prompt": 2984,
+            "completion": 172
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "terminal_bar_show_2.webp",
+      "venue_id": 3,
+      "run_id": 1,
+      "seconds": 3.2,
+      "source": "image",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 1,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 1,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "terminal_bar_show_2.webp",
+        "route": "model",
+        "labelled": 1,
+        "returned": 1,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "terminal_bar_show_2.webp",
+        "route": "model",
+        "labelled": 1,
+        "returned": 1,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "terminal_bar_show_2.webp",
+        "route": "model",
+        "labelled": 1,
+        "returned": 1,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 1,
+            "correct": 1,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "image",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "terminal_bar_show_2.webp",
+            "route": "model",
+            "labelled": 1,
+            "returned": 1,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 0,
+            "fields": {
+              "time": {
+                "stated": 1,
+                "correct": 1,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 1,
+                "correct": 1,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 1,
+                "correct": 1,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 0.9,
+          "show_confidences": [
+            0.9
+          ],
+          "judged_indices": [
+            0
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 0.9,
+          "seconds": 3.08,
+          "tokens": {
+            "prompt": 2985,
+            "completion": 173
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "turf_club-2026-11-04.html",
+      "venue_id": 6,
+      "run_id": 1,
+      "seconds": 27.6,
+      "source": "model",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 17,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 17,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "turf_club-2026-11-04.html",
+        "route": "model",
+        "labelled": 17,
+        "returned": 17,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 17,
+            "correct": 17,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "turf_club-2026-11-04.html",
+        "route": "model",
+        "labelled": 17,
+        "returned": 17,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 17,
+            "correct": 17,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "turf_club-2026-11-04.html",
+        "route": "model",
+        "labelled": 17,
+        "returned": 17,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 1,
+        "fields": {
+          "time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 17,
+            "correct": 17,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "model",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "turf_club-2026-11-04.html",
+            "route": "model",
+            "labelled": 17,
+            "returned": 17,
+            "dropped_empty": 0,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 1,
+            "fields": {
+              "time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 17,
+                "correct": 17,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [],
+          "recorded_errors": [],
+          "confidence": 1.0,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16
+          ],
+          "excluded_indices": [],
+          "recorded_confidence": 1.0,
+          "seconds": 27.38,
+          "tokens": {
+            "prompt": 5535,
+            "completion": 3490
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    },
+    {
+      "fixture": "white_squirrel-2026-10-10.html",
+      "venue_id": 1,
+      "run_id": 1,
+      "seconds": 6.8,
+      "source": "structured",
+      "attempt_count": 1,
+      "retried": false,
+      "recovered": false,
+      "escalated": false,
+      "escalation_reason": null,
+      "final_verdict": "passed",
+      "policy": {
+        "confidence_threshold": 0.8,
+        "max_attempts": 2,
+        "escalation_model": null
+      },
+      "reconcile_counts": {
+        "insert": 11,
+        "update": 0,
+        "no_op": 0,
+        "remove": 0,
+        "skip": 0
+      },
+      "commit_written": {
+        "inserted": 11,
+        "updated": 0,
+        "removed": 0
+      },
+      "raw_score": {
+        "fixture": "white_squirrel-2026-10-10.html",
+        "route": "model",
+        "labelled": 11,
+        "returned": 11,
+        "dropped_empty": 1,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "validated_score": {
+        "fixture": "white_squirrel-2026-10-10.html",
+        "route": "model",
+        "labelled": 11,
+        "returned": 11,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "committed_score": {
+        "fixture": "white_squirrel-2026-10-10.html",
+        "route": "model",
+        "labelled": 11,
+        "returned": 11,
+        "dropped_empty": 0,
+        "missed": 0,
+        "acts_wrong": 0,
+        "fabricated": 0,
+        "leaks": 0,
+        "unsplit": 0,
+        "order_differs": 0,
+        "fields": {
+          "time": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "end_time": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_advance": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "admission_day": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "free_admission": {
+            "stated": 0,
+            "correct": 0,
+            "missing": 0,
+            "wrong": 0
+          },
+          "status": {
+            "stated": 11,
+            "correct": 11,
+            "missing": 0,
+            "wrong": 0
+          },
+          "image_url": {
+            "stated": 0,
+            "correct": 10,
+            "missing": 0,
+            "wrong": 0
+          }
+        },
+        "errors": [],
+        "items": []
+      },
+      "attempts": [
+        {
+          "attempt": 1,
+          "tier": "initial",
+          "route": "structured",
+          "model": "google/gemma-4-26B-A4B-it",
+          "larger_model_used": false,
+          "error": null,
+          "verdict": "passed",
+          "reasons": [],
+          "score": {
+            "fixture": "white_squirrel-2026-10-10.html",
+            "route": "model",
+            "labelled": 11,
+            "returned": 11,
+            "dropped_empty": 1,
+            "missed": 0,
+            "acts_wrong": 0,
+            "fabricated": 0,
+            "leaks": 0,
+            "unsplit": 0,
+            "order_differs": 0,
+            "fields": {
+              "time": {
+                "stated": 11,
+                "correct": 11,
+                "missing": 0,
+                "wrong": 0
+              },
+              "end_time": {
+                "stated": 11,
+                "correct": 11,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_advance": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "admission_day": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "free_admission": {
+                "stated": 0,
+                "correct": 0,
+                "missing": 0,
+                "wrong": 0
+              },
+              "status": {
+                "stated": 11,
+                "correct": 11,
+                "missing": 0,
+                "wrong": 0
+              },
+              "image_url": {
+                "stated": 0,
+                "correct": 10,
+                "missing": 0,
+                "wrong": 0
+              }
+            },
+            "errors": [],
+            "items": []
+          },
+          "errors": [],
+          "warnings": [
+            {
+              "code": "excluded_no_acts",
+              "severity": "warning",
+              "message": "show 5 'Open Jam' names no act and was left out; it may be a real show the act splitter missed",
+              "show_index": 5
+            }
+          ],
+          "recorded_errors": [],
+          "confidence": null,
+          "show_confidences": [
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ],
+          "judged_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ],
+          "excluded_indices": [
+            5
+          ],
+          "recorded_confidence": null,
+          "seconds": 6.63,
+          "tokens": {
+            "prompt": 1344,
+            "completion": 444
+          }
+        }
+      ],
+      "route_mismatch": false,
+      "tokens_after_last_attempt": {
+        "prompt": 0,
+        "completion": 0
+      },
+      "run": 0
+    }
+  ],
+  "scenarios": []
+}
