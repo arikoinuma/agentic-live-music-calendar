@@ -1,20 +1,20 @@
-# ISS-1: Upgrade openai to 3.x (replaces Dependabot #161)
+# GH-175: Upgrade openai to 3.x (Dependabot #161)
 
 **Status:** Awaiting approval
 **Date:** December 16, 2026
-**Scope:** ISS-1 (a described issue, not a GitHub issue; it is delivered by PR #174, which replaces Dependabot #161)
-**Sources:** described by Ari, December 16, 2026: "Let's go with 1" (open our own PR from current `main`) for Dependabot #161 (`build(deps): Bump openai from 2.54.0 to 3.66.0 in /apps/api`)
+**Scope:** GH-175 ([#175](https://github.com/arikoinuma/agentic-live-music-calendar/issues/175)), the work the Dependabot bump to openai 3.x needs before it can merge; delivered by PR #174, which replaces Dependabot #161
+**Sources:** GitHub issue [#175](https://github.com/arikoinuma/agentic-live-music-calendar/issues/175), opened December 16, 2026 for Dependabot #161 (`build(deps): Bump openai from 2.54.0 to 3.66.0 in /apps/api`); Ari chose to open our own PR from current `main` ("Let's go with 1")
 **Tier:** T2 — a major SDK version change, and a security-relevant design choice: openai 3.x uses httpx2 and no longer carries the certifi bundle, so the worker image's trust store decides whether model calls verify TLS.
 **Author model:** Claude Haiku 5.5 (implementation, testing and this record; local session, December 16, 2026)
 **Reviewer model:** not yet run. A code review round by `plan-reviewer` on a different model is still owed before merge.
 **Branch / PR:** `openai-3-upgrade` / [#174](https://github.com/arikoinuma/agentic-live-music-calendar/pull/174) (draft)
 
-**Designations.** Review items here are bare (`CR1-2`). Outside this record they are `ISS-1-CR1-2`
+**Designations.** Review items here are bare (`CR1-2`). Outside this record they are `GH-175-CR1-2`
 (`docs/dev/issues/README.md`, `docs/dev/conventions.md`).
 
 ## Issues
 
-### ISS-1: Upgrade openai to 3.x
+### GH-175: Upgrade openai to 3.x
 
 Dependabot proposed openai 3.66.0. The `openai>=2.54.0` constraint in `apps/api/pyproject.toml` let the resolver take
 the newest release, which on this run is **3.71.0**. The change is lock-only: `pyproject.toml` is unchanged, so the
@@ -51,7 +51,7 @@ Not run. See "Code review" below.
 ### Round 1
 
 - **Scope:** diff base `origin/main` (`cab07a1`). Files touched: `apps/api/uv.lock` (commit `b370414`), `apps/api/agent_worker/tests/fakes.py` (a docstring only).
-- **Per issue:** ISS-1 — the lock moves `openai` 2.54.0 → 3.71.0. No code change was needed for the upgrade itself.
+- **Per issue:** GH-175 — the lock moves `openai` 2.54.0 → 3.71.0. No code change was needed for the upgrade itself.
 - **Departures from the approach:** the lock resolved to 3.71.0, not the 3.66.0 Dependabot proposed (see Issues above).
   The `fakes.py` docstring claimed one helper builds an error valid for both openai versions. It passes an `httpx.Request`
   to 3.x, which types the field as `httpx2.Request`. The mismatch is harmless because no test reads the stored request,
