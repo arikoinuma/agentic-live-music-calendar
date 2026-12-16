@@ -251,6 +251,13 @@ jobs:
             -e MODEL_NAME=ci-placeholder \
             worker-image python -m agent_worker.main --help
 
+      # The system CA store that hosted model calls verify against (GH-175, GH-175-CR1-3). openai 3.x sends them through httpx2,
+      # which reads the system store, and `python:3.13-slim` supplies it through Debian's ca-certificates. An image
+      # without that store makes every hosted call fail at TLS, so this step fails first. Checked here, not at the 10:00 UTC run.
+      - name: The image has a CA store for hosted model calls
+        run: |
+          docker run --rm worker-image python -c "import httpcore2._ssl as s; n = s.default_ssl_context().cert_store_stats()['x509_ca']; assert n > 0, n; print('CA certificates:', n)"
+
       # The container's own command with the feature flag unset: the gate must skip, exit 0 and say so (C3.1-D13), because
       # under C8-U1 Railway may run this command on every deploy. No database or MongoDB is reached. `2>&1` because the
       # worker logs to stderr (app/log_config.py): without it the capture is empty and the step fails on a correct run (C8-CR1-1).
