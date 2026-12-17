@@ -1,13 +1,13 @@
 # GH-185: Dependabot alerts #223 (vite) and #224 (semver)
 
-**Status:** Code review: findings resolved
+**Status:** PR open
 **Date:** December 17, 2026
 **Scope:** GH-185 ([#185](https://github.com/arikoinuma/agentic-live-music-calendar/issues/185)), covering Dependabot #223 (vite, critical, GHSA-p4f5-76q4-ffq7) and #224 (semver, medium, GHSA-rfgr-cjwv-66j6)
 **Sources:** GitHub issue [#185](https://github.com/arikoinuma/agentic-live-music-calendar/issues/185), which names both alerts and sets the scope: bump vite to 8.3.7 in `apps/calendar` devDependencies, dedupe semver so no 6.3.1 remains, and change neither `apps/api` nor any production dependency
 **Tier:** T1: a contained dependency change. It adds one direct devDependency pin and retargets two lock references. No code, API contract, migration or production declaration changes.
 **Author model:** Claude (cloud session, December 17, 2026)
 **Reviewer model:** a different model from the author's (plan-reviewer subagent, code review round 1, December 17, 2026)
-**Branch / PR:** `gh-185-dependabot-vite-semver` / draft PR (link added once opened)
+**Branch / PR:** `gh-185-dependabot-vite-semver` / [#186](https://github.com/arikoinuma/agentic-live-music-calendar/pull/186) (draft)
 
 **Designations.** Review items here are bare (`CR1-2`). Outside this record they are `GH-185-CR1-2`
 (`docs/dev/issues/README.md`, `docs/dev/conventions.md`).
