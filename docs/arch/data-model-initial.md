@@ -380,6 +380,10 @@ the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 
 ### Beta4 additions (planned, not built; December 14, 2026)
 
+**How the planned additions are documented.** Each "additions" section below is a plan for one Beta milestone, written before the code exists, so it is kept apart from the tables in §2 and §3 above, which describe what is built. Each opens with **what changes**: a **new table** (all its columns are listed), or **added columns or enum values** on a table that already exists. **The ERDs above show only built tables, so a planned table is not drawn yet.** When a milestone builds its additions, that milestone's change folds them into the main tables, the enum reference and the ERDs, and deletes its "additions" section, as A1's departures were folded in; until then this section is the record. (Ari asked on December 17, 2026 whether the main documentation is amended once a change is implemented: it is.)
+
+What changes in the Beta4 additions: **one new table**, `review_item`; nothing else.
+
 The review list for the admin app (`beta-build-plan.md`, [DEF-23: needs_review queue for reconcile's flagged decisions]; [Req-ADM-9: the admin app lists items that need review]). One new table, `review_item`, additive, so the previous code runs on the new schema.
 
 | Column | Type | Nullable | Notes |
@@ -394,9 +398,15 @@ The review list for the admin app (`beta-build-plan.md`, [DEF-23: needs_review q
 
 How a show flagged on every night's run is filed only once is open for the milestone plan (a unique key on show and kind while the item is open is the likely shape). Nothing else changes: the dashboard's run and change data is read from `agent_run` and `audit_log` as they are.
 
+### Beta6 additions (planned, not built; December 14, 2026)
+
+What changes here: **an added enum value** (`show_status`). Beta6's other additions are still described in §5, in its first bullet (the richer listing fields: `show.ticket_url`, `show.doors_time`, `show.description`, pricing text, and a **new table**, `venue_space`, with `show.space_id`), and are not drawn in the ERDs either. Folding those into this section is a gap, noted for Beta6's milestone plan.
+
+- **`show_status` gains `cancelled` and `postponed`** (so `active`, `cancelled`, `postponed`, `removed`), for `Req-SHW-1` (`beta-build-plan.md` `Beta-D5`). A cancelled or postponed listing is stored with its own status, no longer as `removed` (A5-D6 is amended). The migration only adds enum values. The previous code's enum has two values and raises a lookup error on a row holding a third, so a rollback first runs `UPDATE show SET status = 'removed' WHERE status IN ('cancelled', 'postponed')` (`Beta-D2`).
+
 ### Beta9 additions (planned, not built; December 12, 2026)
 
-Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Four additions.
+Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Four additions. What changes: **one new table** (`show_suggestion`), **one new table** for hints (`extraction_hint`), and **added columns** on `show` (`extracted_values`) and `artist` (`status`); the table's own notes say which.
 
 **`show_suggestion`** holds a visitor's correction until it is validated. It has typed header columns and one JSONB of the changed fields, not a copy of the `show` table: every field added to `show` would otherwise need a migration here too, a null could not tell "unchanged" from "cleared", and a suggestion is short-lived (the `show` table and `audit_log` hold the truth afterwards).
 
@@ -443,7 +453,3 @@ Carried forward from `requirements-initial.md` and `arch-initial.md` — not mod
 - **Contributor trust tier.** Verified contributors whose flags count more toward the re-trigger threshold — natural extension of `contributor.email_verified_at`, not built.
 - **Multi-metro scoping enforcement.** The `metro_id` split between metro-scoped and global tables exists in this schema but isn't enforced beyond the FK itself (e.g., no row-level security).
 - **Vector search embeddings.** Deferred until chat-based search is built (`arch-initial.md` Section 6, Upstash Vector) — not part of this Postgres schema.
-
-## Beta6 additions (planned, December 14, 2026)
-
-- **`show_status` gains `cancelled` and `postponed`** (so `active`, `cancelled`, `postponed`, `removed`), for `Req-SHW-1` (`beta-build-plan.md` `Beta-D5`). A cancelled or postponed listing is stored with its own status, no longer as `removed` (A5-D6 is amended). The migration only adds enum values. The previous code's enum has two values and raises a lookup error on a row holding a third, so a rollback first runs `UPDATE show SET status = 'removed' WHERE status IN ('cancelled', 'postponed')` (`Beta-D2`).
