@@ -1,6 +1,6 @@
 # Beta Build Plan — from a live alpha to production use
 
-**Status:** Awaiting approval (plan review round 1, December 14, 2026, is fully resolved on December 15, 2026: 33 rows, including both blockers, with none waiting on Ari's decisions; the exit criteria and burn-in numbers in §6 are decided (`Beta-D11`); see "Resolution of round 1"). The scope is grouped into milestones, each milestone carries the detail of the deferred items it covers, and the cross-workstream dependencies are listed; `Beta-D1` to `Beta-D11`, exit criteria and a draft test approach are in §6; no step lists yet (§7).
+**Status:** Approved by Ari, December 17, 2026, with his PR review comments of that day resolved and the draft Beta-wide test approach in §6 included. Each milestone still needs its own plan file in `docs/dev/implementations/beta/` before any code. (Before approval: plan review round 1, December 14, 2026, was fully resolved on December 15, 2026: 33 rows, including both blockers, with none waiting on Ari's decisions; the exit criteria and burn-in numbers in §6 are decided (`Beta-D11`); see "Resolution of round 1"). The scope is grouped into milestones, each milestone carries the detail of the deferred items it covers, and the cross-workstream dependencies are listed; `Beta-D1` to `Beta-D11`, exit criteria and a draft test approach are in §6; no step lists yet (§7).
 
 **Date:** December 14, 2026 (first drafted December 3, 2026; build order and production drops decided December 12, 2026, see §5; read-through decisions December 14, 2026)
 
