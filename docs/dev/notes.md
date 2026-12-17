@@ -932,3 +932,11 @@ Mortimer's December 1 "PENNY" listing was soft-removed on November 28 as absent 
 November 30. The removal guard protects against mass removals, not against one listing the model skips. A single page can be
 settled by downloading the object named by that fetch row's `snapshot_key` from R2 (do not hash a dashboard download, above).
 
+## `pnpm dedupe` moves unrelated transitive versions; `pnpm update <name> -r` retargets one (GH-185)
+
+`pnpm dedupe` removes a duplicate by moving every consumer to one version, including consumers in the production tree.
+Clearing `semver` 6.3.1 also moved `source-map-js` under `next`'s `postcss`, and `@babel/parser` under `@babel/core`.
+To retarget one transitive package and leave the rest alone, use `pnpm update <name> -r --lockfile-only`: it changes that
+package's references and nothing else (GH-185 checked this byte for byte against the committed lock). The `-r` matters:
+without it, the same command changed nothing in our test. Before calling an alert dev-only, check the path with
+`pnpm why <name> -r`, which labels each path under `dependencies` (production) or `devDependencies`.
