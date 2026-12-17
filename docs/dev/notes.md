@@ -958,3 +958,12 @@ The Dubliner and Berlin raised `IncompleteOutputException` on `gemma4-e4b-32k` w
 about 5,000 and 9,000 tokens, so this is not the context-window case above. Only 49 and 44 listings had been written
 (about 21,000 and 15,000 characters of JSON), fewer characters than that many tokens should give; why is not yet
 known. `instructor`'s `last_completion` on the exception holds the cut-off answer and the token counts.
+
+## `pnpm dedupe` moves unrelated transitive versions; `pnpm update <name> -r` retargets one (GH-185)
+
+`pnpm dedupe` removes a duplicate by moving every consumer to one version, including consumers in the production tree.
+Clearing `semver` 6.3.1 also moved `source-map-js` under `next`'s `postcss`, and `@babel/parser` under `@babel/core`.
+To retarget one transitive package and leave the rest alone, use `pnpm update <name> -r --lockfile-only`: it changes that
+package's references and nothing else (GH-185 checked this byte for byte against the committed lock). The `-r` matters:
+without it, the same command changed nothing in our test. Before calling an alert dev-only, check the path with
+`pnpm why <name> -r`, which labels each path under `dependencies` (production) or `devDependencies`.
