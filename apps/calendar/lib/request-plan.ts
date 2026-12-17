@@ -19,7 +19,7 @@
  * The ORDER of the checks is the design (`C4-K2`, filled by Ari); the walk-through above `decideRequest` follows
  * three concrete requests through it.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D1, C4-D4, C4-D5, C4-D6, C4-D7, C4-K2.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D1, C4-D4, C4-D5, C4-D6, C4-D7, C4-K2.
  */
 
 import type { AppEnv } from "./app-env";

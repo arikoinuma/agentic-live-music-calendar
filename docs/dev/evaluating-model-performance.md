@@ -1,6 +1,6 @@
 # Evaluating model performance: the sequence of checks
 
-How to measure the pipeline with the C5 harness, in an order that gives the same answers for the local model today and for the hosted model in C6 and C7. The tools are `make eval-graph` (run), `make eval-report` (read one run), `make eval-compare` (line runs up), all on a machine with the labelled fixtures (a laptop; the cloud has none). Design and findings: `docs/dev/implementations/c5-pipeline-eval-harness.md`. How the labels get made: `docs/dev/adding-eval-venues.md`.
+How to measure the pipeline with the C5 harness, in an order that gives the same answers for the local model today and for the hosted model in C6 and C7. The tools are `make eval-graph` (run), `make eval-report` (read one run), `make eval-compare` (line runs up), all on a machine with the labelled fixtures (a laptop; the cloud has none). Design and findings: `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`. How the labels get made: `docs/dev/adding-eval-venues.md`.
 
 **The point of a fixed sequence** is comparison. A number only means something against another number measured the same way, so the sequence changes the *model* and keeps everything else still.
 
@@ -17,6 +17,7 @@ How to measure the pipeline with the C5 harness, in an order that gives the same
 
 - **The labels.** Every results file records `labels_sha`. Two runs with different values were scored against different labels, and `eval-compare` prints it so that shows. Change labels deliberately, and say so in the log.
 - **The pages.** Use the same `SET`. `all` is the gated and informational pages and never includes held-out ones.
+- **Venue hints (from Beta9).** Once the extractor can take per-venue hints ([Req-EXT-26: a confirmed correction can leave the extractor a hint]), a gate run runs with hints **off** unless a step says otherwise, so it measures the model and stays comparable with earlier runs. A separate run with hints on reports what production does. The results file records which hints a run used, as it records `labels_sha`.
 - **The policy.** Use the pipeline's defaults (confidence threshold 0.8, cap 2 since C7) except in the step that varies it on purpose (step 6).
 - **One run at a time.** The harness drops and recreates its scratch database `calendar_eval` at the start. A second run started meanwhile wipes the first one's.
 - **The model's identity.** Note the model and its digest (they are in the results file's `provenance` block for a local model). A hosted run needs its provider, model name and version written down by hand until C6 records them.

@@ -19,7 +19,7 @@
  *
  * `env` is a parameter so tests pass a plain object; callers use the default, `process.env`.
  *
- * docs/dev/implementations/c3-environments-and-deploy.md, C3-D7, C3-PR1-1.
+ * docs/dev/implementations/alpha/c3-environments-and-deploy.md, C3-D7, C3-PR1-1.
  */
 
 import "server-only";

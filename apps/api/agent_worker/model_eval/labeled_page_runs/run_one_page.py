@@ -19,7 +19,7 @@ How to read it: the token hooks, `InMemoryStager`, then the two record types (`A
 go into a results file as they are), then the helpers that fill an attempt and `run_page`. Scores are
 `dataclasses.asdict(PageScore)`, so they are JSON and `--rescore` can rebuild them.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 2 ([C5-D2: scratch Postgres scores the database], [C5-D5: vary retry policy from harness], C5-D7); docs/dev/implementations/c7-pipeline-eval.md,
+docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 2 ([C5-D2: scratch Postgres scores the database], [C5-D5: vary retry policy from harness], C5-D7); docs/dev/implementations/alpha/c7-pipeline-eval.md,
 Step 2 (C7-D6, [C7-PR1-1: confidence rows use the wrong confidence], [C7-PR1-6: seconds per attempt promised, not sourced]).
 """
 

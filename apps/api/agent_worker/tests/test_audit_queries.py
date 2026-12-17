@@ -1,6 +1,6 @@
 """Executes every query in `docs/dev/audit-queries.sql` against real audit data.
 
-Milestone A4 (docs/dev/implementations/a4-auditability.md, step 10; build plan A4: "being able to run
+Milestone A4 (docs/dev/implementations/alpha/a4-auditability.md, step 10; build plan A4: "being able to run
 these is the real test of whether point 3 in §2 is met"). A saved query nobody runs rots. This test runs
 two scripted pipeline runs through `run_venue` (one that retries once and passes, one that exhausts the cap
 and escalates), then runs each saved query with its parameters bound and asserts the rows answer the

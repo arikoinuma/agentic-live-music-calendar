@@ -25,7 +25,7 @@
  *
  * `config.matcher` SKIPS only the static build output, the image optimizer and the favicon, and covers every page,
  * `/health` included (the style guide: a proxy with no matcher runs on every asset request, including
- * `_next/static`). docs/dev/implementations/c4-metro-hosts.md: C4-D1, C4-D6.
+ * `_next/static`). docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D1, C4-D6.
  */
 
 import type { NextRequest } from "next/server";

@@ -23,7 +23,7 @@ THE EVENT LOOP
   write; asyncpg connections and the Mongo client are bound to the loop that created them, which is why the
   graph is `ainvoke`-only (plan [A4-D1: async graph, sync node bodies]; graph.py).
 
-docs/dev/implementations/a4-auditability.md, A4-D1, [A4-D3: Mongo runs locally in docker compose], [A4-D6: worker entry point reads Postgres venues], [A4-D7: log format depends on terminal], [A4-D8: crashed run still closed]; c3.1-feature-flags.md, C3.1-D1, [C3.1-D13: skipped run opens nothing], [C3.1-D14: order inside main], [C3.1-D15: what is recorded, and when];
+docs/dev/implementations/alpha/a4-auditability.md, A4-D1, [A4-D3: Mongo runs locally in docker compose], [A4-D6: worker entry point reads Postgres venues], [A4-D7: log format depends on terminal], [A4-D8: crashed run still closed]; c3.1-feature-flags.md, C3.1-D1, [C3.1-D13: skipped run opens nothing], [C3.1-D14: order inside main], [C3.1-D15: what is recorded, and when];
 c8-worker-on-railway.md, [C8-D6: order inside main], C8-D8; c9-r2-snapshots.md, [C9-D1: unstorable page fails its venue], [C9-D2: laptop runs without a bucket], [C9-D8: two checks in fixed order].
 """
 

@@ -34,7 +34,7 @@ THE LIMIT, STATED
 This module imports nothing from `app.config` (which imports it), so there is no import cycle; it reads
 `os.environ` directly.
 
-docs/dev/implementations/c3.1-feature-flags.md: C3.1-D6, [C3.1-D8: each flag names its readers], C3.1-D9, C3.1-D10, C3.1-D12, [C3.1-K1: flags.py resolve precedence gap].
+docs/dev/implementations/alpha/c3.1-feature-flags.md: C3.1-D6, [C3.1-D8: each flag names its readers], C3.1-D9, C3.1-D10, C3.1-D12, [C3.1-K1: flags.py resolve precedence gap].
 """
 
 import datetime

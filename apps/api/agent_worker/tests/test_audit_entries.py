@@ -1,6 +1,6 @@
 """Tests for `audit.entry_for`: what each of the six steps records, as a pure function of the state.
 
-Milestone A4 (docs/dev/implementations/a4-auditability.md, Test approach §1). `entry_for(step, state)` turns
+Milestone A4 (docs/dev/implementations/alpha/a4-auditability.md, Test approach §1). `entry_for(step, state)` turns
 the graph state after a node ran into the row that node's audit write will insert. Because it touches no
 database, every rule the build plan states about the trail ("`step_type`, `attempt_number`,
 `source='agent'`, and on the agentic steps `model_used` and `confidence`") is tested here directly.

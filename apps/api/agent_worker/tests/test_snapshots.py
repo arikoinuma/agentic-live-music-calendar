@@ -20,7 +20,7 @@ HOW TO READ THIS
   are T1 and the `_raises_snapshot_error` tests, named so a single `-k` selects each one's tests (pytest keeps only
   the LAST `-k`, [C9-PR1-9: mutation check names wrong test file]).
 
-docs/dev/implementations/c9-r2-snapshots.md, [C9-D1: unstorable page fails its venue], [C9-D4: what is stored per page], [C9-D5: snapshot key layout], [C9-D6: write lives in trace.audited], [C9-D7: sync boto3 client via threads], [C9-D8: two checks in fixed order], [C9-D14: failed write says what kind]; [C9-T1: snapshot key is deterministic] to [C9-T7: snapshots module imports nothing from state], [C9-T15: snapshot error classification table].
+docs/dev/implementations/alpha/c9-r2-snapshots.md, [C9-D1: unstorable page fails its venue], [C9-D4: what is stored per page], [C9-D5: snapshot key layout], [C9-D6: write lives in trace.audited], [C9-D7: sync boto3 client via threads], [C9-D8: two checks in fixed order], [C9-D14: failed write says what kind]; [C9-T1: snapshot key is deterministic] to [C9-T7: snapshots module imports nothing from state], [C9-T15: snapshot error classification table].
 """
 
 import ast

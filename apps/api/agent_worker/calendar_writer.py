@@ -27,7 +27,7 @@ WHY IT'S SHAPED THIS WAY
   * **Nothing outlives a transaction except the return value.** The ids of the artists a show created go back in
     `ShowWritten`; the loop passes them to later shows only once the write has returned.
 
-docs/dev/implementations/a6-commit.md.
+docs/dev/implementations/alpha/a6-commit.md.
 """
 
 from collections.abc import Mapping

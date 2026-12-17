@@ -1,6 +1,6 @@
 """Tests for how reconcile decides what happens to each SHOW: pairing, cancellations, changes, lineups.
 
-Milestone A5 (docs/dev/implementations/a5-reconcile.md, Test approach §1). Everything here is a pure function of
+Milestone A5 (docs/dev/implementations/alpha/a5-reconcile.md, Test approach §1). Everything here is a pure function of
 hand-built data (`reconcile_support.py`): no database, no model. Reading order follows the plan: the composite key
 and its null-time rules ([A5-K1: composite-key match of listings to stored shows], [A5-D3: an untimed show matches its stored twin]), cancelled and postponed listings ([A5-K3: what a cancelled or postponed listing means], [A5-D6: cancelled or postponed shows stored as removed], [A5-D7: re-listed removed show returns its row]), what counts as a change ([A5-D4: keep stored value when a field is blank], [A5-D5: price fields update as one unit]),
 lineups, and the idempotency property.

@@ -1,6 +1,6 @@
 """Tests for the graph-level harness's runner and command line (`model_eval/labeled_page_runs/run_labeled_pages.py`): flags, scenarios, rescore, running pages.
 
-Milestone C5 (docs/dev/implementations/c5-pipeline-eval-harness.md, Test approach §3). The numbers themselves are tested in
+Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §3). The numbers themselves are tested in
 `test_aggregate_scores.py`, the results file in `test_results_file.py`, the report in `test_markdown_report.py`. This module covers
 what is left in `run_labeled_pages`: how flags become a policy and a list of scenario pairs, how a saved run is rescored with no model, and
 one test that runs real pages end to end through a real database with a scripted model.
@@ -273,7 +273,7 @@ def test_only_the_second_run_of_a_sequence_or_overlap_is_left_out_of_the_committ
 
 
 # ---------------------------------------------------------------------------
-# C7 (docs/dev/implementations/c7-pipeline-eval.md, Test approach §4 and §5): the two flags, the rescore of older files, the pooled report
+# C7 (docs/dev/implementations/alpha/c7-pipeline-eval.md, Test approach §4 and §5): the two flags, the rescore of older files, the pooled report
 # ---------------------------------------------------------------------------
 
 

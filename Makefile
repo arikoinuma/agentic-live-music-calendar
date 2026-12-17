@@ -94,7 +94,7 @@ db-shell: ## Open psql against the local database
 worker: ## Run the agent worker once: all venues, or VENUE=<id> (needs make db-up and Ollama)
 	cd $(API_DIR) && uv run python -m agent_worker.main $(if $(VENUE),--venue $(VENUE))
 
-# C8 (docs/dev/implementations/c8-worker-on-railway.md, C8-D3): a MANUAL worker run against a hosted environment, started from this
+# C8 (docs/dev/implementations/alpha/c8-worker-on-railway.md, C8-D3): a MANUAL worker run against a hosted environment, started from this
 # machine with that Railway service's variables (`railway run`). It runs the files checked out HERE, so the script refuses
 # unless the tree is clean and HEAD is what the environment deploys; prod also asks for a typed confirmation. Needs the
 # Railway CLI (signed in) and RAILWAY_PROJECT_ID in the shell. A run inside Railway's container is typed in its console instead.
@@ -102,7 +102,7 @@ worker-hosted: ## Manual worker run on a hosted environment: make worker-hosted 
 	@test -n "$(ENV)" || { echo 'Usage: make worker-hosted ENV=staging|prod [VENUE=<id>]'; exit 1; }
 	cd $(API_DIR) && uv run python -m scripts.hosted_worker $(ENV) $(if $(VENUE),--venue $(VENUE))
 
-# C5 (docs/dev/implementations/c5-pipeline-eval-harness.md): scores a full graph run against the hand-written labels. Calls the
+# C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md): scores a full graph run against the hand-written labels. Calls the
 # model, so it is local only and NOT part of `make check` or CI. Optional: SET (gated|informational|held_out|all), ONLY, RUNS,
 # SCENARIO (repeat|sequence|overlap|perturbed), THRESHOLD, MAX_ATTEMPTS, FORCE_RETRIES=1 (C7: fail every model-judged attempt, so
 # every tier the cap allows runs, so add MAX_ATTEMPTS=3 for all three; not with THRESHOLD), ESCALATION_MODEL=<id>|none (C7: override or clear ESCALATION_MODEL_NAME), KEEP_DB=1. The
@@ -121,7 +121,7 @@ eval-snapshot: ## Write a slim, committable summary of a saved run to docs/dev/e
 	@test -n "$(LABEL)" || { echo "usage: make eval-snapshot LABEL=<name>"; exit 2; }
 	cd $(API_DIR) && uv run python -m agent_worker.model_eval.labeled_page_runs --snapshot $(LABEL)
 
-# C7's policy questions (docs/dev/implementations/c7-pipeline-eval.md): the confidence, threshold-sweep and retry tables pooled over saved
+# C7's policy questions (docs/dev/implementations/alpha/c7-pipeline-eval.md): the confidence, threshold-sweep and retry tables pooled over saved
 # runs, refused when they were scored against different labels. Reads saved files only; OUT is relative to apps/api.
 eval-policy: ## Print C7's policy tables pooled over saved graph runs (LABELS="a b" [OUT=file.md])
 	@test -n "$(LABELS)" || { echo "usage: make eval-policy LABELS=\"label-a label-b\" [OUT=file.md]"; exit 2; }

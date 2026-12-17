@@ -1,6 +1,6 @@
 """Tests for the retry loop through the real compiled graph, with a scripted model client.
 
-Milestone A3 (docs/dev/implementations/a3-validation-and-retry.md, "test_graph.py"). The unit tests prove each
+Milestone A3 (docs/dev/implementations/alpha/a3-validation-and-retry.md, "test_graph.py"). The unit tests prove each
 decision on its own; these prove the pieces are wired so that a failure becomes a retry, a retry
 becomes a different request, and a cap becomes an escalation — end to end through `compiled_graph`,
 with no model server and no network. The page is a file in `tmp_path` (fetch_node's local-file branch)

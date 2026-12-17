@@ -17,7 +17,7 @@ HOW TO READ THIS
   `test_main_gate.py` ([C3.1-T11: gate returns zero with flag off]) defines the same kind of stand-ins inline, for its own purposes; this module is for
   the tests C8 added beside it, which share these. Nothing here is imported by production code.
 
-docs/dev/implementations/c8-worker-on-railway.md, [C8-D6: order inside main], [C8-D8: Atlas pause handled by runbook]; c9-r2-snapshots.md, C9-PR1-2.
+docs/dev/implementations/alpha/c8-worker-on-railway.md, [C8-D6: order inside main], [C8-D8: Atlas pause handled by runbook]; c9-r2-snapshots.md, C9-PR1-2.
 """
 
 from types import SimpleNamespace

@@ -15,7 +15,7 @@
  * Fails closed: an unreadable `APP_ENV` or a missing password is a 503, and an environment with no gate (prod,
  * local) answers 404, so the endpoint does not exist where there is nothing to log in to.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D6.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D6.
  */
 
 import { NextResponse } from "next/server";

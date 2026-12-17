@@ -13,7 +13,7 @@ How to read it, top to bottom:
    They stay in this file beside the scenarios on purpose: `_perturb`'s three damages and `_expected_counts`' "one insert, one
    update, one remove" are two halves of one rule, and change together.
 
-docs/dev/implementations/c5-pipeline-eval-harness.md, Step 5 ([C5-D2: scratch Postgres scores the database], [C5-D6: re-mark second item], [C5-PR1-3: perturbed scenario update count wrong], [C5-PR1-4: C5-K3 rule after sequence does not hold], [C5-PR1-5: single-page columns scored against full label]).
+docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 5 ([C5-D2: scratch Postgres scores the database], [C5-D6: re-mark second item], [C5-PR1-3: perturbed scenario update count wrong], [C5-PR1-4: C5-K3 rule after sequence does not hold], [C5-PR1-5: single-page columns scored against full label]).
 """
 
 import datetime

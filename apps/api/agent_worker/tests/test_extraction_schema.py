@@ -7,7 +7,7 @@ needs a model: nothing here makes a network call, so the file is fast and runs i
 
 Where the expected values come from: the field list and its rules are taken from
 docs/arch/requirements-initial.md "Agent Extraction: Fields" and the design in
-docs/dev/implementations/a2-extraction-schema.md (Design, Test approach) — not read back
+docs/dev/implementations/alpha/a2-extraction-schema.md (Design, Test approach) — not read back
 from the schema under test, so a schema that drifts from the requirements fails here.
 
 How to read it: sections run schema shape -> optionality -> admission -> acts ->

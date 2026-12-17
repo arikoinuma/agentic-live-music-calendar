@@ -3,7 +3,7 @@
 Loaded as a plugin from apps/api/conftest.py (`pytest_plugins`) rather than
 living in app/tests/conftest.py, so A7's agent_worker/ tests can use the same
 fixtures unchanged — a conftest.py only applies to its own directory.
-Design and reasoning: docs/dev/implementations/a1-data-layer.md, "Test
+Design and reasoning: docs/dev/implementations/alpha/a1-data-layer.md, "Test
 approach".
 
 Three things here are easy to get dangerously wrong, so they're stated up

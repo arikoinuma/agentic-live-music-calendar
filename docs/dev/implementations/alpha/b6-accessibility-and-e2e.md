@@ -4,7 +4,7 @@
 **Date:** October 19, 2026
 **Author model:** Claude Sonnet 5.5
 **Reviewer model:** Claude Opus 5.5 (plan review round 1; code review rounds 1 and 2)
-**Spec:** `docs/dev/alpha-build-plan.md` §6 B6 (scope agreed with Ari October 17, 2026; the milestone text was written by Haiku and is scrutinised below), `docs/arch/requirements-initial.md` Global Requirements ("Accessibility: WCAG 2.2 Level AA"), `docs/arch/arch-initial.md` §4 (the two-layer enforcement paragraph, and the libraries table), `docs/references/nextjs-style-guide.md` ("Testing": async Server Components and full flows go to Playwright), `apps/calendar/AGENTS.md`, `AGENTS.md` ("Conventions": *Tests state what they prove*; "[fill-in] tasks"; "Cloud sessions"), `docs/dev/implementations/b5-frontend-testing.md` (its "What is *not* covered" and "Follow-ups" are B6's inbox), `docs/dev/notes.md` ("The home page's window moves with the clock…")
+**Spec:** `docs/dev/alpha-build-plan.md` §6 B6 (scope agreed with Ari October 17, 2026; the milestone text was written by Haiku and is scrutinised below), `docs/arch/requirements-initial.md` Global Requirements ("Accessibility: WCAG 2.2 Level AA"), `docs/arch/arch-initial.md` §4 (the two-layer enforcement paragraph, and the libraries table), `docs/references/nextjs-style-guide.md` ("Testing": async Server Components and full flows go to Playwright), `apps/calendar/AGENTS.md`, `AGENTS.md` ("Conventions": *Tests state what they prove*; "[fill-in] tasks"; "Cloud sessions"), `docs/dev/implementations/alpha/b5-frontend-testing.md` (its "What is *not* covered" and "Follow-ups" are B6's inbox), `docs/dev/notes.md` ("The home page's window moves with the clock…")
 
 ## Context
 
@@ -657,9 +657,9 @@ Step 1 was round 1 (Ari ran it and said to continue). This round is the rest, an
 
 | Gap | Gloss | Where | Lesson | Command |
 | --- | --- | --- | --- | --- |
-| K1 | clock pin in fake-now.mjs | [`e2e/support/fake-now.mjs:32`](../../apps/calendar/e2e/support/fake-now.mjs) | Server Components run on the Next server, so the browser's clock tools cannot reach "today"; patch `Date.now` and only that, as a `NODE_OPTIONS` preload | `make e2e E2E_ARGS="e2e/home.spec.ts"` (1 test, `the Today row is the pinned Wednesday`) |
-| K2 | isFocusObscured in focus.ts | [`e2e/support/focus.ts:39`](../../apps/calendar/e2e/support/focus.ts) | WCAG 2.4.11: ask the browser what is on top at the focused control's centre; `toBeVisible()` ignores overlap | `make e2e E2E_ARGS='e2e/keyboard.spec.ts -g sticky'` (4 tests) |
-| K3 | expectNoPageReflow in reflow.ts | [`e2e/support/reflow.ts:26`](../../apps/calendar/e2e/support/reflow.ts) | WCAG 1.4.10: measure the document (`documentElement`), not `body` and not the scrollers that scroll on purpose | `make e2e E2E_ARGS="e2e/reflow.spec.ts"` (30 tests) |
+| K1 | clock pin in fake-now.mjs | [`e2e/support/fake-now.mjs:32`](../../../apps/calendar/e2e/support/fake-now.mjs) | Server Components run on the Next server, so the browser's clock tools cannot reach "today"; patch `Date.now` and only that, as a `NODE_OPTIONS` preload | `make e2e E2E_ARGS="e2e/home.spec.ts"` (1 test, `the Today row is the pinned Wednesday`) |
+| K2 | isFocusObscured in focus.ts | [`e2e/support/focus.ts:39`](../../../apps/calendar/e2e/support/focus.ts) | WCAG 2.4.11: ask the browser what is on top at the focused control's centre; `toBeVisible()` ignores overlap | `make e2e E2E_ARGS='e2e/keyboard.spec.ts -g sticky'` (4 tests) |
+| K3 | expectNoPageReflow in reflow.ts | [`e2e/support/reflow.ts:26`](../../../apps/calendar/e2e/support/reflow.ts) | WCAG 1.4.10: measure the document (`documentElement`), not `body` and not the scrollers that scroll on purpose | `make e2e E2E_ARGS="e2e/reflow.spec.ts"` (30 tests) |
 
 **Verification** (Node 22.22.0, this sandbox; Chromium via `E2E_CHROMIUM_PATH=/opt/pw-browsers/chromium`)
 - **`make check`** (exit 2, **red only through the three gaps' tests**): ruff clean; mypy and pytest 669 passed, 15 skipped (the known cloud skips); Vitest 351 passed (25 files; +14 over B5: the clock guard, the ratchet, the contrast arithmetic, the skeleton); contract current; e2e **60 passed, 35 failed** (1 K1 + 4 K2 + 30 K3, every failure `TODO(Ari)` or the Today row on the real clock).

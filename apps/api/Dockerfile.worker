@@ -1,4 +1,4 @@
-# The agent worker's container image, built by Railway for the worker services (docs/dev/implementations/c8-worker-on-railway.md).
+# The agent worker's container image, built by Railway for the worker services (docs/dev/implementations/alpha/c8-worker-on-railway.md).
 #
 # HOW TO READ THIS
 #   The API service builds with Railway's default builder and has NO Dockerfile; only the worker uses this one, which
