@@ -39,7 +39,7 @@
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "eslint": "^9.39.1",
-    "jsdom": "^30",
+    "jsdom": "^31",
     "postcss": "^8.5.32",
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.3",
