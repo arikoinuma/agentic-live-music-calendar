@@ -54,7 +54,7 @@ from typing import Any, Protocol
 from urllib.parse import quote
 
 from scripts.check_migrations import Finding, MigrationVerdict, check_added, non_additive_findings
-from scripts.gitio import Git, run_git
+from scripts.gitio import Git, GitResult, run_git
 from scripts.migration_graph import VERSIONS_DIR, GraphError, compare, load_ref, scaffold_changed, single_head
 from scripts.run_state import (
     DatabaseRuns,
@@ -164,10 +164,26 @@ def check_arguments(opts: Options) -> None:
         raise RefusalError("PR=<number> only goes with HOTFIX=1.")
 
 
+# A credential embedded in a URL (`https://user:token@host/...`), which git can print in an error about an unreachable remote.
+URL_CREDENTIAL = re.compile(r"(://)[^/@\s]+@")
+
+
+def git_says(result: GitResult) -> str:
+    """What git wrote to stderr, as a line to append to a message: its last few lines, with any credential in a URL masked (Beta1-CR1-2).
+
+    The operator's remote can carry a token, and the whole point of the command's output is that it is safe to paste into a chat or a PR.
+    """
+    lines = [URL_CREDENTIAL.sub(r"\1***@", line) for line in result.stderr.strip().splitlines() if line.strip()]
+    return " Git said: " + " | ".join(lines[-4:]) if lines else ""
+
+
 def fetch_and_resolve(opts: Options, deps: Deps) -> str:
     """Fetch the branches (and the pull request's head), confirm the SHA exists, and return production's current commit."""
-    if deps.git(["fetch", "origin", "main", "production"]).returncode != 0:
-        raise RefusalError("`git fetch origin main production` failed: cannot compare with what production serves.")
+    fetched = deps.git(["fetch", "origin", "main", "production"])
+    if fetched.returncode != 0:
+        raise RefusalError(
+            f"`git fetch origin main production` failed: cannot compare with what production serves.{git_says(fetched)}"
+        )
     if opts.hotfix:
         if deps.git(["fetch", "origin", f"pull/{opts.pr}/head"]).returncode != 0:
             raise RefusalError(f"cannot fetch pull request #{opts.pr}'s head.")
@@ -496,7 +512,8 @@ def promote(opts: Options, deps: Deps) -> int:
     pushed = deps.git(["push", "origin", f"{opts.sha}:production"])
     if pushed.returncode != 0:
         say(
-            "The push failed (production's ruleset, a network error or a race). Nothing is changed; read git's message above."
+            "The push failed (production's ruleset, a network error or a race). Nothing is changed."
+            f"{git_says(pushed) or ' (git printed no reason)'}"
         )
         return EXIT_PUSH_FAILED
     return watch(opts, deps)
@@ -507,12 +524,22 @@ def promote(opts: Options, deps: Deps) -> int:
 # ---------------------------------------------------------------------------
 
 
+# How long a `gh` or `railway` call may take before it counts as a failure (Beta1-CR1-10). A hung CLI would otherwise block the command, and during the
+# watch it would defeat the ten-minute cap.
+CLI_TIMEOUT_SECONDS = 60
+
+
 def gh_api(path: str) -> Any:
     """`gh api <path>` (REST only), parsed. GraphQL and `gh pr` are not used anywhere here."""
     gh = shutil.which("gh")
     if gh is None:
         raise GitHubError("the `gh` CLI is not installed or not on PATH")
-    done = subprocess.run([gh, "api", path], capture_output=True, text=True, check=False)  # noqa: S603 - a fixed list, no shell
+    try:
+        done = subprocess.run(  # noqa: S603 - a fixed list, no shell
+            [gh, "api", path], capture_output=True, text=True, check=False, timeout=CLI_TIMEOUT_SECONDS
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise GitHubError(f"gh api timed out after {CLI_TIMEOUT_SECONDS} seconds") from exc
     if done.returncode != 0:
         raise GitHubError(
             f"gh api exited {done.returncode}: {done.stderr.strip().splitlines()[-1] if done.stderr.strip() else 'no message'}"
@@ -528,7 +555,12 @@ def run_railway(argv: list[str]) -> tuple[int, str]:
     railway = shutil.which(argv[0])
     if railway is None:
         return 127, ""
-    done = subprocess.run([railway, *argv[1:]], capture_output=True, text=True, check=False)  # noqa: S603 - a fixed list, no shell
+    try:
+        done = subprocess.run(  # noqa: S603 - a fixed list, no shell
+            [railway, *argv[1:]], capture_output=True, text=True, check=False, timeout=CLI_TIMEOUT_SECONDS
+        )
+    except subprocess.TimeoutExpired:
+        return 124, ""  # the status `timeout(1)` uses; the caller reads any non-zero status as "cannot tell"
     return done.returncode, done.stdout
 
 

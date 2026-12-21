@@ -14,6 +14,7 @@ WHERE THE EXPECTED VALUES COME FROM
 
 import ast
 import datetime
+import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -75,6 +76,7 @@ class World:
     fetch_ok: bool = True
     pr_tip: str = SHA
     push_rc: int = 0
+    push_stderr: str = ""
     base_files: dict[str, str] = field(default_factory=lambda: dict(BASE_FILES))
     head_files: dict[str, str] = field(default_factory=lambda: dict(BASE_FILES))
     base_scaffold: dict[str, str] = field(default_factory=lambda: {SCAFFOLD_FILES[0]: ENV_PY, SCAFFOLD_FILES[1]: MAKO})
@@ -141,7 +143,7 @@ class World:
                 return GitResult(0, (self.base_scaffold if base else self.head_scaffold)[path])
             return GitResult(0, (self.base_files if base else self.head_files)[path.rsplit("/", 1)[1]])
         if args[0] == "push":
-            return GitResult(self.push_rc, "")
+            return GitResult(self.push_rc, "", self.push_stderr)
         raise AssertionError(f"unscripted git call: {args}")
 
     # ----- GitHub -----
@@ -482,6 +484,19 @@ def test_a_failed_push_exits_5() -> None:
     assert "Watching" not in world.text
 
 
+def test_a_failed_push_prints_gits_reason_without_a_credential() -> None:
+    """Proves (Beta1-CR1-2): the exit-5 output carries what git said (a ruleset rejection reads differently from a lost network), and a credential inside a URL in
+    that text is masked, because the operator's remote can hold one. The output used to say "read git's message above" with no message above."""
+    world = World(
+        answers=["production"],
+        push_rc=1,
+        push_stderr="remote: error: GH013: Repository rule violations\nfatal: unable to access 'https://user:tok3n@github.com/o/r.git/'",
+    )
+    assert run(world) == EXIT_PUSH_FAILED
+    assert "GH013: Repository rule violations" in world.text
+    assert "tok3n" not in world.text
+
+
 # ----- the post-push watch -----
 
 
@@ -671,3 +686,22 @@ def test_the_required_checks_are_exactly_the_jobs_in_ci_yml() -> None:
 def test_the_workflow_file_is_where_the_test_looks() -> None:
     """Proves: the path the test above reads exists (so an empty comparison cannot pass), as a plain file under the repository root."""
     assert Path(REPO_ROOT / ".github" / "workflows" / "ci.yml").is_file()
+
+
+# ----- the real seams give up after a timeout -----
+
+
+def test_gh_and_railway_time_out_instead_of_hanging(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Proves (Beta1-CR1-10): a hung `gh` or Railway CLI ends in a refusal path (`GitHubError`, or a non-zero status that reads as "cannot tell") instead of blocking
+    the command, which would otherwise defeat the watch's ten-minute cap. The subprocess is replaced by one that raises `TimeoutExpired`."""
+
+    def hang(*args: Any, **kwargs: Any) -> Any:
+        assert kwargs.get("timeout"), "a subprocess call with no timeout"
+        raise subprocess.TimeoutExpired(cmd="x", timeout=kwargs["timeout"])
+
+    monkeypatch.setattr(promote.subprocess, "run", hang)
+    monkeypatch.setattr(promote.shutil, "which", lambda name: f"/usr/bin/{name}")
+    with pytest.raises(promote.GitHubError, match="timed out"):
+        promote.gh_api("repos/o/r/deployments")
+    status, _out = promote.run_railway(["railway", "cron", "list"])
+    assert status != 0

@@ -27,6 +27,7 @@ docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D12, Beta1-T12.
 
 import logging
 import os
+import re
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -140,16 +141,30 @@ def gate_takes_password(ctx: Context) -> str:
     return f"303 and a {GATE_COOKIE} cookie"
 
 
+# What a site page must contain to show that the SITE can read the API (Beta1-CR1-1). A status of 200 alone is not enough: the home page streams its
+# shell before it calls the API, and the status page never throws, so both answer 200 with the API down or with a wrong `API_SHARED_SECRET` on Vercel.
+# The markers are fixed text the pages render only with data. The proof tests the operator's copy of the secret against Railway; these check Vercel's copy.
+DATA_ACCESS_OK = re.compile(r"API data access</dt>\s*<dd[^>]*>\s*<span[^>]*>ok</span>")
+HOME_HAS_DATA = "Showing "  # the "Showing <start> – <end>" line that `CalendarBody` renders only once the API answered
+
+
 def site_health_page(ctx: Context) -> str:
     site = _need(ctx.site, "SITE_URL")
-    _status(ctx.client.get(f"{site}/health"), 200, "the site's /health page")
-    return "the site's /health page is 200"
+    response = ctx.client.get(f"{site}/health")
+    _status(response, 200, "the site's /health page")
+    # Production's page does not make the data probe (it reads "not checked"), so only staging can assert the row; production's data is proved by the home page.
+    if ctx.env != "prod" and not DATA_ACCESS_OK.search(response.text):
+        raise CheckFailedError("the site's /health page does not report API data access ok")
+    return "the site's /health page is 200" + ("" if ctx.env == "prod" else ", API data access ok")
 
 
 def site_home_page(ctx: Context) -> str:
     site = _need(ctx.site, "SITE_URL")
-    _status(ctx.client.get(f"{site}/"), 200, "the site's home page")
-    return "the site's home page is 200"
+    response = ctx.client.get(f"{site}/")
+    _status(response, 200, "the site's home page")
+    if HOME_HAS_DATA not in response.text:
+        raise CheckFailedError("the site's home page shows no calendar data")
+    return "the site's home page is 200 and shows calendar data"
 
 
 Check = Callable[[Context], str]

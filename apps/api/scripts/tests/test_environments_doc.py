@@ -47,3 +47,18 @@ def test_the_releasing_section_names_every_beta1_target() -> None:
     section = releasing_section()
     missing = [target for target in beta1_targets() if f"make {target}" not in section]
     assert missing == []
+
+
+def test_the_hotfix_lane_says_it_needs_beta1_in_production_first() -> None:
+    """Proves (Beta1-CR1-4): the runbook states that the hotfix lane refuses until production's own `ci.yml` has the `Migrations` job (the first promotion that carries Beta1), and what to do for an
+    urgent fix before then. Without it the first urgent fix meets a refusal the runbook contradicts (it said the seven jobs run on a hotfix pull request)."""
+    section = releasing_section()
+    assert "only once production contains Beta1" in section
+    assert "no `Migrations` job" in section
+
+
+def test_the_releasing_section_names_what_the_migration_checks_do_not_read() -> None:
+    """Proves (Beta1-CR1-5, Beta1-CR1-11): the runbook lists the known blind spots of the drop check (a helper, SQL in a constant) and of the populated upgrade (three empty worker tables), so a green check is not read as covering them."""
+    section = releasing_section()
+    assert "helper function" in section
+    assert "`agent_run`, `audit_log` and `event`" in section

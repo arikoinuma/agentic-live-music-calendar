@@ -14,6 +14,7 @@ WHERE THE EXPECTED VALUES COME FROM
 """
 
 import ast
+import re
 from pathlib import Path
 
 import pytest
@@ -22,6 +23,7 @@ from scripts.check_migrations import (
     EXIT_FINDINGS,
     EXIT_OK,
     EXIT_UNREADABLE,
+    SQL_PATTERNS,
     Finding,
     check_migration,
     narrowing_notices,
@@ -150,6 +152,54 @@ def test_narrowing_is_a_notice_not_a_failure() -> None:
     messages = [n.message for n in narrowing_notices(fn)]
     assert any("NOT NULL" in m for m in messages)
     assert any("type" in m for m in messages)
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "ALTER TABLE show DROP notes",
+        "alter table show drop if exists notes",
+        "ALTER TABLE show\n  DROP\n  notes",
+        "ALTER TABLE show DROP COLUMN notes",
+        "ALTER TABLE show ADD COLUMN x int, DROP notes",
+        "DROP TABLE show",
+        "DROP TYPE show_status",
+        "ALTER TABLE show RENAME COLUMN a TO b",
+    ],
+)
+def test_the_sql_patterns_see_every_spelling_of_a_drop(sql: str) -> None:
+    """Proves (Beta1-CR1-5): the raw-SQL patterns match a column drop written without the optional word COLUMN (`ALTER TABLE x DROP y`, which Postgres accepts),
+    across newlines and in any case. Written from the Postgres grammar, not from the patterns. This does not need the open Beta1-K2 gap: the patterns are a constant it reads."""
+    assert any(re.search(pattern, sql, re.IGNORECASE) for pattern in SQL_PATTERNS.values()), sql
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "ALTER TABLE show DROP CONSTRAINT ck_show_price",
+        "ALTER TABLE show ALTER COLUMN notes DROP DEFAULT",
+        "ALTER TABLE show ALTER COLUMN notes DROP NOT NULL",
+        "ALTER TABLE show ADD COLUMN notes text",
+        "CREATE INDEX ix_show_date ON show (date)",
+    ],
+)
+def test_the_sql_patterns_leave_additive_statements_alone(sql: str) -> None:
+    """Proves (Beta1-CR1-5): loosening a column (DROP NOT NULL, DROP DEFAULT) or dropping a constraint is not a drop of data, so the wider drop pattern must not flag it."""
+    assert not any(re.search(pattern, sql, re.IGNORECASE) for pattern in SQL_PATTERNS.values()), sql
+
+
+def test_sql_held_in_a_constant_is_a_notice_not_a_silent_pass() -> None:
+    """Proves (Beta1-CR1-5): an `op.execute` whose argument has no string constant to read (SQL kept in a module constant or built by a helper) is printed as a
+    notice, so the check never reports "additive" for SQL it could not read. A readable `op.execute("...")` gives no such notice. Calls the notice function alone, so it
+    does not depend on the open Beta1-K2 gap."""
+    unreadable = ast.parse(migration("op.execute(SQL)", extra='SQL = "ALTER TABLE show DROP notes"').source)
+    fn = upgrade_function(unreadable)
+    assert fn is not None
+    assert any("cannot read" in n.message for n in narrowing_notices(fn))
+    readable = ast.parse(migration("op.execute(\"UPDATE show SET notes = ''\")").source)
+    fn = upgrade_function(readable)
+    assert fn is not None
+    assert not any("cannot read" in n.message for n in narrowing_notices(fn))
 
 
 def test_reviewed_marker_is_read_from_the_syntax_tree() -> None:

@@ -534,7 +534,10 @@ grant select (id, started_at, finished_at) on agent_run to promote_reader;
 The connection string is then `postgresql://promote_reader:<password>@<the branch's host>/neondb?sslmode=require` (Neon's copied string, with or without `&channel_binding=require`). Check it with one dry run:
 `PROMOTE_RUNS_DATABASE_URL=... make promote SHA=<a main commit> DRY_RUN=1` should print "No worker run in progress." A role that cannot log in or select makes the run state unreadable and the command says so by exception class only.
 
-**The hotfix lane (Req-OPS-4, Beta1-D11).** For a code-only fix between drops:
+**The hotfix lane (Req-OPS-4, Beta1-D11).** For a code-only fix between drops. **It works only once production contains Beta1** (the first promotion that carries it):
+a hotfix branch is cut from `origin/production`, so its `ci.yml` is production's, which has six jobs and no `Migrations` job, and `make promote HOTFIX=1` refuses a commit with no run of every
+required job. An urgent fix before that promotion goes the ordinary way (merge to `main`, then `make promote` from there, or C11's by-hand "Later promotions"); the first real use of this lane is
+also the first test of its pull-request steps (Beta1-L6).
 
 1. Cut a branch from `origin/production` (`git fetch; git switch -c fix-<slug> origin/production`), make the fix, **add no migration** (the command refuses one).
 2. Open a pull request **into `production`**, not `main`: it is what makes CI run, and the seven jobs (the migrations job included) run on it. Review and let them pass.
@@ -543,6 +546,10 @@ The connection string is then `postgresql://promote_reader:<password>@<the branc
 5. **Merge `production` back into `main` with a merge commit, never a squash** (a pull request `production` into `main`): until you do, the next normal `make promote` refuses because production is no longer an ancestor of the commit.
 
 The `production` branch's ruleset (no deletion, no force push, no bypass) is unchanged on purpose: a pull-request rule there would block `make promote`'s own push.
+
+**What the two migration checks do not read.** `make migration-check` reads `upgrade()` itself: a drop inside a helper function that `upgrade()` calls is not seen, and SQL kept in a constant is printed as
+a notice ("read it by hand") rather than read. `make upgrade-check` loads the sample world, which leaves `agent_run`, `audit_log` and `event` empty, so a bad `NOT NULL` or a row loss in those worker tables passes it;
+the Neon rehearsal (`make rehearse-migration`) is the check on real rows.
 
 **What `make verify-env` needs.** In the shell for that command: `API_SHARED_SECRET` and, for staging, `SITE_GATE_PASSWORD`. The addresses default to staging's API (`kind-spontaneity-staging.up.railway.app`) and the two sites; override with `API_BASE_URL`
 and `SITE_URL`; production's API address has no default. A secret missing from the shell is a FAIL that names the variable. **A later milestone adds a secret** by appending it to `SECRETS_BY_ENV` in `scripts/verify_env.py`

@@ -108,6 +108,17 @@ def test_two_heads_is_an_error(tmp_path: Path) -> None:
         single_head(load_directory(tmp_path))
 
 
+def test_two_files_with_the_same_revision_id_are_an_error(tmp_path: Path) -> None:
+    """Proves (Beta1-CR1-6): a copied migration that kept its old revision id is refused by name. The graph is keyed by revision, so the later file would silently
+    replace the earlier one and a drop in either would escape both the drop check and the edited-migration refusal."""
+    write_chain(tmp_path, [("a1", None), ("b2", "a1")])
+    (tmp_path / "copy_of_b2.py").write_text(
+        migration_source("b2", "a1", body="op.drop_table('show')"), encoding="utf-8"
+    )
+    with pytest.raises(GraphError, match="b2"):
+        single_head(load_directory(tmp_path))
+
+
 def test_a_missing_parent_is_an_error(tmp_path: Path) -> None:
     """Proves: a migration that follows a revision no file defines is refused by name. This is what a deleted or
     renamed applied migration looks like to the graph."""

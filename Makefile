@@ -174,7 +174,11 @@ verify-env: ## Prove a hosted environment's secrets and guards: make verify-env 
 # reads PROMOTE_RUNS_DATABASE_URL (a read-only role, docs/dev/environments.md "Releasing") and RAILWAY_PROJECT_ID from the shell, never from .env.
 promote: ## Move production to one commit: make promote SHA=<40-hex> [HOTFIX=1 PR=<n>] [DRY_RUN=1] [RUN_CHECKED=1]
 	@test -n "$(SHA)" || { echo "SHA is required: make promote SHA=<the full 40-character commit>"; exit 2; }
-	cd $(API_DIR) && uv run python -m scripts.promote --sha "$(SHA)" $(if $(HOTFIX),--hotfix --pr "$(PR)",) $(if $(DRY_RUN),--dry-run,) $(if $(RUN_CHECKED),--run-checked,)
+	@# A switch is on only when it is exactly 1: `RUN_CHECKED=0` used to turn the override ON because the test was "is it non-empty" (Beta1-CR1-3).
+	@for pair in "HOTFIX=$(HOTFIX)" "DRY_RUN=$(DRY_RUN)" "RUN_CHECKED=$(RUN_CHECKED)"; do \
+		case "$${pair#*=}" in ""|1) ;; *) echo "$${pair%%=*} takes only the value 1 (got '$${pair#*=}'); leave it out to switch it off."; exit 2;; esac; \
+	done
+	cd $(API_DIR) && uv run python -m scripts.promote --sha "$(SHA)" $(if $(filter 1,$(HOTFIX)),--hotfix --pr "$(PR)",) $(if $(filter 1,$(DRY_RUN)),--dry-run,) $(if $(filter 1,$(RUN_CHECKED)),--run-checked,)
 
 # Beta1 (Beta1-D10, Req-OPS-5): builds a database the way origin/production's own code builds it (a git worktree runs its
 # app.testing.e2e_database), upgrades it with THIS branch's migrations and fails if the upgrade breaks or any table loses rows.

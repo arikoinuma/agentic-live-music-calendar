@@ -8,10 +8,11 @@ PRODUCTION'S OWN CODE builds it (a worktree of `origin/production` runs its `pyt
 production's head and loaded with the sample world), counts the rows of every table, then runs THIS branch's `alembic upgrade
 head` on the same database and asserts three things: the upgrade succeeds; the database ends at this branch's head; and no
 table that existed has fewer rows. A migration that adds a `NOT NULL` column with no default to a populated table fails the
-first; one that deletes rows fails the third ([Beta1-PR1-7: CI seeds the wrong revision] is why the base is production's
+first; one that deletes rows fails the third ([Beta-PR1-7: CI seeds the wrong revision] is why the base is production's
 revision, not "the previous one": a drop is a chain).
 
-WHAT IT DOES NOT PROVE: the data is the sample world, not production's. The Neon rehearsal (`make rehearse-migration`) is the
+WHAT IT DOES NOT PROVE: the data is the sample world, not production's, and three tables hold no rows in it (`agent_run`, `audit_log`, `event`), so a bad
+`NOT NULL` or a row loss there passes; those are the worker's tables, which hold real rows in production (Beta1-CR1-11). The Neon rehearsal (`make rehearse-migration`) is the
 check on real rows, and a lock on a large table or a slow `UPDATE` shows in neither.
 
 THE GUARD: this process drops a database. It refuses any name but `calendar_e2e` (the production worktree path, as

@@ -1,6 +1,6 @@
 """The drop check: does a migration this branch adds take anything away? ([Beta1-D9: the drop check], [Req-OPS-7: non-additive migrations are flagged])
 
-Run, from the repository root:   make migration-check [BASE=origin/production]
+Run, from the repository root:   make migration-check [MIGRATION_BASE=origin/production]
 or from apps/api:                uv run python -m scripts.check_migrations --base origin/production [--no-new-migrations]
 
 WHAT IT IS: every migration in a Beta drop is meant to be additive ([Beta-D1: migrations in a drop are additive, and a
@@ -8,7 +8,8 @@ script says so]), because the previous release must still run on the new databas
 needed. This is the tripwire for that rule: it reads the `upgrade()` function of each migration added since a base and
 reports a dropped column or table, a rename, and a removed enum value. It is a tripwire, not a proof: it cannot see a
 `NOT NULL` added with no backfill or an `UPDATE` that rewrites many rows (the populated upgrade and the Neon rehearsal
-are the other checks).
+are the other checks). It reads `upgrade()` itself: a drop inside a helper function that `upgrade()` calls is not seen, and SQL kept in a
+constant is printed as a notice rather than read (Beta1-CR1-5).
 
 THE ESCAPE: a migration may carry a module-level constant
     NON_ADDITIVE_REVIEWED = "why this is safe, in a sentence"
@@ -50,6 +51,9 @@ EXIT_UNREADABLE = 2
 # value in place, so removing one shows as a dropped type or a renamed column, and as these statements.
 SQL_PATTERNS = {
     "DROP COLUMN": r"\bDROP\s+COLUMN\b",
+    # Postgres makes the word COLUMN optional: `ALTER TABLE show DROP notes` drops one. Loosening a column (DROP NOT NULL, DROP DEFAULT) or dropping a
+    # constraint or identity is not a loss of data, so those are excluded (Beta1-CR1-5).
+    "DROP (column, written without COLUMN)": r"\bALTER\s+TABLE\b[^;]*?\bDROP\s+(?!COLUMN\b|CONSTRAINT\b|DEFAULT\b|NOT\s+NULL\b|IDENTITY\b|EXPRESSION\b)\w",
     "DROP TABLE": r"\bDROP\s+TABLE\b",
     "RENAME": r"\bRENAME\b",
     "DROP TYPE": r"\bDROP\s+TYPE\b",
@@ -112,9 +116,17 @@ def non_additive_findings(upgrade_fn: ast.FunctionDef) -> list[Finding]:
 
 
 def narrowing_notices(upgrade_fn: ast.FunctionDef) -> list[Finding]:
-    """`alter_column` calls that make a column stricter (`nullable=False`) or change its type: printed, never failed (Beta1-D9)."""
+    """What is printed but never failed (Beta1-D9): `alter_column` calls that make a column stricter (`nullable=False`) or change its type, and
+    `op.execute` calls whose SQL this check cannot read (it is in a constant or built by a helper), so "additive" is never said about SQL nobody read (Beta1-CR1-5)."""
     notices: list[Finding] = []
     for node in ast.walk(upgrade_fn):
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "execute"
+            and not string_constants(node)
+        ):
+            notices.append(Finding(node.lineno, "op.execute(...) with SQL this check cannot read: read it by hand"))
         if not (
             isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "alter_column"
         ):

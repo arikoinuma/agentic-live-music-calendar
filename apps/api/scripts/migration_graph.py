@@ -132,6 +132,11 @@ def single_head(migrations: list[Migration]) -> str:
     if not migrations:
         raise GraphError("no migrations found")
     known = {m.revision for m in migrations}
+    if len(known) != len(migrations):
+        # The graph is keyed by revision, so a copied file that kept its id would silently replace the other one (Beta1-CR1-6).
+        revisions = [m.revision for m in migrations]
+        duplicates = sorted({r for r in revisions if revisions.count(r) > 1})
+        raise GraphError(f"two migration files share the revision id {', '.join(duplicates)}")
     for m in migrations:
         for parent in m.down_revisions:
             if parent not in known:

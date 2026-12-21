@@ -973,7 +973,7 @@ without it, the same command changed nothing in our test. Before calling an aler
 Five migrations applied on production differ from `main` only in comments and docstrings (plan links and bracketed glosses added
 since). A rule that refuses any change to an applied file would refuse the very first `make promote`. `scripts/migration_graph.py`
 therefore compares the syntax trees with docstrings removed (`ast.dump`), so a comment or docstring edit passes and a changed line of code
-does not. The five before-and-after pairs are checked in as plain text under `apps/api/scripts/tests/data/`, so the test needs no git ref.
+does not. Two of the five before-and-after pairs are checked in as plain text under `apps/api/scripts/tests/data/`, so the test needs no git ref.
 `migrations/env.py` is compared the same way; `script.py.mako` is a template, not Python, so any text change to it counts.
 
 ## A required check can show as `skipped` on a commit that passed everything (Beta1-F4)

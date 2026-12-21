@@ -27,6 +27,8 @@ class GitResult:
 
     returncode: int
     stdout: str
+    # What git wrote to stderr: the reason a push or fetch failed (Beta1-CR1-2). Defaulted so a fake that scripts only the exit status and stdout still builds one.
+    stderr: str = ""
 
 
 class Git(Protocol):
@@ -41,4 +43,4 @@ def run_git(args: list[str]) -> GitResult:
     done = subprocess.run(  # noqa: S603 - argv is a fixed list built by the caller, run without a shell
         [git, "-C", str(REPO_ROOT), *args], capture_output=True, text=True, check=False
     )
-    return GitResult(done.returncode, done.stdout)
+    return GitResult(done.returncode, done.stdout, done.stderr)

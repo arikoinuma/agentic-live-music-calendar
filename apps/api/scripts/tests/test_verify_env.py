@@ -67,8 +67,18 @@ class Server:
                 return httpx.Response(503)
             if self.env == "staging" and "__Host-gate=ok" not in request.headers.get("cookie", ""):
                 return httpx.Response(303, headers={"location": "/gate"})
-            return httpx.Response(200, text="ok")
+            return httpx.Response(200, text=self.page(url))
         return httpx.Response(404)
+
+    def page(self, url: str) -> str:
+        """A site page's body: with data, or (fault `site_no_data`) the 200 shell a page serves when it cannot read the API."""
+        no_data = self.faults.get("site_no_data")
+        if url.endswith("/health"):
+            row = "unavailable" if no_data else ("not checked" if self.env == "prod" else "ok")
+            return f"<dt>API data access</dt><dd><span>{row}</span></dd>"
+        return (
+            "<main>skeleton</main>" if no_data else "<p>Showing <!-- -->Mon, Sep 28<!-- --> – <!-- -->Sun, Oct 25</p>"
+        )
 
 
 def run(env: str = "staging", environ: dict[str, str] | None = None, **faults: Any) -> tuple[int, list[str], Server]:
@@ -110,6 +120,14 @@ FAULTS: list[tuple[str, dict[str, Any], str, str]] = [
     ("the right secret refused", {"secret_refused": True}, "guard open with the secret", "expected 200, got 401"),
     ("docs open", {"docs_open": True}, "docs off", "expected 404, got 200"),
     ("the site down", {"site_down": True}, "site health page", "expected 200, got 503"),
+    # Beta1-CR1-1: a 200 page that cannot read the API (the shell with no data, the data-access row not ok) must fail.
+    (
+        "the status page cannot read the API",
+        {"site_no_data": True},
+        "site health page",
+        "does not report API data access ok",
+    ),
+    ("the home page has no data", {"site_no_data": True}, "site home page", "shows no calendar data"),
     (
         "the gate rejecting the password",
         {"gate_rejects": True},
@@ -217,3 +235,12 @@ def test_main_prints_nothing_but_the_check_lines(
     assert verify_env.main(["prod"]) == EXIT_FAILED
     printed = capsys.readouterr().out
     assert "could not connect" in printed and SECRET not in printed and "127.0.0.1" not in printed
+
+
+def test_production_needs_data_on_the_home_page_not_the_status_row() -> None:
+    """Proves (Beta1-CR1-1): production's status page says "not checked" for the data row, so that row is not asserted there, and its data is proved by the home page; a production site that cannot read the API fails the home-page check."""
+    status, lines, _server = run("prod")
+    assert status == EXIT_OK, lines
+    status, lines, _server = run("prod", site_no_data=True)
+    assert status == EXIT_FAILED
+    assert line_for(lines, "site home page").startswith("FAIL ")
