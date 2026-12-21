@@ -69,6 +69,7 @@ files = [
     "scripts/populated_upgrade.py",
     "scripts/run_state.py",
     "scripts/promote.py",
+    "scripts/verify_env.py",
     "scripts/tests",
 ]
 

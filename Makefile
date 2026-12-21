@@ -14,7 +14,7 @@ WEB := calendar
 
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
-        migrate migration rehearse-migration migration-check upgrade-check promote seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
+        migrate migration rehearse-migration migration-check upgrade-check promote verify-env seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
         e2e check check-docs clean
 
 help: ## Show this help
@@ -159,6 +159,13 @@ rehearse-migration: ## Rehearse pending migrations on a throwaway Neon branch: m
 MIGRATION_BASE ?= origin/production
 migration-check: ## Fail if a migration this branch adds drops, renames or removes something (MIGRATION_BASE=origin/production)
 	cd $(API_DIR) && uv run python -m scripts.check_migrations --base $(MIGRATION_BASE)
+
+# Beta1 (Beta1-D12, Req-OPS-3): proves a hosted environment by BEHAVIOR (the shared-secret guard, /docs off, the site's gate and pages) and prints
+# one PASS or FAIL line per check, never a value. Read the secret for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`;
+# staging also needs SITE_GATE_PASSWORD), never into apps/api/.env. API_BASE_URL and SITE_URL override the addresses (production's API has no default).
+verify-env: ## Prove a hosted environment's secrets and guards: make verify-env ENV=staging|prod
+	@test -n "$(ENV)" || { echo "ENV is required: make verify-env ENV=staging|prod"; exit 2; }
+	cd $(API_DIR) && uv run python -m scripts.verify_env "$(ENV)"
 
 # Beta1 (Beta1-D3, Req-OPS-2, Req-OPS-4): the one way production moves. Pins SHA (all 40 characters), runs every refusal (git, migrations,
 # CI, staging, the cron schedule, the agent_run table), prints the push line and, after you type `production`, fast-forwards the

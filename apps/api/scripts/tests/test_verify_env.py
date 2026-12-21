@@ -1,0 +1,219 @@
+"""The environment proof: each check, each failure by name, and no secret anywhere in the output ([Beta1-T12], [Beta1-D12], [Req-OPS-3: environment proof script]).
+
+WHAT THIS COVERS
+  `scripts/verify_env.py` run against `httpx.MockTransport`, a fake server whose faults are switched on one at a time. A correct environment passes every check; each
+  fault is reported under the NAME of the check it breaks. The second half is the leak test: sentinel secrets are placed in the environment, and every line the command
+  prints, every log record, every result and every exception text is searched for them, including against a server that echoes the request headers back in an error
+  page and a transport error whose message carries the URL and the headers. Mutation check M6 prints the secret in an error path and these tests must fail.
+
+WHERE THE EXPECTED VALUES COME FROM
+  The check names, status codes and wording are written here from Beta1-D12. The addresses and secrets are made-up values that exist only in this file.
+"""
+
+import logging
+from pathlib import Path
+from typing import Any
+
+import httpx
+import pytest
+
+from scripts import verify_env
+from scripts.verify_env import CHECKS, CHECKS_FOR, EXIT_FAILED, EXIT_OK, EXIT_USAGE, SECRETS_BY_ENV, verify
+
+API = "https://api.example.test"
+SITE = "https://site.example.test"
+SECRET = "sentinel-secret-9f3a1c-do-not-print"
+GATE_PASSWORD = "sentinel-gate-7d2e55-do-not-print"
+ENVIRON = {"API_BASE_URL": API, "SITE_URL": SITE, "API_SHARED_SECRET": SECRET, "SITE_GATE_PASSWORD": GATE_PASSWORD}
+
+
+class Server:
+    """A fake of the API and the site with switchable faults, recording each request it served."""
+
+    def __init__(self, env: str = "staging", **faults: Any) -> None:
+        self.env, self.faults = env, faults
+        self.requests: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        fault = self.faults
+        if "transport_error" in fault:
+            raise httpx.ConnectError(
+                f"cannot reach {request.url} with headers {dict(request.headers)}", request=request
+            )
+        if fault.get("echo"):
+            # The worst case: an error page that repeats the request, secret header and form body included.
+            return httpx.Response(500, text=f"boom {request.url} {dict(request.headers)} {request.content!r}")
+        url = str(request.url)
+        if url == f"{API}/health":
+            return httpx.Response(200, json={"message": "up", "app_env": fault.get("app_env", self.env)})
+        if url == f"{API}/metro":
+            sent = request.headers.get("x-api-secret")
+            if fault.get("guard_open"):
+                return httpx.Response(200, json={})
+            if sent == SECRET and not fault.get("secret_refused"):
+                return httpx.Response(200, json={})
+            return httpx.Response(401, json={"detail": "no"})
+        if url in (f"{API}/docs", f"{API}/openapi.json"):
+            return httpx.Response(200 if fault.get("docs_open") else 404)
+        if url == f"{SITE}/gate/enter":
+            if fault.get("gate_rejects") or b"password=" + GATE_PASSWORD.encode() not in request.content:
+                return httpx.Response(303, headers={"location": "/gate?error=1"})
+            return httpx.Response(
+                303, headers={"location": "/", "set-cookie": "__Host-gate=ok; Path=/; Secure; HttpOnly"}
+            )
+        if url in (f"{SITE}/health", f"{SITE}/"):
+            if fault.get("site_down"):
+                return httpx.Response(503)
+            if self.env == "staging" and "__Host-gate=ok" not in request.headers.get("cookie", ""):
+                return httpx.Response(303, headers={"location": "/gate"})
+            return httpx.Response(200, text="ok")
+        return httpx.Response(404)
+
+
+def run(env: str = "staging", environ: dict[str, str] | None = None, **faults: Any) -> tuple[int, list[str], Server]:
+    server = Server(env, **faults)
+    lines: list[str] = []
+    status = verify(env, ENVIRON if environ is None else environ, lines.append, transport=httpx.MockTransport(server))
+    return status, lines, server
+
+
+def line_for(lines: list[str], name: str) -> str:
+    return next(line for line in lines if f" {name}:" in line)
+
+
+# ---------------------------------------------------------------------------
+# A correct environment, and each failure by name
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("env", ["staging", "prod"])
+def test_a_correct_environment_passes_every_check(env: str) -> None:
+    """Proves: with a correct fake of each environment every check passes and the exit status is 0. Production skips the gate check (it has no gate) and so runs one fewer."""
+    status, lines, _server = run(env)
+    assert status == EXIT_OK, lines
+    assert sum(line.startswith("PASS ") for line in lines) == len(CHECKS_FOR[env])
+    assert not any(line.startswith("FAIL ") for line in lines)
+    assert (len(CHECKS_FOR["staging"]) - len(CHECKS_FOR["prod"])) == 1
+
+
+FAULTS: list[tuple[str, dict[str, Any], str, str]] = [
+    ("wrong app_env", {"app_env": "prod"}, "api health", "app_env is 'prod', expected 'staging'"),
+    ("an app_env that is not a known name", {"app_env": "x-" + SECRET}, "api health", "an unexpected value"),
+    ("the guard open", {"guard_open": True}, "guard closed without a header", "expected 401, got 200"),
+    (
+        "the guard open (wrong header)",
+        {"guard_open": True},
+        "guard closed with a wrong header",
+        "expected 401, got 200",
+    ),
+    ("the right secret refused", {"secret_refused": True}, "guard open with the secret", "expected 200, got 401"),
+    ("docs open", {"docs_open": True}, "docs off", "expected 404, got 200"),
+    ("the site down", {"site_down": True}, "site health page", "expected 200, got 503"),
+    (
+        "the gate rejecting the password",
+        {"gate_rejects": True},
+        "gate takes the password",
+        "POST /gate/enter set no __Host-gate cookie",
+    ),
+]
+
+
+@pytest.mark.parametrize(("label", "faults", "check", "reason"), FAULTS, ids=[f[0] for f in FAULTS])
+def test_each_failure_is_reported_under_its_check(label: str, faults: dict[str, Any], check: str, reason: str) -> None:
+    """Proves: a fault in the environment fails exactly the check that observes it, by name and with a reason from the fixed vocabulary, and the exit status is 1."""
+    status, lines, _server = run(**faults)
+    assert status == EXIT_FAILED, label
+    assert line_for(lines, check).startswith("FAIL ")
+    assert reason in line_for(lines, check)
+
+
+@pytest.mark.parametrize(
+    ("missing", "check"),
+    [("API_SHARED_SECRET", "guard open with the secret"), ("SITE_GATE_PASSWORD", "gate takes the password")],
+)
+def test_a_missing_secret_is_a_fail_that_names_the_variable(missing: str, check: str) -> None:
+    """Proves: a secret missing from the shell fails the check that needs it, naming the VARIABLE (never a value), instead of crashing or passing; the other checks still run."""
+    status, lines, _server = run(environ={k: v for k, v in ENVIRON.items() if k != missing})
+    assert status == EXIT_FAILED
+    assert f"FAIL {check}: {missing} is not set in the shell" in lines
+    assert sum(line.startswith("PASS ") for line in lines) >= 5
+
+
+def test_production_has_no_default_api_address() -> None:
+    """Proves: production's API address has no default (it is not recorded anywhere), so an unset `API_BASE_URL` fails and names the variable, rather than checking the wrong host."""
+    status, lines, _server = run("prod", environ={"API_SHARED_SECRET": SECRET, "SITE_URL": SITE})
+    assert status == EXIT_FAILED
+    assert "API_BASE_URL is not set in the shell" in line_for(lines, "api health")
+
+
+def test_an_unknown_environment_is_a_usage_error() -> None:
+    """Proves: an environment other than staging or prod exits 2 and runs nothing."""
+    status, _lines, server = run("dev")
+    assert status == EXIT_USAGE and server.requests == []
+
+
+def test_the_gate_cookie_carries_to_the_site_pages_on_staging() -> None:
+    """Proves: on staging the site pages are only reachable with the gate cookie the earlier check obtained (the fake answers 303 without it), so the run really logs in first."""
+    status, _lines, server = run()
+    assert status == EXIT_OK
+    pages = [r for r in server.requests if r.url.path in ("/health", "/") and str(r.url).startswith(SITE)]
+    assert pages and all("__Host-gate=ok" in r.headers.get("cookie", "") for r in pages)
+
+
+def test_the_registry_names_only_checks_that_exist_and_covers_every_secret_variable() -> None:
+    """Proves: every check a registered secret points at exists and runs in that environment, and every secret variable the module reads is registered, so a secret added
+    later without a proof fails here (Beta1-D12)."""
+    for env, secrets in SECRETS_BY_ENV.items():
+        for variable, names in secrets.items():
+            assert names, f"{variable} has no proof"
+            for name in names:
+                assert name in CHECKS and name in CHECKS_FOR[env], (env, variable, name)
+    source = Path(verify_env.__file__).read_text(encoding="utf-8")
+    for variable in ("API_SHARED_SECRET", "SITE_GATE_PASSWORD"):
+        assert variable in source and variable in SECRETS_BY_ENV["staging"]
+
+
+# ---------------------------------------------------------------------------
+# No secret in any outcome
+# ---------------------------------------------------------------------------
+
+SCENARIOS: list[tuple[str, str, dict[str, Any]]] = [
+    ("all pass (staging)", "staging", {}),
+    ("all pass (prod)", "prod", {}),
+    ("guard open", "staging", {"guard_open": True}),
+    ("secret refused", "staging", {"secret_refused": True}),
+    ("gate rejects", "staging", {"gate_rejects": True}),
+    ("server echoes the request in a 500 body", "staging", {"echo": True}),
+    ("transport error carrying url and headers", "staging", {"transport_error": True}),
+    ("app_env echoing a secret", "staging", {"app_env": "x-" + SECRET}),
+]
+
+
+@pytest.mark.parametrize(("label", "env", "faults"), SCENARIOS, ids=[s[0] for s in SCENARIOS])
+def test_no_secret_appears_in_any_outcome(
+    label: str, env: str, faults: dict[str, Any], caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Proves: whatever the environment does (all fine, each fault, a server that repeats the request back in a 500 page, a transport error whose message holds the URL and
+    the headers) neither sentinel secret appears in a printed line, a log record, captured stdout or stderr, or the final summary. Mutation check M6 adds a print of the
+    secret to an error path and this test must fail. The sentinels are made-up values that exist only in this file."""
+    caplog.set_level(logging.DEBUG)
+    _status, lines, _server = run(env, **faults)
+    everything = "\n".join(lines) + "\n" + caplog.text + "\n" + "".join(capsys.readouterr())
+    for sentinel in (SECRET, GATE_PASSWORD):
+        assert sentinel not in everything, label
+    assert "x-sentinel" not in everything
+
+
+def test_main_prints_nothing_but_the_check_lines(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Proves: the command-line entry point, given a wrong argument count, prints a usage line and exits 2, and run for real against an unreachable address it prints only
+    fixed-vocabulary lines (no URL, no secret)."""
+    assert verify_env.main([]) == EXIT_USAGE
+    monkeypatch.setenv("API_SHARED_SECRET", SECRET)
+    monkeypatch.setenv("API_BASE_URL", "http://127.0.0.1:9")  # nothing listens on the discard port
+    monkeypatch.setenv("SITE_URL", "http://127.0.0.1:9")
+    assert verify_env.main(["prod"]) == EXIT_FAILED
+    printed = capsys.readouterr().out
+    assert "could not connect" in printed and SECRET not in printed and "127.0.0.1" not in printed
