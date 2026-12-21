@@ -285,6 +285,68 @@ jobs:
           echo "$out"
           echo "$out" | grep -q "scheduled run skipped"
 
+  migrations:
+    # The name is a contract with `make promote` (scripts/promote.py reads the required checks from this file) and, a week after
+    # it first runs green, with the `main` ruleset (Beta1-D13). Rename it only together with both.
+    name: Migrations (drop check and populated upgrade)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Beta1-D10 and Beta1-D5: two checks on a branch's migrations that an empty database cannot make. (1) The drop check
+    # (scripts/check_migrations.py): a migration added since origin/production must be additive, or carry a `# reviewed:` marker
+    # naming a person. On a PR into `production` it also refuses any new migration at all (Beta1-D9). (2) The populated upgrade
+    # (scripts/populated_upgrade.py): build a database with production's OWN code, then upgrade it with this branch's migrations
+    # and compare row counts. The Postgres is the same image and start-up as the e2e job, because the script drops and rebuilds
+    # `calendar_e2e` on it.
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/calendar_e2e
+      MODEL_NAME: ci-placeholder
+    steps:
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_TOKEN != ''
+        uses: docker/login-action@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
+      - name: Start Postgres
+        run: |
+          wait_for() { for i in $(seq 1 30); do "$@" >/dev/null 2>&1 && return 0; sleep 2; done; echo "timed out: $*"; return 1; }
+          docker run -d --name ci-postgres -p 5432:5432 -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=ci postgres:18
+          wait_for docker exec ci-postgres pg_isready -U postgres
+
+      - uses: actions/checkout@v7
+        with:
+          # The whole history: the drop check reads origin/production's migrations, and the populated upgrade builds a
+          # worktree of it (a shallow checkout has neither the ref nor the files).
+          fetch-depth: 0
+
+      # actions/checkout fetches only the branch under test. The production branch is the base for both checks.
+      - name: Fetch origin/production
+        run: git fetch --no-tags origin production:refs/remotes/origin/production
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - run: uv python install 3.13
+
+      - run: uv sync --locked
+        working-directory: apps/api
+
+      - name: Drop check (migrations are additive, or reviewed)
+        working-directory: apps/api
+        env:
+          # A PR into `production` is a release PR: it must carry no migration the production branch does not already have.
+          NO_NEW: ${{ github.base_ref == 'production' && '--no-new-migrations' || '' }}
+        run: uv run python -m scripts.check_migrations --base origin/production $NO_NEW
+
+      - name: Populated upgrade (production's database, this branch's migrations)
+        working-directory: apps/api
+        run: uv run python -m scripts.populated_upgrade
+
   designations:
     name: Designations (scoped IDs)
     # Pull requests only: it looks at the lines a PR adds. A push to main has no base to compare with.

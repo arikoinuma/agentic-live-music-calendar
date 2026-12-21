@@ -65,6 +65,7 @@ files = [
     "scripts/gitio.py",
     "scripts/migration_graph.py",
     "scripts/check_migrations.py",
+    "scripts/populated_upgrade.py",
     "scripts/tests",
 ]
 

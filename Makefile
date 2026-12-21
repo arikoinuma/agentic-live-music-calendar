@@ -14,7 +14,7 @@ WEB := calendar
 
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
-        migrate migration rehearse-migration migration-check seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
+        migrate migration rehearse-migration migration-check upgrade-check seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
         e2e check check-docs clean
 
 help: ## Show this help
@@ -159,6 +159,14 @@ rehearse-migration: ## Rehearse pending migrations on a throwaway Neon branch: m
 MIGRATION_BASE ?= origin/production
 migration-check: ## Fail if a migration this branch adds drops, renames or removes something (MIGRATION_BASE=origin/production)
 	cd $(API_DIR) && uv run python -m scripts.check_migrations --base $(MIGRATION_BASE)
+
+# Beta1 (Beta1-D10, Req-OPS-5): builds a database the way origin/production's own code builds it (a git worktree runs its
+# app.testing.e2e_database), upgrades it with THIS branch's migrations and fails if the upgrade breaks or any table loses rows.
+# Drops and recreates the local database `calendar_e2e` (the script refuses any other name and any non-local host), so it
+# needs `make db-up` and `git fetch origin production`, and it needs a built `uv` environment in the worktree (a minute the first time).
+UPGRADE_DATABASE_URL ?= postgresql+asyncpg://postgres:postgres@localhost:5432/calendar_e2e
+upgrade-check: ## Upgrade a database seeded at production's revision with this branch's migrations (needs make db-up)
+	cd $(API_DIR) && DATABASE_URL=$(UPGRADE_DATABASE_URL) uv run python -m scripts.populated_upgrade
 
 migration: ## Autogenerate a migration: make migration m="add show table"
 	@test -n "$(m)" || { echo 'Usage: make migration m="what changed"'; exit 1; }
