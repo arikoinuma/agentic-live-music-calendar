@@ -980,4 +980,5 @@ scratch copy: after `uv sync --locked --no-dev --no-editable`, a plain `uv run` 
 `env-setup.md`), and `UV_NO_DEV=1` stops new installs but does not remove dev packages already in an environment (`uv run`
 does not uninstall), so it helps a fresh deploy, not a laptop that has already run `uv sync`. The worker image is not
 affected: it installs with `--no-dev` and runs the interpreter directly. The proposed fix, one `UV_NO_DEV=1` variable per API
-service, is in `environments.md` ("Railway service settings"); it is a dashboard change and is not applied yet.
+service, is in `environments.md` ("Railway service settings"). **Applied and confirmed on staging, December 21, 2026**: the
+pre-deploy and app containers both started without the downloads. Production is next.
