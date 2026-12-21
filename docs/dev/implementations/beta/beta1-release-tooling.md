@@ -1,6 +1,6 @@
 # Beta1 — Release and environment tooling
 
-**Status:** Approved (Ari, December 21, 2026)
+**Status:** Code review
 **Date:** December 21, 2026
 **Author model:** Claude Sonnet 5.5 (plan, December 21, 2026)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, December 21, 2026)
@@ -340,3 +340,64 @@ Run in a cloud session unless marked local.
 **Rejected:** none. One resolution went further than the reviewer's fix: row 7's fix (state the weaker boundary) was replaced by a design that has the boundary (the push trigger with a `main`-only environment), because the stated weakness was avoidable.
 
 **Round 2:** not warranted by this round. The blocker's fix and row 7's redesign change the test layout and the workflow's trigger, but not the milestone's scope or its decisions; Ari may still want a second look at row 7 (the one place a design changed) before approving.
+
+## Implementation log
+
+### Round 1 — Claude Sonnet 5.5, December 21, 2026
+
+**Scope.** Diff base **`e3a5a6a`** (the commit before the build; `git diff e3a5a6a..HEAD`), branch `beta1-release-tooling`, six commits, 32 files, about 4,800 lines added:
+`83752d7` slice 1 (migration graph and drop check), `43c74b8` slice 2 (populated upgrade and its CI job), `9190f68` slice 3 (run state and `make promote`), `3e8a73d` slice 4 (`verify-env` and the staging-proof workflow), `460175a` slice 5 (docs and the doc test), `bdfd314` (scoping the bare designations).
+
+| Area | Files |
+|---|---|
+| Migration graph and drop check | `apps/api/scripts/gitio.py`, `migration_graph.py`, `check_migrations.py` |
+| Populated upgrade | `scripts/populated_upgrade.py`; `.github/workflows/ci.yml` (new job `migrations`, 7 jobs now) |
+| Run state and promote | `scripts/run_state.py`, `scripts/promote.py` |
+| Environment proof | `scripts/verify_env.py`; `.github/workflows/staging-proof.yml` |
+| Tests | `scripts/tests/` : `test_migration_graph.py` (T10), `test_check_migrations.py` (T9), `test_populated_upgrade.py` (T11), `test_run_state.py` (T1, T2), `test_promote.py` (T3 to T8), `test_verify_env.py` (T12), `test_workflows.py` (T13), `test_environments_doc.py` (T14), `data/` (five real before-and-after migration pairs) |
+| Wiring | `Makefile` (`promote`, `verify-env`, `migration-check`, `upgrade-check`, `DOC_TESTS`), `apps/api/pyproject.toml` and `uv.lock` (dev dependencies `croniter`, `pyyaml` and their stubs; mypy `files`) |
+| Docs | `docs/dev/environments.md` ("Releasing", a "Checks recorded" paragraph), `deferred.md` (DEF-1 closed, DEF-8 annotated), `notes.md`, `conventions.md` (`Beta1` scope), `AGENTS.md`, `beta-build-plan.md` (the `Beta-D3` sentence, done-means 3, a pointer), `alpha/c11-go-live.md` (one line) |
+
+**Departures from the plan, each with its reason.**
+
+1. **Per-slice commits and pushes** to `beta1-release-tooling`, though `/build-milestone` says not to commit unless asked. `Beta1-D15` prescribes commits per slice, and the cloud container is ephemeral. The reviewer's scope is therefore the commit range, not the working tree.
+2. **`scripts/gitio.py` is new** and not in Critical files: the shared `Git` seam and `run_git`, so `migration_graph`, `promote` and `populated_upgrade` do not each define one.
+3. **`make migration-check` takes `MIGRATION_BASE`, not `BASE`**, because `BASE` is already `designation-check`'s diff base.
+4. **`script.py.mako` is compared as text**, not by syntax tree: it is a template, not Python, so the plan's "same comparison" cannot apply.
+5. **Modules were written before their tests in slices 1 and 2** (not red-first as build plan §3 says). Slices 3 to 5 followed tests-first for the K1/T1 and T3 to T8 files. The mutation checks below are the compensation: each break is caught by a named test.
+6. **`scripts/tests/test_environments_doc.py` is a new file** (T14); `app/tests/test_environments_doc.py` is the older, unrelated settings-inventory test. It is added to `DOC_TESTS` so `make check-docs` runs it.
+7. **`populated_upgrade.py` passes a small environment through to the child process** (proxy, certificate and `uv` variables plus `PATH`, `HOME`, `DATABASE_URL`, `MODEL_NAME`). An empty environment made `uv sync --locked` in the production worktree fail on a certificate error; found by running `make upgrade-check` for real, then pinned with a test.
+8. **`verify_env.py` carries default URLs** (staging's API and the two sites; production's API has none), so `make verify-env ENV=staging` needs only the two secrets.
+9. **`RailwayApiSchedule`'s GraphQL query is unverified** (`Beta1-U10`). It returns `None` on any problem, so the fallback can only make the command refuse, never wave a push through.
+10. **Open questions for Ari that the build did not close:** `AFTER_START_GRACE` is 10 minutes as decided, and I suggested 15; no answer yet.
+
+**`TODO(Ari)` gaps.** Both **open**. Review the code as it stands; open gaps are not findings.
+
+| Gap | Where | Key point | Tests (red until filled) |
+|---|---|---|---|
+| `Beta1-K1` | `apps/api/scripts/run_state.py`, `judge_run_state` | the verdict on a set of `agent_run` rows: an open row younger than 3 hours, or any row started or finished within 10 minutes, is running; an older open row is stale (warn only); `None` is unknown, never idle (`Beta1-D6`, `Beta1-D7`, `Beta1-F6`) | `cd apps/api && uv run pytest scripts/tests/test_run_state.py` (13 red) |
+| `Beta1-K2` | `apps/api/scripts/check_migrations.py`, `non_additive_findings` | what counts as non-additive in `upgrade()` only: a dropped or renamed column or table, a dropped enum type, raw SQL for the same (`Beta1-D9`, `Beta1-F2`) | `cd apps/api && uv run pytest scripts/tests/test_check_migrations.py` (19 red) |
+
+With the plan's Code lines substituted into scratch copies, T1 is 44 of 44 and T9 is 26 of 26 (including "every real migration passes"); the placeholders were restored (one `raise NotImplementedError("TODO(Ari)")` in each file).
+
+**Verification.**
+
+| Command | Result |
+|---|---|
+| `make check` | lint green (ruff, ruff format, eslint); mypy green (190 source files); pytest **32 failed, 1958 passed, 20 skipped** with `REQUIRE_DB=1`; the 32 are exactly the 13 K1 and 19 K2 tests (checked by file); `make contract-check` green; `make e2e` 113 passed. `make check` itself stops at the pytest step because of those 32, as the plan expects. |
+| `make designation-check BASE=e3a5a6a` | first run listed 8 bare designations (all in `run_state.py` and four test files); fixed as a comment-only pass (syntax trees compared with docstrings stripped: identical for all four files); now **exit 0** |
+| Mutation checks M1 to M9 | all **caught** by the named tests (M1, M2a, M2b, M3, M4, M5, M6, M7, M8 in both modes, M9); each file restored afterwards (`git status` clean). M1, M2a and M5 were run against scratch copies with K1 and K2 filled from the plan's Code lines. M6 broke `verify_env` to print the secret on an error path; three sentinel tests failed. |
+| `make upgrade-check` (real, in the cloud sandbox) | built the base from an `origin/production` worktree, ended at `d7b3c2a91e45`, "no new migrations", exit 0 |
+| `make promote SHA=<a main commit> DRY_RUN=1 RUN_CHECKED=1` (real GitHub and git, from the cloud) | listed the five comment-only migrations as accepted (F1 holds on real data), "Non-additive migrations in this drop: none", then refused at CI because that `main` commit predates the `Migrations` job, as expected |
+
+**Not verified here** (Ari's `L` steps; a cloud session cannot reach real Railway, Neon or the repository's secrets): `L1` dry run against real GitHub from a laptop, `L2` the `running` word in `railway cron list` and whether a manual laptop run shows there (`Beta1-F5`), `L3` the read-only Neon role and a dry run that reads `agent_run`, `L5` the first run of the staging-proof workflow and that another branch is refused its secrets, `L6` a hotfix dry run, `L7` adding the job to the ruleset after a week, and `make verify-env ENV=staging` with the real secrets. `L4` (`DEF-1`) was run by Ari on staging and is recorded in `environments.md`. The verification table's `make upgrade-check` with the two bad migrations on a scratch branch was **not run as a command**; T11 covers both cases against a real database (`REQUIRE_DB=1`, 16 passed).
+
+**Where to look hardest.**
+
+1. **`promote.py` ordering and the re-check after the prompt**: the order of refusals, and that the clock, run state and ancestry are re-read after the typed `production`. A push that follows a stale reading is the failure this milestone exists to prevent.
+2. **`DatabaseRuns` and `asyncpg_arguments`**: the Neon connection string handling (`channel_binding`, `sslmode`, `+asyncpg`) was only tested on strings I wrote, never against Neon. The failure message names only the exception class so the string cannot leak.
+3. **`verify_env` secret handling**: the reasons come from a fixed vocabulary, never from response bodies, URLs or exception text. Look for any path that formats a value.
+4. **`staging-proof.yml`**: the trigger is `push` to `main` with a `main`-only environment, which `Beta1-D2` bets on; T13 pins the shape but only L5 proves GitHub honors it. Also its wait step against GitHub deployments.
+5. **`migration_graph.compare`'s cosmetic versus changed boundary** (F1): a missed code change in an applied migration would pass `make promote`.
+6. **`populated_upgrade.production_worktree`**: the worktree is always removed, and the guard allows only `calendar_e2e` and `calendar_upgrade_test` on a local host. Check that nothing can point it at a hosted database.
+7. **`RailwayApiSchedule`**: unverified GraphQL; confirm it cannot do anything but make the command refuse.
