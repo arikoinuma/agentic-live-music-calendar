@@ -530,6 +530,17 @@ three set by hand under its Settings:
 | Pre-deploy command | `uv run alembic upgrade head` | Migrates before the new code starts, and stops the deploy if it fails. Verified on production: `uv` is on its PATH and the direct Neon host accepts DDL. |
 
 Railway's replacement, Infrastructure as Code (`.railway/railway.ts`), documents no pre-deploy setting, so it is not used.
+
+**Found December 21, 2026 (not yet applied): `uv run` installs the dev tools at every start.** The build installs with `--no-dev`, but
+`uv run` syncs the default groups again, so each container start (the pre-deploy command, the app, and every restart in a
+crash loop) downloaded `ruff`, `mypy`, `faker` and `ast-serialize`, installed 13 packages and compiled 7,148 files, seen in the
+deploy log of a deliberately failed staging deploy (the DEF-1 check). That adds a few seconds to each start and makes a start
+depend on PyPI being reachable. The fix is one variable on each API service, **`UV_NO_DEV=1`** (a Railway variable, so it
+covers the start command and the pre-deploy command with one setting; the commands themselves stay as in the table). It was
+tested in a scratch copy of `apps/api` built with `--no-dev`: a plain `uv run` installed the 13 packages, while
+`uv run --no-dev`, `UV_NO_DEV=1 uv run` and `uv run --no-sync` installed nothing and `app.main` imported. Nothing in `app/`
+imports a dev package. Setting a variable is Ari's dashboard change; it applies at the next deploy, and the check afterwards is
+that the deploy log no longer shows "Downloading ruff". See `notes.md` ("`uv run` installs the dev group").
 Old config files stop being read on 2026-12-01; none exists here.
 
 ## The worker on Railway (C8)

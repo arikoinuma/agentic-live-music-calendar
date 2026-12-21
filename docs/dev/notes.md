@@ -967,3 +967,17 @@ To retarget one transitive package and leave the rest alone, use `pnpm update <n
 package's references and nothing else (GH-185 checked this byte for byte against the committed lock). The `-r` matters:
 without it, the same command changed nothing in our test. Before calling an alert dev-only, check the path with
 `pnpm why <name> -r`, which labels each path under `dependencies` (production) or `devDependencies`.
+
+## `uv run` installs the dev group even after a `--no-dev` build (Railway API start)
+
+A Railway API deploy builds with `uv sync --locked --no-dev`, but its start and pre-deploy commands are `uv run …`, and
+`uv run` syncs the project's default groups before it runs, which includes `dev` (`ruff`, `mypy`, `pytest`, `polyfactory`,
+and `faker` with it). The deploy log of a failed staging deploy (December 21, 2026, Beta1 DEF-1 check) showed it on every
+container start: `Downloading ruff`, `mypy`, `faker`, "Installed 13 packages", "Bytecode compiled 7148 files". Reproduced in a
+scratch copy: after `uv sync --locked --no-dev --no-editable`, a plain `uv run` installed 13 packages; `uv run --no-dev`,
+`UV_NO_DEV=1 uv run` and `uv run --no-sync` installed none, and `import app.main` worked without any dev package (nothing in
+`app/` imports one). Two things to know: `uv run` must stay (without it the service runs against the wrong environment, see
+`env-setup.md`), and `UV_NO_DEV=1` stops new installs but does not remove dev packages already in an environment (`uv run`
+does not uninstall), so it helps a fresh deploy, not a laptop that has already run `uv sync`. The worker image is not
+affected: it installs with `--no-dev` and runs the interpreter directly. The proposed fix, one `UV_NO_DEV=1` variable per API
+service, is in `environments.md` ("Railway service settings"); it is a dashboard change and is not applied yet.
