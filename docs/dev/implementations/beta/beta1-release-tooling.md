@@ -1,6 +1,6 @@
 # Beta1 — Release and environment tooling
 
-**Status:** Awaiting approval
+**Status:** Approved (Ari, December 21, 2026)
 **Date:** December 21, 2026
 **Author model:** Claude Sonnet 5.5 (plan, December 21, 2026)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, December 21, 2026)
