@@ -104,6 +104,8 @@ All steps are **Ari's** (dashboards, terminals, the `production` branch) unless 
 
 Moving `production` again after Step 4 carries **everything that reached `main` since** (the sampler and `robots`/`sitemap` records, Dependabot merges), redeploys production's API (the pre-deploy included) **and the production worker**, and a redeploy ends a run in progress (`environments.md`, "The worker on Railway (C8)"). So each later promotion repeats the short form of Step 0 and Step 4: pin a new `<sha>` and check staging serves it; run the **migration check** of Step 4(a) (`--diff-filter=A` for new migrations, `--diff-filter=M` for edits to applied ones: after Step 4 both should list nothing new beyond what you expect), and **rehearse first if any migration is new** (Step 3); **push clear of 10:00 UTC**; then re-run Step 4(d)'s API proof (`alembic current`, the 401 and 200 pair, `/health`) and the site check, and confirm with `railway cron list -s worker-prod -e production` that the worker redeployed cleanly and its next run is scheduled. The rollback is [D8: promotion is one pinned fast-forward]'s.
 
+*Since December 21, 2026 (Beta1):* `make promote` runs the checks of this procedure and the push (`docs/dev/environments.md`, "Releasing"); this text is the record of how the first promotions were done by hand.
+
 ## Deferred: decided to come back to, and what reopens each
 
 | ID | Gloss | Item | Why it can wait | What reopens it |

@@ -967,3 +967,23 @@ To retarget one transitive package and leave the rest alone, use `pnpm update <n
 package's references and nothing else (GH-185 checked this byte for byte against the committed lock). The `-r` matters:
 without it, the same command changed nothing in our test. Before calling an alert dev-only, check the path with
 `pnpm why <name> -r`, which labels each path under `dependencies` (production) or `devDependencies`.
+
+## An exact "no edit to applied migrations" rule would refuse today's first promotion (Beta1-F1)
+
+Five migrations applied on production differ from `main` only in comments and docstrings (plan links and bracketed glosses added
+since). A rule that refuses any change to an applied file would refuse the very first `make promote`. `scripts/migration_graph.py`
+therefore compares the syntax trees with docstrings removed (`ast.dump`), so a comment or docstring edit passes and a changed line of code
+does not. The five before-and-after pairs are checked in as plain text under `apps/api/scripts/tests/data/`, so the test needs no git ref.
+`migrations/env.py` is compared the same way; `script.py.mako` is a template, not Python, so any text change to it counts.
+
+## A required check can show as `skipped` on a commit that passed everything (Beta1-F4)
+
+`Designations (scoped IDs)` runs on pull requests only, so on a push to `main` its check run is `skipped`, not `success`. `make promote` accepts
+`skipped` for that one job in normal mode, and refuses it in the hotfix lane, where the commit is judged on its pull request. Any other required
+job that is `skipped`, missing or from another app is a refusal; a commit that predates a newly added required job is refused until it is rebuilt.
+
+## A deploy that cannot start looks like nothing from outside (Beta1-U4)
+
+Railway kept the previous deployment serving while the new one crash-looped on a missing `API_SHARED_SECRET`; it declared the deploy failed after about
+5 minutes 20 seconds. `/health` answered throughout, from the old deployment, so a health check alone does not show a failed deploy. `make promote`
+watches GitHub's deployment status for each production service and stops at the first `failure` or `error`, and says the previous deployment is still serving.

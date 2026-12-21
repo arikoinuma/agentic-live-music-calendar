@@ -1,0 +1,49 @@
+"""The "Releasing" section of `docs/dev/environments.md` names every `make` target Beta1 added ([Beta1-T14], [Req-OPS-3: environment proof script]).
+
+WHAT THIS COVERS
+  The release commands are only useful if the runbook says how to use them, and a runbook drifts when a target is added without a line. The expected targets are NOT
+  written here: they are read from the `Makefile`, where each Beta1 target sits under a comment block that starts `# Beta1`, so a target added by this milestone (or one
+  added later under the same marker) without a mention in the "Releasing" section fails this test. It reads a document, so `Makefile` lists it in `DOC_TESTS`
+  and `make check-docs` runs it.
+"""
+
+import re
+from pathlib import Path
+
+from scripts.gitio import REPO_ROOT
+
+DOC = REPO_ROOT / "docs" / "dev" / "environments.md"
+MAKEFILE = Path(REPO_ROOT / "Makefile")
+
+
+def beta1_targets() -> list[str]:
+    """The first target defined after each `# Beta1` comment block in the Makefile."""
+    lines = MAKEFILE.read_text(encoding="utf-8").splitlines()
+    targets: list[str] = []
+    for index, line in enumerate(lines):
+        if not line.startswith("# Beta1"):
+            continue
+        for following in lines[index + 1 :]:
+            match = re.match(r"^([a-z][a-z-]*):", following)
+            if match:
+                targets.append(match.group(1))
+                break
+    return targets
+
+
+def releasing_section() -> str:
+    text = DOC.read_text(encoding="utf-8")
+    assert "\n## Releasing (Beta1)\n" in text, "environments.md has lost its Releasing section"
+    return text.split("\n## Releasing (Beta1)\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_the_makefile_has_the_four_beta1_targets() -> None:
+    """Proves: the target reader finds the four release targets, so the check below is not an empty loop that passes for nothing."""
+    assert sorted(beta1_targets()) == ["migration-check", "promote", "upgrade-check", "verify-env"]
+
+
+def test_the_releasing_section_names_every_beta1_target() -> None:
+    """Proves: every `make` target this milestone added appears in the Releasing section as `make <target>`, so a command added without a runbook line fails the build."""
+    section = releasing_section()
+    missing = [target for target in beta1_targets() if f"make {target}" not in section]
+    assert missing == []
