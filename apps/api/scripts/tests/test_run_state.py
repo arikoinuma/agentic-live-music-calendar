@@ -48,7 +48,7 @@ def ago(**kwargs: float) -> datetime.datetime:
 
 
 # ---------------------------------------------------------------------------
-# T1: the verdict on a set of rows (RED until the K1 gap is filled)
+# T1: the verdict on a set of rows (RED until the Beta1-K1 gap is filled)
 # ---------------------------------------------------------------------------
 
 
@@ -130,7 +130,7 @@ def at(hour: int, minute: int, second: int = 0, *, day: int = 22) -> datetime.da
 @pytest.mark.parametrize(
     ("schedule", "now", "expected"),
     [
-        # `0 10 * * *`, edges written by hand from D7: 30 minutes before, 10 minutes after.
+        # `0 10 * * *`, edges written by hand from Beta1-D7: 30 minutes before, 10 minutes after.
         ("0 10 * * *", at(9, 29, 59), WindowState.CLEAR),
         ("0 10 * * *", at(9, 30, 0), WindowState.BLOCKED),
         ("0 10 * * *", at(10, 0, 0), WindowState.BLOCKED),

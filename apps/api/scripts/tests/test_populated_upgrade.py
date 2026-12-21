@@ -159,7 +159,7 @@ def run_with_fakes(
 def test_run_builds_the_base_with_productions_code_and_removes_the_worktree(monkeypatch: pytest.MonkeyPatch) -> None:
     """Proves: the base database is built by `uv sync --locked` and `python -m app.testing.e2e_database` run inside a
     detached worktree of `origin/production`, in an environment holding exactly PATH, HOME, DATABASE_URL and MODEL_NAME (no
-    stray variable from a developer's shell), and the worktree is removed afterwards. Expected argv are written from D10."""
+    stray variable from a developer's shell), and the worktree is removed afterwards. Expected argv are written from Beta1-D10."""
     status, git, runner, lines = run_with_fakes(monkeypatch)
     assert status == EXIT_OK
     assert [argv for argv, _env, _cwd in runner.calls] == [

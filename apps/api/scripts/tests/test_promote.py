@@ -237,7 +237,7 @@ def check(
 
 
 def fake_findings(fn: ast.FunctionDef) -> list[Finding]:
-    """Stand-in for the open K2 rule: a migration whose `upgrade()` calls `drop_column` is non-additive."""
+    """Stand-in for the open Beta1-K2 rule: a migration whose `upgrade()` calls `drop_column` is non-additive."""
     return [Finding(1, "drops a column")] if "drop_column" in ast.unparse(fn) else []
 
 

@@ -48,7 +48,7 @@ AFTER_START_GRACE = datetime.timedelta(minutes=10)
 
 
 # ---------------------------------------------------------------------------
-# The rows, and their meaning (K1)
+# The rows, and their meaning (Beta1-K1)
 # ---------------------------------------------------------------------------
 
 
@@ -108,7 +108,7 @@ def judge_run_state(
 
 
 # ---------------------------------------------------------------------------
-# The scheduled-start window (D7), from the cron expression alone
+# The scheduled-start window (Beta1-D7), from the cron expression alone
 # ---------------------------------------------------------------------------
 
 
@@ -162,7 +162,7 @@ def _minutes(delta: datetime.timedelta) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Where the cron expression comes from (D16): live, never a recorded copy
+# Where the cron expression comes from (Beta1-D16): live, never a recorded copy
 # ---------------------------------------------------------------------------
 
 
@@ -270,7 +270,7 @@ class FirstSchedule:
 
 
 # ---------------------------------------------------------------------------
-# Where the rows come from (D6)
+# Where the rows come from (Beta1-D6)
 # ---------------------------------------------------------------------------
 
 
