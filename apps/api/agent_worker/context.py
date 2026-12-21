@@ -15,7 +15,7 @@ HOW TO READ THIS
   kept) as the one field WITH a default, `NoSnapshotStore`, which writes nothing, so every place that builds a context
   without one (the eval harness, `local_test.py`, the tests) is unchanged.
 
-docs/dev/implementations/a4-auditability.md, decision [A4-D1: async graph, sync node bodies]; c9-r2-snapshots.md, [C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited].
+docs/dev/implementations/alpha/a4-auditability.md, decision [A4-D1: async graph, sync node bodies]; c9-r2-snapshots.md, [C9-D2: laptop runs without a bucket], [C9-D6: write lives in trace.audited].
 """
 
 from dataclasses import dataclass, field

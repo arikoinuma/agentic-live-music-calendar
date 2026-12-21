@@ -36,7 +36,9 @@ Listed here as the agreed surface; each lands with its milestone. All routes exi
 | GET | `/venues/{id}` | `VenueDetail` | `/venue/[id]` | A-track; DB-backed in C2 |
 | GET | `/artists` | `ArtistListResponse` | `/artists`, and the calendar's artist filter | A-track; DB-backed in C2 |
 | GET | `/artists/{id}` | `ArtistDetail` | `/artist/[id]` | A-track; DB-backed in C2 |
+| POST | `/shows/{id}/suggestions` | `SuggestionResponse` | A show page's edit mode (Beta9, planned: carries a Turnstile token; stores a suggestion and changes nothing) | Beta9 |
 | GET | `/calendar/months` | `CalendarMonthsResponse` | The month dropdown | A-track; DB-backed in C2 |
+| GET | `/admin/runs`, `/admin/runs/{id}`, `/admin/venues`, `/admin/changes`, `/admin/attention`, `/admin/review-items`, `/admin/stop-checks`, `/admin/shows/{id}/history` | Admin response models (planned) | The admin dashboard's run chart, venue table, change list, attention flags, review list and stop checks (Beta4, planned: read-only, bounded, need `X-Admin-Secret`) | Beta4 |
 | GET | `/metro` | `MetroSummary` | The root layout: footer metro name and the `description` metadata; the proxy's host check and the canonical URLs read its `slug` ([C4-D3: metro slug column rules], `C4-D4`) | B2 (DB-backed since C2; `slug` since C4) |
 
 **Filtering.** `venue_id` and `artist_id` repeat for multi-select (`?venue_id=1&venue_id=3`). Both filters are AND-ed with the date range and OR-ed within themselves — picking two venues means "either venue," which is what a multi-select visibly implies.
@@ -53,7 +55,15 @@ none, so the echoed range is always valid. `upcoming=false` is the same as leavi
 
 **Pagination.** None. One metro has tens of venues and hundreds of artists, and a four-week window has a bounded number of shows. The envelope shapes leave room to add it without a breaking change — see below.
 
-**Soft-deleted shows.** `status = 'removed'` rows never appear in read responses: not in `/shows` or `/calendar/months`, and `/shows/{id}` answers 404 for one. The status column exists for the audit trail and for reconcile, not for the reader. (Showing cancelled and postponed shows with their status is deferred, `arch-initial.md` §11.)
+**Beta4 changes (planned, December 14, 2026).** The `/admin/` routes above are for the admin app only. They are read-only (no `POST`, no write), return bounded, paged lists ([Req-SEC-4: list endpoints are bounded]), and are guarded by a separate header, `X-Admin-Secret`, checked like the public secret in `app/security.py`, so the public site's secret does not open them ([Req-ADM-4: admin data comes from read-only admin endpoints]). Their response shapes are written when Beta4 is planned and join the generated types. The change list is built from the show-write audit rows (the reconcile action and reason), and the endpoints are not part of the public calendar's contract.
+
+**Beta5 changes (planned, December 14, 2026).** List endpoints become bounded and paged ([Req-SEC-4: list endpoints are bounded]) and text fields get length caps. `/artists` is paged for the Artists page (a page size and a page number). The calendar's artist filter does not use that paging: `GET /artists` also takes a date range and then returns the artists with a show in it, which is bounded by the window (`Beta-PR1-13`, decided December 15, 2026;). Page size, the parameter names and the paged envelope are settled in Beta5's plan.
+
+**Beta6 changes (planned, December 14, 2026).** Show responses gain the new fields listed in the build plan's DEF-9 table (name, description, ticket link, door time, room and pricing text and tiers), and a show's `status` gains `cancelled` and `postponed` beside `active` and `removed` (the `show_status` enum gets two values, `Beta-D5`). A code rollback runs a data step first that sets those rows back to `removed`, because the previous code cannot read the new values (`Beta-D2`). These are public-contract changes, so they go in the early schema PR.
+
+**Beta9 changes (planned, December 12, 2026).** (1) Show responses gain `updated_at`, which the browser compares with the time it saved a pending suggestion ([Req-CMT-6: the submitter sees their own suggestion at once]); it is a contract change, so it goes in the early schema PR. (2) `/artists` lists only artists with at least one existing show (a show exists unless removed, so cancelled and postponed shows count, past or future) at a venue in the metro, and `/artists/{id}` answers 404 for any other, including one marked assumed invalid ([Req-ART-11: an artist is listed only with an existing show in the metro]). (3) The suggestion endpoint above, which returns the stored suggestion so the browser can overlay it.
+
+**Soft-deleted shows.** `status = 'removed'` rows never appear in read responses: not in `/shows` or `/calendar/months`, and `/shows/{id}` answers 404 for one. The status column exists for the audit trail and for reconcile, not for the reader. (Showing cancelled and postponed shows with their status is deferred, `arch-initial.md` §11. **Beta6 amends this (planned):** `cancelled` and `postponed` rows are shown with their status, and only `removed` stays hidden.)
 
 ---
 

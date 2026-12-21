@@ -285,7 +285,7 @@ split to 0 in every run. The richer schema was measured for completions and leak
 slipped past because nobody compared act counts across labels. Takeaway for schema changes: when a
 field's *shape* changes, re-check the field's own content, not just whether the output parses.
 Cause not yet isolated (the shape or the lost "name(s)"); A2.1 tests it
-(`docs/dev/implementations/a2-extraction-schema.md`, Eval results › Addendum).
+(`docs/dev/implementations/alpha/a2-extraction-schema.md`, Eval results › Addendum).
 
 ---
 
@@ -490,7 +490,7 @@ changes.
 
 ## Component tests: five things that cost time, found while setting up B5
 
-All verified, not assumed (`docs/dev/implementations/b5-frontend-testing.md`, "Checked").
+All verified, not assumed (`docs/dev/implementations/alpha/b5-frontend-testing.md`, "Checked").
 
 **A `.test.tsx` file fails to parse: `Unexpected JSX expression`.** The app's tsconfig sets `"jsx": "preserve"`
 (Next compiles JSX itself), Vite 8 transforms with Oxc and honours that, so JSX reaches Node untouched.
@@ -931,6 +931,33 @@ the older id would have broken the site. List the deployments again just before 
 Mortimer's December 1 "PENNY" listing was soft-removed on November 28 as absent from the page, and was still on the page on
 November 30. The removal guard protects against mass removals, not against one listing the model skips. A single page can be
 settled by downloading the object named by that fetch row's `snapshot_key` from R2 (do not hash a dashboard download, above).
+
+## `local_test` writes whatever capture you give it into The White Squirrel's calendar (Beta7 survey)
+
+`agent_worker.local_test --fixture <file>` loads venue id 1 and runs the whole worker cycle, including commit. A capture
+from another venue is therefore extracted under the White Squirrel's name and reconciled into its local calendar. To try
+one page on the model without writing anything, call `extraction.extract_page` with the pipeline's settings
+(`PIPELINE_CONFIG`, `PIPELINE_ROLES`) and the venue's own name, as `model_eval` does.
+
+## A venue page with no listings in it often has a plain source behind it (Beta7 survey)
+
+Before deciding a page needs a browser, look for what its script reads. Found on December 8, 2026:
+
+- A Google Calendar embed has a public `.ics` feed more often than not. The calendar id is in the frame's `src`
+  (sometimes base64), in the site's script bundle, or inside the `eid=` of an event link (base64; `@g` is short for
+  `@group.calendar.google.com`).
+- DICE's venue pages (`dice.fm/venue/...`) list every event as schema.org data nested under a `Place`'s `event` key.
+- A site can name its own JSON endpoint in its markup (Crooners: `wp-json/...`).
+
+The other way round also bites: a page that does hold listings can be days old, because a cache serves it
+(MetroNOME's page on December 8 still started at December 3).
+
+## A long calendar page can exhaust the model's output limit (Beta7 survey)
+
+The Dubliner and Berlin raised `IncompleteOutputException` on `gemma4-e4b-32k` with `completion_tokens` exactly 16000 (`max_tokens`) and prompts of
+about 5,000 and 9,000 tokens, so this is not the context-window case above. Only 49 and 44 listings had been written
+(about 21,000 and 15,000 characters of JSON), fewer characters than that many tokens should give; why is not yet
+known. `instructor`'s `last_completion` on the exception holds the cut-off answer and the token counts.
 
 ## `pnpm dedupe` moves unrelated transitive versions; `pnpm update <name> -r` retargets one (GH-185)
 

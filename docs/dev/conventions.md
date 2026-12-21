@@ -19,39 +19,40 @@ carries that defining document's scope.
 | `v0.1` | `docs/dev/alpha-build-plan.md` (v0.1 is the alpha; the plan's header says so) |
 | `Dep` | `docs/dev/alpha-deployment-plan.md` (its plan-level decisions, `Dep-D1`; each C milestone in it gets its own scope when planned) |
 | `Beta` | `docs/dev/beta-build-plan.md` (its plan-level decisions, `Beta-D1`; each `Beta<n>` milestone in it gets its own scope when planned) |
-| `A1` | `docs/dev/implementations/a1-data-layer.md` |
-| `A2` | `docs/dev/implementations/a2-extraction-schema.md` |
-| `A2.1` | `docs/dev/implementations/a2.1-extraction-reliability.md` |
-| `A3` | `docs/dev/implementations/a3-validation-and-retry.md` |
-| `A4` | `docs/dev/implementations/a4-auditability.md` |
-| `A5` | `docs/dev/implementations/a5-reconcile.md` |
-| `A6` | `docs/dev/implementations/a6-commit.md` |
-| `A7` | `docs/dev/implementations/a7-testing.md` |
-| `B2` | `docs/dev/implementations/b2-routes-and-data-loading.md` |
-| `B3` | `docs/dev/implementations/b3-the-calendar.md` |
-| `B4` | `docs/dev/implementations/b4-detail-pages.md` |
-| `B5` | `docs/dev/implementations/b5-frontend-testing.md` |
-| `B6` | `docs/dev/implementations/b6-accessibility-and-e2e.md` |
-| `C2` | `docs/dev/implementations/c2-api-reads-database.md` |
-| `C3` | `docs/dev/implementations/c3-environments-and-deploy.md` |
-| `C3.1` | `docs/dev/implementations/c3.1-feature-flags.md` |
-| `C4` | `docs/dev/implementations/c4-metro-hosts.md` |
-| `C5` | `docs/dev/implementations/c5-pipeline-eval-harness.md` |
-| `C5.1` | `docs/dev/implementations/c5.1-model-eval-layout.md` |
-| `C6` | `docs/dev/implementations/c6-hosted-inference.md` |
-| `C6.1` | `docs/dev/implementations/c6.1-embedded-events-reader.md` |
-| `C7` | `docs/dev/implementations/c7-pipeline-eval.md` |
-| `C8` | `docs/dev/implementations/c8-worker-on-railway.md` |
-| `C9` | `docs/dev/implementations/c9-r2-snapshots.md` |
-| `C10` | `docs/dev/implementations/c10-wiring-and-guard-rails.md` |
-| `C11` | `docs/dev/implementations/c11-go-live.md` |
+| `Beta7` | `docs/dev/implementations/beta/beta7-add-venues.md` |
+| `A1` | `docs/dev/implementations/alpha/a1-data-layer.md` |
+| `A2` | `docs/dev/implementations/alpha/a2-extraction-schema.md` |
+| `A2.1` | `docs/dev/implementations/alpha/a2.1-extraction-reliability.md` |
+| `A3` | `docs/dev/implementations/alpha/a3-validation-and-retry.md` |
+| `A4` | `docs/dev/implementations/alpha/a4-auditability.md` |
+| `A5` | `docs/dev/implementations/alpha/a5-reconcile.md` |
+| `A6` | `docs/dev/implementations/alpha/a6-commit.md` |
+| `A7` | `docs/dev/implementations/alpha/a7-testing.md` |
+| `B2` | `docs/dev/implementations/alpha/b2-routes-and-data-loading.md` |
+| `B3` | `docs/dev/implementations/alpha/b3-the-calendar.md` |
+| `B4` | `docs/dev/implementations/alpha/b4-detail-pages.md` |
+| `B5` | `docs/dev/implementations/alpha/b5-frontend-testing.md` |
+| `B6` | `docs/dev/implementations/alpha/b6-accessibility-and-e2e.md` |
+| `C2` | `docs/dev/implementations/alpha/c2-api-reads-database.md` |
+| `C3` | `docs/dev/implementations/alpha/c3-environments-and-deploy.md` |
+| `C3.1` | `docs/dev/implementations/alpha/c3.1-feature-flags.md` |
+| `C4` | `docs/dev/implementations/alpha/c4-metro-hosts.md` |
+| `C5` | `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md` |
+| `C5.1` | `docs/dev/implementations/alpha/c5.1-model-eval-layout.md` |
+| `C6` | `docs/dev/implementations/alpha/c6-hosted-inference.md` |
+| `C6.1` | `docs/dev/implementations/alpha/c6.1-embedded-events-reader.md` |
+| `C7` | `docs/dev/implementations/alpha/c7-pipeline-eval.md` |
+| `C8` | `docs/dev/implementations/alpha/c8-worker-on-railway.md` |
+| `C9` | `docs/dev/implementations/alpha/c9-r2-snapshots.md` |
+| `C10` | `docs/dev/implementations/alpha/c10-wiring-and-guard-rails.md` |
+| `C11` | `docs/dev/implementations/alpha/c11-go-live.md` |
 | `PQR1` | `docs/dev/review/2026-11-06-python-code-quality-review.md` (Python Quality Review, round 1) |
 | `DEF-<n>` | `docs/dev/deferred.md`, the register of everything decided to come back to (`DEF-1`); rows keep the plan-level ID (`C9-DF1`) of the document that owns the reasoning |
 | `GH-<n>` | GitHub issue `<n>` in this repository (the number is GitHub's own); its resolution record is `docs/dev/issues/gh-<n>-<slug>.md` |
 | `ISS-<n>` | an issue Ari described, with no review or GitHub issue behind it; numbered in order of its record in `docs/dev/issues/` |
 | `Req` | `docs/arch/requirements-master.md`, the current requirements (`Req-CAL-3`); its change-log rows are `Req-LOG-<n>`. `requirements-initial.md` is frozen and defines no IDs. Its capability codes are the table in that document |
 
-Beta milestones are numbered `Beta1`, `Beta2`, … so `Beta-D1` is a plan-level decision and `Beta1-D1` is milestone 1's. They are not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
+Beta milestones are numbered `Beta1`, `Beta2`, … so `Beta-D1` is a plan-level decision and `Beta1-D1` is milestone 1's. **The numbers follow the build order** (Ari, December 12, 2026): a milestone's number says when it is built, so a reader never has to look up whether `Beta6` comes before `Beta4`. A milestone added later takes a decimal, as the alpha did (`A2.1`, `C6.1`): `Beta4.1` is built after `Beta4` and before `Beta5`. A reorder renumbers everything in one mechanical commit, and the build plan's §2 "Formerly" column keeps the old number for anyone who meets it in an older record. They are not `D<n>`, the next letter after the alpha's A, B and C, because `D` is also the decision form (`D1-D5` would read as two things), and not `E` or `R` for the same reason with experiments and readings.
 
 Future milestones use their own IDs (`B6`, `C2`, …) the same way. A code quality review in `docs/dev/review/` takes
 `PQR<round>` as its scope, and numbers its findings `PQR<round>-<n>` with no letter (`PQR1-4`), so a later review

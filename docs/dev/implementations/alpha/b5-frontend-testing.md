@@ -8,7 +8,7 @@
 Anti-patterns table); `docs/arch/arch-initial.md` §4 (libraries table: `vitest`, `@testing-library/react`; filter and view
 state in the URL); `docs/arch/requirements-initial.md` ("Calendar": the filter header, "No matches found" with a reset
 link); `apps/calendar/AGENTS.md`; `AGENTS.md` ("Conventions": *Tests state what they prove*, "[fill-in] tasks");
-`docs/dev/implementations/b2-routes-and-data-loading.md`, `b3-the-calendar.md` and `b4-detail-pages.md`, whose
+`docs/dev/implementations/alpha/b2-routes-and-data-loading.md`, `b3-the-calendar.md` and `b4-detail-pages.md`, whose
 "What is *not* covered" lists and "Follow-ups" are B5's inbox
 
 ## Context

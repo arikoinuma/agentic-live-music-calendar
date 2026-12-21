@@ -29,7 +29,7 @@
  *   reports the problems instead. A change to a variable applies to NEW deployments (Vercel), so a flag changes with a
  *   redeploy, not instantly (Dep-D17).
  *
- * docs/dev/implementations/c3.1-feature-flags.md, C3.1-D2, C3.1-D17, C3.1-D19.
+ * docs/dev/implementations/alpha/c3.1-feature-flags.md, C3.1-D2, C3.1-D17, C3.1-D19.
  */
 
 import "server-only";

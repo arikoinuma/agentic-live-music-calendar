@@ -13,7 +13,7 @@
  *
  * `env` is a parameter so tests pass a plain object; callers use the default, `process.env`.
  *
- * docs/dev/implementations/c4-metro-hosts.md: C4-D2, C4-D6, C4-PR1-4.
+ * docs/dev/implementations/alpha/c4-metro-hosts.md: C4-D2, C4-D6, C4-PR1-4.
  */
 
 import { isReservedSlug, isValidSlug, normalizeZone } from "./metro-host";

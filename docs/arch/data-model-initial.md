@@ -1,6 +1,6 @@
 # Agentic Live Music Calendar — Data Model
 
-**Status:** Implemented — the schema is built and migrated (A1, `docs/dev/implementations/a1-data-layer.md`); the models in `apps/api/app/db/` win where the two differ
+**Status:** Implemented — the schema is built and migrated (A1, `docs/dev/implementations/alpha/a1-data-layer.md`); the models in `apps/api/app/db/` win where the two differ
 **Date:** August 14, 2026
 **Purpose:** Canonical Postgres schema for the application, derived from `requirements-initial.md` (screen-by-screen functional requirements), `arch-initial.md` Section 6 (data architecture) and Section 7 (agent workflow and auditability), and `project-overview.md` (problem statement). This document assumes familiarity with all three.
 
@@ -205,7 +205,7 @@ Required field: **Date**. Several fields are described as "inherited by default 
 | `free_admission` | Boolean | Yes | `CHECK (NOT (free_admission AND (admission_advance IS NOT NULL OR admission_day IS NOT NULL)))` — mirrors the internal-consistency rule agents validate against in `requirements-initial.md`. Absence of a price does *not* imply `true`. |
 | `image_url` | String | Yes | Poster link. |
 | `original_url` | Text | Yes | The venue page this show was most recently extracted from; overwritten on each successful reconcile, not a history — history lives in `audit_log`. |
-| `status` | Enum `show_status` (`active`, `removed`) | No, default `active` | Soft delete per the reconciliation rule: a show missing from a subsequent fetch, within the date range that fetch covered, is marked `removed`, never hard-deleted. A cancelled or postponed listing the page marks is stored as `removed` too, with `cancelled` or `postponed` in the audit trail rather than a new status ([A5-D6: cancelled or postponed shows stored as removed]); a removed show that is listed again is set back to `active` ([A5-D7: re-listed removed show returns its row]). |
+| `status` | Enum `show_status` (`active`, `removed`; Beta6 adds `cancelled` and `postponed`, see "Beta6 additions") | No, default `active` | Soft delete per the reconciliation rule: a show missing from a subsequent fetch, within the date range that fetch covered, is marked `removed`, never hard-deleted. A cancelled or postponed listing the page marks is stored as `removed` too, with `cancelled` or `postponed` in the audit trail rather than a new status ([A5-D6: cancelled or postponed shows stored as removed]); a removed show that is listed again is set back to `active` ([A5-D7: re-listed removed show returns its row]). |
 
 ### `show_artist`
 
@@ -275,6 +275,8 @@ Append-only. "Every agent action, automatic or manually triggered, is recorded i
 
 ### `contributor`
 
+*Not built in Beta (Ari, December 14, 2026; `beta-build-plan.md` `Beta-D6`): a visitor has no cookie, no session and no identity, so this table waits for [DEF-76: Email identity, verification and contribution history]. Before that (December 12, 2026) only the anonymous session was to be built.*
+
 Backs the anonymous-session-first, optional-email identity model in `arch-initial.md` Section 7: "An email is optional at edit time... verification is what unlocks a contribution-history page and a later magic-link login."
 
 | Column | Type | Nullable | Notes |
@@ -286,6 +288,8 @@ Backs the anonymous-session-first, optional-email identity model in `arch-initia
 | `created_at` | Timestamptz | No | |
 
 ### `venue_submission`
+
+*Deferred December 12, 2026: venue suggestions are out of Beta ([DEF-75: Venue suggestions, checked by an agent]).*
 
 "Any user can submit a new venue (name and calendar URL, at minimum)... its own audit trail entries... likely its own review queue."
 
@@ -301,6 +305,8 @@ Backs the anonymous-session-first, optional-email identity model in `arch-initia
 | `created_at` | Timestamptz | No | |
 
 ### `flag`
+
+*Deferred December 12, 2026: visitor flags are out of Beta ([DEF-78: Visitor flags on shows]).*
 
 "Any user can flag a specific show or venue as incorrect; flags accumulate toward triggering a re-fetch and re-extraction of that item, without requiring admin action."
 
@@ -319,14 +325,14 @@ Backs the anonymous-session-first, optional-email identity model in `arch-initia
 ### Departures made when this was implemented (milestone A1)
 
 The migration `5e652b75cd03` follows the sections above except for the following. Reasoning and
-the two review rounds are in `docs/dev/implementations/a1-data-layer.md`.
+the two review rounds are in `docs/dev/implementations/alpha/a1-data-layer.md`.
 
 - **`agent_run.triggered_by` and `audit_log.contributor_id` are omitted.** Their FK target,
   `contributor`, is deferred, so they can't be created as specified. Add them with that table.
 - **`audit_log.session_hash` is omitted.** It is populated only for `source = 'user'` rows, and user
   edits are deferred; an always-NULL column is worse than its absence. `snapshot_key` was the one
   always-NULL column that *was* kept, because the R2 snapshot write had a defined place in A4; C9 writes it
-  (`docs/dev/implementations/c9-r2-snapshots.md`).
+  (`docs/dev/implementations/alpha/c9-r2-snapshots.md`).
 - **`created_at` / `updated_at`** are on `metro`, `venue`, `event`, `show` and `artist`, but not on
   `show_artist` (pure join), `audit_log` (append-only; `created_at` only) or `agent_run` (its own
   `started_at` / `finished_at`). `updated_at`'s refresh-on-update is SQLAlchemy-side only; no trigger.
@@ -364,13 +370,70 @@ the two review rounds are in `docs/dev/implementations/a1-data-layer.md`.
 | `social_platform` | `instagram`, `youtube`, `tiktok`, `facebook`, `x`, `spotify`, `bandcamp`, `soundcloud`, `other` | `venue_social.platform`, `artist_social.platform` |
 | `artist_format` | `solo`, `duo`, `trio`, `band` | `artist.format` |
 | `artist_repertoire` | `original`, `cover`, `both_other` | `artist.repertoire` |
-| `show_status` | `active`, `removed` | `show.status` |
+| `show_status` | `active`, `removed` (Beta6 adds `cancelled`, `postponed`) | `show.status` |
 | `run_trigger` | `scheduled`, `manual`, `submission`, `flag_threshold` | `agent_run.trigger` |
 | `step_type` | `fetch`, `extract`, `validate`, `reconcile`, `commit`, `escalate` | `audit_log.step_type` |
 | `audit_source` | `agent`, `user` | `audit_log.source` |
 | `audit_outcome` | `inserted`, `updated`, `removed`, `no_op`, `escalated` | `audit_log.outcome` |
 | `entity_type` | `venue`, `artist`, `show`, `event` | `audit_log.entity_type`, `flag.entity_type` (subset: `venue`, `show`) |
 | `submission_status` | `pending`, `accepted`, `invalid` | `venue_submission.status` |
+
+### Beta4 additions (planned, not built; December 14, 2026)
+
+**How the planned additions are documented.** Each "additions" section below is a plan for one Beta milestone, written before the code exists, so it is kept apart from the tables in §2 and §3 above, which describe what is built. Each opens with **what changes**: a **new table** (all its columns are listed), or **added columns or enum values** on a table that already exists. **The ERDs above show only built tables, so a planned table is not drawn yet.** When a milestone builds its additions, that milestone's change folds them into the main tables, the enum reference and the ERDs, and deletes its "additions" section, as A1's departures were folded in; until then this section is the record. (Ari asked on December 17, 2026 whether the main documentation is amended once a change is implemented: it is.)
+
+What changes in the Beta4 additions: **one new table**, `review_item`; nothing else.
+
+The review list for the admin app (`beta-build-plan.md`, [DEF-23: needs_review queue for reconcile's flagged decisions]; [Req-ADM-9: the admin app lists items that need review]). One new table, `review_item`, additive, so the previous code runs on the new schema.
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | Integer | PK | |
+| `kind` | Enum (`needs_review`; Beta9 adds `unsettled_suggestion`, `proposed_hint`, `uncertain_split`) | No | One table for every kind of "a person should look at this", so the list is built once. |
+| `status` | Enum (`open`, `seen`, `dismissed`) | No, default `open` | Changed in the database in Beta4; the dashboard only displays it. |
+| `show_id` | Integer, FK to `show.id` | Yes | The show the item is about, when it has one. |
+| `run_id` | Integer, FK to `agent_run.id` | Yes | The run that raised it. |
+| `detail` | JSONB | No | What the item says: for `needs_review`, the reconcile decision (its action, reason and date). |
+| `created_at`, `updated_at` | DateTime | No | |
+
+How a show flagged on every night's run is filed only once is open for the milestone plan (a unique key on show and kind while the item is open is the likely shape). Nothing else changes: the dashboard's run and change data is read from `agent_run` and `audit_log` as they are.
+
+### Beta6 additions (planned, not built; December 14, 2026)
+
+What changes here: **an added enum value** (`show_status`). Beta6's other additions are still described in §5, in its first bullet (the richer listing fields: `show.ticket_url`, `show.doors_time`, `show.description`, pricing text, and a **new table**, `venue_space`, with `show.space_id`), and are not drawn in the ERDs either. Folding those into this section is a gap, noted for Beta6's milestone plan.
+
+- **`show_status` gains `cancelled` and `postponed`** (so `active`, `cancelled`, `postponed`, `removed`), for `Req-SHW-1` (`beta-build-plan.md` `Beta-D5`). A cancelled or postponed listing is stored with its own status, no longer as `removed` (A5-D6 is amended). The migration only adds enum values. The previous code's enum has two values and raises a lookup error on a row holding a third, so a rollback first runs `UPDATE show SET status = 'removed' WHERE status IN ('cancelled', 'postponed')` (`Beta-D2`).
+
+### Beta9 additions (planned, not built; December 12, 2026)
+
+Visitor corrections to shows (`beta-build-plan.md`, [DEF-11: Visitor corrections to shows, with Turnstile]). Four additions. What changes: **one new table** (`show_suggestion`), **one new table** for hints (`extraction_hint`), and **added columns** on `show` (`extracted_values`) and `artist` (`status`); the table's own notes say which.
+
+**`show_suggestion`** holds a visitor's correction until it is validated. It has typed header columns and one JSONB of the changed fields, not a copy of the `show` table: every field added to `show` would otherwise need a migration here too, a null could not tell "unchanged" from "cleared", and a suggestion is short-lived (the `show` table and `audit_log` hold the truth afterwards).
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | Integer | PK | |
+| `show_id` | Integer, FK → `show.id` | No | |
+| `status` | Enum (`pending`, `confirmed`, `applied_unverified`, `rejected`, `unsettled`, `stale`) | No, default `pending` | `applied_unverified` is the page neither confirming nor contradicting, on fields trusted without a check (start, end and door time, room, pricing); `unsettled` is the same on any other field, so it is not applied and waits for a person; `stale` is the show having changed since `base_values` was taken. |
+| `changes` | JSONB | No | Only the changed fields, `{field: new value}`, and the lineup as a list. Its shape is checked on write by the same Pydantic model that validates an extracted show; a field present with a null means "cleared". |
+| `base_values` | JSONB | No | The same fields as they were when the suggestion was made, to show a diff and to detect `stale`. |
+| `run_id` | Integer, FK → `agent_run.id` | Yes | The validation run. |
+| `created_at`, `validated_at` | Timestamptz | `validated_at` yes | |
+
+**`extraction_hint`** holds a per-venue note for the extractor.
+
+| Column | Type | Nullable | Notes |
+|---|---|---|---|
+| `id` | Integer | PK | |
+| `venue_id` | Integer, FK → `venue.id` | No | |
+| `text` | Text | No | Written by the validation agent, never copied from visitor text. |
+| `status` | Enum (`proposed`, `approved`, `disabled`) | No, default `proposed` | The extractor uses only `approved` hints. `disabled` keeps the row. |
+| `source_suggestion_id` | Integer, FK → `show_suggestion.id` | No | Where the hint came from. |
+| `created_at` | Timestamptz | No | |
+
+**`show.extracted_values`** (JSONB, nullable) holds the value the extractor last returned for each tracked field, never shown to a visitor. Reconcile compares each night's listing with it instead of with the stored value, so a visitor's correction (a stored value that differs from this column) stays until the page changes what the extractor reads (`beta-build-plan.md` `Beta-D7`). A null means "treat extracted as equal to stored", so existing shows need no backfill. It is additive: the previous code ignores it.
+
+**`artist.status`** (`active`, `assumed_invalid`; default `active`) is a new column. An artist replaced by a confirmed correction, whose only show that was, is marked `assumed_invalid` and hidden; it is never deleted. An artist a person has filled in is never marked. A separate rule hides any artist with no valid show in the metro ([Req-ART-11: an artist is listed only with an existing show in the metro]); the stub state ([Req-ART-7: unenriched artist stubs and merging duplicates]) could share this column.
 
 ---
 

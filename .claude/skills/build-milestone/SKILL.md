@@ -1,7 +1,7 @@
 ---
 name: build-milestone
 description: Implement an approved implementation plan, have a different model QA the code for one round, fix the findings, and stop for Ari's sign-off. Steps 5–7 of the cycle in AGENTS.md.
-argument-hint: <plan file, e.g. docs/dev/implementations/b2-routes-and-data-loading.md>
+argument-hint: <plan file, e.g. docs/dev/implementations/alpha/b2-routes-and-data-loading.md>
 disable-model-invocation: true
 ---
 

@@ -349,7 +349,7 @@ def _errors(data: Mapping[str, Any]) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# C7: the policy questions (docs/dev/implementations/c7-pipeline-eval.md, "The readings")
+# C7: the policy questions (docs/dev/implementations/alpha/c7-pipeline-eval.md, "The readings")
 # ---------------------------------------------------------------------------
 
 NOT_RECORDED = (

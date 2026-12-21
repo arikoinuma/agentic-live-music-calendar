@@ -1,7 +1,7 @@
 """The retry policy: how evidence becomes a verdict, a verdict becomes a route, and a retry changes.
 
 What this is: the decisions around validation, kept out of the nodes so they can be tested without a
-graph (docs/dev/implementations/a3-validation-and-retry.md, Design §1, §3, §4). `validation.py`
+graph (docs/dev/implementations/alpha/a3-validation-and-retry.md, Design §1, §3, §4). `validation.py`
 gathers the evidence and decides nothing; this module decides.
 
 How to read it, top to bottom:

@@ -15,7 +15,7 @@ They are not here. They live at the root of `agent_worker/`:
 | `reconcile.py`, `commit.py` | What changes in the calendar, the guard that holds back a mass removal, and the writes. |
 | `trace.py`, `audit.py` | The audit trail of every step. |
 
-Those checks can only judge whether output *looks* right; they have no answer key. This folder has one (`labels.py`), so it can say how often the output is *actually* right, and how often the every-run checks notice when it is not. (The first baseline found they noticed 0 of 24 errors: `docs/dev/implementations/c5-pipeline-eval-harness.md`.) Surfacing the every-run signals to a person is a deferred decision: `docs/arch/arch-initial.md` §11, "Production run-health monitoring".
+Those checks can only judge whether output *looks* right; they have no answer key. This folder has one (`labels.py`), so it can say how often the output is *actually* right, and how often the every-run checks notice when it is not. (The first baseline found they noticed 0 of 24 errors: `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`.) Surfacing the every-run signals to a person is a deferred decision: `docs/arch/arch-initial.md` §11, "Production run-health monitoring".
 
 ## What is in the folder
 
@@ -53,8 +53,9 @@ The order to run things in, and how to read a report, is `docs/dev/evaluating-mo
 - **`labels_sha` is a hash of the whole of `labels.py`**, comments included, and every results file and committed baseline records it. Editing that file, even a comment, makes the next run look incomparable with the baselines. See `docs/dev/notes.md`.
 - **Two stored names are older than this layout**: the key `"fixture"` in results files and the committed baselines (it names a captured page), and `"labelled"` (the count of labeled shows). They stay, so old files still load. The spelling follow-up is deferred: `docs/arch/arch-initial.md` §11.
 - **One run at a time.** A run drops and recreates `calendar_eval`; a second run started meanwhile wipes the first one's.
+- **Hints are off in an evaluation run by default (from Beta9).** A per-venue hint changes the prompt, so a run with hints is not comparable with one without. The results file records which hints a run used ([Req-EXT-27: every hint is traceable and can be switched off]).
 - **Held-out pages are untouched** until C6 scores them once, after its changes are frozen.
 
 ## Where the reasoning is
 
-`docs/dev/implementations/c5-pipeline-eval-harness.md` (what the harness measures and what the first baseline found) and `docs/dev/implementations/c5.1-model-eval-layout.md` (why the folders are laid out this way, with the old-to-new name table).
+`docs/dev/implementations/alpha/c5-pipeline-eval-harness.md` (what the harness measures and what the first baseline found) and `docs/dev/implementations/alpha/c5.1-model-eval-layout.md` (why the folders are laid out this way, with the old-to-new name table).

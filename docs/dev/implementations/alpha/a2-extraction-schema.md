@@ -1157,10 +1157,10 @@ Step 6: docs, except ticking A2.
 
 | # | Where | One-line lesson |
 |---|---|---|
-| 1 | [schemas.py:91](../../../apps/api/agent_worker/schemas.py#L91) (`time`, line 115) | `X \| None` needs `= None` to be optional in Pydantic v2; the description is an instruction to the model |
-| 2 | [schemas.py:129](../../../apps/api/agent_worker/schemas.py#L129) (`acts`, line 143) | `list[str]` → `list[ActExtraction]` is a shape change that ripples to every reader |
-| 3 | [prompts.py:45](../../../apps/api/agent_worker/prompts.py#L45) | state the non-music exclusion (named DJ in, comedy out, "Hosted by" never) — correctness *and* reliability |
-| 4 | [prompts.py:75](../../../apps/api/agent_worker/prompts.py#L75) | one time / ticket link ⇒ one multi-artist show; several times, one link, still one |
+| 1 | [schemas.py:91](../../../../apps/api/agent_worker/schemas.py#L91) (`time`, line 115) | `X \| None` needs `= None` to be optional in Pydantic v2; the description is an instruction to the model |
+| 2 | [schemas.py:129](../../../../apps/api/agent_worker/schemas.py#L129) (`acts`, line 143) | `list[str]` → `list[ActExtraction]` is a shape change that ripples to every reader |
+| 3 | [prompts.py:45](../../../../apps/api/agent_worker/prompts.py#L45) | state the non-music exclusion (named DJ in, comedy out, "Hosted by" never) — correctness *and* reliability |
+| 4 | [prompts.py:75](../../../../apps/api/agent_worker/prompts.py#L75) | one time / ticket link ⇒ one multi-artist show; several times, one link, still one |
 
 Their tests: `cd apps/api && uv run pytest agent_worker/tests`. #1/#2 leave the old declarations in
 place (a `raise` in a Pydantic class body would break every import), so the red tests are the

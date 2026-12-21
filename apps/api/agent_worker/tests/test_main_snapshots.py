@@ -16,7 +16,7 @@ HOW TO READ THIS
   whatever a laptop's `.env` holds ([C9-PR1-2: main tests read real settings]). Stand-ins for the client and the log are in `main_stubs.py`. Expected
   exit codes and lines are written here from the plan.
 
-docs/dev/implementations/c9-r2-snapshots.md, [C9-D2: laptop runs without a bucket], C9-D8, [C9-PR1-1: C8 main tests not green unchanged], C9-PR1-2; c8-worker-on-railway.md, C8-D6.
+docs/dev/implementations/alpha/c9-r2-snapshots.md, [C9-D2: laptop runs without a bucket], C9-D8, [C9-PR1-1: C8 main tests not green unchanged], C9-PR1-2; c8-worker-on-railway.md, C8-D6.
 """
 
 from typing import Any

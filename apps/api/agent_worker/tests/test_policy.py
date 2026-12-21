@@ -1,6 +1,6 @@
 """Tests for `agent_worker/policy.py`: the verdict, the router's decision, and what a retry changes.
 
-Milestone A3 (docs/dev/implementations/a3-validation-and-retry.md, §1, §3, §4). These pin the decisions
+Milestone A3 (docs/dev/implementations/alpha/a3-validation-and-retry.md, §1, §3, §4). These pin the decisions
 that sit between the evidence (validation.py) and the graph (graph.py), as pure functions with no graph, no
 model and no database. They stand in for the build plan's A7 item "unit tests for the routing function",
 pulled forward because tests come first.

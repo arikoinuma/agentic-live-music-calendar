@@ -1,6 +1,6 @@
 """Tests for `staging.document_for`: the raw record of one extract attempt, as plain data.
 
-Milestone A4 (docs/dev/implementations/a4-auditability.md, step 5; [A4-D4: extraction record lives in Mongo staging]; A4-PR1-1 and [A4-PR1-6: failed attempt cannot carry sent_text]). The document
+Milestone A4 (docs/dev/implementations/alpha/a4-auditability.md, step 5; [A4-D4: extraction record lives in Mongo staging]; A4-PR1-1 and [A4-PR1-6: failed attempt cannot carry sent_text]). The document
 is what lands in MongoDB before validation judges the attempt, and it is the [A2.1-E17: persisting each extraction's audit record] record: the route, the
 text sent, the route's notes, the raw model output and the request configuration. It must be BSON-encodable:
 BSON cannot encode a `datetime.date` (confirmed with `bson.encode`, [A4-PR1-1: Mongo date storage assumption]). So these tests encode the

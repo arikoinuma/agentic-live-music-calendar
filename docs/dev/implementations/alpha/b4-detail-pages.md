@@ -8,7 +8,7 @@
 "Calendar" → "/Day view", "Venue", "Venues", "Artist", "Artists", "Show" — including "Times after midnight", "Metro");
 `docs/arch/arch-initial.md` §4 (content model and JSON-LD, filter and view state in the URL, Google Maps links);
 `docs/dev/api-contract.md` §2–6; `docs/references/nextjs-style-guide.md`; Next's own
-`node_modules/next/dist/docs/01-app/02-guides/json-ld.md`; `docs/dev/implementations/b2-routes-and-data-loading.md`
+`node_modules/next/dist/docs/01-app/02-guides/json-ld.md`; `docs/dev/implementations/alpha/b2-routes-and-data-loading.md`
 ([B2-D1: no persistent caching in B2], [B2-D3: show page stays out of B2], [B2-D4: no loading.tsx for navigation]) and `b3-the-calendar.md` ([B3-D1: one row per date, venues with shows]–[B3-D8: filter changes use router.push] and its "Follow-ups for other milestones"), both of which B4 inherits
 
 ## Context
