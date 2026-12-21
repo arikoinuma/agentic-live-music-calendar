@@ -1,0 +1,570 @@
+"""Move production to one commit, after every check that can be made from a laptop ([Beta1-D3: what make promote does and does not do], [Req-OPS-2: promotion refuses an unsafe moment], [Req-OPS-4: hotfix lane to production]).
+
+Run, from the repository root:   make promote SHA=<40-hex commit> [DRY_RUN=1] [RUN_CHECKED=1]
+                                 make promote SHA=<the pull request's head> HOTFIX=1 PR=<n> [DRY_RUN=1]
+or from apps/api:                uv run python -m scripts.promote --sha <sha> [--hotfix --pr <n>] [--dry-run] [--run-checked]
+
+WHAT IT IS: production moves when the `production` branch is fast-forwarded to a commit ([Beta-D9: a drop is one pinned fast-forward of production]):
+Railway and Vercel deploy what lands there. This command is the one way that happens. It pins one full commit, runs every
+refusal in a fixed order (cheap local ones first, GitHub next, the database last, the prompt at the end), prints exactly what
+it would push, and after the operator types `production` repeats the time-sensitive checks and runs one
+`git push origin <sha>:production`. It never merges, never edits a file and never runs unattended: the push stays Ari's act (`AGENTS.md`, "Current phase").
+
+THE ORDER (each step stops at the first refusal and says why):
+  1. the arguments and the SHA's shape;
+  2. `git fetch origin main production` (and, for a hotfix, the pull request's head), and the SHA exists;
+  3. ancestry: production is an ancestor of the SHA, and (normal mode) the SHA is on `main`;
+  4. migrations ([Beta1-D8: migration policy in make promote], [Beta1-D9: the drop check]): an edited, deleted or renamed applied migration, two heads, a non-additive new
+     one, and in a hotfix any new one; a new migration prints the rehearsal command;
+  5. GitHub: every required check succeeded on the commit ([Beta1-D4: CI evidence]), then (normal mode) staging serves it ([Beta1-D5: staging serves this commit]);
+  6. the clock: not within 30 minutes before or 10 minutes after a scheduled start, read live from Railway ([Beta1-D7: the no-deploy buffer], [Beta1-D16: where the cron schedule comes from]);
+     then the database: no run in progress ([Beta1-D6: source of "a run is in progress"], `scripts/run_state.py`);
+  7. the confirmations: the revision id of each reviewed non-additive migration, then the word `production`;
+  8. the recheck of 2, 3 and 6 with fresh reads, because a prompt can sit for any length of time, then the push;
+  9. the watch: poll GitHub's production deployments until both services serve the commit (10-minute cap), stopping at once on a failure.
+`DRY_RUN=1` runs steps 1 to 6 and prints the push line instead of asking and pushing: no prompt, no push.
+
+"CANNOT TELL" IS A REFUSAL, never a pass: an unreadable GitHub, an unreadable schedule and an unreadable `agent_run` each refuse.
+The last two can be overridden with `RUN_CHECKED=1` (the operator says "I looked at the Railway dashboard and at the runs myself"), and
+the output says when it was used.
+
+EXIT STATUS: 0 pushed and both services serve it (or a dry run finished); 4 refused; 5 the push failed; 6 pushed, but production did not
+report the commit within the cap, or a deployment failed (the output says which, and that the previous deployment still serves).
+
+HOW THIS FILE IS ORGANISED: everything outside the process is an argument (`Deps`: git, GitHub, the schedule and row sources, the clock, `say`, `confirm`, `sleep`),
+so `scripts/tests/test_promote.py` runs every refusal on fakes. `main()` at the bottom supplies the real ones. The two rules that are
+open `TODO(Ari)` gaps (`judge_run_state`, `non_additive_findings`) arrive as the `judge` and `findings` arguments.
+
+docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D1, Beta1-D3 to Beta1-D11, Beta1-D16, Beta1-T3 to Beta1-T8.
+"""
+
+import argparse
+import ast
+import datetime
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+from urllib.parse import quote
+
+from scripts.check_migrations import Finding, MigrationVerdict, check_added, non_additive_findings
+from scripts.gitio import Git, run_git
+from scripts.migration_graph import VERSIONS_DIR, GraphError, compare, load_ref, scaffold_changed, single_head
+from scripts.run_state import (
+    DatabaseRuns,
+    FirstSchedule,
+    RailwayApiSchedule,
+    RailwayCliSchedule,
+    RunReading,
+    RunSource,
+    RunState,
+    RunVerdict,
+    ScheduleSource,
+    WindowState,
+    judge_run_state,
+    near_scheduled_run,
+)
+
+EXIT_OK = 0
+EXIT_REFUSED = 4  # as `scripts/hosted_worker.py`: no worker or tool this repo runs exits 4 by itself
+EXIT_PUSH_FAILED = 5
+EXIT_NOT_SERVING = 6
+
+REPO = "arikoinuma/agentic-live-music-calendar"
+SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+
+# The jobs a commit must have passed ([Beta1-D4: CI evidence]): the `main` ruleset's six plus the migrations job. `test_promote.py` reads
+# `ci.yml` and fails if this list and the workflow's job names drift, because a renamed job would otherwise stop being
+# required without anyone noticing: it would be "missing", and missing refuses, but only if the name here is the old one.
+REQUIRED_CHECKS = (
+    "Python (apps/api)",
+    "JS (turbo lint + check-types + test)",
+    "Contract (schemas.py -> TypeScript)",
+    "E2E (Playwright, real API on sample data)",
+    "Worker image (docker build and run)",
+    "Migrations (drop check and populated upgrade)",
+    "Designations (scoped IDs)",
+)
+# `Designations` is pull-request-only, so a commit on `main` shows it as `skipped` ([Beta1-F4: Designations shows as skipped on a push to main]). Accepted for that job in normal
+# mode only; a hotfix is judged on its pull request, where it runs.
+SKIPPABLE_CHECKS = frozenset({"Designations (scoped IDs)"})
+# The `main` ruleset pins each required check to GitHub Actions' integration ([Beta1-U9: the Actions app slug]); a same-named check from another app does not count.
+CHECK_APP = "github-actions"
+
+# GitHub Deployments written by the two hosts ([Beta1-F3: GitHub already says what staging and production serve]).
+RAILWAY_STAGING = "agentic-live-music-calendar-api / staging"
+RAILWAY_PRODUCTION = "agentic-live-music-calendar-api / production"
+VERCEL_PREVIEW = "Preview"
+VERCEL_PRODUCTION = "Production"
+
+WATCH_CAP = datetime.timedelta(minutes=10)
+WATCH_INTERVAL_SECONDS = 15.0
+CONFIRM_WORD = "production"
+
+
+class RefusalError(Exception):
+    """A check said no; the message is what the operator reads."""
+
+
+class GitHubError(Exception):
+    """GitHub could not be read; `promote` turns it into a refusal ("cannot tell" never passes)."""
+
+
+class GitHub(Protocol):
+    """Reads GitHub's REST API: a path such as `repos/<repo>/deployments?...`; returns the parsed JSON or raises `GitHubError`."""
+
+    def __call__(self, path: str) -> Any: ...
+
+
+@dataclass(frozen=True)
+class Options:
+    sha: str
+    hotfix: bool = False
+    pr: int | None = None
+    dry_run: bool = False
+    run_checked: bool = False
+    repo: str = REPO
+
+
+@dataclass
+class Deps:
+    """Everything outside the process. `judge` and `findings` are the two rules that are still open gaps, injected so tests of this file do not wait on them."""
+
+    git: Git
+    github: GitHub
+    schedule: ScheduleSource
+    runs: RunSource
+    clock: Callable[[], datetime.datetime]
+    say: Callable[[str], None]
+    confirm: Callable[[str], str]
+    sleep: Callable[[float], None]
+    judge: Callable[[Sequence[Any] | None, datetime.datetime], RunVerdict] = judge_run_state
+    findings: Callable[[ast.FunctionDef], list[Finding]] = non_additive_findings
+
+
+# ---------------------------------------------------------------------------
+# Steps 1 to 3: arguments, fetch, ancestry
+# ---------------------------------------------------------------------------
+
+
+def check_arguments(opts: Options) -> None:
+    if not SHA_PATTERN.match(opts.sha):
+        raise RefusalError(
+            f"SHA must be one full 40-character lowercase hex commit id, not {opts.sha!r}. Pin the commit, then paste it whole."
+        )
+    if opts.hotfix and opts.pr is None:
+        raise RefusalError("HOTFIX=1 needs PR=<number>: the hotfix lane ships a pull request's head into production.")
+    if opts.pr is not None and not opts.hotfix:
+        raise RefusalError("PR=<number> only goes with HOTFIX=1.")
+
+
+def fetch_and_resolve(opts: Options, deps: Deps) -> str:
+    """Fetch the branches (and the pull request's head), confirm the SHA exists, and return production's current commit."""
+    if deps.git(["fetch", "origin", "main", "production"]).returncode != 0:
+        raise RefusalError("`git fetch origin main production` failed: cannot compare with what production serves.")
+    if opts.hotfix:
+        if deps.git(["fetch", "origin", f"pull/{opts.pr}/head"]).returncode != 0:
+            raise RefusalError(f"cannot fetch pull request #{opts.pr}'s head.")
+        tip = deps.git(["rev-parse", "FETCH_HEAD"])
+        if tip.returncode != 0 or tip.stdout.strip() != opts.sha:
+            raise RefusalError(
+                f"{opts.sha} is not the tip of pull request #{opts.pr} ({tip.stdout.strip() or 'unreadable'}). A hotfix ships exactly the reviewed head."
+            )
+    if deps.git(["cat-file", "-e", f"{opts.sha}^{{commit}}"]).returncode != 0:
+        raise RefusalError(f"{opts.sha} is not a commit this checkout has (after a fetch).")
+    production = deps.git(["rev-parse", "origin/production"])
+    if production.returncode != 0:
+        raise RefusalError("cannot read origin/production.")
+    current = production.stdout.strip()
+    if current == opts.sha:
+        raise RefusalError(f"production already serves {opts.sha}: nothing to promote.")
+    return current
+
+
+def check_ancestry(opts: Options, deps: Deps) -> None:
+    if deps.git(["merge-base", "--is-ancestor", "origin/production", opts.sha]).returncode != 0:
+        raise RefusalError(
+            "origin/production is not an ancestor of this commit, so the push would not be a fast-forward. Usually a hotfix has not been "
+            "merged back: merge `production` into `main` with a MERGE COMMIT (never a squash), let it deploy to staging, then promote again."
+        )
+    if not opts.hotfix and deps.git(["merge-base", "--is-ancestor", opts.sha, "origin/main"]).returncode != 0:
+        raise RefusalError(
+            "this commit is not on `main`: production only takes what staging has served. (For a hotfix: HOTFIX=1 PR=<n>.)"
+        )
+
+
+# ---------------------------------------------------------------------------
+# Step 4: migrations
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class MigrationReport:
+    reviewed: list[MigrationVerdict]  # non-additive migrations carrying a reason: each needs its revision id typed
+    rehearsal: bool  # a new migration, or a changed env.py / script.py.mako: print the rehearsal command
+
+
+def check_migrations(opts: Options, deps: Deps) -> MigrationReport:
+    say = deps.say
+    try:
+        base = load_ref(deps.git, "origin/production", VERSIONS_DIR)
+        head = load_ref(deps.git, opts.sha, VERSIONS_DIR)
+        single_head(head)
+        diff = compare(base, head)
+        scaffold = scaffold_changed(deps.git, "origin/production", opts.sha)
+        verdicts = check_added(diff.added, deps.findings)
+    except (GraphError, SyntaxError) as exc:
+        raise RefusalError(f"cannot read the migrations: {exc}") from exc
+    if diff.deleted:
+        raise RefusalError(
+            "this commit deletes an applied migration: "
+            + ", ".join(m.revision for m in diff.deleted)
+            + ". Production's history must stay."
+        )
+    if diff.renamed:
+        raise RefusalError(
+            "this commit renames an applied migration file: "
+            + ", ".join(new.revision for _old, new in diff.renamed)
+            + "."
+        )
+    if diff.changed:
+        raise RefusalError(
+            "this commit changes the code of an applied migration: "
+            + ", ".join(new.revision for _old, new in diff.changed)
+            + ". Add a new migration instead; a comment or docstring edit is fine."
+        )
+    if diff.cosmetic:
+        say(
+            f"Applied migrations edited in comments or docstrings only (no code change): {', '.join(new.revision for _old, new in diff.cosmetic)}."
+        )
+    if opts.hotfix and diff.added:
+        raise RefusalError(
+            "a hotfix is code only, but this commit adds migration(s): "
+            + ", ".join(m.revision for m in diff.added)
+            + ". Ship it as a normal promotion."
+        )
+    if opts.hotfix and scaffold:
+        raise RefusalError(
+            f"a hotfix may not change how migrations run: {', '.join(scaffold)} differs from production's."
+        )
+    for path in scaffold:
+        say(
+            f"Notice: {path} differs from production's. It is not a migration, but it changes how every migration runs and the pre-deploy uses it."
+        )
+    reviewed: list[MigrationVerdict] = []
+    failures: list[str] = []
+    for verdict in verdicts:
+        for notice in verdict.notices:
+            say(f"Notice, {verdict.revision} line {notice.line}: {notice.message}")
+        if verdict.reviewed:
+            reviewed.append(verdict)
+        elif verdict.failed:
+            failures += [f"{verdict.revision}: {problem}" for problem in verdict.problems]
+    if failures:
+        raise RefusalError("a new migration is not additive:\n  " + "\n  ".join(failures))
+    if not reviewed:
+        say("Non-additive migrations in this drop: none")
+    for verdict in reviewed:
+        say(f"Non-additive, reviewed: {verdict.revision}: {verdict.reviewed_reason}")
+        for finding in verdict.findings:
+            say(f"  line {finding.line}: {finding.message}")
+    rehearsal = bool(diff.added) or bool(scaffold)
+    if rehearsal:
+        say(
+            f"Rehearse it first, from a clean checkout of {opts.sha}:\n  NEON_PROJECT_ID=<project id> make rehearse-migration ENV=prod"
+        )
+    return MigrationReport(reviewed, rehearsal)
+
+
+# ---------------------------------------------------------------------------
+# Step 5: GitHub
+# ---------------------------------------------------------------------------
+
+
+def paged(github: GitHub, path: str, key: str | None = None) -> list[Any]:
+    """Every item of a list endpoint, paged by hand with `per_page=100&page=N` (`--paginate` can stop silently)."""
+    items: list[Any] = []
+    separator = "&" if "?" in path else "?"
+    for page in range(1, 51):
+        body = github(f"{path}{separator}per_page=100&page={page}")
+        batch = body[key] if key else body
+        if not isinstance(batch, list):
+            raise GitHubError(f"unexpected shape from {path}")
+        items += batch
+        if len(batch) < 100:
+            return items
+    raise GitHubError(f"{path} has more than 50 pages")
+
+
+def check_ci(opts: Options, deps: Deps) -> None:
+    try:
+        runs = paged(deps.github, f"repos/{opts.repo}/commits/{opts.sha}/check-runs", "check_runs")
+    except (GitHubError, KeyError, TypeError) as exc:
+        raise RefusalError(f"cannot read the commit's checks from GitHub ({exc}).") from exc
+    problems: list[str] = []
+    for name in REQUIRED_CHECKS:
+        own = [r for r in runs if r.get("name") == name and (r.get("app") or {}).get("slug") == CHECK_APP]
+        if not own:
+            problems.append(f"{name}: no run from {CHECK_APP} on this commit")
+            continue
+        newest = max(own, key=lambda r: (r.get("started_at") or "", r.get("id") or 0))
+        if newest.get("status") != "completed":
+            problems.append(f"{name}: still {newest.get('status')}")
+        else:
+            conclusion = newest.get("conclusion")
+            skipped_ok = conclusion == "skipped" and name in SKIPPABLE_CHECKS and not opts.hotfix
+            if conclusion != "success" and not skipped_ok:
+                problems.append(f"{name}: {conclusion}")
+    if problems:
+        raise RefusalError("this commit has not passed CI:\n  " + "\n  ".join(problems))
+
+
+def newest_status(github: GitHub, repo: str, deployment_id: int) -> str | None:
+    statuses = github(f"repos/{repo}/deployments/{deployment_id}/statuses?per_page=1")
+    if not isinstance(statuses, list):
+        raise GitHubError("unexpected deployment statuses shape")
+    return statuses[0].get("state") if statuses else None
+
+
+def deployment_state(github: GitHub, repo: str, environment: str, sha: str | None) -> tuple[str | None, str | None]:
+    """The newest deployment of `environment` (of `sha` when given) as `(its commit, its newest status)`; `(None, None)` when there is none."""
+    query = f"repos/{repo}/deployments?environment={quote(environment)}&per_page=100"
+    if sha is not None:
+        query += f"&sha={sha}"
+    deployments = github(query)
+    if not isinstance(deployments, list):
+        raise GitHubError("unexpected deployments shape")
+    if not deployments:
+        return None, None
+    newest = max(deployments, key=lambda d: d.get("created_at") or "")
+    return newest.get("sha"), newest_status(github, repo, newest["id"])
+
+
+def check_staging_serves(opts: Options, deps: Deps) -> None:
+    """[Beta1-D5: staging serves this commit]: Railway's newest staging deployment is this commit and succeeded, and Vercel built it as a Preview."""
+    try:
+        sha, state = deployment_state(deps.github, opts.repo, RAILWAY_STAGING, None)
+        _vercel_sha, vercel_state = deployment_state(deps.github, opts.repo, VERCEL_PREVIEW, opts.sha)
+    except (GitHubError, KeyError, TypeError) as exc:
+        raise RefusalError(f"cannot read the deployments from GitHub ({exc}).") from exc
+    if sha != opts.sha:
+        raise RefusalError(
+            f"staging's API is serving {sha or 'nothing recorded'}, not {opts.sha}: let this commit deploy to staging and prove it there first."
+        )
+    if state != "success":
+        raise RefusalError(f"staging's API deployment of this commit is {state or 'unrecorded'}, not success.")
+    if vercel_state != "success":
+        raise RefusalError(
+            f"the site has no successful Preview deployment of this commit (newest: {vercel_state or 'none'})."
+        )
+
+
+# ---------------------------------------------------------------------------
+# Step 6: the clock and the database
+# ---------------------------------------------------------------------------
+
+
+def check_moment(opts: Options, deps: Deps) -> None:
+    """Refuse near a scheduled start or while a run is in progress. Reads the schedule and the rows afresh on every call (the recheck relies on that)."""
+    now = deps.clock()
+    window = near_scheduled_run(now, deps.schedule.read())
+    if window.state is WindowState.BLOCKED:
+        raise RefusalError(window.reason + ". Wait until it clears.")
+    if window.state is WindowState.UNKNOWN:
+        if not opts.run_checked:
+            raise RefusalError(
+                f"{window.reason}, so the no-deploy window cannot be computed. Look at the worker's schedule in Railway yourself, then RUN_CHECKED=1."
+            )
+        deps.say(f"RUN_CHECKED=1 used: {window.reason}; the operator checked the schedule by hand.")
+    else:
+        deps.say(window.reason + ".")
+    reading: RunReading = deps.runs.read(now)
+    verdict = deps.judge(reading.rows, now)
+    if verdict.state is RunState.RUNNING:
+        raise RefusalError(f"a worker run is in progress ({verdict.reason}). Wait for it to finish.")
+    if verdict.state is RunState.UNKNOWN:
+        if not opts.run_checked:
+            raise RefusalError(
+                f"cannot tell whether a run is in progress ({reading.problem or verdict.reason}). Check the runs yourself, then RUN_CHECKED=1."
+            )
+        deps.say(
+            f"RUN_CHECKED=1 used: the run state is unknown ({reading.problem or verdict.reason}); the operator checked by hand."
+        )
+    elif verdict.state is RunState.STALE:
+        deps.say(f"Warning: {verdict.reason}. That is a crashed run left open, not a live one; it does not block.")
+    else:
+        deps.say("No worker run in progress.")
+
+
+# ---------------------------------------------------------------------------
+# Steps 7 to 9: confirm, push, watch
+# ---------------------------------------------------------------------------
+
+
+def confirmations(report: MigrationReport, deps: Deps) -> None:
+    for verdict in report.reviewed:
+        typed = deps.confirm(
+            f"Migration {verdict.revision} is non-additive ({verdict.reviewed_reason}). Type its revision id to accept it: "
+        )
+        if typed.strip() != verdict.revision:
+            raise RefusalError(f"you did not type {verdict.revision}; nothing was pushed.")
+    typed = deps.confirm(f"Type `{CONFIRM_WORD}` to push to the production branch: ")
+    if typed.strip() != CONFIRM_WORD:
+        raise RefusalError("you did not type `production`; nothing was pushed.")
+
+
+def watch(opts: Options, deps: Deps) -> int:
+    """Poll GitHub until both production deployments of the commit succeed, one fails, or the cap passes."""
+    services = {"API (Railway)": RAILWAY_PRODUCTION, "site (Vercel)": VERCEL_PRODUCTION}
+    deadline = deps.clock() + WATCH_CAP
+    deps.say(
+        f"Pushed. Watching production's deployments of {opts.sha} (up to {int(WATCH_CAP.total_seconds() // 60)} minutes) ..."
+    )
+    while True:
+        states: dict[str, str | None] = {}
+        for label, environment in services.items():
+            try:
+                _sha, states[label] = deployment_state(deps.github, opts.repo, environment, opts.sha)
+            except (GitHubError, KeyError, TypeError):
+                states[label] = None  # unreadable now: keep waiting until the cap
+        for label, state in states.items():
+            if state in ("failure", "error"):
+                deps.say(
+                    f"FAILED: the {label} deployment of {opts.sha} reports {state}. The previous deployment is still serving. "
+                    "Read the deploy log in the host's dashboard; this command has changed nothing else."
+                )
+                return EXIT_NOT_SERVING
+        if all(state == "success" for state in states.values()):
+            deps.say("Both services report the commit deployed.")
+            deps.say("Now prove the environment:  make verify-env ENV=prod")
+            return EXIT_OK
+        if deps.clock() >= deadline:
+            pending = ", ".join(f"{label}: {state or 'no deployment yet'}" for label, state in states.items())
+            deps.say(
+                f"Production did not report {opts.sha} within {int(WATCH_CAP.total_seconds() // 60)} minutes ({pending}). "
+                "Read both dashboards by hand; the push itself succeeded."
+            )
+            return EXIT_NOT_SERVING
+        deps.sleep(WATCH_INTERVAL_SECONDS)
+
+
+def promote(opts: Options, deps: Deps) -> int:
+    """Run the whole sequence; return the exit status (see the module docstring)."""
+    say = deps.say
+    try:
+        check_arguments(opts)
+        say(
+            f"Promoting {opts.sha}{' (HOTFIX lane, pull request #' + str(opts.pr) + ')' if opts.hotfix else ''}{' [DRY RUN]' if opts.dry_run else ''}"
+        )
+        current = fetch_and_resolve(opts, deps)
+        check_ancestry(opts, deps)
+        say(f"production is at {current}; this is a fast-forward.")
+        report = check_migrations(opts, deps)
+        check_ci(opts, deps)
+        say("CI: every required check passed on this commit.")
+        if opts.hotfix:
+            say(
+                "HOTFIX: skipped 'the commit is on main' and 'staging serves it'. CI on the pull request stands in for both."
+            )
+        else:
+            check_staging_serves(opts, deps)
+            say("Staging serves this commit (API and site).")
+        check_moment(opts, deps)
+        push_line = f"git push origin {opts.sha}:production"
+        if opts.dry_run:
+            say(f"Would ask for each reviewed migration's revision id, then for `{CONFIRM_WORD}`.")
+            say(f"DRY RUN: every check passed. Would run: {push_line}")
+            return EXIT_OK
+        say(f"About to run: {push_line}")
+        confirmations(report, deps)
+        # The prompt can sit for any length of time: read everything that can change again, immediately before pushing.
+        fetch_and_resolve(opts, deps)
+        check_ancestry(opts, deps)
+        check_moment(opts, deps)
+    except RefusalError as refusal:
+        say(f"Refused: {refusal}")
+        return EXIT_REFUSED
+    except GitHubError as exc:
+        say(f"Refused: cannot read GitHub ({exc}).")
+        return EXIT_REFUSED
+    pushed = deps.git(["push", "origin", f"{opts.sha}:production"])
+    if pushed.returncode != 0:
+        say(
+            "The push failed (production's ruleset, a network error or a race). Nothing is changed; read git's message above."
+        )
+        return EXIT_PUSH_FAILED
+    return watch(opts, deps)
+
+
+# ---------------------------------------------------------------------------
+# The real outside world
+# ---------------------------------------------------------------------------
+
+
+def gh_api(path: str) -> Any:
+    """`gh api <path>` (REST only), parsed. GraphQL and `gh pr` are not used anywhere here."""
+    gh = shutil.which("gh")
+    if gh is None:
+        raise GitHubError("the `gh` CLI is not installed or not on PATH")
+    done = subprocess.run([gh, "api", path], capture_output=True, text=True, check=False)  # noqa: S603 - a fixed list, no shell
+    if done.returncode != 0:
+        raise GitHubError(
+            f"gh api exited {done.returncode}: {done.stderr.strip().splitlines()[-1] if done.stderr.strip() else 'no message'}"
+        )
+    try:
+        return json.loads(done.stdout)
+    except ValueError as exc:
+        raise GitHubError("gh api did not return JSON") from exc
+
+
+def run_railway(argv: list[str]) -> tuple[int, str]:
+    """Run the Railway CLI and return `(exit status, what it printed)`; 127 when it is not installed."""
+    railway = shutil.which(argv[0])
+    if railway is None:
+        return 127, ""
+    done = subprocess.run([railway, *argv[1:]], capture_output=True, text=True, check=False)  # noqa: S603 - a fixed list, no shell
+    return done.returncode, done.stdout
+
+
+def real_deps(environ: Mapping[str, str]) -> Deps:
+    return Deps(
+        git=run_git,
+        github=gh_api,
+        schedule=FirstSchedule(
+            RailwayCliSchedule(run_railway),
+            RailwayApiSchedule(environ.get("PROMOTE_RAILWAY_TOKEN"), environ.get("RAILWAY_PROJECT_ID")),
+        ),
+        runs=DatabaseRuns(environ.get("PROMOTE_RUNS_DATABASE_URL")),
+        clock=lambda: datetime.datetime.now(datetime.UTC),
+        say=print,
+        confirm=input,
+        sleep=time.sleep,
+    )
+
+
+def main(argv: list[str], environ: Mapping[str, str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Move the production branch to one commit, after the checks.")
+    parser.add_argument("--sha", required=True)
+    parser.add_argument("--env", default="prod", choices=["prod"], help="only production for now")
+    parser.add_argument("--hotfix", action="store_true")
+    parser.add_argument("--pr", type=int)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--run-checked", action="store_true", help="the operator checked the schedule and the runs by hand"
+    )
+    args = parser.parse_args(argv)
+    environ = os.environ if environ is None else environ
+    opts = Options(
+        sha=args.sha.strip(), hotfix=args.hotfix, pr=args.pr, dry_run=args.dry_run, run_checked=args.run_checked
+    )
+    return promote(opts, real_deps(environ))
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

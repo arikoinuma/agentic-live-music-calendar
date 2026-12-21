@@ -14,7 +14,7 @@ WEB := calendar
 
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
-        migrate migration rehearse-migration migration-check upgrade-check seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
+        migrate migration rehearse-migration migration-check upgrade-check promote seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
         e2e check check-docs clean
 
 help: ## Show this help
@@ -159,6 +159,15 @@ rehearse-migration: ## Rehearse pending migrations on a throwaway Neon branch: m
 MIGRATION_BASE ?= origin/production
 migration-check: ## Fail if a migration this branch adds drops, renames or removes something (MIGRATION_BASE=origin/production)
 	cd $(API_DIR) && uv run python -m scripts.check_migrations --base $(MIGRATION_BASE)
+
+# Beta1 (Beta1-D3, Req-OPS-2, Req-OPS-4): the one way production moves. Pins SHA (all 40 characters), runs every refusal (git, migrations,
+# CI, staging, the cron schedule, the agent_run table), prints the push line and, after you type `production`, fast-forwards the
+# `production` branch to it. DRY_RUN=1 runs every check and pushes nothing. HOTFIX=1 PR=<n> is the hotfix lane (a pull request into
+# production). RUN_CHECKED=1 says you read the cron schedule and the runs yourself when the command cannot. Needs `gh` signed in;
+# reads PROMOTE_RUNS_DATABASE_URL (a read-only role, docs/dev/environments.md "Releasing") and RAILWAY_PROJECT_ID from the shell, never from .env.
+promote: ## Move production to one commit: make promote SHA=<40-hex> [HOTFIX=1 PR=<n>] [DRY_RUN=1] [RUN_CHECKED=1]
+	@test -n "$(SHA)" || { echo "SHA is required: make promote SHA=<the full 40-character commit>"; exit 2; }
+	cd $(API_DIR) && uv run python -m scripts.promote --sha "$(SHA)" $(if $(HOTFIX),--hotfix --pr "$(PR)",) $(if $(DRY_RUN),--dry-run,) $(if $(RUN_CHECKED),--run-checked,)
 
 # Beta1 (Beta1-D10, Req-OPS-5): builds a database the way origin/production's own code builds it (a git worktree runs its
 # app.testing.e2e_database), upgrades it with THIS branch's migrations and fails if the upgrade breaks or any table loses rows.

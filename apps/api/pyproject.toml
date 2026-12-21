@@ -43,6 +43,7 @@ dev = [
     "pytest-asyncio>=1.4.0",
     "pyyaml>=6.0.3",
     "ruff>=0.16.3",
+    "types-croniter>=8.0.0.20261217",
     "types-pyyaml>=6.0.12.20261220",
 ]
 
@@ -66,6 +67,8 @@ files = [
     "scripts/migration_graph.py",
     "scripts/check_migrations.py",
     "scripts/populated_upgrade.py",
+    "scripts/run_state.py",
+    "scripts/promote.py",
     "scripts/tests",
 ]
 
