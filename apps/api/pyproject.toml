@@ -36,11 +36,14 @@ package = false
 [dependency-groups]
 dev = [
     "coverage>=7.16.2",
+    "croniter>=8.0.1",
     "mypy>=2.3.0",
     "polyfactory>=3.3.0",
     "pytest>=9.1.1",
     "pytest-asyncio>=1.4.0",
+    "pyyaml>=6.0.3",
     "ruff>=0.16.3",
+    "types-pyyaml>=6.0.12.20261220",
 ]
 
 [tool.mypy]
@@ -52,8 +55,18 @@ plugins = ["pydantic.mypy"]
 # thing. Both packages are held to one bar: the worker, its tests and the eval harness included
 # (v0.1-G15; A7-D3). Bodies of unannotated functions are not checked (no check_untyped_defs), so
 # annotate a function to put its body under the gate. migrations/ and most of scripts/ are outside it; the exceptions are
-# scripts/rehearse_migration.py, scripts/restore_neon_role.py and the tests in scripts/tests, which are typed.
-files = ["app", "agent_worker", "scripts/rehearse_migration.py", "scripts/restore_neon_role.py", "scripts/tests"]
+# scripts/rehearse_migration.py, scripts/restore_neon_role.py, the Beta1 release-tooling modules (gitio, migration_graph, check_migrations,
+# and the ones added after them, Beta1-D15) and the tests in scripts/tests, which are typed.
+files = [
+    "app",
+    "agent_worker",
+    "scripts/rehearse_migration.py",
+    "scripts/restore_neon_role.py",
+    "scripts/gitio.py",
+    "scripts/migration_graph.py",
+    "scripts/check_migrations.py",
+    "scripts/tests",
+]
 
 # boto3 and botocore ship no `py.typed` marker and no stubs are installed, so mypy reports `import-untyped` for them.
 # One override with one reason beats a per-import ignore in three files, and a stubs package is a dev dependency for

@@ -14,7 +14,7 @@ WEB := calendar
 
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
-        migrate migration rehearse-migration seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
+        migrate migration rehearse-migration migration-check seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
         e2e check check-docs clean
 
 help: ## Show this help
@@ -152,6 +152,13 @@ migrate: ## Apply all pending Alembic migrations
 rehearse-migration: ## Rehearse pending migrations on a throwaway Neon branch: make rehearse-migration ENV=staging [ARGS='--sql "select 1"']
 	@test -n "$(ENV)" || { echo 'Usage: make rehearse-migration ENV=staging|dev|prod [ARGS="--sql \"select slug from metro\""]'; exit 1; }
 	cd $(API_DIR) && uv run python -m scripts.rehearse_migration $(ENV) $(ARGS)
+
+# Beta1 (docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D9): fails if a migration this branch adds drops, renames or
+# removes something, unless the migration carries a reviewed NON_ADDITIVE_REVIEWED marker. The base is the git ref the branch
+# is compared with (not BASE, which `designation-check` uses for the diff base of a milestone branch). Needs `git fetch origin production`.
+MIGRATION_BASE ?= origin/production
+migration-check: ## Fail if a migration this branch adds drops, renames or removes something (MIGRATION_BASE=origin/production)
+	cd $(API_DIR) && uv run python -m scripts.check_migrations --base $(MIGRATION_BASE)
 
 migration: ## Autogenerate a migration: make migration m="add show table"
 	@test -n "$(m)" || { echo 'Usage: make migration m="what changed"'; exit 1; }
