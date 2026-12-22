@@ -1,6 +1,7 @@
 # Beta1 — Release and environment tooling
 
 **Status:** Awaiting sign-off
+**Merge note (December 22, 2026):** this branch is merged before sign-off, and Status stays `Awaiting sign-off` until the checks that need the merged code are done. Open after the merge: the first staging-proof run on `main` and the throwaway-branch refusal (L5 steps 2 to 4), then `make verify-env ENV=staging` and `ENV=prod` once; the full `make promote` dry run on a `main` commit that has the `Migrations` run (L1 again, which also finishes L3's second half); the hotfix-lane check after the first promotion that carries Beta1 (L6); adding the job to `Basic Protection` after a week green (L7); and the production API's deploy log showing no `Downloading ruff` once `UV_NO_DEV=1` takes effect at its next deploy. A later docs-only pull request records those results, and Ari sets `Done`.
 **Date:** December 21, 2026
 **Author model:** Claude Sonnet 5.5 (plan, December 21, 2026)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, December 21, 2026); Claude Opus 5.6 (code review round 1, December 21, 2026)
