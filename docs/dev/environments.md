@@ -648,7 +648,7 @@ that the deploy log no longer shows "Downloading ruff". See `notes.md` ("`uv run
 *Observed on staging, December 21, 2026, after Ari set `UV_NO_DEV=1` on the API service:* the pre-deploy container (`alembic`) and the
 app container each started with no "Downloading" or "Installed 13 packages" lines and compiled 5,850 files (down from
 7,148); the app was serving `GET /health` 200 about 1 second after its container started. So Railway does pass a service
-variable to the pre-deploy command. Production gets the same variable at its next deploy, and the same log check.
+variable to the pre-deploy command. *Production:* Ari set the same variable on the production API service on December 22, 2026; it takes effect at production's next deploy, and the same log check (no "Downloading ruff") is still to be made then.
 Old config files stop being read on 2026-12-01; none exists here.
 
 ## The worker on Railway (C8)
