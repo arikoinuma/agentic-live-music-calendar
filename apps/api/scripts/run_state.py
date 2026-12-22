@@ -89,22 +89,22 @@ def judge_run_state(
     #   "cannot tell" must never read as "idle" (Req-OPS-2, Beta1-D7).
     # To align: copy the Code lines by hand, then run the Check.
     # Code:
-    #   if rows is None:
-    #       return RunVerdict(RunState.UNKNOWN, "agent_run could not be read")
-    #   open_rows = [r for r in rows if r.finished_at is None]
-    #   live = [r for r in open_rows if now - r.started_at <= stale_after]
-    #   if live:
-    #       return RunVerdict(RunState.RUNNING, f"run {live[0].run_id} is open")
-    #   newest = max((max(r.started_at, r.finished_at or r.started_at) for r in rows), default=None)
-    #   if newest is not None and now - newest <= recent:
-    #       return RunVerdict(RunState.RUNNING, "a venue's row started or finished a moment ago")
-    #   if open_rows:
-    #       return RunVerdict(RunState.STALE, f"{len(open_rows)} open row(s) older than {stale_after}")
-    #   return RunVerdict(RunState.IDLE, "no open rows and no recent activity")
+
     # Check: test_run_state.py (all of T1). The likeliest mistakes: checking only `finished_at is None` (fails "finished 9
     #   minutes ago"), returning IDLE for `None` (fails "unknown"), and comparing a future `started_at` as negative age
     #   (fails "clock skew").
-    raise NotImplementedError("TODO(Ari)")
+    if rows is None:
+        return RunVerdict(RunState.UNKNOWN, "agent_run could not be read")
+    open_rows = [r for r in rows if r.finished_at is None]
+    live = [r for r in open_rows if now - r.started_at <= stale_after]
+    if live:
+        return RunVerdict(RunState.RUNNING, f"run {live[0].run_id} is open")
+    newest = max((max(r.started_at, r.finished_at or r.started_at) for r in rows), default=None)
+    if newest is not None and now - newest <= recent:
+        return RunVerdict(RunState.RUNNING, "a venue's row started or finished a moment ago")
+    if open_rows:
+        return RunVerdict(RunState.STALE, f"{len(open_rows)} open row(s) older than {stale_after}")
+    return RunVerdict(RunState.IDLE, "no open rows and no recent activity")
 
 
 # ---------------------------------------------------------------------------
