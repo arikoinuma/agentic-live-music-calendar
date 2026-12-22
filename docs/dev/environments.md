@@ -567,12 +567,14 @@ The `production` branch's ruleset (no deletion, no force push, no bypass) is unc
 a notice ("read it by hand") rather than read. `make upgrade-check` loads the sample world, which leaves `agent_run`, `audit_log` and `event` empty, so a bad `NOT NULL` or a row loss in those worker tables passes it;
 the Neon rehearsal (`make rehearse-migration`) is the check on real rows.
 
-**What `make verify-env` needs.** In the shell for that command: `API_SHARED_SECRET` and, for staging, `SITE_GATE_PASSWORD`. The addresses default to staging's API (`kind-spontaneity-staging.up.railway.app`) and the two sites; override with `API_BASE_URL`
-and `SITE_URL`; production's API address has no default. A secret missing from the shell is a FAIL that names the variable. **A later milestone adds a secret** by appending it to `SECRETS_BY_ENV` in `scripts/verify_env.py`
+**What `make verify-env` needs.** In the shell for that command: `API_SHARED_SECRET` and, for staging, `SITE_GATE_PASSWORD`; and the two public addresses, in `STAGING_SITE_URL` and `STAGING_API_URL` (or `PROD_SITE_URL` and `PROD_API_URL`
+for `ENV=prod`). **No address is built into the code**, because the site's address begins with a metro's slug (`msp.`) and there will be more metros; the current addresses are in "Current state" above, so copy them from there
+(`export STAGING_SITE_URL=https://msp.staging.<domain> STAGING_API_URL=<staging API address>`, with the values from that table; they are not secrets). `API_BASE_URL` and `SITE_URL` still override the environment's variable for one
+run (a preview deployment, or a second metro). A secret or address missing from the shell is a FAIL that names the variable (and for an address no request is sent). The variable names live in `apps/api/scripts/environments.py`. **A later milestone adds a secret** by appending it to `SECRETS_BY_ENV` in `scripts/verify_env.py`
 with the check that proves it (Beta4: the admin secret and the basic-auth credential; Beta9: Turnstile's keys); a test fails if an entry names no check.
 
 **The staging proof on every deploy ([Beta1-D2: Where the environment proof runs]).** `.github/workflows/staging-proof.yml` runs after each push to `main`: it waits for Railway and Vercel to report the commit deployed, then runs `make verify-env ENV=staging` with the two staging
-secrets from the GitHub Environment `staging`, which allows the `main` branch only. Whether GitHub gives that run the secrets (and refuses them to another branch) is checked once by hand (Beta1-L5); if it does not hold, the file is deleted and
+secrets and the two address variables (`STAGING_SITE_URL`, `STAGING_API_URL`; Settings > Environments > staging > Environment variables) from the GitHub Environment `staging`, which allows the `main` branch only. Whether GitHub gives that run the secrets (and refuses them to another branch) is checked once by hand (Beta1-L5); if it does not hold, the file is deleted and
 the proof is run by hand after a staging change (`make promote` still requires the staging deployment to be successful). Production's secrets are never given to GitHub: `make verify-env ENV=prod` is run from the laptop after a promotion.
 
 **Where this replaces C11's steps.** Step 0(b) (pin the SHA, staging serves it) and Step 4(a) (fast-forward check, migration diff, the push) are `make promote`; Step 4(d)'s and Step 9(e)'s proof lines are `make verify-env`; Step 3 (rehearse) is still

@@ -162,7 +162,7 @@ migration-check: ## Fail if a migration this branch adds drops, renames or remov
 
 # Beta1 ([Beta1-D12: The environment proof], [Req-OPS-3: environment proof script]): proves a hosted environment by BEHAVIOR (the shared-secret guard, /docs off, the site's gate and pages) and prints
 # one PASS or FAIL line per check, never a value. Read the secret for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`;
-# staging also needs SITE_GATE_PASSWORD), never into apps/api/.env. API_BASE_URL and SITE_URL override the addresses (production's API has no default).
+# staging also needs SITE_GATE_PASSWORD), never into apps/api/.env. The two addresses come from variables, never from the code (the site's address begins with a metro's slug): STAGING_SITE_URL and STAGING_API_URL, or PROD_SITE_URL and PROD_API_URL. API_BASE_URL and SITE_URL override them for one run.
 verify-env: ## Prove a hosted environment's secrets and guards: make verify-env ENV=staging|prod
 	@test -n "$(ENV)" || { echo "ENV is required: make verify-env ENV=staging|prod"; exit 2; }
 	cd $(API_DIR) && uv run python -m scripts.verify_env "$(ENV)"

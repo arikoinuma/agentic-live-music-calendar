@@ -166,11 +166,51 @@ def test_a_missing_secret_is_a_fail_that_names_the_variable(missing: str, check:
     assert sum(line.startswith("PASS ") for line in lines) >= 5
 
 
-def test_production_has_no_default_api_address() -> None:
-    """Proves: production's API address has no default (it is not recorded anywhere), so an unset `API_BASE_URL` fails and names the variable, rather than checking the wrong host."""
+def test_an_environment_with_no_address_set_fails_naming_its_variables_and_asks_nothing() -> None:
+    """Proves: no address is built in. With neither the per-run override nor the environment's own variable set, the API and
+    site checks fail and each names the variable to set (`STAGING_API_URL`, `STAGING_SITE_URL`), and the run sends no request
+    at all, so it cannot check a host nobody chose."""
+    status, lines, server = run(environ={"API_SHARED_SECRET": SECRET, "SITE_GATE_PASSWORD": GATE_PASSWORD})
+    assert status == EXIT_FAILED
+    assert "STAGING_API_URL" in line_for(lines, "api health")
+    assert "STAGING_SITE_URL" in line_for(lines, "gate takes the password")
+    assert server.requests == []
+
+
+def test_production_names_its_own_variables_not_staging() -> None:
+    """Proves: for `prod` the failure names `PROD_API_URL`, never staging's variable, so a missing address is fixed on the right
+    environment."""
     status, lines, _server = run("prod", environ={"API_SHARED_SECRET": SECRET, "SITE_URL": SITE})
     assert status == EXIT_FAILED
-    assert "API_BASE_URL is not set in the shell" in line_for(lines, "api health")
+    assert "PROD_API_URL" in line_for(lines, "api health")
+    assert "STAGING" not in line_for(lines, "api health")
+
+
+def test_the_environments_own_variables_supply_the_addresses() -> None:
+    """Proves: with only the environment's variables set (`STAGING_API_URL`, `STAGING_SITE_URL`, which is how the GitHub
+    workflow supplies them), every check passes and the requests go to those addresses, a trailing slash included or not."""
+    environ = {
+        "STAGING_API_URL": API + "/",
+        "STAGING_SITE_URL": SITE,
+        "API_SHARED_SECRET": SECRET,
+        "SITE_GATE_PASSWORD": GATE_PASSWORD,
+    }
+    status, _lines, server = run(environ=environ)
+    assert status == EXIT_OK
+    assert {r.url.host for r in server.requests} == {"api.example.test", "site.example.test"}
+
+
+def test_a_per_run_override_beats_the_environments_variable() -> None:
+    """Proves: `API_BASE_URL` and `SITE_URL` still win for one run (checking a preview, or a second metro), over the variable
+    the environment normally uses."""
+    environ = {
+        **ENVIRON,
+        "STAGING_API_URL": "https://wrong.example.test",
+        "STAGING_SITE_URL": "https://wrong.example.test",
+    }
+    status, _lines, server = run(environ=environ)
+    assert status == EXIT_OK
+    assert all(r.url.host != "wrong.example.test" for r in server.requests)
 
 
 def test_an_unknown_environment_is_a_usage_error() -> None:

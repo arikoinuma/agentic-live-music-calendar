@@ -64,6 +64,15 @@ def test_the_job_uses_the_staging_environment_and_a_read_only_token() -> None:
     assert referenced == {"API_SHARED_SECRET", "SITE_GATE_PASSWORD"}
 
 
+def test_the_two_addresses_come_from_the_environments_variables_not_the_file() -> None:
+    """Proves: the staging addresses reach the proof as GitHub Environment variables (`vars.`, which are not secrets), named
+    exactly as `scripts/environments.py` names them, and the workflow file holds no address itself. Pinned by literal name,
+    not read from the table, so renaming a variable in one place only fails here."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert set(re.findall(r"vars\.([A-Za-z0-9_]+)", text)) == {"STAGING_SITE_URL", "STAGING_API_URL"}
+    assert "pebblebeats" not in text and "up.railway.app" not in text
+
+
 def test_a_newer_commit_cancels_an_older_proof() -> None:
     """Proves: the concurrency group cancels an in-progress run when a newer commit lands, so a burst of merges does not queue stale proofs."""
     concurrency = load()["concurrency"]

@@ -11,8 +11,12 @@ WHAT THIS COVERS
   dictionaries `hosted_worker.py` held before this table existed, not read from the table, so a wrong edit to the
   table fails here instead of agreeing with itself.
 
-  Three groups: the table's contents; every reader takes its values from the table; and nothing else writes a
-  service name or public address as a string again.
+  The public web addresses are NOT in the table, on purpose: the site's address begins with a metro's slug (`msp.`), and
+  there will be more metros, so an address in code would be one more thing to change per metro. The table names the
+  shell or GitHub variable that holds each address, and that is what is pinned here.
+
+  Four groups: the table's contents; how an address is read from a variable; every reader takes its values from the
+  table; and nothing else writes a service name or a public address as a string again.
 """
 
 import ast
@@ -31,13 +35,12 @@ SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 
 def test_the_table_holds_what_environments_md_records() -> None:
     """Proves: each environment's row is exactly what `docs/dev/environments.md` records for it (the `/health` name, Railway's
-    name, the branch it deploys from, its worker service, its two public addresses). Catches a typo in a value that every
-    reader would then share."""
+    name, the branch it deploys from, its worker service, the GitHub Deployment names, and the names of the variables that
+    hold its two public addresses). Catches a typo in a value that every reader would then share."""
     staging = environments.ENVIRONMENTS["staging"]
     assert (staging.name, staging.app_env, staging.railway_environment) == ("staging", "staging", "staging")
     assert (staging.git_branch, staging.worker_service) == ("main", "worker")
-    assert staging.api_url == "https://kind-spontaneity-staging.up.railway.app"
-    assert staging.site_url == "https://msp.staging.pebblebeats.com"
+    assert (staging.site_url_var, staging.api_url_var) == ("STAGING_SITE_URL", "STAGING_API_URL")
     assert (
         staging.api_deployment == "agentic-live-music-calendar-api / staging"
     )  # the GitHub Deployment name Railway writes
@@ -46,8 +49,7 @@ def test_the_table_holds_what_environments_md_records() -> None:
     prod = environments.ENVIRONMENTS["prod"]
     assert (prod.name, prod.app_env, prod.railway_environment) == ("prod", "prod", "production")
     assert (prod.git_branch, prod.worker_service) == ("production", "worker-prod")
-    assert prod.api_url is None  # production's API address is not recorded; the operator passes API_BASE_URL
-    assert prod.site_url == "https://msp.pebblebeats.com"
+    assert (prod.site_url_var, prod.api_url_var) == ("PROD_SITE_URL", "PROD_API_URL")
     assert prod.api_deployment == "agentic-live-music-calendar-api / production"
     assert prod.site_deployment == "Production"
 
@@ -57,6 +59,39 @@ def test_the_names_the_app_accepts_are_the_names_the_table_checks_against() -> N
     silently reported as "an unexpected value" by `make verify-env`. The expected set is read from the app, because the app
     is the source of that list."""
     assert set(typing.get_args(AppEnv)) == set(environments.KNOWN_APP_ENVS)
+
+
+# ----- an address comes from a variable, never from the table -----
+
+
+def test_no_row_holds_a_web_address() -> None:
+    """Proves: no field of any row contains a web address (`://`). The site's address starts with a metro's slug, and a second
+    metro would otherwise mean editing code, so the table may only name the variable that holds it."""
+    for row in environments.ENVIRONMENTS.values():
+        for field, value in vars(row).items():
+            assert "://" not in str(value), (row.name, field)
+
+
+def test_an_address_is_read_from_the_rows_variable() -> None:
+    """Proves: `site_url` and `api_url` return what the row's own variable holds in the mapping they are given, with a trailing
+    slash removed (so `https://x/` and `https://x` mean one address), and the other environment's variable is not consulted.
+    The mapping is passed in, so no test depends on the real process environment."""
+    staging = environments.ENVIRONMENTS["staging"]
+    environ = {
+        "STAGING_SITE_URL": "https://site.example.test/",
+        "STAGING_API_URL": "https://api.example.test",
+        "PROD_SITE_URL": "https://prod-site.example.test",
+    }
+    assert staging.site_url(environ) == "https://site.example.test"
+    assert staging.api_url(environ) == "https://api.example.test"
+    assert environments.ENVIRONMENTS["prod"].site_url(environ) == "https://prod-site.example.test"
+
+
+@pytest.mark.parametrize("environ", [{}, {"STAGING_SITE_URL": ""}, {"STAGING_SITE_URL": "   "}])
+def test_an_unset_or_blank_address_is_none(environ: dict[str, str]) -> None:
+    """Proves: a variable that is missing, empty or only spaces reads as "no address" (None), never as an empty string a
+    request would be built from, so the caller can fail by naming the variable."""
+    assert environments.ENVIRONMENTS["staging"].site_url(environ) is None
 
 
 # ----- every reader takes its values from the table -----
@@ -97,14 +132,11 @@ def test_promote_reads_the_deployment_names_from_the_table() -> None:
 
 
 def test_verify_env_reads_the_table() -> None:
-    """Proves: the names and addresses `make verify-env` compares against are the table's values: the `/health` name of each
-    environment, staging's default API address, and both default site addresses (production has no default API address)."""
+    """Proves: the `/health` name `make verify-env` compares against is the table's for each environment, and the module keeps
+    no built-in addresses (the two default-address dictionaries it once had are gone)."""
     assert verify_env.APP_ENV_FOR == {"staging": "staging", "prod": "prod"}
-    assert verify_env.DEFAULT_API_URL == {"staging": "https://kind-spontaneity-staging.up.railway.app"}
-    assert verify_env.DEFAULT_SITE_URL == {
-        "staging": "https://msp.staging.pebblebeats.com",
-        "prod": "https://msp.pebblebeats.com",
-    }
+    assert not hasattr(verify_env, "DEFAULT_API_URL")
+    assert not hasattr(verify_env, "DEFAULT_SITE_URL")
 
 
 # ----- nothing else writes them down again -----
@@ -112,11 +144,11 @@ def test_verify_env_reads_the_table() -> None:
 # The values that must live only in `environments.py`. A fragment of an address stands for the address.
 SCATTERED = (
     "worker-prod",
-    "kind-spontaneity-staging",
-    "msp.staging.pebblebeats.com",
-    "msp.pebblebeats.com",
     "agentic-live-music-calendar-api /",
 )
+
+# Fragments of a public address. These must appear in NO script, `environments.py` included: an address belongs in a variable.
+ADDRESSES = ("pebblebeats.com", ".up.railway.app")
 
 
 def _string_literals_outside_docstrings(path: Path) -> list[tuple[int, str]]:
@@ -152,3 +184,16 @@ def test_no_script_repeats_an_environment_fact_as_a_string(script: str) -> None:
         if any(fact in text for fact in SCATTERED)
     ]
     assert not repeated, f"{script} repeats an environment fact as a string: {repeated}"
+
+
+@pytest.mark.parametrize("script", sorted(p.name for p in SCRIPTS_DIR.glob("*.py") if p.name != "__init__.py"))
+def test_no_script_holds_a_public_address_at_all(script: str) -> None:
+    """Proves: not even `environments.py` writes the site's or the API's address as a string: both come from variables
+    (`STAGING_SITE_URL`, `PROD_API_URL` and so on), because the first label of the site's address is a metro's slug and
+    there will be more metros. A comment may still name one as an example, since only code is scanned."""
+    repeated = [
+        (line, text)
+        for line, text in _string_literals_outside_docstrings(SCRIPTS_DIR / script)
+        if any(fragment in text for fragment in ADDRESSES)
+    ]
+    assert not repeated, f"{script} holds a public address as a string: {repeated}"

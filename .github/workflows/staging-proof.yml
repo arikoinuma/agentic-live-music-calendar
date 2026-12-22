@@ -70,8 +70,13 @@ jobs:
       - run: uv sync --locked
         working-directory: apps/api
 
+      # The two addresses are GitHub Environment VARIABLES (Settings > Environments > staging > Environment variables), not secrets and not written in this file: the site's
+      # address begins with a metro's slug, and there will be more metros, so no address lives in code ([Beta1-D17: One table of environment facts], `apps/api/scripts/environments.py`).
+      # If one is unset, `make verify-env` fails and names it, and sends no request.
       - name: Prove staging
         env:
           API_SHARED_SECRET: ${{ secrets.API_SHARED_SECRET }}
           SITE_GATE_PASSWORD: ${{ secrets.SITE_GATE_PASSWORD }}
+          STAGING_SITE_URL: ${{ vars.STAGING_SITE_URL }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
         run: make verify-env ENV=staging

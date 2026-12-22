@@ -10,9 +10,11 @@ observed. Each check is one request and one fixed question:
   - the interactive docs are off (`/docs` and `/openapi.json` are 404 on a hosted API);
   - staging only: the site's gate takes the password (`POST /gate/enter`, 303 and a `__Host-gate` cookie), then the site's `/health` page and its home page answer 200.
 
-WHAT YOU NEED IN THE SHELL (names only; the values are never printed): `API_SHARED_SECRET`, and for staging `SITE_GATE_PASSWORD`. The two public addresses default to the
-ones in `docs/dev/environments.md` and can be overridden with `API_BASE_URL` and `SITE_URL` (production's API address has no default: set `API_BASE_URL`). Read each secret from the password manager
-for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`), never into `apps/api/.env`.
+WHAT YOU NEED IN THE SHELL (names only; the values are never printed): `API_SHARED_SECRET`, and for staging `SITE_GATE_PASSWORD`; and the two public addresses, in the
+variables `scripts/environments.py` names for the environment (`STAGING_SITE_URL` and `STAGING_API_URL`, or `PROD_SITE_URL` and `PROD_API_URL`). No address is built into the code,
+because the site's address begins with a metro's slug and there will be more metros; the current ones are in `docs/dev/environments.md` ("Current state"). `API_BASE_URL` and `SITE_URL`
+override the environment's variable for one run (a preview, or another metro). A missing address is a FAIL that names the variable and sends no request. Read each secret from the
+password manager for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`), never into `apps/api/.env`.
 
 WHY NO VALUE CAN LEAK: every message is built from a fixed vocabulary (a status code, a name, "expected X"), never from a response body, a header, a URL or an exception's own text
 (`str(exc)` can carry the URL, and a server can echo a header back in an error page). A secret that is missing is a FAIL that names the variable. `test_verify_env.py` plants
@@ -41,11 +43,10 @@ EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
 
-# What each environment should report as its own name on `/health`, and where its public addresses are (docs/dev/environments.md).
-# All of it comes from `scripts/environments.py` ([Beta1-D17: One table of environment facts]); an environment with no recorded API address is simply absent from `DEFAULT_API_URL`.
+# What each environment should report as its own name on `/health` (docs/dev/environments.md), from `scripts/environments.py`
+# ([Beta1-D17: One table of environment facts]). The public addresses are not kept here or in that table: they are read from
+# variables (`STAGING_SITE_URL` and so on), because the site's address begins with a metro's slug and there will be more metros.
 APP_ENV_FOR: Final = {name: row.app_env for name, row in ENVIRONMENTS.items()}
-DEFAULT_API_URL: Final = {name: row.api_url for name, row in ENVIRONMENTS.items() if row.api_url}
-DEFAULT_SITE_URL: Final = {name: row.site_url for name, row in ENVIRONMENTS.items()}
 
 # A value that is not the secret, sent to prove the guard refuses a wrong one.
 WRONG_SECRET: Final = "verify-env-wrong-value"  # noqa: S105 - deliberately not a secret
@@ -72,6 +73,9 @@ class Context:
     secret: str | None
     gate_password: str | None
     client: httpx.Client
+    # What a check names when its address is missing: the environment's own variable first, then the per-run override.
+    api_var: str = "API_BASE_URL"
+    site_var: str = "SITE_URL"
 
 
 class CheckFailedError(Exception):
@@ -102,7 +106,7 @@ def api_health(ctx: Context) -> str:
     """The API answers `/health` with 200 and names the environment it believes it is, which is the environment the
     operator meant to check.
     """
-    api = _need(ctx.api, "API_BASE_URL")
+    api = _need(ctx.api, ctx.api_var)
     response = ctx.client.get(f"{api}/health")
     _status(response, 200, "/health")
     try:
@@ -118,14 +122,14 @@ def api_health(ctx: Context) -> str:
 
 def guard_closed_without_header(ctx: Context) -> str:
     """The shared-secret guard refuses a request that carries no secret."""
-    api = _need(ctx.api, "API_BASE_URL")
+    api = _need(ctx.api, ctx.api_var)
     _status(ctx.client.get(f"{api}/metro"), 401, "/metro with no header")
     return "/metro with no header is 401"
 
 
 def guard_closed_with_wrong_header(ctx: Context) -> str:
     """The guard refuses a request that carries the wrong secret (a fixed value that is not the secret)."""
-    api = _need(ctx.api, "API_BASE_URL")
+    api = _need(ctx.api, ctx.api_var)
     _status(ctx.client.get(f"{api}/metro", headers={"X-Api-Secret": WRONG_SECRET}), 401, "/metro with a wrong header")
     return "/metro with a wrong header is 401"
 
@@ -134,7 +138,7 @@ def guard_open_with_secret(ctx: Context) -> str:
     """The guard lets a request through with the operator's copy of the real secret, which proves the secret in the
     shell matches the one the API holds.
     """
-    api = _need(ctx.api, "API_BASE_URL")
+    api = _need(ctx.api, ctx.api_var)
     secret = _need(ctx.secret, "API_SHARED_SECRET")
     _status(ctx.client.get(f"{api}/metro", headers={"X-Api-Secret": secret}), 200, "/metro with the real secret")
     return "/metro with the real secret is 200"
@@ -142,7 +146,7 @@ def guard_open_with_secret(ctx: Context) -> str:
 
 def docs_off(ctx: Context) -> str:
     """The interactive API docs and the OpenAPI document are not served outside local development."""
-    api = _need(ctx.api, "API_BASE_URL")
+    api = _need(ctx.api, ctx.api_var)
     for path in ("/docs", "/openapi.json"):
         _status(ctx.client.get(f"{api}{path}"), 404, path)
     return "/docs and /openapi.json are 404"
@@ -152,7 +156,7 @@ def gate_takes_password(ctx: Context) -> str:
     """The site's password gate accepts the staging password: it answers with a redirect and sets the gate cookie that
     the later page checks carry.
     """
-    site = _need(ctx.site, "SITE_URL")
+    site = _need(ctx.site, ctx.site_var)
     password = _need(ctx.gate_password, "SITE_GATE_PASSWORD")
     response = ctx.client.post(f"{site}/gate/enter", data={"password": password, "next": "/"})
     _status(response, 303, "POST /gate/enter")
@@ -172,7 +176,7 @@ def site_health_page(ctx: Context) -> str:
     """The site's own health page loads and, on staging, reports that the site can read the API (production's page does
     not make that probe).
     """
-    site = _need(ctx.site, "SITE_URL")
+    site = _need(ctx.site, ctx.site_var)
     response = ctx.client.get(f"{site}/health")
     _status(response, 200, "the site's /health page")
     # Production's page does not make the data probe (it reads "not checked"), so only staging can assert the row; production's data is proved by the home page.
@@ -185,7 +189,7 @@ def site_home_page(ctx: Context) -> str:
     """The site's home page loads and shows calendar data, which it only does when the site's copy of the shared secret
     is accepted by the API.
     """
-    site = _need(ctx.site, "SITE_URL")
+    site = _need(ctx.site, ctx.site_var)
     response = ctx.client.get(f"{site}/")
     _status(response, 200, "the site's home page")
     if HOME_HAS_DATA not in response.text:
@@ -256,12 +260,21 @@ def verify(
     if env not in CHECKS_FOR:
         say(f"Unknown environment {env!r}; use one of: {', '.join(CHECKS_FOR)}.")
         return EXIT_USAGE
-    api = (environ.get("API_BASE_URL") or DEFAULT_API_URL.get(env) or "").rstrip("/") or None
-    site = (environ.get("SITE_URL") or DEFAULT_SITE_URL.get(env) or "").rstrip("/") or None
+    # An address is the per-run override if one is set, else the environment's own variable (`scripts/environments.py`), else unset.
+    row = ENVIRONMENTS[env]
+    api = (environ.get("API_BASE_URL") or "").strip().rstrip("/") or row.api_url(environ)
+    site = (environ.get("SITE_URL") or "").strip().rstrip("/") or row.site_url(environ)
     # No redirects followed (a 303 is itself the answer to the gate check), one cookie jar for the whole run so the gate cookie carries to the site pages.
     with httpx.Client(timeout=TIMEOUT_SECONDS, follow_redirects=False, transport=transport) as client:
         ctx = Context(
-            env, api, site, environ.get("API_SHARED_SECRET") or None, environ.get("SITE_GATE_PASSWORD") or None, client
+            env,
+            api,
+            site,
+            environ.get("API_SHARED_SECRET") or None,
+            environ.get("SITE_GATE_PASSWORD") or None,
+            client,
+            api_var=f"{row.api_url_var} (or API_BASE_URL)",
+            site_var=f"{row.site_url_var} (or SITE_URL)",
         )
         results = [run_check(name, ctx) for name in CHECKS_FOR[env]]
     for result in results:

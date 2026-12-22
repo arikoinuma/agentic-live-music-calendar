@@ -215,6 +215,8 @@ Backticked citations are glossed too (`` `A4-D2` `` becomes `[A4-D2: …]`, with
 gloss, a citation whose gloss differs from the definition's, and a definition that has no gloss where one is expected.
 It is a report until the documentation sweep is complete. It is not yet part of `make check`.
 
+What the report does not see today, kept out on purpose so that a gate would not fail builds before the existing comments had been gone through (Ari, December 22, 2026; tracked as [DEF-87: Checking glosses in code comments]): code comments outside `apps/api/agent_worker/` and `apps/api/app/` (so `apps/api/scripts/`, the Makefile and the workflow files), a citation written alone in brackets without its gloss, and the three build-plan decisions that have no stored gloss (the report lists those). Beta1's review pass glossed every file that milestone changed, by hand and with throwaway scripts; the files older than Beta1 have not had that pass.
+
 ## Known exceptions
 
 - **Code not yet converted.** The docs use the new forms. Most code and tests still use the
