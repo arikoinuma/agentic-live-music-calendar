@@ -1,7 +1,7 @@
 """The staging-proof workflow cannot hand its secrets to a fork or another branch ([Beta1-T13: The workflow cannot leak the secret to a fork], [Beta1-D2: Where the environment proof runs]).
 
 WHAT THIS COVERS
-  `.github/workflows/staging-proof.yml` reads two secrets from the GitHub Environment `staging`. The boundary that keeps them from a stranger is that Environment's
+  `.github/workflows/staging-proof.yml` reads three secrets from the GitHub Environment `staging`. The boundary that keeps them from a stranger is that Environment's
   deployment-branch policy (`main` only), which a test cannot see, so this file pins the SHAPE of the workflow that the policy relies on: the only triggers are a push to
   `main` and a manual dispatch (no `pull_request`, `pull_request_target` or `deployment_status`, which run code from another branch or a fork), the job names the `staging`
   environment, and the token can only read contents and deployments. It does not prove the policy is set; that is Ari's check L5.
@@ -59,9 +59,9 @@ def test_the_job_uses_the_staging_environment_and_a_read_only_token() -> None:
     assert len(jobs) == 1
     assert next(iter(jobs.values()))["environment"] == "staging"
     assert document["permissions"] == {"contents": "read", "deployments": "read"}
-    # The only secrets the file may reference are the two staging ones: production's are never given to GitHub.
+    # The only secrets the file may reference are the three staging ones (the API's shared secret, the site's gate password, and the Vercel bypass secret that lets the proof past Vercel's login): production's are never given to GitHub.
     referenced = set(re.findall(r"secrets\.([A-Za-z0-9_]+)", WORKFLOW.read_text(encoding="utf-8")))
-    assert referenced == {"API_SHARED_SECRET", "SITE_GATE_PASSWORD"}
+    assert referenced == {"API_SHARED_SECRET", "SITE_GATE_PASSWORD", "VERCEL_AUTOMATION_BYPASS_SECRET"}
 
 
 def test_the_two_addresses_come_from_the_environments_variables_not_the_file() -> None:

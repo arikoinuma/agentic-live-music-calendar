@@ -24,7 +24,16 @@ API = "https://api.example.test"
 SITE = "https://site.example.test"
 SECRET = "sentinel-secret-9f3a1c-do-not-print"
 GATE_PASSWORD = "sentinel-gate-7d2e55-do-not-print"
-ENVIRON = {"API_BASE_URL": API, "SITE_URL": SITE, "API_SHARED_SECRET": SECRET, "SITE_GATE_PASSWORD": GATE_PASSWORD}
+BYPASS = "sentinel-bypass-5b8c02-do-not-print"
+# The one-time value Vercel puts in its login redirect's address; it must never be printed either.
+NONCE = "sentinel-nonce-e41d97-do-not-print"
+ENVIRON = {
+    "API_BASE_URL": API,
+    "SITE_URL": SITE,
+    "API_SHARED_SECRET": SECRET,
+    "SITE_GATE_PASSWORD": GATE_PASSWORD,
+    "VERCEL_AUTOMATION_BYPASS_SECRET": BYPASS,
+}
 
 
 class Server:
@@ -62,6 +71,11 @@ class Server:
             return httpx.Response(401, json={"detail": "no"})
         if url in (f"{API}/docs", f"{API}/openapi.json"):
             return httpx.Response(200 if fault.get("docs_open") else 404)
+        # Vercel Authentication in front of the staging site: a request without the right bypass header is sent to Vercel's login (a 302), never reaching the app.
+        # Production's domains are not behind it.
+        walled = fault.get("bypass_refused") or request.headers.get("x-vercel-protection-bypass") != BYPASS
+        if self.env == "staging" and url.startswith(SITE) and walled:
+            return httpx.Response(302, headers={"location": f"https://vercel.com/sso-api?url={url}&nonce={NONCE}"})
         if url == f"{SITE}/gate/enter":
             if fault.get("gate_rejects") or b"password=" + GATE_PASSWORD.encode() not in request.content:
                 return httpx.Response(303, headers={"location": "/gate?error=1"})
@@ -156,7 +170,11 @@ def test_each_failure_is_reported_under_its_check(label: str, faults: dict[str, 
 
 @pytest.mark.parametrize(
     ("missing", "check"),
-    [("API_SHARED_SECRET", "guard open with the secret"), ("SITE_GATE_PASSWORD", "gate takes the password")],
+    [
+        ("API_SHARED_SECRET", "guard open with the secret"),
+        ("SITE_GATE_PASSWORD", "gate takes the password"),
+        ("VERCEL_AUTOMATION_BYPASS_SECRET", "gate takes the password"),
+    ],
 )
 def test_a_missing_secret_is_a_fail_that_names_the_variable(missing: str, check: str) -> None:
     """Proves: a secret missing from the shell fails the check that needs it, naming the VARIABLE (never a value), instead of crashing or passing; the other checks still run."""
@@ -194,6 +212,7 @@ def test_the_environments_own_variables_supply_the_addresses() -> None:
         "STAGING_SITE_URL": SITE,
         "API_SHARED_SECRET": SECRET,
         "SITE_GATE_PASSWORD": GATE_PASSWORD,
+        "VERCEL_AUTOMATION_BYPASS_SECRET": BYPASS,
     }
     status, _lines, server = run(environ=environ)
     assert status == EXIT_OK
@@ -236,8 +255,80 @@ def test_the_registry_names_only_checks_that_exist_and_covers_every_secret_varia
             for name in names:
                 assert name in CHECKS and name in CHECKS_FOR[env], (env, variable, name)
     source = Path(verify_env.__file__).read_text(encoding="utf-8")
-    for variable in ("API_SHARED_SECRET", "SITE_GATE_PASSWORD"):
+    for variable in ("API_SHARED_SECRET", "SITE_GATE_PASSWORD", "VERCEL_AUTOMATION_BYPASS_SECRET"):
         assert variable in source and variable in SECRETS_BY_ENV["staging"]
+    # Production's domains are not behind Vercel's login, and its secrets are never given to GitHub, so it has no bypass secret.
+    assert "VERCEL_AUTOMATION_BYPASS_SECRET" not in SECRETS_BY_ENV["prod"]
+
+
+# ---------------------------------------------------------------------------
+# Vercel Authentication in front of the staging site, and the bypass secret that lets the proof through
+# ---------------------------------------------------------------------------
+
+
+def test_the_bypass_secret_goes_to_the_site_and_never_to_the_api() -> None:
+    """Proves: every request to the staging SITE carries the bypass header with the secret, and no request to the API does. The
+    API is a different host (Railway), and a secret sent there would be handed to a service it was not made for."""
+    status, _lines, server = run()
+    assert status == EXIT_OK
+    to_site = [r for r in server.requests if str(r.url).startswith(SITE)]
+    to_api = [r for r in server.requests if str(r.url).startswith(API)]
+    assert to_site and all(r.headers.get("x-vercel-protection-bypass") == BYPASS for r in to_site)
+    assert to_api and not any("x-vercel-protection-bypass" in r.headers for r in to_api)
+
+
+def test_a_missing_bypass_secret_fails_the_three_site_checks_and_sends_nothing_to_the_site() -> None:
+    """Proves: without the bypass secret the gate, health-page and home-page checks each FAIL by naming the variable, the API
+    checks still pass, and no request reaches the site (it would only be sent to Vercel's login)."""
+    environ = {k: v for k, v in ENVIRON.items() if k != "VERCEL_AUTOMATION_BYPASS_SECRET"}
+    status, lines, server = run(environ=environ)
+    assert status == EXIT_FAILED
+    for check in ("gate takes the password", "site health page", "site home page"):
+        assert "VERCEL_AUTOMATION_BYPASS_SECRET is not set in the shell" in line_for(lines, check)
+    assert sum(line.startswith("PASS ") for line in lines) == 5
+    assert not [r for r in server.requests if str(r.url).startswith(SITE)]
+
+
+def test_a_refused_bypass_secret_says_where_the_redirect_went_and_prints_no_secret() -> None:
+    """Proves: when Vercel's login still redirects (a wrong or revoked bypass secret), each site check reports the 302 AND the host
+    it was sent to (`vercel.com`), which is what makes the cause obvious. Only the host is printed: not the address, whose query
+    holds a one-time nonce, and not any secret."""
+    status, lines, _server = run(bypass_refused=True)
+    assert status == EXIT_FAILED
+    for check in ("gate takes the password", "site health page", "site home page"):
+        line = line_for(lines, check)
+        assert "got 302" in line and "redirected to vercel.com" in line
+    everything = "\n".join(lines)
+    assert NONCE not in everything and BYPASS not in everything and "sso-api" not in everything
+
+
+def test_production_runs_without_a_bypass_secret() -> None:
+    """Proves: production's proof needs no bypass secret (its domains are not behind Vercel's login, and its secrets are never
+    given to GitHub), so it passes with the variable absent."""
+    environ = {k: v for k, v in ENVIRON.items() if k != "VERCEL_AUTOMATION_BYPASS_SECRET"}
+    status, lines, _server = run("prod", environ=environ)
+    assert status == EXIT_OK, lines
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("https://vercel.com/sso-api?url=x&nonce=" + NONCE, ", redirected to vercel.com"),
+        ("https://Example.Test:8443/a/b", ", redirected to example.test"),
+        ("/gate?error=1", ", redirected to another page on the same site"),
+        ("https://exa mple.test/a", ", redirected to another address"),
+        ("https://user:" + SECRET + "@host.example.test/", ", redirected to host.example.test"),
+        (None, ""),
+    ],
+)
+def test_the_redirect_note_names_only_a_host(location: str | None, expected: str) -> None:
+    """Proves: the note added to an unexpected redirect is a bare host name (lower-cased, no port, no user, path or query), the
+    words for a same-site path, or "another address" for anything that does not look like a host, and nothing when there is no
+    `location`. A sentinel secret placed in the user part of an address is dropped."""
+    headers = {} if location is None else {"location": location}
+    note = verify_env._redirect_note(httpx.Response(302, headers=headers))
+    assert note == expected
+    assert SECRET not in note and NONCE not in note
 
 
 # ---------------------------------------------------------------------------
@@ -253,6 +344,7 @@ SCENARIOS: list[tuple[str, str, dict[str, Any]]] = [
     ("server echoes the request in a 500 body", "staging", {"echo": True}),
     ("transport error carrying url and headers", "staging", {"transport_error": True}),
     ("app_env echoing a secret", "staging", {"app_env": "x-" + SECRET}),
+    ("vercel login refuses the bypass secret", "staging", {"bypass_refused": True}),
 ]
 
 
@@ -266,7 +358,7 @@ def test_no_secret_appears_in_any_outcome(
     caplog.set_level(logging.DEBUG)
     _status, lines, _server = run(env, **faults)
     everything = "\n".join(lines) + "\n" + caplog.text + "\n" + "".join(capsys.readouterr())
-    for sentinel in (SECRET, GATE_PASSWORD):
+    for sentinel in (SECRET, GATE_PASSWORD, BYPASS, NONCE):
         assert sentinel not in everything, label
     assert "x-sentinel" not in everything
 
