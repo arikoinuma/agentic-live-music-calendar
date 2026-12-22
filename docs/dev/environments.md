@@ -130,9 +130,23 @@ deploy failed after about 5 minutes 20 seconds. So a missing required secret fai
 minutes, all `EXITED`), which is what `make promote` reads. *Real GitHub from a cloud session:* `make promote SHA=<a main commit> DRY_RUN=1 RUN_CHECKED=1` read the commit's
 check runs and git's migrations for real: the five migrations that differ from production only in comments and docstrings passed as "no code change", and the
 commit was refused because it predates the `Migrations (drop check and populated upgrade)` job (a commit that predates a required job has no run of it).
-**Not done:** the `running` word of `railway cron list` and whether a manual laptop run shows there (staging, daytime; Beta1-L2); the read-only role and a dry run
-that reads `agent_run` (Beta1-L3); the first run of the staging-proof workflow and the check that another branch is refused its secrets (Beta1-L5); a hotfix dry run (Beta1-L6);
-`make verify-env ENV=staging` with the real secrets, and the production run.
+
+**Not done (December 21):** see the entry for December 22 below, which records what was run since.
+
+**Checks recorded (December 22, 2026, Beta1, from Ari's laptop).** *L1, the dry run on real GitHub from a laptop* (`make promote SHA=<the newest main commit> DRY_RUN=1 RUN_CHECKED=1`): production at `6e75f8b`,
+the fast-forward check passed, the same five comment-only migrations were accepted, "Non-additive migrations in this drop: none", then the refusal for the missing `Migrations (drop check and populated upgrade)`
+run (exit 4), as on December 21: no `main` commit had a run of that job yet, so the staging and run-state steps were not reached. *L2, Railway's cron list:* `railway cron list -s worker -e staging` shows a
+`RUNNING` status (with "5s so far") for a run started by `railway cron run -s worker -e staging --yes`, then `EXITED` with its duration; the schedule line reads `Schedule: 0 10 * * * (at 10:00), next run in …`.
+Staging's cron runs last 5 to 23 seconds, far short of a real run, so they are skips by the flag, not extraction. A **manual run from the laptop**
+(`make worker-hosted ENV=staging VENUE=1`: `trigger=manual`, `run_id=15`, 11 shows inserted for venue 1, 30 seconds) **never appears in the cron list**, not even after the run had finished and
+minutes had passed: the list shows only runs Railway's own scheduler started (finding Beta1-F5, confirmed). So the cron list can give `make promote` the schedule but not whether a run is in progress; `agent_run`
+(the read-only role) is the only source that sees a laptop run. The script's guards were met in the order a person meets them: `RAILWAY_PROJECT_ID` in the shell, then a clean tree on the commit staging deploys
+(a `main` checkout, not a feature branch). *L3, first half:* the read-only role `promote_reader` was created on production's branch, and
+`DatabaseRuns(<its connection string>).read(now)` returned `RunReading(rows=[], problem=None)`: the role logs in, the string parses, and it can read `agent_run` (empty, because no run had
+happened in the last 3 hours 10 minutes). That read proves access, not that a recent run reads as "running"; that case is covered by tests on fakes only (the role lives on production's branch,
+so a staging run does not show to it). **Not done:** the second half of L3 (the full dry run printing "No worker run in progress.", which needs a `main` commit that has the `Migrations` job's run);
+the first run of the staging-proof workflow and the check that another branch is refused its secrets (Beta1-L5, whose Environment `staging` and its two secrets are created);
+a hotfix dry run (Beta1-L6, after the first promotion that carries Beta1); `make verify-env ENV=staging` with the real secrets and the production run.
 
 ## How a process knows where it is (C3-D3, C3-D4)
 

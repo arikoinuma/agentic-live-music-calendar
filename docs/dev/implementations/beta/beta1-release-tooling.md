@@ -426,6 +426,19 @@ With the plan's Code lines substituted into scratch copies, T1 is 44 of 44 and T
 
 This is the first run on the branch with no failing test: the 32 that were red by design (13 for K1, 19 for K2) pass with Ari's code. The mutation checks M1, M2 and M5, which needed the gaps filled, were run on scratch copies of the plan's own Code lines in round 1 and were not repeated on Ari's lines; his lines pass every test the checks rely on.
 
+### Round 3 — Ari's manual checks so far, December 22, 2026 (recorded by Claude Sonnet 5.5)
+
+Not a code round: the `L` steps Ari has run, with the evidence recorded in `docs/dev/environments.md` ("Checks recorded (December 22, 2026, Beta1, from Ari's laptop)").
+
+| Step | Result |
+|---|---|
+| L1 | Ran on real GitHub from a laptop. The five comment-only migrations passed, "Non-additive migrations: none", refused only for the missing `Migrations` run on that `main` commit, as expected. Re-run after the merge. |
+| L2 | `RUNNING` exists in `railway cron list`; a hand-started cron run shows; a **laptop-started manual run does not** (`Beta1-F5` confirmed), so `agent_run` through the read-only role is the only source that sees it. `Beta1-U2` and `Beta1-U10`: the schedule line is printed by the CLI, so `RailwayApiSchedule` stays an unused fallback. |
+| L3, first half | The role `promote_reader` reads `agent_run`: `RunReading(rows=[], problem=None)`. The second half (the full dry run) waits for a `main` commit with the `Migrations` run. |
+| L4 | Done on staging on December 21 (recorded in `environments.md`); `make verify-env ENV=staging` is still to run. |
+| L5 | Step 1 done (Environment `staging`, branch policy `main`, two secrets). Steps 2 to 4 follow the merge. |
+| L6, L7, L8 | L6 after the first promotion carrying Beta1; L7 after a week green; L8 not needed. |
+
 ## Code review
 
 ### Round 1 — Claude Opus 5.6, December 21, 2026
