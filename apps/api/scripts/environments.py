@@ -93,6 +93,11 @@ ENVIRONMENTS: Final[dict[str, Environment]] = {
     ),
 }
 
+# Every variable that holds a public address, from the rows above. `scripts/hosted_addresses.py` lets the optional address file hold these and nothing else.
+ADDRESS_VARIABLES: Final = frozenset(
+    variable for row in ENVIRONMENTS.values() for variable in (row.site_url_var, row.api_url_var)
+)
+
 # Every value `APP_ENV` may take, including the two that have no hosted services (`local` on a laptop, `dev` before its API exists).
 # `tests/test_environments.py` compares it with `app.config.AppEnv`, the app's own list, so the two cannot drift apart.
 KNOWN_APP_ENVS: Final = frozenset({"local", "dev", "staging", "prod"})

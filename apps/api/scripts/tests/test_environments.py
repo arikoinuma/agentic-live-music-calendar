@@ -64,6 +64,12 @@ def test_the_names_the_app_accepts_are_the_names_the_table_checks_against() -> N
 # ----- an address comes from a variable, never from the table -----
 
 
+def test_the_address_variables_are_the_four_names() -> None:
+    """Proves: `ADDRESS_VARIABLES`, the set an address file may hold, is exactly the four names written out here (and so a new
+    environment's variables are added in one place and picked up by the file's check)."""
+    assert {"STAGING_SITE_URL", "STAGING_API_URL", "PROD_SITE_URL", "PROD_API_URL"} == environments.ADDRESS_VARIABLES
+
+
 def test_no_row_holds_a_web_address() -> None:
     """Proves: no field of any row contains a web address (`://`). The site's address starts with a metro's slug, and a second
     metro would otherwise mean editing code, so the table may only name the variable that holds it."""

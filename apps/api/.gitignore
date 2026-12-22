@@ -9,6 +9,8 @@
 # ...but .env.example is the documented template (`make setup` copies it),
 # so it must be committed.
 !.env.example
+# `.env.hosted` (the public addresses `make verify-env` reads, never secrets) stays ignored; its template is committed.
+!.env.hosted.example
 
 # vercel
 .vercel

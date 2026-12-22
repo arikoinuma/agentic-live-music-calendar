@@ -568,8 +568,10 @@ a notice ("read it by hand") rather than read. `make upgrade-check` loads the sa
 the Neon rehearsal (`make rehearse-migration`) is the check on real rows.
 
 **What `make verify-env` needs.** In the shell for that command: `API_SHARED_SECRET` and, for staging, `SITE_GATE_PASSWORD`; and the two public addresses, in `STAGING_SITE_URL` and `STAGING_API_URL` (or `PROD_SITE_URL` and `PROD_API_URL`
-for `ENV=prod`). **No address is built into the code**, because the site's address begins with a metro's slug (`msp.`) and there will be more metros; the current addresses are in "Current state" above, so copy them from there
-(`export STAGING_SITE_URL=https://msp.staging.<domain> STAGING_API_URL=<staging API address>`, with the values from that table; they are not secrets). `API_BASE_URL` and `SITE_URL` still override the environment's variable for one
+for `ENV=prod`). **No address is built into the code**, because the site's address begins with a metro's slug (`msp.`) and there will be more metros; the current addresses are in "Current state" above, so copy them from there. They are not secrets, so keep them in the optional gitignored file
+`apps/api/.env.hosted` (copy `apps/api/.env.hosted.example` and fill in the lines you need), or export them in the shell. **Not in `apps/api/.env`:** the API's settings refuse any key they do not know, so an address there
+would stop `make dev` from starting. `.env.hosted` is read by `make verify-env` only (not by the API, the worker or the site), holds addresses only (a secret there is refused, by name, never printing its value), and a variable
+exported in the shell wins over it. The GitHub Environment `staging` holds the same two addresses as Environment variables for the workflow; Railway and Vercel need none of these variables. `API_BASE_URL` and `SITE_URL` still override the environment's variable for one
 run (a preview deployment, or a second metro). A secret or address missing from the shell is a FAIL that names the variable (and for an address no request is sent). The variable names live in `apps/api/scripts/environments.py`. **A later milestone adds a secret** by appending it to `SECRETS_BY_ENV` in `scripts/verify_env.py`
 with the check that proves it (Beta4: the admin secret and the basic-auth credential; Beta9: Turnstile's keys); a test fails if an entry names no check.
 

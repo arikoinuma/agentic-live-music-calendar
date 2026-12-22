@@ -10,8 +10,8 @@ observed. Each check is one request and one fixed question:
   - the interactive docs are off (`/docs` and `/openapi.json` are 404 on a hosted API);
   - staging only: the site's gate takes the password (`POST /gate/enter`, 303 and a `__Host-gate` cookie), then the site's `/health` page and its home page answer 200.
 
-WHAT YOU NEED IN THE SHELL (names only; the values are never printed): `API_SHARED_SECRET`, and for staging `SITE_GATE_PASSWORD`; and the two public addresses, in the
-variables `scripts/environments.py` names for the environment (`STAGING_SITE_URL` and `STAGING_API_URL`, or `PROD_SITE_URL` and `PROD_API_URL`). No address is built into the code,
+WHAT YOU NEED (names only; the values are never printed): `API_SHARED_SECRET`, and for staging `SITE_GATE_PASSWORD`, in the shell; and the two public addresses, in the shell or in the
+optional file `apps/api/.env.hosted` (gitignored, addresses only, `scripts/hosted_addresses.py`; a shell value wins), in the variables `scripts/environments.py` names for the environment (`STAGING_SITE_URL` and `STAGING_API_URL`, or `PROD_SITE_URL` and `PROD_API_URL`). No address is built into the code,
 because the site's address begins with a metro's slug and there will be more metros; the current ones are in `docs/dev/environments.md` ("Current state"). `API_BASE_URL` and `SITE_URL`
 override the environment's variable for one run (a preview, or another metro). A missing address is a FAIL that names the variable and sends no request. Read each secret from the
 password manager for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`), never into `apps/api/.env`.
@@ -33,11 +33,14 @@ import re
 import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final
 
 import httpx
 
+from scripts import hosted_addresses
 from scripts.environments import ENVIRONMENTS, KNOWN_APP_ENVS
+from scripts.hosted_addresses import HostedFileError
 
 EXIT_OK = 0
 EXIT_FAILED = 1
@@ -76,18 +79,20 @@ class Context:
     # What a check names when its address is missing: the environment's own variable first, then the per-run override.
     api_var: str = "API_BASE_URL"
     site_var: str = "SITE_URL"
+    # Where an address can come from, for the message: a secret is only ever read from the shell, an address also from `.env.hosted`.
+    address_where: str = "in the shell or in apps/api/.env.hosted"
 
 
 class CheckFailedError(Exception):
     """A check's failure; the message is already in the fixed vocabulary."""
 
 
-def _need(value: str | None, variable: str) -> str:
-    """A value the check cannot run without, or a failure that names the shell variable that is missing (never its
-    value).
+def _need(value: str | None, variable: str, where: str = "in the shell") -> str:
+    """A value the check cannot run without, or a failure that names the variable that is missing and where it can be set
+    (never its value).
     """
     if not value:
-        raise CheckFailedError(f"{variable} is not set in the shell")
+        raise CheckFailedError(f"{variable} is not set {where}")
     return value
 
 
@@ -106,7 +111,7 @@ def api_health(ctx: Context) -> str:
     """The API answers `/health` with 200 and names the environment it believes it is, which is the environment the
     operator meant to check.
     """
-    api = _need(ctx.api, ctx.api_var)
+    api = _need(ctx.api, ctx.api_var, ctx.address_where)
     response = ctx.client.get(f"{api}/health")
     _status(response, 200, "/health")
     try:
@@ -122,14 +127,14 @@ def api_health(ctx: Context) -> str:
 
 def guard_closed_without_header(ctx: Context) -> str:
     """The shared-secret guard refuses a request that carries no secret."""
-    api = _need(ctx.api, ctx.api_var)
+    api = _need(ctx.api, ctx.api_var, ctx.address_where)
     _status(ctx.client.get(f"{api}/metro"), 401, "/metro with no header")
     return "/metro with no header is 401"
 
 
 def guard_closed_with_wrong_header(ctx: Context) -> str:
     """The guard refuses a request that carries the wrong secret (a fixed value that is not the secret)."""
-    api = _need(ctx.api, ctx.api_var)
+    api = _need(ctx.api, ctx.api_var, ctx.address_where)
     _status(ctx.client.get(f"{api}/metro", headers={"X-Api-Secret": WRONG_SECRET}), 401, "/metro with a wrong header")
     return "/metro with a wrong header is 401"
 
@@ -138,7 +143,7 @@ def guard_open_with_secret(ctx: Context) -> str:
     """The guard lets a request through with the operator's copy of the real secret, which proves the secret in the
     shell matches the one the API holds.
     """
-    api = _need(ctx.api, ctx.api_var)
+    api = _need(ctx.api, ctx.api_var, ctx.address_where)
     secret = _need(ctx.secret, "API_SHARED_SECRET")
     _status(ctx.client.get(f"{api}/metro", headers={"X-Api-Secret": secret}), 200, "/metro with the real secret")
     return "/metro with the real secret is 200"
@@ -146,7 +151,7 @@ def guard_open_with_secret(ctx: Context) -> str:
 
 def docs_off(ctx: Context) -> str:
     """The interactive API docs and the OpenAPI document are not served outside local development."""
-    api = _need(ctx.api, ctx.api_var)
+    api = _need(ctx.api, ctx.api_var, ctx.address_where)
     for path in ("/docs", "/openapi.json"):
         _status(ctx.client.get(f"{api}{path}"), 404, path)
     return "/docs and /openapi.json are 404"
@@ -156,7 +161,7 @@ def gate_takes_password(ctx: Context) -> str:
     """The site's password gate accepts the staging password: it answers with a redirect and sets the gate cookie that
     the later page checks carry.
     """
-    site = _need(ctx.site, ctx.site_var)
+    site = _need(ctx.site, ctx.site_var, ctx.address_where)
     password = _need(ctx.gate_password, "SITE_GATE_PASSWORD")
     response = ctx.client.post(f"{site}/gate/enter", data={"password": password, "next": "/"})
     _status(response, 303, "POST /gate/enter")
@@ -176,7 +181,7 @@ def site_health_page(ctx: Context) -> str:
     """The site's own health page loads and, on staging, reports that the site can read the API (production's page does
     not make that probe).
     """
-    site = _need(ctx.site, ctx.site_var)
+    site = _need(ctx.site, ctx.site_var, ctx.address_where)
     response = ctx.client.get(f"{site}/health")
     _status(response, 200, "the site's /health page")
     # Production's page does not make the data probe (it reads "not checked"), so only staging can assert the row; production's data is proved by the home page.
@@ -189,7 +194,7 @@ def site_home_page(ctx: Context) -> str:
     """The site's home page loads and shows calendar data, which it only does when the site's copy of the shared secret
     is accepted by the API.
     """
-    site = _need(ctx.site, ctx.site_var)
+    site = _need(ctx.site, ctx.site_var, ctx.address_where)
     response = ctx.client.get(f"{site}/")
     _status(response, 200, "the site's home page")
     if HOME_HAS_DATA not in response.text:
@@ -284,14 +289,25 @@ def verify(
     return EXIT_FAILED if failed else EXIT_OK
 
 
-def main(argv: list[str], environ: Mapping[str, str] | None = None) -> int:
-    """Command line for `make verify-env`: one argument, the environment name. Anything else is a usage error."""
+def main(argv: list[str], environ: Mapping[str, str] | None = None, hosted_file: Path | None = None) -> int:
+    """Command line for `make verify-env`: one argument, the environment name. Anything else is a usage error.
+
+    A plain run (no `environ` given) also reads `apps/api/.env.hosted` for the public addresses, under the shell. A caller that
+    supplies its own `environ` gets no file unless it names one in `hosted_file`, so a test never picks up the real file.
+    """
     # httpx logs each request line at INFO if logging is configured by something else; keep it quiet whatever the caller did.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     if len(argv) != 1:
         print("usage: python -m scripts.verify_env staging|prod")
         return EXIT_USAGE
-    return verify(argv[0], os.environ if environ is None else environ, print)
+    use_file = hosted_file if hosted_file is not None else (hosted_addresses.HOSTED_FILE if environ is None else None)
+    shell = os.environ if environ is None else environ
+    try:
+        merged = hosted_addresses.with_hosted_file(shell, use_file) if use_file is not None else shell
+    except HostedFileError as refusal:
+        print(str(refusal))
+        return EXIT_USAGE
+    return verify(argv[0], merged, print)
 
 
 if __name__ == "__main__":
