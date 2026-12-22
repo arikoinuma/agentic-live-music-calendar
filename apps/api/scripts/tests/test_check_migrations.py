@@ -3,9 +3,8 @@
 WHAT THIS COVERS
   `scripts/check_migrations.py` reads the `upgrade()` function of each migration a branch adds and reports a dropped
   column or table, a rename, and a removed enum value, unless the migration carries a reviewed marker. The rule itself,
-  `non_additive_findings`, is the open Beta1-K2 gap: while it is a placeholder every test here that reaches it is RED on
-  purpose, and goes green when the gap is filled with the lines written in its `TODO(Ari)` block. The marker handling, the
-  notices, the exit statuses and `--no-new-migrations` are written around it.
+  `non_additive_findings`, is Beta1-K2. The marker handling, the notices, the exit statuses and `--no-new-migrations` are
+  written around it and are tested apart from it.
 
 WHERE THE EXPECTED VALUES COME FROM
   Each case is a migration source written in this file, with the verdict written next to it from what Req-OPS-7 and
@@ -50,7 +49,7 @@ def migration(upgrade_body: str, downgrade_body: str = "pass", extra: str = "") 
 
 
 # ---------------------------------------------------------------------------
-# The rule (Beta1-K2): RED until the gap is filled
+# The rule (Beta1-K2)
 # ---------------------------------------------------------------------------
 
 ADDITIVE = {
@@ -144,7 +143,7 @@ def test_an_empty_marker_fails(marker: str) -> None:
 def test_narrowing_is_a_notice_not_a_failure() -> None:
     """Proves: `alter_column(nullable=False)` and a type change are printed as notices and do not fail ([Req-OPS-7:
     non-additive migrations are flagged] names only drops, renames and enum removals, and `c4a1e5b7d903` narrows safely
-    after a backfill). This test calls the notice function alone, so it does not depend on the open gap."""
+    after a backfill). This test calls the notice function alone, so it does not depend on the rule."""
     source = migration('op.alter_column("show", "a", nullable=False)\nop.alter_column("show", "b", type_=sa.Text())')
     tree = ast.parse(source.source)
     fn = upgrade_function(tree)
@@ -169,7 +168,7 @@ def test_narrowing_is_a_notice_not_a_failure() -> None:
 )
 def test_the_sql_patterns_see_every_spelling_of_a_drop(sql: str) -> None:
     """Proves (Beta1-CR1-5): the raw-SQL patterns match a column drop written without the optional word COLUMN (`ALTER TABLE x DROP y`, which Postgres accepts),
-    across newlines and in any case. Written from the Postgres grammar, not from the patterns. This does not need the open Beta1-K2 gap: the patterns are a constant it reads."""
+    across newlines and in any case. Written from the Postgres grammar, not from the patterns. This does not need the Beta1-K2 rule: the patterns are a constant it reads."""
     assert any(re.search(pattern, sql, re.IGNORECASE) for pattern in SQL_PATTERNS.values()), sql
 
 
@@ -191,7 +190,7 @@ def test_the_sql_patterns_leave_additive_statements_alone(sql: str) -> None:
 def test_sql_held_in_a_constant_is_a_notice_not_a_silent_pass() -> None:
     """Proves (Beta1-CR1-5): an `op.execute` whose argument has no string constant to read (SQL kept in a module constant or built by a helper) is printed as a
     notice, so the check never reports "additive" for SQL it could not read. A readable `op.execute("...")` gives no such notice. Calls the notice function alone, so it
-    does not depend on the open Beta1-K2 gap."""
+    does not depend on the Beta1-K2 rule."""
     unreadable = ast.parse(migration("op.execute(SQL)", extra='SQL = "ALTER TABLE show DROP notes"').source)
     fn = upgrade_function(unreadable)
     assert fn is not None
@@ -204,14 +203,14 @@ def test_sql_held_in_a_constant_is_a_notice_not_a_silent_pass() -> None:
 
 def test_reviewed_marker_is_read_from_the_syntax_tree() -> None:
     """Proves: the marker is found as a plain or annotated module-level string, is None when absent, and a non-string
-    value reads as empty (so it fails rather than hiding). Independent of the open gap."""
+    value reads as empty (so it fails rather than hiding). Independent of the rule."""
     assert reviewed_marker(ast.parse('NON_ADDITIVE_REVIEWED = "why"\n')) == "why"
     assert reviewed_marker(ast.parse('NON_ADDITIVE_REVIEWED: str = "why"\n')) == "why"
     assert reviewed_marker(ast.parse("x = 1\n")) is None
     assert reviewed_marker(ast.parse("NON_ADDITIVE_REVIEWED = make_reason()\n")) == ""
 
 
-# A fake rule for the exit-status tests, so they do not depend on the open gap.
+# A fake rule for the exit-status tests, so they test the command's exit statuses and not the rule.
 def fake_rule(fn: ast.FunctionDef) -> list[Finding]:
     """Flags any `upgrade()` that calls `drop_column`; a stand-in for the real rule."""
     return [

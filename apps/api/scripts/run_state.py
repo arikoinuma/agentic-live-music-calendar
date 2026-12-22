@@ -2,7 +2,7 @@
 
 HOW TO READ IT, top to bottom:
   1. The numbers (`STALE_AFTER`, `RECENT_ACTIVITY`, `BEFORE_START`, `AFTER_START_GRACE`): provisional, until the pre-Drop-B whole-set run measures real ones.
-  2. `judge_run_state` ([Beta1-K1: what a set of agent_run rows means]): turns the rows the database holds into RUNNING, STALE, IDLE or UNKNOWN. THIS IS THE OPEN `TODO(Ari)` GAP.
+  2. `judge_run_state` ([Beta1-K1: what a set of agent_run rows means]): turns the rows the database holds into RUNNING, STALE, IDLE or UNKNOWN.
   3. `near_scheduled_run`: from the cron expression alone, is a scheduled start too close in either direction? No fixed clock time is written
      anywhere: the buffer moves with the schedule, so changing the schedule in Railway changes the window with no code change.
   4. The sources: where the cron expression comes from (`RailwayCliSchedule`, `RailwayApiSchedule`, `NoSchedule`) and where the rows come
@@ -81,18 +81,13 @@ def judge_run_state(
     recent: datetime.timedelta = RECENT_ACTIVITY,
 ) -> RunVerdict:
     """What a set of `agent_run` rows says about whether a run is in progress. `rows` is None when the database could not be read."""
-    # TODO(Ari) — Key point of interest: an open row is NOT the whole signal. A run is one row per venue, written one after
-    #   another, so between two venues no row is open (Beta1-F6), and a crashed run leaves an open row forever, so an old open row
-    #   is not a run either. The verdict is therefore: RUNNING if an open row is younger than STALE_AFTER, or if ANY row
-    #   started or finished within RECENT_ACTIVITY; STALE if the only open rows are older (reported, does not block); IDLE
-    #   otherwise; and UNKNOWN when the rows could not be read at all (rows is None), which the caller refuses on, because
-    #   "cannot tell" must never read as "idle" (Req-OPS-2, Beta1-D7).
-    # To align: copy the Code lines by hand, then run the Check.
-    # Code:
-
-    # Check: test_run_state.py (all of T1). The likeliest mistakes: checking only `finished_at is None` (fails "finished 9
-    #   minutes ago"), returning IDLE for `None` (fails "unknown"), and comparing a future `started_at` as negative age
-    #   (fails "clock skew").
+    # An open row is NOT the whole signal (Beta1-K1). A run is one row per venue, written one after another, so between two
+    # venues no row is open (Beta1-F6), and a crashed run leaves an open row forever, so an old open row is not a run either.
+    # The verdict is therefore: RUNNING if an open row is younger than STALE_AFTER, or if ANY row started or finished within
+    # RECENT_ACTIVITY; STALE if the only open rows are older (reported, does not block); IDLE otherwise; and UNKNOWN when the
+    # rows could not be read at all (rows is None), which the caller refuses on, because "cannot tell" must never read as
+    # "idle" (Req-OPS-2, Beta1-D7). The likeliest ways to get it wrong are checking only `finished_at is None` (misses the
+    # gap between venues), returning IDLE for None, and reading a future `started_at` as a negative age.
     if rows is None:
         return RunVerdict(RunState.UNKNOWN, "agent_run could not be read")
     open_rows = [r for r in rows if r.finished_at is None]

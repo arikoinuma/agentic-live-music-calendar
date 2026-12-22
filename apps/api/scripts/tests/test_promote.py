@@ -4,8 +4,8 @@ WHAT THIS COVERS
   `scripts/promote.py` run end to end on a fake world: a `World` holds the repository (refs, ancestry, migration files), GitHub (check
   runs, deployments and their statuses), the cron schedule, the `agent_run` rows, a clock and the operator's typed answers, and
   records every call that reached each of them. A test changes ONE thing about the world and asserts the refusal, its wording and that
-  nothing was pushed. The two open `TODO(Ari)` rules (`judge_run_state`, `non_additive_findings`) are replaced by small stand-ins
-  (`fake_judge`, `fake_findings`) so these tests stay green while the gaps are open ([Beta1-D1: house pattern for the commands]).
+  nothing was pushed. The two rules (`judge_run_state`, `non_additive_findings`) are replaced by small stand-ins
+  (`fake_judge`, `fake_findings`), so these tests are about the command's refusals and not about the rules, which have their own tests ([Beta1-D1: house pattern for the commands]).
 
 WHERE THE EXPECTED VALUES COME FROM
   Refusal wording, exit statuses, call counts and the push line are written in this file from the plan's decisions. The one value read from
@@ -239,7 +239,7 @@ def check(
 
 
 def fake_findings(fn: ast.FunctionDef) -> list[Finding]:
-    """Stand-in for the open Beta1-K2 rule: a migration whose `upgrade()` calls `drop_column` is non-additive."""
+    """Stand-in for the Beta1-K2 rule: a migration whose `upgrade()` calls `drop_column` is non-additive."""
     return [Finding(1, "drops a column")] if "drop_column" in ast.unparse(fn) else []
 
 

@@ -22,8 +22,7 @@ and does not fail: [Req-OPS-7: non-additive migrations are flagged] names only d
 EXIT STATUS: 0 clean, or every finding is reviewed; 1 a finding without a reviewed marker, or `--no-new-migrations` and
 one was added; 2 a migration that cannot be read.
 
-HOW THIS FILE IS ORGANISED: `non_additive_findings` is the rule (Beta1-K2, the one decision that is left for Ari to fill
-in); `check_migration` applies it to one file's source and honours the marker; `check_added` runs it over what a branch
+HOW THIS FILE IS ORGANISED: `non_additive_findings` is the rule (Beta1-K2, the one decision in the file); `check_migration` applies it to one file's source and honours the marker; `check_added` runs it over what a branch
 adds; `run` and `main` are the command. `scripts/promote.py` imports `check_migration`, so CI and the operator see one
 verdict.
 
@@ -32,7 +31,7 @@ docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D9, Beta1-F2, Beta
 
 import argparse
 import ast
-import re  # noqa: F401 - the open Beta1-K2 gap uses it; remove this marker when the gap is closed
+import re
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -82,15 +81,14 @@ def upgrade_function(tree: ast.Module) -> ast.FunctionDef | None:
 
 
 def non_additive_findings(upgrade_fn: ast.FunctionDef) -> list[Finding]:
-    """Everything in this `upgrade()` that drops, renames or removes (Beta1-K2; an open gap, see the block below)."""
-    # TODO(Ari) — Key point of interest: the rule is about `upgrade()` only (a `downgrade()` drops by design, Beta1-F2), and
-    #   "non-additive" means three things Req-OPS-7 names: a column or table dropped, a column or table renamed, an enum
-    #   value removed. Alembic has no "drop enum value", so that last one shows as a dropped or renamed TYPE (Postgres
-    #   cannot remove a value in place: the migration makes a new type, moves the column and drops the old one), and as
-    #   raw SQL through `op.execute`. This is a tripwire for the drop rule (Beta-D1), so a false alarm costs one reviewed
-    #   marker and a miss costs a broken rollback: err towards flagging.
-    # To align: copy the Code lines by hand, then run the Check.
-    # Code:
+    """Everything in this `upgrade()` that drops, renames or removes (Beta1-K2)."""
+    # The rule is about `upgrade()` only (a `downgrade()` drops by design, Beta1-F2), and "non-additive" means the three things
+    # Req-OPS-7 names: a column or table dropped, a column or table renamed, an enum value removed. Alembic has no "drop enum
+    # value", so that last one shows as a dropped or renamed TYPE (Postgres cannot remove a value in place: the migration makes
+    # a new type, moves the column and drops the old one), and as raw SQL through `op.execute`. This is a tripwire for the drop
+    # rule (Beta-D1), so a false alarm costs one reviewed marker and a miss costs a broken rollback: err towards flagging.
+    # The calls are matched by attribute name, not by `op.` specifically, so `batch_op.drop_column` is seen too, and the raw SQL
+    # is searched only inside `op.execute` (so the word RENAME in an ordinary string never matches).
     findings: list[Finding] = []
     for node in ast.walk(upgrade_fn):
         if not isinstance(node, ast.Call):
@@ -98,20 +96,23 @@ def non_additive_findings(upgrade_fn: ast.FunctionDef) -> list[Finding]:
         name = node.func.attr if isinstance(node.func, ast.Attribute) else None
         if name in {"drop_column", "drop_table"}:
             findings.append(Finding(node.lineno, f"{name} drops existing data"))
-        elif name == "rename_table" or (name == "alter_column" and any(k.arg == "new_column_name" for k in node.keywords)):
+        elif name == "rename_table" or (
+            name == "alter_column" and any(k.arg == "new_column_name" for k in node.keywords)
+        ):
             findings.append(Finding(node.lineno, "renames a column or table"))
-        elif name == "drop":   # any `.drop(...)` call: `postgresql.ENUM(...).drop(...)` removes the old enum type; flagged
-            findings.append(Finding(node.lineno, "drops an object (an enum type, when a value was removed)"))   # whatever its receiver
+        elif (
+            name == "drop"
+        ):  # any `.drop(...)` call: `postgresql.ENUM(...).drop(...)` removes the old enum type; flagged
+            findings.append(
+                Finding(node.lineno, "drops an object (an enum type, when a value was removed)")
+            )  # whatever its receiver
         # (every `.drop(...)` in `upgrade()` is flagged on purpose: an additive migration has no use for one)
         elif name == "execute":
             for text in string_constants(node):
-                for label, pattern in SQL_PATTERNS.items():      # DROP COLUMN, DROP TABLE, RENAME, DROP TYPE
+                for label, pattern in SQL_PATTERNS.items():  # DROP COLUMN, DROP TABLE, RENAME, DROP TYPE
                     if re.search(pattern, text, re.IGNORECASE):
                         findings.append(Finding(node.lineno, f"raw SQL: {label}"))
     return findings
-    # Check: test_check_migrations.py (T9). The likeliest mistakes: walking the whole module (flags every `downgrade()`),
-    #   matching the word RENAME in a string that is not SQL, and missing `batch_op.drop_column` (the walk must
-    #   match the attribute name, not `op.` specifically).
 
 
 def narrowing_notices(upgrade_fn: ast.FunctionDef) -> list[Finding]:

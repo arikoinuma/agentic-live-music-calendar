@@ -402,6 +402,30 @@ With the plan's Code lines substituted into scratch copies, T1 is 44 of 44 and T
 6. **`populated_upgrade.production_worktree`**: the worktree is always removed, and the guard allows only `calendar_e2e` and `calendar_upgrade_test` on a local host. Check that nothing can point it at a hosted database.
 7. **`RailwayApiSchedule`**: unverified GraphQL; confirm it cannot do anything but make the command refuse.
 
+### Round 2 — Claude Sonnet 5.5, December 22, 2026 (the closed-gap cleanup)
+
+**Scope.** `git diff 444b35f..HEAD`: Ari filled both `TODO(Ari)` gaps in `444b35f` ("Ari reviewed the key points of interest", `run_state.py` and `check_migrations.py`), and this pass is the cleanup that `AGENTS.md` ("[fill-in] tasks", step 4) asks for. Six files, comments and docstrings only: `scripts/run_state.py`, `scripts/check_migrations.py`, `scripts/promote.py` (two docstrings that called the rules "open gaps") and the tests `test_run_state.py`, `test_check_migrations.py`, `test_promote.py` (docstrings and section headers that said "RED until the gap is filled").
+
+**`TODO(Ari)` gaps.**
+
+| Gap | State |
+|---|---|
+| `Beta1-K1` (`judge_run_state`) | **Filled by Ari** (`444b35f`); the block is now a plain why-comment above his code. |
+| `Beta1-K2` (`non_additive_findings`) | **Filled by Ari** (`444b35f`); the block is now a plain why-comment, and the `import re  # noqa: F401` marker is a plain `import re`. |
+
+**What the cleanup did.** Dropped `TODO(Ari)`, the `Key point of interest:` / `To align:` / `Code:` / `Check:` labels, the test-command pointers and the "likeliest mistake" lists as separate blocks; kept the reasoning as sentences (why an open row is not the whole signal and why `None` is unknown, not idle; why only `upgrade()` is read and why the match is by attribute name) and kept the plan-level references in K-form (`Beta1-K1`, `Beta1-K2`). Deleted the stray empty `# Code:` line and the comment block that followed `return findings`. The tests keep their `Beta1-K1` and `Beta1-K2` section headers and lose only "RED until" and "stays green while the gaps are open".
+
+**Verification.**
+
+| Check | Result |
+|---|---|
+| Comment-only pass (syntax trees of all 29 Python files under `apps/api/scripts/`, docstrings removed, compared before and after) | identical for every file; 6 files changed in text |
+| `rg 'TODO\(Ari\)\|NotImplementedError\|noqa: F401'` in `run_state.py` and `check_migrations.py` | no matches |
+| `make check` | **green**: ruff, mypy, pytest **2022 passed, 20 skipped**, vitest 662 passed, `make contract-check` current, `make e2e` 113 passed |
+| `make designation-check BASE=e3a5a6a` | exit 0 |
+
+This is the first run on the branch with no failing test: the 32 that were red by design (13 for K1, 19 for K2) pass with Ari's code. The mutation checks M1, M2 and M5, which needed the gaps filled, were run on scratch copies of the plan's own Code lines in round 1 and were not repeated on Ari's lines; his lines pass every test the checks rely on.
+
 ## Code review
 
 ### Round 1 — Claude Opus 5.6, December 21, 2026

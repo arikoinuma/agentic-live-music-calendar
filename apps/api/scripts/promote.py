@@ -32,8 +32,8 @@ EXIT STATUS: 0 pushed and both services serve it (or a dry run finished); 4 refu
 report the commit within the cap, or a deployment failed (the output says which, and that the previous deployment still serves).
 
 HOW THIS FILE IS ORGANISED: everything outside the process is an argument (`Deps`: git, GitHub, the schedule and row sources, the clock, `say`, `confirm`, `sleep`),
-so `scripts/tests/test_promote.py` runs every refusal on fakes. `main()` at the bottom supplies the real ones. The two rules that are
-open `TODO(Ari)` gaps (`judge_run_state`, `non_additive_findings`) arrive as the `judge` and `findings` arguments.
+so `scripts/tests/test_promote.py` runs every refusal on fakes. `main()` at the bottom supplies the real ones. The two rules
+(`judge_run_state`, `non_additive_findings`) arrive as the `judge` and `findings` arguments.
 
 docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D1, Beta1-D3 to Beta1-D11, Beta1-D16, Beta1-T3 to Beta1-T8.
 """
@@ -134,7 +134,7 @@ class Options:
 
 @dataclass
 class Deps:
-    """Everything outside the process. `judge` and `findings` are the two rules that are still open gaps, injected so tests of this file do not wait on them."""
+    """Everything outside the process. `judge` and `findings` are the two rules, injected so tests of this file do not depend on them."""
 
     git: Git
     github: GitHub

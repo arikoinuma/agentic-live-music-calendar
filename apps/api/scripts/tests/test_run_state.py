@@ -1,10 +1,9 @@
 """Run state: is a run in progress, and is a scheduled start near ([Beta1-T1], [Beta1-T2], [Beta1-D7], [Beta1-D16], [Req-OPS-2: promotion refuses an unsafe moment]).
 
 WHAT THIS COVERS
-  `scripts/run_state.py`'s two questions and the places their answers come from. T1 (`judge_run_state`, the open
-  `TODO(Ari)` gap Beta1-K1) is RED until the gap is filled: every case in it fails with `NotImplementedError`, which is the
-  intended state of the scaffold. T2 (the window from the cron expression), the schedule readers and the database
-  reader's safety are written around it and pass.
+  `scripts/run_state.py`'s two questions and the places their answers come from. T1 (`judge_run_state`, Beta1-K1) is the verdict on a
+  set of rows. T2 (the window from the cron expression), the schedule readers and the database reader's safety are
+  written around it.
 
 WHERE THE EXPECTED VALUES COME FROM
   Every expected verdict and every edge time is written out in this file by hand from Beta1-D7's numbers (30 minutes before a
@@ -48,7 +47,7 @@ def ago(**kwargs: float) -> datetime.datetime:
 
 
 # ---------------------------------------------------------------------------
-# T1: the verdict on a set of rows (RED until the Beta1-K1 gap is filled)
+# T1: the verdict on a set of rows (Beta1-K1)
 # ---------------------------------------------------------------------------
 
 
