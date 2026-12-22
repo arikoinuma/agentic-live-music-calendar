@@ -10,11 +10,15 @@ observed. Each check is one request and one fixed question:
   - the interactive docs are off (`/docs` and `/openapi.json` are 404 on a hosted API);
   - staging only: the site's gate takes the password (`POST /gate/enter`, 303 and a `__Host-gate` cookie), then the site's `/health` page and its home page answer 200.
 
-WHAT YOU NEED (names only; the values are never printed): `API_SHARED_SECRET`, and for staging `SITE_GATE_PASSWORD`, in the shell; and the two public addresses, in the shell or in the
+WHAT YOU NEED (names only; the values are never printed): `API_SHARED_SECRET`, and for staging `SITE_GATE_PASSWORD` and `VERCEL_AUTOMATION_BYPASS_SECRET`, in the shell; and the two public addresses, in the shell or in the
 optional file `apps/api/.env.hosted` (gitignored, addresses only, `scripts/hosted_addresses.py`; a shell value wins), in the variables `scripts/environments.py` names for the environment (`STAGING_SITE_URL` and `STAGING_API_URL`, or `PROD_SITE_URL` and `PROD_API_URL`). No address is built into the code,
 because the site's address begins with a metro's slug and there will be more metros; the current ones are in `docs/dev/environments.md` ("Current state"). `API_BASE_URL` and `SITE_URL`
 override the environment's variable for one run (a preview, or another metro). A missing address is a FAIL that names the variable and sends no request. Read each secret from the
 password manager for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`), never into `apps/api/.env`.
+
+WHY STAGING NEEDS THE BYPASS SECRET: Vercel Authentication sits in front of the staging site (its domains are tied to the `main` branch, which Vercel treats as a Preview environment). Without the project's
+"Protection Bypass for Automation" secret, sent as the header `x-vercel-protection-bypass` on requests to the SITE only (never the API, a different host), every site request is redirected to Vercel's login and the
+app's own gate is never reached. A redirect that is not expected is reported with the host it went to (`vercel.com` here), never the address, which carries a one-time nonce. Production's domains are not behind that login.
 
 WHY NO VALUE CAN LEAK: every message is built from a fixed vocabulary (a status code, a name, "expected X"), never from a response body, a header, a URL or an exception's own text
 (`str(exc)` can carry the URL, and a server can echo a header back in an error page). A secret that is missing is a FAIL that names the variable. `test_verify_env.py` plants
@@ -35,6 +39,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -54,6 +59,15 @@ APP_ENV_FOR: Final = {name: row.app_env for name, row in ENVIRONMENTS.items()}
 # A value that is not the secret, sent to prove the guard refuses a wrong one.
 WRONG_SECRET: Final = "verify-env-wrong-value"  # noqa: S105 - deliberately not a secret
 GATE_COOKIE: Final = "__Host-gate"
+# Vercel Authentication sits in front of the staging site (the staging domains are tied to the `main` branch, which Vercel treats as a Preview environment, and the project's
+# protection covers those). Without this header a script is redirected to Vercel's login (a 302 to vercel.com) and never reaches the app. The header carries the project's
+# "Protection Bypass for Automation" secret. It is sent to the SITE only, never to the API, which is a different host.
+BYPASS_HEADER: Final = "x-vercel-protection-bypass"
+BYPASS_VARIABLE: Final = "VERCEL_AUTOMATION_BYPASS_SECRET"
+# The environments whose site is behind that login. Production's domains are not, and its secrets are never given to GitHub, so it neither needs nor sends one.
+SITE_BYPASS_ENVS: Final = frozenset({"staging"})
+# What a host name looks like; anything else is reported as "another address" rather than echoed.
+HOST_NAME: Final = re.compile(r"[a-z0-9](?:[a-z0-9.-]{0,251}[a-z0-9])?")
 TIMEOUT_SECONDS: Final = 15.0
 
 
@@ -77,6 +91,7 @@ class Context:
     gate_password: str | None
     client: httpx.Client
     # What a check names when its address is missing: the environment's own variable first, then the per-run override.
+    bypass_secret: str | None = None
     api_var: str = "API_BASE_URL"
     site_var: str = "SITE_URL"
     # Where an address can come from, for the message: a secret is only ever read from the shell, an address also from `.env.hosted`.
@@ -96,12 +111,40 @@ def _need(value: str | None, variable: str, where: str = "in the shell") -> str:
     return value
 
 
+def _redirect_note(response: httpx.Response) -> str:
+    """For a redirect, the one fact that says WHERE it went, as words from a fixed vocabulary: the destination's bare host name
+    (lower-case, no port, user, path or query), "another page on the same site" for a relative address, or "another address" when
+    what follows does not look like a host. The address itself is never printed: it can carry a one-time nonce or a secret.
+    Empty for anything that is not a redirect with a `location`.
+    """
+    location = response.headers.get("location")
+    if not 300 <= response.status_code < 400 or not location:
+        return ""
+    try:
+        host = urlsplit(location).hostname
+    except ValueError:
+        return ", redirected to another address"
+    if host is None:
+        return ", redirected to another page on the same site"
+    return f", redirected to {host}" if HOST_NAME.fullmatch(host) else ", redirected to another address"
+
+
 def _status(response: httpx.Response, expected: int, what: str) -> None:
     """Fail with a fixed message when a response's status is not the expected one; the body is never read into the
-    message.
+    message. An unexpected redirect also names the host it went to (`_redirect_note`), since that is usually the whole
+    explanation (for example Vercel's login).
     """
     if response.status_code != expected:
-        raise CheckFailedError(f"{what}: expected {expected}, got {response.status_code}")
+        raise CheckFailedError(f"{what}: expected {expected}, got {response.status_code}{_redirect_note(response)}")
+
+
+def _site_headers(ctx: Context) -> dict[str, str]:
+    """The headers every request to the SITE carries: where the site is behind Vercel's login, the bypass secret, or a failure
+    that names the variable if it is not set (never its value). Empty where there is no such login.
+    """
+    if ctx.env not in SITE_BYPASS_ENVS:
+        return {}
+    return {BYPASS_HEADER: _need(ctx.bypass_secret, BYPASS_VARIABLE)}
 
 
 # ----- the checks: each takes the context, returns a short PASS reason or raises CheckFailedError -----
@@ -163,7 +206,9 @@ def gate_takes_password(ctx: Context) -> str:
     """
     site = _need(ctx.site, ctx.site_var, ctx.address_where)
     password = _need(ctx.gate_password, "SITE_GATE_PASSWORD")
-    response = ctx.client.post(f"{site}/gate/enter", data={"password": password, "next": "/"})
+    response = ctx.client.post(
+        f"{site}/gate/enter", data={"password": password, "next": "/"}, headers=_site_headers(ctx)
+    )
     _status(response, 303, "POST /gate/enter")
     if GATE_COOKIE not in ctx.client.cookies:
         raise CheckFailedError(f"POST /gate/enter set no {GATE_COOKIE} cookie")
@@ -182,7 +227,7 @@ def site_health_page(ctx: Context) -> str:
     not make that probe).
     """
     site = _need(ctx.site, ctx.site_var, ctx.address_where)
-    response = ctx.client.get(f"{site}/health")
+    response = ctx.client.get(f"{site}/health", headers=_site_headers(ctx))
     _status(response, 200, "the site's /health page")
     # Production's page does not make the data probe (it reads "not checked"), so only staging can assert the row; production's data is proved by the home page.
     if ctx.env != "prod" and not DATA_ACCESS_OK.search(response.text):
@@ -195,7 +240,7 @@ def site_home_page(ctx: Context) -> str:
     is accepted by the API.
     """
     site = _need(ctx.site, ctx.site_var, ctx.address_where)
-    response = ctx.client.get(f"{site}/")
+    response = ctx.client.get(f"{site}/", headers=_site_headers(ctx))
     _status(response, 200, "the site's home page")
     if HOME_HAS_DATA not in response.text:
         raise CheckFailedError("the site's home page shows no calendar data")
@@ -228,6 +273,8 @@ SECRETS_BY_ENV: Final = {
     "staging": {
         "API_SHARED_SECRET": ["guard open with the secret", "guard closed with a wrong header"],
         "SITE_GATE_PASSWORD": ["gate takes the password"],
+        # Vercel's "Protection Bypass for Automation" secret: without it every site request is redirected to Vercel's login, so all three site checks prove it.
+        "VERCEL_AUTOMATION_BYPASS_SECRET": ["gate takes the password", "site health page", "site home page"],
     },
     "prod": {
         "API_SHARED_SECRET": ["guard open with the secret", "guard closed with a wrong header"],
@@ -278,6 +325,7 @@ def verify(
             environ.get("API_SHARED_SECRET") or None,
             environ.get("SITE_GATE_PASSWORD") or None,
             client,
+            bypass_secret=environ.get(BYPASS_VARIABLE) or None,
             api_var=f"{row.api_url_var} (or API_BASE_URL)",
             site_var=f"{row.site_url_var} (or SITE_URL)",
         )
