@@ -14,7 +14,7 @@ WEB := calendar
 
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
-        migrate migration rehearse-migration seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
+        migrate migration rehearse-migration migration-check upgrade-check promote verify-env seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
         e2e check check-docs clean
 
 help: ## Show this help
@@ -153,6 +153,41 @@ rehearse-migration: ## Rehearse pending migrations on a throwaway Neon branch: m
 	@test -n "$(ENV)" || { echo 'Usage: make rehearse-migration ENV=staging|dev|prod [ARGS="--sql \"select slug from metro\""]'; exit 1; }
 	cd $(API_DIR) && uv run python -m scripts.rehearse_migration $(ENV) $(ARGS)
 
+# Beta1 (docs/dev/implementations/beta/beta1-release-tooling.md, [Beta1-D9: The drop check]): fails if a migration this branch adds drops, renames or
+# removes something, unless the migration carries a reviewed NON_ADDITIVE_REVIEWED marker. The base is the git ref the branch
+# is compared with (not BASE, which `designation-check` uses for the diff base of a milestone branch). Needs `git fetch origin production`.
+MIGRATION_BASE ?= origin/production
+migration-check: ## Fail if a migration this branch adds drops, renames or removes something (MIGRATION_BASE=origin/production)
+	cd $(API_DIR) && uv run python -m scripts.check_migrations --base $(MIGRATION_BASE)
+
+# Beta1 ([Beta1-D12: The environment proof], [Req-OPS-3: environment proof script]): proves a hosted environment by BEHAVIOR (the shared-secret guard, /docs off, the site's gate and pages) and prints
+# one PASS or FAIL line per check, never a value. Read the secret for this one command (`read -rs API_SHARED_SECRET; export API_SHARED_SECRET`;
+# staging also needs SITE_GATE_PASSWORD), never into apps/api/.env. The two addresses come from variables, never from the code (the site's address begins with a metro's slug): STAGING_SITE_URL and STAGING_API_URL, or PROD_SITE_URL and PROD_API_URL. They can be kept in the gitignored apps/api/.env.hosted (a shell value wins; addresses only). API_BASE_URL and SITE_URL override them for one run.
+verify-env: ## Prove a hosted environment's secrets and guards: make verify-env ENV=staging|prod
+	@test -n "$(ENV)" || { echo "ENV is required: make verify-env ENV=staging|prod"; exit 2; }
+	cd $(API_DIR) && uv run python -m scripts.verify_env "$(ENV)"
+
+# Beta1 ([Beta1-D3: What `make promote` does and does not do], [Req-OPS-2: promotion refuses an unsafe moment], [Req-OPS-4: hotfix lane to production]): the one way production moves. Pins SHA (all 40 characters), runs every refusal (git, migrations,
+# CI, staging, the cron schedule, the agent_run table), prints the push line and, after you type `production`, fast-forwards the
+# `production` branch to it. DRY_RUN=1 runs every check and pushes nothing. HOTFIX=1 PR=<n> is the hotfix lane (a pull request into
+# production). RUN_CHECKED=1 says you read the cron schedule and the runs yourself when the command cannot. Needs `gh` signed in;
+# reads PROMOTE_RUNS_DATABASE_URL (a read-only role, docs/dev/environments.md "Releasing") and RAILWAY_PROJECT_ID from the shell, never from .env.
+promote: ## Move production to one commit: make promote SHA=<40-hex> [HOTFIX=1 PR=<n>] [DRY_RUN=1] [RUN_CHECKED=1]
+	@test -n "$(SHA)" || { echo "SHA is required: make promote SHA=<the full 40-character commit>"; exit 2; }
+	@# A switch is on only when it is exactly 1: `RUN_CHECKED=0` used to turn the override ON because the test was "is it non-empty" ([Beta1-CR1-3: a 0 turns a switch on]).
+	@for pair in "HOTFIX=$(HOTFIX)" "DRY_RUN=$(DRY_RUN)" "RUN_CHECKED=$(RUN_CHECKED)"; do \
+		case "$${pair#*=}" in ""|1) ;; *) echo "$${pair%%=*} takes only the value 1 (got '$${pair#*=}'); leave it out to switch it off."; exit 2;; esac; \
+	done
+	cd $(API_DIR) && uv run python -m scripts.promote --sha "$(SHA)" $(if $(filter 1,$(HOTFIX)),--hotfix --pr "$(PR)",) $(if $(filter 1,$(DRY_RUN)),--dry-run,) $(if $(filter 1,$(RUN_CHECKED)),--run-checked,)
+
+# Beta1 ([Beta1-D10: The populated-database job], [Req-OPS-5: CI upgrades a populated database]): builds a database the way origin/production's own code builds it (a git worktree runs its
+# app.testing.e2e_database), upgrades it with THIS branch's migrations and fails if the upgrade breaks or any table loses rows.
+# Drops and recreates the local database `calendar_e2e` (the script refuses any other name and any non-local host), so it
+# needs `make db-up` and `git fetch origin production`, and it needs a built `uv` environment in the worktree (a minute the first time).
+UPGRADE_DATABASE_URL ?= postgresql+asyncpg://postgres:postgres@localhost:5432/calendar_e2e
+upgrade-check: ## Upgrade a database seeded at production's revision with this branch's migrations (needs make db-up)
+	cd $(API_DIR) && DATABASE_URL=$(UPGRADE_DATABASE_URL) uv run python -m scripts.populated_upgrade
+
 migration: ## Autogenerate a migration: make migration m="add show table"
 	@test -n "$(m)" || { echo 'Usage: make migration m="what changed"'; exit 1; }
 	cd $(API_DIR) && uv run alembic revision --autogenerate -m "$(m)"
@@ -224,7 +259,7 @@ check: lint typecheck test contract-check designation-check e2e ## Run everythin
 #      code, so a doc-only edit there can still fail the full suite. Add a test here when a new one reads a doc.
 # Needs no Postgres, no browser and no Node. Skipped on purpose: ruff, mypy, the rest of pytest, vitest, tsc, eslint,
 # contract-check and e2e, none of which read a .md file.
-DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py
+DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py scripts/tests/test_environments_doc.py
 
 check-docs: ## Light check for documentation-only changes (guard + designations + the tests that read docs)
 	@python3 scripts/check_docs_only.py $(BASE)

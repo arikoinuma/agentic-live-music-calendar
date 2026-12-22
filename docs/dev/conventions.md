@@ -19,6 +19,7 @@ carries that defining document's scope.
 | `v0.1` | `docs/dev/alpha-build-plan.md` (v0.1 is the alpha; the plan's header says so) |
 | `Dep` | `docs/dev/alpha-deployment-plan.md` (its plan-level decisions, `Dep-D1`; each C milestone in it gets its own scope when planned) |
 | `Beta` | `docs/dev/beta-build-plan.md` (its plan-level decisions, `Beta-D1`; each `Beta<n>` milestone in it gets its own scope when planned) |
+| `Beta1` | `docs/dev/implementations/beta/beta1-release-tooling.md` |
 | `Beta7` | `docs/dev/implementations/beta/beta7-add-venues.md` |
 | `A1` | `docs/dev/implementations/alpha/a1-data-layer.md` |
 | `A2` | `docs/dev/implementations/alpha/a2-extraction-schema.md` |
@@ -213,6 +214,8 @@ Backticked citations are glossed too (`` `A4-D2` `` becomes `[A4-D2: …]`, with
 `scripts/check_glosses.py` compares every citation with its definition. It reports a citation whose definition has no
 gloss, a citation whose gloss differs from the definition's, and a definition that has no gloss where one is expected.
 It is a report until the documentation sweep is complete. It is not yet part of `make check`.
+
+What the report does not see today, kept out on purpose so that a gate would not fail builds before the existing comments had been gone through (Ari, December 22, 2026; tracked as [DEF-87: Checking glosses in code comments]): code comments outside `apps/api/agent_worker/` and `apps/api/app/` (so `apps/api/scripts/`, the Makefile and the workflow files), a citation written alone in brackets without its gloss, and the three build-plan decisions that have no stored gloss (the report lists those). Beta1's review pass glossed every file that milestone changed, by hand and with throwaway scripts; the files older than Beta1 have not had that pass.
 
 ## Known exceptions
 

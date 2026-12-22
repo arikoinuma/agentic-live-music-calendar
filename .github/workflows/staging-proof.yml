@@ -1,0 +1,82 @@
+name: Staging proof
+
+# [Beta1-D2: Where the environment proof runs] (Option A), [Req-OPS-3: environment proof script]: after every push to `main`, wait for staging to deploy that commit and then run `make verify-env ENV=staging`, so the
+# environment proof runs on every staging deploy and cannot quietly fall out of date (a proof that nobody runs stops matching the environment it is meant to check). docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D2, [Beta1-T13: The workflow cannot leak the secret to a fork].
+#
+# WHY THE TRIGGER IS A PUSH TO `main` AND NOTHING ELSE: this job reads two secrets (the staging API's shared secret and the site's gate password) from the
+# GitHub Environment `staging`, whose deployment-branch policy allows `main` only. A pull_request trigger would let a fork or a branch run it, and a `deployment_status` trigger
+# runs the workflow file from the DEPLOYED commit, which Vercel produces for every branch, so an edited workflow on any branch could read the secrets. A push to
+# `main` carries a branch name the policy can check, and only code already merged to `main` can reach them. The secrets guard staging only: production's are never given to GitHub.
+# `scripts/tests/test_workflows.py` pins this shape. Whether Option A works at all is Ari's check L5 (a first run must pass, a run from another branch must be refused the secrets);
+# if it does not, this file is deleted and the proof is run by hand (Option B). Nothing else changes, because `verify_env.py` and `make verify-env` serve both.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only. `deployments: read` lets the wait step list GitHub's deployment records (written by Railway and Vercel) for the commit.
+permissions:
+  contents: read
+  deployments: read
+
+# Dependabot merges come in bursts: only the newest commit's proof matters, so an older run is cancelled when a newer commit lands.
+concurrency:
+  group: staging-proof
+  cancel-in-progress: true
+
+jobs:
+  proof:
+    name: Prove staging (guard, gate and pages)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # The GitHub Environment holding the two staging secrets, restricted to the `main` branch (Settings > Environments > staging).
+    environment: staging
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # Railway and Vercel each record a GitHub Deployment per commit and then a status (`in_progress`, then `success`, `failure` or `error`;
+      # [Beta1-F3: GitHub already says what staging and production serve]). Wait, up to 15 minutes, until BOTH services report this commit deployed; stop at once on a failure, since the proof would only fail.
+      - name: Wait for staging to deploy this commit
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          sha="$GITHUB_SHA"
+          state_of() {
+            id=$(gh api "repos/$repo/deployments?environment=$1&sha=$sha&per_page=1" --jq '.[0].id // empty')
+            if [ -z "$id" ]; then echo none; return; fi
+            gh api "repos/$repo/deployments/$id/statuses?per_page=1" --jq '.[0].state // "none"'
+          }
+          for attempt in $(seq 1 90); do
+            api=$(state_of "agentic-live-music-calendar-api%20/%20staging")
+            site=$(state_of "Preview")
+            echo "attempt $attempt: API $api, site $site"
+            if [ "$api" = failure ] || [ "$api" = error ] || [ "$site" = failure ] || [ "$site" = error ]; then
+              echo "A staging deployment of $sha failed; the proof is not run."; exit 1
+            fi
+            if [ "$api" = success ] && [ "$site" = success ]; then exit 0; fi
+            sleep 10
+          done
+          echo "Staging did not report $sha deployed within 15 minutes."; exit 1
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - run: uv python install 3.13
+
+      - run: uv sync --locked
+        working-directory: apps/api
+
+      # The two addresses are GitHub Environment VARIABLES (Settings > Environments > staging > Environment variables), not secrets and not written in this file: the site's
+      # address begins with a metro's slug, and there will be more metros, so no address lives in code ([Beta1-D17: One table of environment facts], `apps/api/scripts/environments.py`).
+      # If one is unset, `make verify-env` fails and names it, and sends no request.
+      - name: Prove staging
+        env:
+          API_SHARED_SECRET: ${{ secrets.API_SHARED_SECRET }}
+          SITE_GATE_PASSWORD: ${{ secrets.SITE_GATE_PASSWORD }}
+          STAGING_SITE_URL: ${{ vars.STAGING_SITE_URL }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+        run: make verify-env ENV=staging

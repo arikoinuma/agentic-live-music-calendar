@@ -38,6 +38,7 @@ approach — most "what should we do about X" questions have an answer with reas
 | What did the hosted alpha (C1–C11) build, and what did it leave open? | `docs/dev/alpha-deployment-plan.md` |
 | What did the local alpha build (A1–A7, B1–B6) cover? | `docs/dev/alpha-build-plan.md` |
 | How was the environment set up? | `docs/dev/env-setup.md` |
+| How do I promote production, prove an environment, or ship a hotfix? (`make promote`, `make verify-env`, the hotfix lane) | `docs/dev/environments.md` "Releasing" |
 | How do I add, read, set or remove a feature flag? (and what is a "feature flag", versus a user flagging a listing) | `docs/dev/environments.md` "Feature flags" |
 | What does each hosted service actually look like today? | `docs/dev/implementations/alpha/c1-env-revalidation.md` |
 | What non-obvious thing bit us before? | `docs/dev/notes.md` |
@@ -145,7 +146,8 @@ Beta10 and their dependencies, with no approved milestone plan yet, so each mile
 `docs/dev/implementations/` before any code), and its scope came from the deferred register, `docs/dev/deferred.md`.
 
 Production is public at `msp.pebblebeats.com` and its worker runs daily at 10:00 UTC. Merging to `main` deploys
-staging; production moves only when Ari fast-forwards the `production` branch ("Later promotions" in
+staging; production moves only when Ari fast-forwards the `production` branch, which is `make promote SHA=<commit>`
+(`docs/dev/environments.md` "Releasing"; the alpha's by-hand procedure is "Later promotions" in
 `docs/dev/implementations/alpha/c11-go-live.md`).
 
 Hosted services (Vercel, Railway, Neon, Atlas) hold real state that the local suite never

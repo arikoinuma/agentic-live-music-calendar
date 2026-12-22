@@ -120,6 +120,34 @@ production; production's share of Neon's compute hours (re-read in mid-December)
 on December 3, had not happened when Ari signed off C11 and the alpha (December 3); its read was deferred as [C11-DF7: read of December 4 cron run].
 *Read on December 4:* that run was clean (`failed=0`, runs 42 to 45, a snapshot key on each venue's fetch).
 
+**Checks recorded (December 21, 2026, Beta1, staging and a cloud session).** *[DEF-1: Lifespan startup failure on a Railway deploy (unverified)] ([C10-U3: lifespan failure keeps old deployment]), run on staging:* with
+`API_SHARED_SECRET` removed from the Railway API service, the redeploy did **not** replace the running API: the previous deployment kept answering `/health`
+(first attempt, where the variable was mistyped, so the new deployment crashed on start and the old one kept serving unnoticed). The second attempt's deploy
+log showed `RuntimeError: APP_ENV=staging but API_SHARED_SECRET is not set: a hosted API would answer anyone`, a crash loop, and Railway's healthcheck declared the
+deploy failed after about 5 minutes 20 seconds. So a missing required secret fails the deploy and leaves the old one serving: the failure does not take the running API down, and it is visible only in the dashboard
+(and the old deployment keeps answering `/health`, so a health check alone does not show it). The variable was restored and staging redeployed. *The cron schedule:*
+`railway cron list -s worker-prod -e production` prints `Schedule: 0 10 * * * (at 10:00)` and one line per run (starts 10:00 to 10:04 UTC, lasting 1 to 5
+minutes, all `EXITED`), which is what `make promote` reads. *Real GitHub from a cloud session:* `make promote SHA=<a main commit> DRY_RUN=1 RUN_CHECKED=1` read the commit's
+check runs and git's migrations for real: the five migrations that differ from production only in comments and docstrings passed as "no code change", and the
+commit was refused because it predates the `Migrations (drop check and populated upgrade)` job (a commit that predates a required job has no run of it).
+
+**Not done (December 21):** see the entry for December 22 below, which records what was run since.
+
+**Checks recorded (December 22, 2026, Beta1, from Ari's laptop).** *L1, the dry run on real GitHub from a laptop* (`make promote SHA=<the newest main commit> DRY_RUN=1 RUN_CHECKED=1`): production at `6e75f8b`,
+the fast-forward check passed, the same five comment-only migrations were accepted, "Non-additive migrations in this drop: none", then the refusal for the missing `Migrations (drop check and populated upgrade)`
+run (exit 4), as on December 21: no `main` commit had a run of that job yet, so the staging and run-state steps were not reached. *L2, Railway's cron list:* `railway cron list -s worker -e staging` shows a
+`RUNNING` status (with "5s so far") for a run started by `railway cron run -s worker -e staging --yes`, then `EXITED` with its duration; the schedule line reads `Schedule: 0 10 * * * (at 10:00), next run in …`.
+Staging's cron runs last 5 to 23 seconds, far short of a real run, so they are skips by the flag, not extraction. A **manual run from the laptop**
+(`make worker-hosted ENV=staging VENUE=1`: `trigger=manual`, `run_id=15`, 11 shows inserted for venue 1, 30 seconds) **never appears in the cron list**, not even after the run had finished and
+minutes had passed: the list shows only runs Railway's own scheduler started (finding [Beta1-F5: `railway cron list` cannot see a manual run], confirmed). So the cron list can give `make promote` the schedule but not whether a run is in progress; `agent_run`
+(the read-only role) is the only source that sees a laptop run. The script's guards were met in the order a person meets them: `RAILWAY_PROJECT_ID` in the shell, then a clean tree on the commit staging deploys
+(a `main` checkout, not a feature branch). *L3, first half:* the read-only role `promote_reader` was created on production's branch, and
+`DatabaseRuns(<its connection string>).read(now)` returned `RunReading(rows=[], problem=None)`: the role logs in, the string parses, and it can read `agent_run` (empty, because no run had
+happened in the last 3 hours 10 minutes). That read proves access, not that a recent run reads as "running"; that case is covered by tests on fakes only (the role lives on production's branch,
+so a staging run does not show to it). **Not done:** the second half of L3 (the full dry run printing "No worker run in progress.", which needs a `main` commit that has the `Migrations` job's run);
+the first run of the staging-proof workflow and the check that another branch is refused its secrets (Beta1-L5, whose Environment `staging` and its two secrets are created);
+a hotfix dry run (Beta1-L6, after the first promotion that carries Beta1); `make verify-env ENV=staging` with the real secrets and the production run.
+
 ## How a process knows where it is (C3-D3, C3-D4)
 
 `APP_ENV` is `local`, `dev`, `staging` or `prod` (default `local`). At startup `app/config.py` refuses to build
@@ -473,6 +501,88 @@ The smoke test also found a bug in `migrations/env.py`: a `%` in `DATABASE_URL` 
 `/` or `#`, once percent-encoded) crashed Alembic with "invalid interpolation syntax". Fixed, with a regression test
 (`app/tests/test_alembic_env.py`).
 
+## Releasing (Beta1)
+
+How production moves, how an environment is proved, and how a fix reaches production between drops. Built in Beta1
+(`docs/dev/implementations/beta/beta1-release-tooling.md`); every command is a module in `apps/api/scripts/` tested on fakes, so
+`make check` covers its logic and the real GitHub, Railway and Neon were read once by hand (the "Checks recorded" paragraph for December 21, 2026).
+
+**Where each environment's names live.** What differs between staging and production (the name `/health` reports, Railway's environment name, the branch it deploys from, the worker's Railway service, the two public addresses, and the GitHub Deployment names Railway and Vercel write) is one table, `apps/api/scripts/environments.py`. `make worker-hosted`, `make promote` and `make verify-env` all read it, and a test (`scripts/tests/test_environments.py`) fails if another script writes one of those names as a string. When an environment's address or service changes, change that file and this document's "Current state" together. The API's own `app/config.py` keeps its own map from Railway's name to `APP_ENV`, because the API must not import from `scripts/`.
+
+| Command | What it does |
+|---|---|
+| `make promote SHA=<40-hex> [DRY_RUN=1] [RUN_CHECKED=1]` | Moves the `production` branch to one pinned commit after every refusal passes, then watches both production deployments. Replaces C11's Step 0 and Step 4(a). `DRY_RUN=1` runs every check and pushes nothing. |
+| `make promote SHA=<the pull request's head> HOTFIX=1 PR=<n>` | The hotfix lane (below). |
+| `make verify-env ENV=staging\|prod` | Proves an environment by behavior (the shared-secret guard, `/docs` off, the site's gate and pages) and prints one PASS or FAIL line per check, never a value. Replaces C11's Step 4(d) and 9(e) proof lines. |
+| `make migration-check` | The drop check: fails when a migration added since `origin/production` drops, renames or removes something without a reviewed reason. |
+| `make upgrade-check` | Builds a database with `origin/production`'s own code, upgrades it with this branch's migrations and fails if the upgrade breaks or a table loses rows. Drops and recreates the local database `calendar_e2e`. |
+
+**What `make promote` refuses**, in this order, stopping at the first (the order is cheap local checks, GitHub, then the database, then the prompt): a SHA that is not
+a full 40-hex commit; a SHA git does not have; a SHA equal to production; production not an ancestor of the SHA (a hotfix not yet merged back); the SHA not on `main`;
+an applied migration whose code changed, was deleted or was renamed (a comment or docstring edit is fine), two migration heads, a new migration that drops or renames
+(unless it carries a reviewed reason, which then needs its revision id typed); a required check that is not `success` (`skipped` is accepted for `Designations (scoped IDs)`
+on a `main` commit only); staging's API not serving the commit, or the site having no successful Preview deployment of it; within 30 minutes before or 10 minutes after
+the worker's scheduled start; a run in progress. After a typed `production` it repeats the clock, the run state and the ancestry check, because a prompt can sit for any time, and pushes
+`git push origin <sha>:production`. **Exit status:** 0 done, 4 refused, 5 the push failed, 6 pushed but production did not report the commit (the output says which service, and when one
+reports `failure` or `error` it stops at once and says the previous deployment is still serving).
+
+**Cannot tell is a refusal.** An unreadable schedule and an unreadable `agent_run` each refuse; `RUN_CHECKED=1` says you looked yourself (the Railway dashboard, the runs) and the output says it was
+used. It never overrides a run that was actually seen in progress or a window that was actually computed.
+
+**Where the numbers live.** The four durations are constants at the top of `apps/api/scripts/run_state.py`: `BEFORE_START` (30 minutes), `AFTER_START_GRACE` (10), `STALE_AFTER` (3 hours) and
+`RECENT_ACTIVITY` (10). They are provisional until the pre-Drop-B whole-set run measures a real one. **The cron schedule is read live, never copied:** first `railway cron list -s worker-prod -e production`,
+then Railway's API with `PROMOTE_RAILWAY_TOKEN` (unverified, [Beta1-U10: The production cron schedule can be read by a command]); if neither answers the window cannot be computed and the command refuses unless `RUN_CHECKED=1`. Changing the
+schedule in Railway moves the window with no code change.
+
+**What `make promote` reads from the shell** (names only; values from the password manager for that one command, never `apps/api/.env`): `PROMOTE_RUNS_DATABASE_URL` (the read-only role below, a plain `postgresql://` string:
+the command removes `channel_binding` and turns `sslmode` into asyncpg's own argument), `RAILWAY_PROJECT_ID` and `PROMOTE_RAILWAY_TOKEN` (only for the API fallback), and `gh` signed in (REST only).
+Without the database string the run state is unreadable and the command refuses unless `RUN_CHECKED=1`.
+
+**The read-only role ([Beta1-D6: Source of "a run is in progress"]).** One SQL block, in Neon's editor on production's branch, as `neondb_owner`. It can read three columns of one table and nothing else:
+
+```sql
+create role promote_reader login password '<generate one; keep it in the password manager>';
+grant connect on database neondb to promote_reader;
+grant usage on schema public to promote_reader;
+grant select (id, started_at, finished_at) on agent_run to promote_reader;
+```
+
+The connection string is then `postgresql://promote_reader:<password>@<the branch's host>/neondb?sslmode=require` (Neon's copied string, with or without `&channel_binding=require`). Check it with one dry run:
+`PROMOTE_RUNS_DATABASE_URL=... make promote SHA=<a main commit> DRY_RUN=1` should print "No worker run in progress." A role that cannot log in or select makes the run state unreadable and the command says so by exception class only.
+
+**The hotfix lane ([Req-OPS-4: hotfix lane to production], [Beta1-D11: The hotfix lane]).** For a code-only fix between drops. **It works only once production contains Beta1** (the first promotion that carries it):
+a hotfix branch is cut from `origin/production`, so its `ci.yml` is production's, which has six jobs and no `Migrations` job, and `make promote HOTFIX=1` refuses a commit with no run of every
+required job. An urgent fix before that promotion goes the ordinary way (merge to `main`, then `make promote` from there, or C11's by-hand "Later promotions"); the first real use of this lane is
+also the first test of its pull-request steps (Beta1-L6).
+
+1. Cut a branch from `origin/production` (`git fetch; git switch -c fix-<slug> origin/production`), make the fix, **add no migration** (the command refuses one).
+2. Open a pull request **into `production`**, not `main`: it is what makes CI run, and the seven jobs (the migrations job included) run on it. Review and let them pass.
+3. `make promote HOTFIX=1 PR=<n> SHA=<the pull request's head> DRY_RUN=1`, then without `DRY_RUN`. It skips "the commit is on `main`" and "staging serves it" and says so; it requires every check `success`, `Designations` too.
+4. After the push it watches both production deployments; then `make verify-env ENV=prod`. If GitHub does not close the pull request on its own ([Beta1-U5: A hotfix pull request closes itself when `production` is fast-forwarded to its head]), close it by hand.
+5. **Merge `production` back into `main` with a merge commit, never a squash** (a pull request `production` into `main`): until you do, the next normal `make promote` refuses because production is no longer an ancestor of the commit.
+
+The `production` branch's ruleset (no deletion, no force push, no bypass) is unchanged on purpose: a pull-request rule there would block `make promote`'s own push.
+
+**What the two migration checks do not read.** `make migration-check` reads `upgrade()` itself: a drop inside a helper function that `upgrade()` calls is not seen, and SQL kept in a constant is printed as
+a notice ("read it by hand") rather than read. `make upgrade-check` loads the sample world, which leaves `agent_run`, `audit_log` and `event` empty, so a bad `NOT NULL` or a row loss in those worker tables passes it;
+the Neon rehearsal (`make rehearse-migration`) is the check on real rows.
+
+**What `make verify-env` needs.** In the shell for that command: `API_SHARED_SECRET` and, for staging, `SITE_GATE_PASSWORD`; and the two public addresses, in `STAGING_SITE_URL` and `STAGING_API_URL` (or `PROD_SITE_URL` and `PROD_API_URL`
+for `ENV=prod`). **No address is built into the code**, because the site's address begins with a metro's slug (`msp.`) and there will be more metros; the current addresses are in "Current state" above, so copy them from there. They are not secrets, so keep them in the optional gitignored file
+`apps/api/.env.hosted` (copy `apps/api/.env.hosted.example` and fill in the lines you need), or export them in the shell. **Not in `apps/api/.env`:** the API's settings refuse any key they do not know, so an address there
+would stop `make dev` from starting. `.env.hosted` is read by `make verify-env` only (not by the API, the worker or the site), holds addresses only (a secret there is refused, by name, never printing its value), and a variable
+exported in the shell wins over it. The GitHub Environment `staging` holds the same two addresses as Environment variables for the workflow; Railway and Vercel need none of these variables. `API_BASE_URL` and `SITE_URL` still override the environment's variable for one
+run (a preview deployment, or a second metro). A secret or address missing from the shell is a FAIL that names the variable (and for an address no request is sent). The variable names live in `apps/api/scripts/environments.py`. **A later milestone adds a secret** by appending it to `SECRETS_BY_ENV` in `scripts/verify_env.py`
+with the check that proves it (Beta4: the admin secret and the basic-auth credential; Beta9: Turnstile's keys); a test fails if an entry names no check.
+
+**The staging proof on every deploy ([Beta1-D2: Where the environment proof runs]).** `.github/workflows/staging-proof.yml` runs after each push to `main`: it waits for Railway and Vercel to report the commit deployed, then runs `make verify-env ENV=staging` with the two staging
+secrets and the two address variables (`STAGING_SITE_URL`, `STAGING_API_URL`; Settings > Environments > staging > Environment variables) from the GitHub Environment `staging`, which allows the `main` branch only. Whether GitHub gives that run the secrets (and refuses them to another branch) is checked once by hand (Beta1-L5); if it does not hold, the file is deleted and
+the proof is run by hand after a staging change (`make promote` still requires the staging deployment to be successful). Production's secrets are never given to GitHub: `make verify-env ENV=prod` is run from the laptop after a promotion.
+
+**Where this replaces C11's steps.** Step 0(b) (pin the SHA, staging serves it) and Step 4(a) (fast-forward check, migration diff, the push) are `make promote`; Step 4(d)'s and Step 9(e)'s proof lines are `make verify-env`; Step 3 (rehearse) is still
+`make rehearse-migration ENV=prod` from a clean checkout of the SHA, and `make promote` prints the line when a migration is new. The rollback is unchanged ([C11-D8: promotion is one pinned fast-forward]). **Not automated:** the rehearsal itself (it needs a database
+password) and the approval-gated GitHub workflow ([DEF-82: A promotion workflow behind an approval step]).
+
 ## Neon roles (C3-D9)
 
 A role belongs to a branch, and a child branch inherits its parent's roles when created. So create each
@@ -534,7 +644,7 @@ Railway's replacement, Infrastructure as Code (`.railway/railway.ts`), documents
 **Found December 21, 2026 (applied on staging that day; production not yet): `uv run` installs the dev tools at every start.** The build installs with `--no-dev`, but
 `uv run` syncs the default groups again, so each container start (the pre-deploy command, the app, and every restart in a
 crash loop) downloaded `ruff`, `mypy`, `faker` and `ast-serialize`, installed 13 packages and compiled 7,148 files, seen in the
-deploy log of a deliberately failed staging deploy (the DEF-1 check). That adds a few seconds to each start and makes a start
+deploy log of a deliberately failed staging deploy (the [DEF-1: Lifespan startup failure on a Railway deploy (unverified)] check). That adds a few seconds to each start and makes a start
 depend on PyPI being reachable. The fix is one variable on each API service, **`UV_NO_DEV=1`** (a Railway variable, so it
 covers the start command and the pre-deploy command with one setting; the commands themselves stay as in the table). It was
 tested in a scratch copy of `apps/api` built with `--no-dev`: a plain `uv run` installed the 13 packages, while
@@ -544,7 +654,7 @@ that the deploy log no longer shows "Downloading ruff". See `notes.md` ("`uv run
 *Observed on staging, December 21, 2026, after Ari set `UV_NO_DEV=1` on the API service:* the pre-deploy container (`alembic`) and the
 app container each started with no "Downloading" or "Installed 13 packages" lines and compiled 5,850 files (down from
 7,148); the app was serving `GET /health` 200 about 1 second after its container started. So Railway does pass a service
-variable to the pre-deploy command. Production gets the same variable at its next deploy, and the same log check.
+variable to the pre-deploy command. *Production:* Ari set the same variable on the production API service on December 22, 2026; it takes effect at production's next deploy, and the same log check (no "Downloading ruff") is still to be made then.
 Old config files stop being read on 2026-12-01; none exists here.
 
 ## The worker on Railway (C8)

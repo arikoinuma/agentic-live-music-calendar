@@ -968,11 +968,31 @@ package's references and nothing else (GH-185 checked this byte for byte against
 without it, the same command changed nothing in our test. Before calling an alert dev-only, check the path with
 `pnpm why <name> -r`, which labels each path under `dependencies` (production) or `devDependencies`.
 
+## An exact "no edit to applied migrations" rule would refuse today's first promotion (Beta1-F1)
+
+Five migrations applied on production differ from `main` only in comments and docstrings (plan links and bracketed glosses added
+since). A rule that refuses any change to an applied file would refuse the very first `make promote`. `scripts/migration_graph.py`
+therefore compares the syntax trees with docstrings removed (`ast.dump`), so a comment or docstring edit passes and a changed line of code
+does not. Two of the five before-and-after pairs are checked in as plain text under `apps/api/scripts/tests/data/`, so the test needs no git ref.
+`migrations/env.py` is compared the same way; `script.py.mako` is a template, not Python, so any text change to it counts.
+
+## A required check can show as `skipped` on a commit that passed everything (Beta1-F4)
+
+`Designations (scoped IDs)` runs on pull requests only, so on a push to `main` its check run is `skipped`, not `success`. `make promote` accepts
+`skipped` for that one job in normal mode, and refuses it in the hotfix lane, where the commit is judged on its pull request. Any other required
+job that is `skipped`, missing or from another app is a refusal; a commit that predates a newly added required job is refused until it is rebuilt.
+
+## A deploy that cannot start looks like nothing from outside (Beta1-U4)
+
+Railway kept the previous deployment serving while the new one crash-looped on a missing `API_SHARED_SECRET`; it declared the deploy failed after about
+5 minutes 20 seconds. `/health` answered throughout, from the old deployment, so a health check alone does not show a failed deploy. `make promote`
+watches GitHub's deployment status for each production service and stops at the first `failure` or `error`, and says the previous deployment is still serving.
+
 ## `uv run` installs the dev group even after a `--no-dev` build (Railway API start)
 
 A Railway API deploy builds with `uv sync --locked --no-dev`, but its start and pre-deploy commands are `uv run …`, and
 `uv run` syncs the project's default groups before it runs, which includes `dev` (`ruff`, `mypy`, `pytest`, `polyfactory`,
-and `faker` with it). The deploy log of a failed staging deploy (December 21, 2026, Beta1 DEF-1 check) showed it on every
+and `faker` with it). The deploy log of a failed staging deploy (December 21, 2026, Beta1 [DEF-1: Lifespan startup failure on a Railway deploy (unverified)] check) showed it on every
 container start: `Downloading ruff`, `mypy`, `faker`, "Installed 13 packages", "Bytecode compiled 7148 files". Reproduced in a
 scratch copy: after `uv sync --locked --no-dev --no-editable`, a plain `uv run` installed 13 packages; `uv run --no-dev`,
 `UV_NO_DEV=1 uv run` and `uv run --no-sync` installed none, and `import app.main` worked without any dev package (nothing in
@@ -981,4 +1001,4 @@ scratch copy: after `uv sync --locked --no-dev --no-editable`, a plain `uv run` 
 does not uninstall), so it helps a fresh deploy, not a laptop that has already run `uv sync`. The worker image is not
 affected: it installs with `--no-dev` and runs the interpreter directly. The proposed fix, one `UV_NO_DEV=1` variable per API
 service, is in `environments.md` ("Railway service settings"). **Applied and confirmed on staging, December 21, 2026**: the
-pre-deploy and app containers both started without the downloads. Production is next.
+pre-deploy and app containers both started without the downloads. **Applied on production, December 22, 2026** (Ari set `UV_NO_DEV=1` on the production API service): it takes effect at production's next deploy, and the log check there (no "Downloading ruff") has not been made yet.
