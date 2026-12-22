@@ -1,4 +1,4 @@
-"""The environment proof: each check, each failure by name, and no secret anywhere in the output ([Beta1-T12], [Beta1-D12], [Req-OPS-3: environment proof script]).
+"""The environment proof: each check, each failure by name, and no secret anywhere in the output ([Beta1-T12: The environment proof], Beta1-D12, [Req-OPS-3: environment proof script]).
 
 WHAT THIS COVERS
   `scripts/verify_env.py` run against `httpx.MockTransport`, a fake server whose faults are switched on one at a time. A correct environment passes every check; each
@@ -7,7 +7,7 @@ WHAT THIS COVERS
   page and a transport error whose message carries the URL and the headers. Mutation check M6 prints the secret in an error path and these tests must fail.
 
 WHERE THE EXPECTED VALUES COME FROM
-  The check names, status codes and wording are written here from Beta1-D12. The addresses and secrets are made-up values that exist only in this file.
+  The check names, status codes and wording are written here from [Beta1-D12: The environment proof]. The addresses and secrets are made-up values that exist only in this file.
 """
 
 import logging
@@ -31,10 +31,16 @@ class Server:
     """A fake of the API and the site with switchable faults, recording each request it served."""
 
     def __init__(self, env: str = "staging", **faults: Any) -> None:
+        """The environment this fake pretends to be, and the faults to inject; `requests` records everything it was
+        sent.
+        """
         self.env, self.faults = env, faults
         self.requests: list[httpx.Request] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
+        """Answer a request the way a correct environment would, unless a fault says otherwise, and remember the
+        request.
+        """
         self.requests.append(request)
         fault = self.faults
         if "transport_error" in fault:
@@ -82,6 +88,7 @@ class Server:
 
 
 def run(env: str = "staging", environ: dict[str, str] | None = None, **faults: Any) -> tuple[int, list[str], Server]:
+    """Run `verify` against a fake server and return the exit status, the printed lines and the server."""
     server = Server(env, **faults)
     lines: list[str] = []
     status = verify(env, ENVIRON if environ is None else environ, lines.append, transport=httpx.MockTransport(server))
@@ -89,6 +96,7 @@ def run(env: str = "staging", environ: dict[str, str] | None = None, **faults: A
 
 
 def line_for(lines: list[str], name: str) -> str:
+    """The printed line for one check."""
     return next(line for line in lines if f" {name}:" in line)
 
 
@@ -181,7 +189,7 @@ def test_the_gate_cookie_carries_to_the_site_pages_on_staging() -> None:
 
 def test_the_registry_names_only_checks_that_exist_and_covers_every_secret_variable() -> None:
     """Proves: every check a registered secret points at exists and runs in that environment, and every secret variable the module reads is registered, so a secret added
-    later without a proof fails here (Beta1-D12)."""
+    later without a proof fails here ([Beta1-D12: The environment proof])."""
     for env, secrets in SECRETS_BY_ENV.items():
         for variable, names in secrets.items():
             assert names, f"{variable} has no proof"
@@ -238,7 +246,7 @@ def test_main_prints_nothing_but_the_check_lines(
 
 
 def test_production_needs_data_on_the_home_page_not_the_status_row() -> None:
-    """Proves (Beta1-CR1-1): production's status page says "not checked" for the data row, so that row is not asserted there, and its data is proved by the home page; a production site that cannot read the API fails the home-page check."""
+    """Proves ([Beta1-CR1-1: site checks pass without the API]): production's status page says "not checked" for the data row, so that row is not asserted there, and its data is proved by the home page; a production site that cannot read the API fails the home-page check."""
     status, lines, _server = run("prod")
     assert status == EXIT_OK, lines
     status, lines, _server = run("prod", site_no_data=True)

@@ -1,4 +1,4 @@
-"""The "Releasing" section of `docs/dev/environments.md` names every `make` target Beta1 added ([Beta1-T14], [Req-OPS-3: environment proof script]).
+"""The "Releasing" section of `docs/dev/environments.md` names every `make` target Beta1 added ([Beta1-T14: The docs agree with the commands], [Req-OPS-3: environment proof script]).
 
 WHAT THIS COVERS
   The release commands are only useful if the runbook says how to use them, and a runbook drifts when a target is added without a line. The expected targets are NOT
@@ -32,6 +32,7 @@ def beta1_targets() -> list[str]:
 
 
 def releasing_section() -> str:
+    """The text of environments.md's Releasing section, and a failure if the section has been renamed away."""
     text = DOC.read_text(encoding="utf-8")
     assert "\n## Releasing (Beta1)\n" in text, "environments.md has lost its Releasing section"
     return text.split("\n## Releasing (Beta1)\n", 1)[1].split("\n## ", 1)[0]
@@ -50,7 +51,7 @@ def test_the_releasing_section_names_every_beta1_target() -> None:
 
 
 def test_the_hotfix_lane_says_it_needs_beta1_in_production_first() -> None:
-    """Proves (Beta1-CR1-4): the runbook states that the hotfix lane refuses until production's own `ci.yml` has the `Migrations` job (the first promotion that carries Beta1), and what to do for an
+    """Proves ([Beta1-CR1-4: the hotfix lane needs Beta1 in production]): the runbook states that the hotfix lane refuses until production's own `ci.yml` has the `Migrations` job (the first promotion that carries Beta1), and what to do for an
     urgent fix before then. Without it the first urgent fix meets a refusal the runbook contradicts (it said the seven jobs run on a hotfix pull request)."""
     section = releasing_section()
     assert "only once production contains Beta1" in section
@@ -58,7 +59,7 @@ def test_the_hotfix_lane_says_it_needs_beta1_in_production_first() -> None:
 
 
 def test_the_releasing_section_names_what_the_migration_checks_do_not_read() -> None:
-    """Proves (Beta1-CR1-5, Beta1-CR1-11): the runbook lists the known blind spots of the drop check (a helper, SQL in a constant) and of the populated upgrade (three empty worker tables), so a green check is not read as covering them."""
+    """Proves ([Beta1-CR1-5: the drop check misses some spellings], [Beta1-CR1-11: the populated upgrade leaves tables empty]): the runbook lists the known blind spots of the drop check (a helper, SQL in a constant) and of the populated upgrade (three empty worker tables), so a green check is not read as covering them."""
     section = releasing_section()
     assert "helper function" in section
     assert "`agent_run`, `audit_log` and `event`" in section

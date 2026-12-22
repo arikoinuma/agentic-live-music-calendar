@@ -1,8 +1,8 @@
-"""Is a worker run in progress, and is a scheduled one about to start? The two questions `make promote` asks before it moves production ([Beta1-D7: the no-deploy buffer, the start-up grace and the stale threshold], [Beta1-D6: source of "a run is in progress"], [Beta1-D16: where the cron schedule comes from], [Req-OPS-2: promotion refuses an unsafe moment]).
+"""Is a worker run in progress, and is a scheduled one about to start? The two questions `make promote` asks before it moves production ([Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold], [Beta1-D6: Source of "a run is in progress"], [Beta1-D16: Where `make promote` gets the cron schedule], [Req-OPS-2: promotion refuses an unsafe moment]).
 
 HOW TO READ IT, top to bottom:
   1. The numbers (`STALE_AFTER`, `RECENT_ACTIVITY`, `BEFORE_START`, `AFTER_START_GRACE`): provisional, until the pre-Drop-B whole-set run measures real ones.
-  2. `judge_run_state` ([Beta1-K1: what a set of agent_run rows means]): turns the rows the database holds into RUNNING, STALE, IDLE or UNKNOWN.
+  2. `judge_run_state` ([Beta1-K1: what a set of run rows means]): turns the rows the database holds into RUNNING, STALE, IDLE or UNKNOWN.
   3. `near_scheduled_run`: from the cron expression alone, is a scheduled start too close in either direction? No fixed clock time is written
      anywhere: the buffer moves with the schedule, so changing the schedule in Railway changes the window with no code change.
   4. The sources: where the cron expression comes from (`RailwayCliSchedule`, `RailwayApiSchedule`, `NoSchedule`) and where the rows come
@@ -12,9 +12,9 @@ THE RULE BOTH QUESTIONS SHARE: "cannot tell" is never "fine". A schedule that ca
 refusal, which only `RUN_CHECKED=1` (the operator saying "I looked") overrides, and `promote` says when it was used.
 
 WHY THE DATABASE, NOT RAILWAY'S VIEW: `railway cron list` shows a scheduled run, but a manual laptop run (`make worker-hosted`) is not a Railway
-execution at all ([Beta1-F5: Railway's cron list cannot see a manual run]), and the point of the check is to refuse during that too. The worker writes one
+execution at all ([Beta1-F5: `railway cron list` cannot see a manual run]), and the point of the check is to refuse during that too. The worker writes one
 `agent_run` row per venue, the first when the venue starts and `finished_at` when it ends, so the table sees both kinds. A one-venue-at-a-time
-run leaves a gap between two venues in which no row is open ([Beta1-F6: one agent_run row per venue]), which is why "recent activity" counts as running.
+run leaves a gap between two venues in which no row is open ([Beta1-F6: A run is many rows, so "no open row" is not "idle"]), which is why "recent activity" counts as running.
 
 docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D7, Beta1-D16, Beta1-K1, Beta1-F5, Beta1-F6.
 """
@@ -32,8 +32,13 @@ import asyncpg  # type: ignore[import-untyped]  # ships no stubs or py.typed
 import httpx
 from croniter import croniter
 
+from scripts.environments import ENVIRONMENTS
+
+# The schedule that matters to `make promote` is production's worker, so its service and Railway environment come from the shared table ([Beta1-D17: One table of environment facts]).
+PRODUCTION = ENVIRONMENTS["prod"]
+
 # ---------------------------------------------------------------------------
-# The numbers (Beta1-D7). Provisional: the pre-Drop-B whole-set run replaces them with measured ones.
+# The time thresholds that decide running, stale and too close to a start ([Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold]). Provisional: the pre-Drop-B whole-set run replaces them with measured ones.
 # ---------------------------------------------------------------------------
 
 # An open `agent_run` row older than this is a crashed run, not a live one: reported, never blocking.
@@ -48,7 +53,7 @@ AFTER_START_GRACE = datetime.timedelta(minutes=10)
 
 
 # ---------------------------------------------------------------------------
-# The rows, and their meaning (Beta1-K1)
+# The rows, and their meaning ([Beta1-K1: what a set of run rows means])
 # ---------------------------------------------------------------------------
 
 
@@ -62,6 +67,10 @@ class RunRow:
 
 
 class RunState(enum.Enum):
+    """What the database says about the worker: running, stale, idle, or unknown because it could not be read. The
+    comment beside each member says what `make promote` does about it.
+    """
+
     RUNNING = "running"  # a run is in progress: refuse
     STALE = "stale"  # only open rows older than STALE_AFTER: warn and continue
     IDLE = "idle"  # nothing is happening: go on
@@ -70,6 +79,8 @@ class RunState(enum.Enum):
 
 @dataclass(frozen=True)
 class RunVerdict:
+    """The judgement on a set of run rows: a state and one line of reason for the operator (never a connection string)."""
+
     state: RunState
     reason: str  # one line for the operator, never a connection string
 
@@ -81,12 +92,12 @@ def judge_run_state(
     recent: datetime.timedelta = RECENT_ACTIVITY,
 ) -> RunVerdict:
     """What a set of `agent_run` rows says about whether a run is in progress. `rows` is None when the database could not be read."""
-    # An open row is NOT the whole signal (Beta1-K1). A run is one row per venue, written one after another, so between two
-    # venues no row is open (Beta1-F6), and a crashed run leaves an open row forever, so an old open row is not a run either.
+    # An open row is NOT the whole signal ([Beta1-K1: what a set of run rows means]). A run is one row per venue, written one after another, so between two
+    # venues no row is open ([Beta1-F6: A run is many rows, so "no open row" is not "idle"]), and a crashed run leaves an open row forever, so an old open row is not a run either.
     # The verdict is therefore: RUNNING if an open row is younger than STALE_AFTER, or if ANY row started or finished within
     # RECENT_ACTIVITY; STALE if the only open rows are older (reported, does not block); IDLE otherwise; and UNKNOWN when the
     # rows could not be read at all (rows is None), which the caller refuses on, because "cannot tell" must never read as
-    # "idle" (Req-OPS-2, Beta1-D7). The likeliest ways to get it wrong are checking only `finished_at is None` (misses the
+    # "idle" ([Req-OPS-2: promotion refuses an unsafe moment], [Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold]). The likeliest ways to get it wrong are checking only `finished_at is None` (misses the
     # gap between venues), returning IDLE for None, and reading a future `started_at` as a negative age.
     if rows is None:
         return RunVerdict(RunState.UNKNOWN, "agent_run could not be read")
@@ -103,11 +114,15 @@ def judge_run_state(
 
 
 # ---------------------------------------------------------------------------
-# The scheduled-start window (Beta1-D7), from the cron expression alone
+# The scheduled-start window ([Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold]), from the cron expression alone
 # ---------------------------------------------------------------------------
 
 
 class WindowState(enum.Enum):
+    """Whether the moment is close to a scheduled worker start: clear, blocked, or unknown because there is no usable
+    schedule.
+    """
+
     CLEAR = "clear"  # no scheduled start is near: go on to the database check
     BLOCKED = "blocked"  # too close to a scheduled start: refuse
     UNKNOWN = "unknown"  # no usable schedule: refuse, unless the operator overrides
@@ -115,6 +130,8 @@ class WindowState(enum.Enum):
 
 @dataclass(frozen=True)
 class WindowVerdict:
+    """The judgement on the clock against the schedule: a state and one line of reason for the operator."""
+
     state: WindowState
     reason: str
 
@@ -153,17 +170,19 @@ def near_scheduled_run(
 
 
 def _minutes(delta: datetime.timedelta) -> str:
+    """A duration as whole minutes for a message to the operator (`12 min`)."""
     return f"{int(delta.total_seconds() // 60)} min"
 
 
 # ---------------------------------------------------------------------------
-# Where the cron expression comes from (Beta1-D16): live, never a recorded copy
+# Where the cron expression comes from ([Beta1-D16: Where `make promote` gets the cron schedule]): live, never a recorded copy
 # ---------------------------------------------------------------------------
 
 
 class ScheduleSource(Protocol):
     """Reads the worker's cron expression from where Railway holds it. Returns None when it cannot."""
 
+    # The cron expression this source knows (five fields), or None when it cannot say.
     def read(self) -> str | None: ...
 
 
@@ -182,23 +201,30 @@ def parse_cron_list(output: str) -> str | None:
 
 
 class RailwayCliSchedule:
-    """Reads the schedule from the Railway CLI: `railway cron list -s worker-prod -e production` ([Beta1-D16: where the cron schedule comes from], first choice)."""
+    """Reads the schedule from the Railway CLI: `railway cron list -s worker-prod -e production` ([Beta1-D16: Where `make promote` gets the cron schedule], first choice)."""
 
     def __init__(
-        self, run: Callable[[list[str]], tuple[int, str]], service: str = "worker-prod", environment: str = "production"
+        self,
+        run: Callable[[list[str]], tuple[int, str]],
+        service: str = PRODUCTION.worker_service,
+        environment: str = PRODUCTION.railway_environment,
     ) -> None:
+        """`run` is the function that executes the Railway CLI and returns its exit status and output; it is injected so
+        tests need no CLI. The service and environment default to production's worker.
+        """
         self._run = run  # argv -> (exit status, what it printed); injected so tests need no Railway CLI
         self._argv = ["railway", "cron", "list", "-s", service, "-e", environment]
 
     def read(self) -> str | None:
+        """Run `railway cron list` and return the schedule it prints, or None when the CLI failed or printed none."""
         status, output = self._run(self._argv)
         return parse_cron_list(output) if status == 0 else None
 
 
 class RailwayApiSchedule:
-    """Reads the schedule from Railway's GraphQL API with a token from the laptop's environment ([Beta1-D16: where the cron schedule comes from], second choice).
+    """Reads the schedule from Railway's GraphQL API with a token from the laptop's environment ([Beta1-D16: Where `make promote` gets the cron schedule], second choice).
 
-    UNVERIFIED against the real API ([Beta1-U10: the Railway API's shape]): the query below is written from Railway's public schema, and the CLI
+    UNVERIFIED against the real API ([Beta1-U10: The production cron schedule can be read by a command]): the query below is written from Railway's public schema, and the CLI
     (`RailwayCliSchedule`) is what actually ran on production, so this class is the fallback that is only exercised if the
     CLI stops printing the expression. Any surprise (an HTTP error, a different shape) returns None, which refuses. The token is
     sent in one header and never printed; `str(exc)` of an HTTP error can carry the URL, so nothing from one is shown either.
@@ -212,13 +238,19 @@ class RailwayApiSchedule:
         token: str | None,
         project_id: str | None,
         client: httpx.Client | None = None,
-        service: str = "worker-prod",
-        environment: str = "production",
+        service: str = PRODUCTION.worker_service,
+        environment: str = PRODUCTION.railway_environment,
     ) -> None:
+        """The token and project id come from the laptop's environment and are None when unset; `client` is injected so
+        tests send no request. The service and environment default to production's worker.
+        """
         self._token, self._project_id, self._client = token, project_id, client
         self._service, self._environment = service, environment
 
     def read(self) -> str | None:
+        """Ask Railway's GraphQL API for the worker service's cron schedule and return it, or None on a missing token or
+        project, a failed request, or a response without that service. The token is never put in a message.
+        """
         if not self._token or not self._project_id:
             return None
         client = self._client or httpx.Client(timeout=10)
@@ -247,6 +279,7 @@ class NoSchedule:
     """The fail-closed default: no source, so the schedule is unknown."""
 
     def read(self) -> str | None:
+        """Always None: no source configured, so `make promote` refuses (or needs the override)."""
         return None
 
 
@@ -254,9 +287,11 @@ class FirstSchedule:
     """Tries each source in order and returns the first expression one of them gives."""
 
     def __init__(self, *sources: ScheduleSource) -> None:
+        """The sources to try, in order of preference."""
         self._sources = sources
 
     def read(self) -> str | None:
+        """Ask each source in turn and return the first expression given, or None when none has one."""
         for source in self._sources:
             expression = source.read()
             if expression is not None:
@@ -265,7 +300,7 @@ class FirstSchedule:
 
 
 # ---------------------------------------------------------------------------
-# Where the rows come from (Beta1-D6)
+# Where the rows come from ([Beta1-D6: Source of "a run is in progress"])
 # ---------------------------------------------------------------------------
 
 
@@ -280,6 +315,7 @@ class RunReading:
 class RunSource(Protocol):
     """Reads the `agent_run` rows that are open or were touched recently."""
 
+    # Read the recent `agent_run` rows as of `now`; the reading says why when it could not.
     def read(self, now: datetime.datetime) -> RunReading: ...
 
 
@@ -287,6 +323,7 @@ class NoRuns:
     """The fail-closed default: no source configured, so the rows are unreadable."""
 
     def read(self, now: datetime.datetime) -> RunReading:
+        """Always unreadable, with the reason: `PROMOTE_RUNS_DATABASE_URL` is not set."""
         return RunReading(None, "PROMOTE_RUNS_DATABASE_URL is not set")
 
 
@@ -310,7 +347,7 @@ def asyncpg_arguments(dsn: str) -> tuple[str, str | None]:
 
 
 class DatabaseRuns:
-    """Reads `agent_run` through a read-only database role ([Beta1-D6: source of "a run is in progress"]).
+    """Reads `agent_run` through a read-only database role ([Beta1-D6: Source of "a run is in progress"]).
 
     One query for every row open or touched within the window that could still matter. Any failure returns an unreadable result with a
     problem line naming the exception CLASS only: asyncpg's messages can carry a user name or host, and the connection string is a secret.
@@ -319,9 +356,15 @@ class DatabaseRuns:
     QUERY = "SELECT id, started_at, finished_at FROM agent_run WHERE finished_at IS NULL OR started_at >= $1 OR finished_at >= $1"
 
     def __init__(self, dsn: str | None, window: datetime.timedelta = STALE_AFTER + RECENT_ACTIVITY) -> None:
+        """`dsn` is the read-only role's connection string (None when unset); `window` is how far back to read: far
+        enough to see an open row that is still current and any row that finished a moment ago.
+        """
         self._dsn, self._window = dsn, window
 
     def read(self, now: datetime.datetime) -> RunReading:
+        """Read the rows started inside the window. Any failure to connect or query becomes an unreadable reading whose
+        reason never contains the connection string.
+        """
         if not self._dsn:
             return RunReading(None, "PROMOTE_RUNS_DATABASE_URL is not set")
         try:
@@ -335,6 +378,7 @@ class DatabaseRuns:
 
     @staticmethod
     async def _fetch(dsn: str, ssl: str | None, since: datetime.datetime) -> list[RunRow]:
+        """Connect with a 10-second timeout, fetch the rows started since `since`, and always close the connection."""
         connection = await asyncpg.connect(dsn, ssl=ssl, timeout=10)
         try:
             records = await connection.fetch(DatabaseRuns.QUERY, since)

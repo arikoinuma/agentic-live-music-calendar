@@ -1,4 +1,4 @@
-"""The one way the release-tooling scripts run git, so each can be tested with a fake ([Beta1-D1: house pattern for the commands]).
+"""The one way the release-tooling scripts run git, so each can be tested with a fake ([Beta1-D1: House pattern for the commands]).
 
 HOW TO READ IT: `GitResult` is what a git command left behind (its exit status and what it printed), `Git` is the shape of a
 function that runs `git <args>` and returns one, and `run_git` is the real one. `scripts/migration_graph.py`,
@@ -27,13 +27,14 @@ class GitResult:
 
     returncode: int
     stdout: str
-    # What git wrote to stderr: the reason a push or fetch failed (Beta1-CR1-2). Defaulted so a fake that scripts only the exit status and stdout still builds one.
+    # What git wrote to stderr: the reason a push or fetch failed ([Beta1-CR1-2: a failed push loses git's reason]). Defaulted so a fake that scripts only the exit status and stdout still builds one.
     stderr: str = ""
 
 
 class Git(Protocol):
     """Runs `git <args>` in the repository and returns the result."""
 
+    # One git command in this repository, as a list of arguments (no shell); returns what it printed and how it exited.
     def __call__(self, args: list[str]) -> GitResult: ...
 
 

@@ -1,12 +1,12 @@
-"""Run state: is a run in progress, and is a scheduled start near ([Beta1-T1], [Beta1-T2], [Beta1-D7], [Beta1-D16], [Req-OPS-2: promotion refuses an unsafe moment]).
+"""Run state: is a run in progress, and is a scheduled start near ([Beta1-T1: The run-state verdict], [Beta1-T2: The no-deploy buffer from the schedule], Beta1-D7, [Beta1-D16: Where `make promote` gets the cron schedule], [Req-OPS-2: promotion refuses an unsafe moment]).
 
 WHAT THIS COVERS
-  `scripts/run_state.py`'s two questions and the places their answers come from. T1 (`judge_run_state`, Beta1-K1) is the verdict on a
+  `scripts/run_state.py`'s two questions and the places their answers come from. T1 (`judge_run_state`, [Beta1-K1: what a set of run rows means]) is the verdict on a
   set of rows. T2 (the window from the cron expression), the schedule readers and the database reader's safety are
   written around it.
 
 WHERE THE EXPECTED VALUES COME FROM
-  Every expected verdict and every edge time is written out in this file by hand from Beta1-D7's numbers (30 minutes before a
+  Every expected verdict and every edge time is written out in this file by hand from [Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold]'s numbers (30 minutes before a
   scheduled start, 10 minutes of grace after, 3 hours to stale, 10 minutes of recent activity). The tests import the module's
   constants only to place a row on each side of a threshold, never to compute what the answer should be.
 """
@@ -47,7 +47,7 @@ def ago(**kwargs: float) -> datetime.datetime:
 
 
 # ---------------------------------------------------------------------------
-# T1: the verdict on a set of rows (Beta1-K1)
+# T1: the verdict on a set of rows ([Beta1-K1: what a set of run rows means])
 # ---------------------------------------------------------------------------
 
 
@@ -96,7 +96,7 @@ def ago(**kwargs: float) -> datetime.datetime:
     ],
 )
 def test_judge_run_state(label: str, rows: list[RunRow], expected: RunState) -> None:
-    """Proves: each situation in Beta1-D7 and Beta1-F6 gets its verdict: an open young row, or any row touched in the last 10
+    """Proves: each situation in [Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold] and [Beta1-F6: A run is many rows, so "no open row" is not "idle"] gets its verdict: an open young row, or any row touched in the last 10
     minutes, is RUNNING; only open rows older than 3 hours is STALE (reported, not blocking); otherwise IDLE. `label` names the
     case in a failure. The gap between two venues (nothing open, one finished 9 minutes ago) is the case a plain
     "is any row open" check gets wrong."""
@@ -123,13 +123,14 @@ def test_judge_run_state_naive_datetime_raises() -> None:
 
 
 def at(hour: int, minute: int, second: int = 0, *, day: int = 22) -> datetime.datetime:
+    """A moment on December 22, 2026, UTC, at this clock time."""
     return datetime.datetime(2026, 12, day, hour, minute, second, tzinfo=UTC)
 
 
 @pytest.mark.parametrize(
     ("schedule", "now", "expected"),
     [
-        # `0 10 * * *`, edges written by hand from Beta1-D7: 30 minutes before, 10 minutes after.
+        # `0 10 * * *`, edges written by hand from [Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold]: 30 minutes before, 10 minutes after.
         ("0 10 * * *", at(9, 29, 59), WindowState.CLEAR),
         ("0 10 * * *", at(9, 30, 0), WindowState.BLOCKED),
         ("0 10 * * *", at(10, 0, 0), WindowState.BLOCKED),
@@ -155,7 +156,7 @@ def at(hour: int, minute: int, second: int = 0, *, day: int = 22) -> datetime.da
 )
 def test_near_scheduled_run(schedule: str, now: datetime.datetime, expected: WindowState) -> None:
     """Proves: the no-deploy window is 30 minutes before and 10 minutes after each scheduled start, computed from whatever
-    expression the schedule holds (never from a fixed clock time), with the edges where Beta1-D7 puts them: 30 minutes exactly
+    expression the schedule holds (never from a fixed clock time), with the edges where [Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold] puts them: 30 minutes exactly
     is blocked and 30 minutes and 1 second is not; 10 minutes exactly after a start is clear."""
     assert near_scheduled_run(now, schedule).state is expected
 
@@ -213,6 +214,7 @@ def test_railway_cli_schedule_runs_the_documented_command_and_fails_closed() -> 
     calls: list[list[str]] = []
 
     def ok(argv: list[str]) -> tuple[int, str]:
+        """A Railway CLI that succeeds and prints the cron list; records its command."""
         calls.append(argv)
         return 0, CRON_LIST
 
@@ -224,7 +226,7 @@ def test_railway_cli_schedule_runs_the_documented_command_and_fails_closed() -> 
 def test_railway_api_schedule_reads_the_matching_service_and_never_leaks_the_token() -> None:
     """Proves: the API source sends the token as a bearer header, picks `worker-prod` in `production` out of the response, and
     returns None for no token, a non-200 reply, a different shape, or a transport error, all without ever putting the token
-    in what it returns. The response shape is written here from Railway's public schema and is UNVERIFIED (Beta1-U10)."""
+    in what it returns. The response shape is written here from Railway's public schema and is UNVERIFIED ([Beta1-U10: The production cron schedule can be read by a command])."""
     body = {
         "data": {
             "project": {
@@ -254,6 +256,7 @@ def test_railway_api_schedule_reads_the_matching_service_and_never_leaks_the_tok
     seen: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
+        """A Railway API that answers with the canned body; records each request."""
         seen.append(request)
         return httpx.Response(200, json=body)
 
@@ -271,6 +274,7 @@ def test_railway_api_schedule_reads_the_matching_service_and_never_leaks_the_tok
         assert RailwayApiSchedule("sentinel-token", "proj", failing).read() is None
 
     def boom(request: httpx.Request) -> httpx.Response:
+        """A Railway API that cannot be reached; its error text contains an address."""
         raise httpx.ConnectError("could not reach https://backboard.railway.com", request=request)
 
     assert (
@@ -282,10 +286,14 @@ def test_first_schedule_takes_the_first_answer_and_no_schedule_is_none() -> None
     """Proves: sources are tried in order and the first expression wins (CLI before API), and with none answering the result is None."""
 
     class Fixed:
+        """A schedule source that always gives the same answer."""
+
         def __init__(self, value: str | None) -> None:
+            """The expression this source returns (or None)."""
             self.value = value
 
         def read(self) -> str | None:
+            """Give the fixed answer."""
             return self.value
 
     assert FirstSchedule(Fixed(None), Fixed("0 10 * * *"), Fixed("0 11 * * *")).read() == "0 10 * * *"
@@ -320,14 +328,19 @@ def test_database_runs_maps_records_and_asks_for_the_right_window(monkeypatch: p
     calls: dict[str, Any] = {}
 
     class FakeConnection:
+        """A database connection that holds one open run and records what it was asked."""
+
         async def fetch(self, query: str, since: datetime.datetime) -> list[dict[str, Any]]:
+            """Record the query and the `since` bound, and return one open run started three minutes ago."""
             calls["query"], calls["since"] = query, since
             return [{"id": 7, "started_at": ago(minutes=3), "finished_at": None}]
 
         async def close(self) -> None:
+            """Record that the connection was closed."""
             calls["closed"] = True
 
     async def fake_connect(dsn: str, **kwargs: Any) -> FakeConnection:
+        """Stand in for `asyncpg.connect`: record the connection string and options, and return the fake connection."""
         calls["dsn"], calls["kwargs"] = dsn, kwargs
         return FakeConnection()
 
@@ -356,6 +369,7 @@ def test_database_runs_failure_is_unreadable_and_never_prints_the_string(
     connection error can carry the whole URL)."""
 
     async def broken(dsn: str, **kwargs: Any) -> None:
+        """A connect that fails with the error the test chose."""
         raise failure
 
     monkeypatch.setattr(run_state.asyncpg, "connect", broken)

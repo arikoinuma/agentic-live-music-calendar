@@ -1,4 +1,4 @@
-"""The drop check: does a migration this branch adds take anything away? ([Beta1-D9: the drop check], [Req-OPS-7: non-additive migrations are flagged])
+"""The drop check: does a migration this branch adds take anything away? ([Beta1-D9: The drop check], [Req-OPS-7: non-additive migrations are flagged])
 
 Run, from the repository root:   make migration-check [MIGRATION_BASE=origin/production]
 or from apps/api:                uv run python -m scripts.check_migrations --base origin/production [--no-new-migrations]
@@ -9,7 +9,7 @@ needed. This is the tripwire for that rule: it reads the `upgrade()` function of
 reports a dropped column or table, a rename, and a removed enum value. It is a tripwire, not a proof: it cannot see a
 `NOT NULL` added with no backfill or an `UPDATE` that rewrites many rows (the populated upgrade and the Neon rehearsal
 are the other checks). It reads `upgrade()` itself: a drop inside a helper function that `upgrade()` calls is not seen, and SQL kept in a
-constant is printed as a notice rather than read (Beta1-CR1-5).
+constant is printed as a notice rather than read ([Beta1-CR1-5: the drop check misses some spellings]).
 
 THE ESCAPE: a migration may carry a module-level constant
     NON_ADDITIVE_REVIEWED = "why this is safe, in a sentence"
@@ -22,11 +22,11 @@ and does not fail: [Req-OPS-7: non-additive migrations are flagged] names only d
 EXIT STATUS: 0 clean, or every finding is reviewed; 1 a finding without a reviewed marker, or `--no-new-migrations` and
 one was added; 2 a migration that cannot be read.
 
-HOW THIS FILE IS ORGANISED: `non_additive_findings` is the rule (Beta1-K2, the one decision in the file); `check_migration` applies it to one file's source and honours the marker; `check_added` runs it over what a branch
+HOW THIS FILE IS ORGANISED: `non_additive_findings` is the rule ([Beta1-K2: what counts as non-additive], the one decision in the file); `check_migration` applies it to one file's source and honours the marker; `check_added` runs it over what a branch
 adds; `run` and `main` are the command. `scripts/promote.py` imports `check_migration`, so CI and the operator see one
 verdict.
 
-docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D9, Beta1-F2, Beta1-K2, Beta1-T9.
+docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D9, [Beta1-F2: The drop check must read `upgrade()` only], Beta1-K2, [Beta1-T9: The drop check].
 """
 
 import argparse
@@ -51,7 +51,7 @@ EXIT_UNREADABLE = 2
 SQL_PATTERNS = {
     "DROP COLUMN": r"\bDROP\s+COLUMN\b",
     # Postgres makes the word COLUMN optional: `ALTER TABLE show DROP notes` drops one. Loosening a column (DROP NOT NULL, DROP DEFAULT) or dropping a
-    # constraint or identity is not a loss of data, so those are excluded (Beta1-CR1-5).
+    # constraint or identity is not a loss of data, so those are excluded ([Beta1-CR1-5: the drop check misses some spellings]).
     "DROP (column, written without COLUMN)": r"\bALTER\s+TABLE\b[^;]*?\bDROP\s+(?!COLUMN\b|CONSTRAINT\b|DEFAULT\b|NOT\s+NULL\b|IDENTITY\b|EXPRESSION\b)\w",
     "DROP TABLE": r"\bDROP\s+TABLE\b",
     "RENAME": r"\bRENAME\b",
@@ -81,9 +81,9 @@ def upgrade_function(tree: ast.Module) -> ast.FunctionDef | None:
 
 
 def non_additive_findings(upgrade_fn: ast.FunctionDef) -> list[Finding]:
-    """Everything in this `upgrade()` that drops, renames or removes (Beta1-K2)."""
-    # The rule is about `upgrade()` only (a `downgrade()` drops by design, Beta1-F2), and "non-additive" means the three things
-    # Req-OPS-7 names: a column or table dropped, a column or table renamed, an enum value removed. Alembic has no "drop enum
+    """Everything in this `upgrade()` that drops, renames or removes ([Beta1-K2: what counts as non-additive])."""
+    # The rule is about `upgrade()` only (a `downgrade()` drops by design, [Beta1-F2: The drop check must read `upgrade()` only]), and "non-additive" means the three things
+    # [Req-OPS-7: non-additive migrations are flagged] names: a column or table dropped, a column or table renamed, an enum value removed. Alembic has no "drop enum
     # value", so that last one shows as a dropped or renamed TYPE (Postgres cannot remove a value in place: the migration makes
     # a new type, moves the column and drops the old one), and as raw SQL through `op.execute`. This is a tripwire for the drop
     # rule (Beta-D1), so a false alarm costs one reviewed marker and a miss costs a broken rollback: err towards flagging.
@@ -116,8 +116,8 @@ def non_additive_findings(upgrade_fn: ast.FunctionDef) -> list[Finding]:
 
 
 def narrowing_notices(upgrade_fn: ast.FunctionDef) -> list[Finding]:
-    """What is printed but never failed (Beta1-D9): `alter_column` calls that make a column stricter (`nullable=False`) or change its type, and
-    `op.execute` calls whose SQL this check cannot read (it is in a constant or built by a helper), so "additive" is never said about SQL nobody read (Beta1-CR1-5)."""
+    """What is printed but never failed ([Beta1-D9: The drop check]): `alter_column` calls that make a column stricter (`nullable=False`) or change its type, and
+    `op.execute` calls whose SQL this check cannot read (it is in a constant or built by a helper), so "additive" is never said about SQL nobody read ([Beta1-CR1-5: the drop check misses some spellings])."""
     notices: list[Finding] = []
     for node in ast.walk(upgrade_fn):
         if (
@@ -173,6 +173,9 @@ class MigrationVerdict:
 
     @property
     def failed(self) -> bool:
+        """True when the migration fails the check: `problems` is not empty (a forbidden change nobody marked as
+        reviewed, or a reviewed marker with no reason in it).
+        """
         return bool(self.problems)
 
     @property
@@ -262,6 +265,10 @@ def run(
 
 
 def main(argv: list[str]) -> int:
+    """Command line for `make migration-check`: compares this branch's migrations with `--base` (default
+    `origin/production`), prints what it found and returns the exit status (0 clean or reviewed, 1 a finding, 2
+    unreadable).
+    """
     parser = argparse.ArgumentParser(
         description="Fail if a migration this branch adds drops, renames or removes something."
     )

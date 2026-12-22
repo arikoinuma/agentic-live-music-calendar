@@ -1,4 +1,4 @@
-"""Move production to one commit, after every check that can be made from a laptop ([Beta1-D3: what make promote does and does not do], [Req-OPS-2: promotion refuses an unsafe moment], [Req-OPS-4: hotfix lane to production]).
+"""Move production to one commit, after every check that can be made from a laptop ([Beta1-D3: What `make promote` does and does not do], [Req-OPS-2: promotion refuses an unsafe moment], [Req-OPS-4: hotfix lane to production]).
 
 Run, from the repository root:   make promote SHA=<40-hex commit> [DRY_RUN=1] [RUN_CHECKED=1]
                                  make promote SHA=<the pull request's head> HOTFIX=1 PR=<n> [DRY_RUN=1]
@@ -14,11 +14,11 @@ THE ORDER (each step stops at the first refusal and says why):
   1. the arguments and the SHA's shape;
   2. `git fetch origin main production` (and, for a hotfix, the pull request's head), and the SHA exists;
   3. ancestry: production is an ancestor of the SHA, and (normal mode) the SHA is on `main`;
-  4. migrations ([Beta1-D8: migration policy in make promote], [Beta1-D9: the drop check]): an edited, deleted or renamed applied migration, two heads, a non-additive new
+  4. migrations ([Beta1-D8: Migration policy in `make promote`], [Beta1-D9: The drop check]): an edited, deleted or renamed applied migration, two heads, a non-additive new
      one, and in a hotfix any new one; a new migration prints the rehearsal command;
-  5. GitHub: every required check succeeded on the commit ([Beta1-D4: CI evidence]), then (normal mode) staging serves it ([Beta1-D5: staging serves this commit]);
-  6. the clock: not within 30 minutes before or 10 minutes after a scheduled start, read live from Railway ([Beta1-D7: the no-deploy buffer], [Beta1-D16: where the cron schedule comes from]);
-     then the database: no run in progress ([Beta1-D6: source of "a run is in progress"], `scripts/run_state.py`);
+  5. GitHub: every required check succeeded on the commit ([Beta1-D4: CI evidence]), then (normal mode) staging serves it ([Beta1-D5: "Staging serves this commit"]);
+  6. the clock: not within 30 minutes before or 10 minutes after a scheduled start, read live from Railway ([Beta1-D7: The no-deploy buffer, the start-up grace and the stale threshold], [Beta1-D16: Where `make promote` gets the cron schedule]);
+     then the database: no run in progress ([Beta1-D6: Source of "a run is in progress"], `scripts/run_state.py`);
   7. the confirmations: the revision id of each reviewed non-additive migration, then the word `production`;
   8. the recheck of 2, 3 and 6 with fresh reads, because a prompt can sit for any length of time, then the push;
   9. the watch: poll GitHub's production deployments until both services serve the commit (10-minute cap), stopping at once on a failure.
@@ -35,7 +35,7 @@ HOW THIS FILE IS ORGANISED: everything outside the process is an argument (`Deps
 so `scripts/tests/test_promote.py` runs every refusal on fakes. `main()` at the bottom supplies the real ones. The two rules
 (`judge_run_state`, `non_additive_findings`) arrive as the `judge` and `findings` arguments.
 
-docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D1, Beta1-D3 to Beta1-D11, Beta1-D16, Beta1-T3 to Beta1-T8.
+docs/dev/implementations/beta/beta1-release-tooling.md, [Beta1-D1: House pattern for the commands], Beta1-D3 to [Beta1-D11: The hotfix lane], Beta1-D16, [Beta1-T3: Each refusal of `make promote`] to [Beta1-T8: The required checks match `ci.yml`].
 """
 
 import argparse
@@ -54,6 +54,7 @@ from typing import Any, Protocol
 from urllib.parse import quote
 
 from scripts.check_migrations import Finding, MigrationVerdict, check_added, non_additive_findings
+from scripts.environments import ENVIRONMENTS
 from scripts.gitio import Git, GitResult, run_git
 from scripts.migration_graph import VERSIONS_DIR, GraphError, compare, load_ref, scaffold_changed, single_head
 from scripts.run_state import (
@@ -91,17 +92,18 @@ REQUIRED_CHECKS = (
     "Migrations (drop check and populated upgrade)",
     "Designations (scoped IDs)",
 )
-# `Designations` is pull-request-only, so a commit on `main` shows it as `skipped` ([Beta1-F4: Designations shows as skipped on a push to main]). Accepted for that job in normal
+# `Designations` is pull-request-only, so a commit on `main` shows it as `skipped` ([Beta1-F4: `Designations (scoped IDs)` shows as `skipped` on a push to `main`]). Accepted for that job in normal
 # mode only; a hotfix is judged on its pull request, where it runs.
 SKIPPABLE_CHECKS = frozenset({"Designations (scoped IDs)"})
-# The `main` ruleset pins each required check to GitHub Actions' integration ([Beta1-U9: the Actions app slug]); a same-named check from another app does not count.
+# The `main` ruleset pins each required check to GitHub Actions' integration ([Beta1-U9: GitHub's check-run `app.slug` for Actions is `github-actions` on every run]); a same-named check from another app does not count.
 CHECK_APP = "github-actions"
 
 # GitHub Deployments written by the two hosts ([Beta1-F3: GitHub already says what staging and production serve]).
-RAILWAY_STAGING = "agentic-live-music-calendar-api / staging"
-RAILWAY_PRODUCTION = "agentic-live-music-calendar-api / production"
-VERCEL_PREVIEW = "Preview"
-VERCEL_PRODUCTION = "Production"
+# The names themselves live in `scripts/environments.py` ([Beta1-D17: One table of environment facts]).
+RAILWAY_STAGING = ENVIRONMENTS["staging"].api_deployment
+RAILWAY_PRODUCTION = ENVIRONMENTS["prod"].api_deployment
+VERCEL_PREVIEW = ENVIRONMENTS["staging"].site_deployment
+VERCEL_PRODUCTION = ENVIRONMENTS["prod"].site_deployment
 
 WATCH_CAP = datetime.timedelta(minutes=10)
 WATCH_INTERVAL_SECONDS = 15.0
@@ -119,11 +121,17 @@ class GitHubError(Exception):
 class GitHub(Protocol):
     """Reads GitHub's REST API: a path such as `repos/<repo>/deployments?...`; returns the parsed JSON or raises `GitHubError`."""
 
+    # One REST read: the path after `https://api.github.com/` (the real one runs `gh api`), returned as parsed JSON.
     def __call__(self, path: str) -> Any: ...
 
 
 @dataclass(frozen=True)
 class Options:
+    """What the operator asked for, as one record the checks all read: the commit to promote, the hotfix lane and its
+    pull request, a dry run that pushes nothing, and the override that says the operator checked the schedule and the
+    runs by hand.
+    """
+
     sha: str
     hotfix: bool = False
     pr: int | None = None
@@ -149,11 +157,14 @@ class Deps:
 
 
 # ---------------------------------------------------------------------------
-# Steps 1 to 3: arguments, fetch, ancestry
+# Steps 1 to 3: check the request, fetch both branches, check the push would be a fast-forward
 # ---------------------------------------------------------------------------
 
 
 def check_arguments(opts: Options) -> None:
+    """Refuse a malformed request before anything is read from the network: the SHA is not a full 40-character lowercase
+    commit id, or `HOTFIX` and `PR` do not go together.
+    """
     if not SHA_PATTERN.match(opts.sha):
         raise RefusalError(
             f"SHA must be one full 40-character lowercase hex commit id, not {opts.sha!r}. Pin the commit, then paste it whole."
@@ -169,7 +180,7 @@ URL_CREDENTIAL = re.compile(r"(://)[^/@\s]+@")
 
 
 def git_says(result: GitResult) -> str:
-    """What git wrote to stderr, as a line to append to a message: its last few lines, with any credential in a URL masked (Beta1-CR1-2).
+    """What git wrote to stderr, as a line to append to a message: its last few lines, with any credential in a URL masked ([Beta1-CR1-2: a failed push loses git's reason]).
 
     The operator's remote can carry a token, and the whole point of the command's output is that it is safe to paste into a chat or a PR.
     """
@@ -204,6 +215,9 @@ def fetch_and_resolve(opts: Options, deps: Deps) -> str:
 
 
 def check_ancestry(opts: Options, deps: Deps) -> None:
+    """Refuse unless pushing this commit to `production` is a fast-forward: `origin/production` must be an ancestor of
+    it and, outside the hotfix lane, the commit must already be on `origin/main` (so staging has had it).
+    """
     if deps.git(["merge-base", "--is-ancestor", "origin/production", opts.sha]).returncode != 0:
         raise RefusalError(
             "origin/production is not an ancestor of this commit, so the push would not be a fast-forward. Usually a hotfix has not been "
@@ -216,17 +230,26 @@ def check_ancestry(opts: Options, deps: Deps) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Step 4: migrations
+# Step 4: check what the migrations would do to production's database
 # ---------------------------------------------------------------------------
 
 
 @dataclass
 class MigrationReport:
+    """What the migration check hands to the later steps: the non-additive migrations whose author gave a reason (each
+    one needs its revision id typed) and whether to print the rehearsal command.
+    """
+
     reviewed: list[MigrationVerdict]  # non-additive migrations carrying a reason: each needs its revision id typed
     rehearsal: bool  # a new migration, or a changed env.py / script.py.mako: print the rehearsal command
 
 
 def check_migrations(opts: Options, deps: Deps) -> MigrationReport:
+    """Compare `origin/production`'s migrations with this commit's and refuse anything that would rewrite production's
+    history: a deleted or renamed applied migration, a code change to one (a comment or docstring edit passes), a
+    second head, a drop with no reviewed reason, or any new migration in the hotfix lane. A migration that cannot be
+    read is a refusal, never a pass. Returns what the confirmations need.
+    """
     say = deps.say
     try:
         base = load_ref(deps.git, "origin/production", VERSIONS_DIR)
@@ -299,7 +322,7 @@ def check_migrations(opts: Options, deps: Deps) -> MigrationReport:
 
 
 # ---------------------------------------------------------------------------
-# Step 5: GitHub
+# Step 5: ask GitHub whether CI passed on this commit and whether staging serves it
 # ---------------------------------------------------------------------------
 
 
@@ -319,6 +342,10 @@ def paged(github: GitHub, path: str, key: str | None = None) -> list[Any]:
 
 
 def check_ci(opts: Options, deps: Deps) -> None:
+    """Refuse unless every required check has finished and succeeded on this exact commit, from GitHub Actions (a same-
+    named check from another app does not count). The newest run of a name wins, so a re-run replaces a failure;
+    `skipped` is accepted only for the checks that are skipped on a push to `main`, and never in the hotfix lane.
+    """
     try:
         runs = paged(deps.github, f"repos/{opts.repo}/commits/{opts.sha}/check-runs", "check_runs")
     except (GitHubError, KeyError, TypeError) as exc:
@@ -342,6 +369,9 @@ def check_ci(opts: Options, deps: Deps) -> None:
 
 
 def newest_status(github: GitHub, repo: str, deployment_id: int) -> str | None:
+    """The newest status of one GitHub Deployment (`success`, `failure`, `in_progress`, ...), or None when it has none
+    yet. GitHub lists a deployment's statuses newest first, so one is enough.
+    """
     statuses = github(f"repos/{repo}/deployments/{deployment_id}/statuses?per_page=1")
     if not isinstance(statuses, list):
         raise GitHubError("unexpected deployment statuses shape")
@@ -363,7 +393,7 @@ def deployment_state(github: GitHub, repo: str, environment: str, sha: str | Non
 
 
 def check_staging_serves(opts: Options, deps: Deps) -> None:
-    """[Beta1-D5: staging serves this commit]: Railway's newest staging deployment is this commit and succeeded, and Vercel built it as a Preview."""
+    """[Beta1-D5: "Staging serves this commit"]: Railway's newest staging deployment is this commit and succeeded, and Vercel built it as a Preview."""
     try:
         sha, state = deployment_state(deps.github, opts.repo, RAILWAY_STAGING, None)
         _vercel_sha, vercel_state = deployment_state(deps.github, opts.repo, VERCEL_PREVIEW, opts.sha)
@@ -382,7 +412,7 @@ def check_staging_serves(opts: Options, deps: Deps) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Step 6: the clock and the database
+# Step 6: is it a safe moment? The clock against the cron schedule, then the database's view of any worker run
 # ---------------------------------------------------------------------------
 
 
@@ -419,11 +449,14 @@ def check_moment(opts: Options, deps: Deps) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Steps 7 to 9: confirm, push, watch
+# Steps 7 to 9: ask for the typed confirmations, push, then watch both production deployments
 # ---------------------------------------------------------------------------
 
 
 def confirmations(report: MigrationReport, deps: Deps) -> None:
+    """The last step before the push: type the revision id of each non-additive migration to accept it, then the word
+    `production`. Any other answer stops the command with nothing pushed.
+    """
     for verdict in report.reviewed:
         typed = deps.confirm(
             f"Migration {verdict.revision} is non-additive ({verdict.reviewed_reason}). Type its revision id to accept it: "
@@ -520,11 +553,15 @@ def promote(opts: Options, deps: Deps) -> int:
 
 
 # ---------------------------------------------------------------------------
-# The real outside world
+# Connecting the command to the real services
 # ---------------------------------------------------------------------------
+# Everything above receives git, GitHub, Railway, the database, the clock and the terminal as arguments, so a test can hand it a
+# fake of each. This section holds the real ones this file owns (the `gh` and `railway` command-line calls) and `real_deps`, which
+# puts them together, and `main`, which is what `make promote` runs. Tests reach it only by faking `subprocess.run`, so a dry
+# run by a person (`make promote SHA=<commit> DRY_RUN=1`) is what proves it against the real services.
 
 
-# How long a `gh` or `railway` call may take before it counts as a failure (Beta1-CR1-10). A hung CLI would otherwise block the command, and during the
+# How long a `gh` or `railway` call may take before it counts as a failure ([Beta1-CR1-10: gh and railway have no timeout]). A hung CLI would otherwise block the command, and during the
 # watch it would defeat the ten-minute cap.
 CLI_TIMEOUT_SECONDS = 60
 
@@ -565,6 +602,10 @@ def run_railway(argv: list[str]) -> tuple[int, str]:
 
 
 def real_deps(environ: Mapping[str, str]) -> Deps:
+    """Connect the command to the real world: git, `gh api`, the Railway CLI (with the Railway API as a second source
+    for the cron schedule), the read-only run reader, the clock, the terminal and `time.sleep`. Tests build the same
+    record out of fakes.
+    """
     return Deps(
         git=run_git,
         github=gh_api,
@@ -581,6 +622,9 @@ def real_deps(environ: Mapping[str, str]) -> Deps:
 
 
 def main(argv: list[str], environ: Mapping[str, str] | None = None) -> int:
+    """Command line for `make promote`: turns the arguments into `Options`, connects the real dependencies and returns
+    the exit status of `promote`.
+    """
     parser = argparse.ArgumentParser(description="Move the production branch to one commit, after the checks.")
     parser.add_argument("--sha", required=True)
     parser.add_argument("--env", default="prod", choices=["prod"], help="only production for now")

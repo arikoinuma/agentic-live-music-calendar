@@ -120,7 +120,7 @@ production; production's share of Neon's compute hours (re-read in mid-December)
 on December 3, had not happened when Ari signed off C11 and the alpha (December 3); its read was deferred as [C11-DF7: read of December 4 cron run].
 *Read on December 4:* that run was clean (`failed=0`, runs 42 to 45, a snapshot key on each venue's fetch).
 
-**Checks recorded (December 21, 2026, Beta1, staging and a cloud session).** *DEF-1 ([C10-U3: lifespan failure keeps old deployment]), run on staging:* with
+**Checks recorded (December 21, 2026, Beta1, staging and a cloud session).** *[DEF-1: Lifespan startup failure on a Railway deploy (unverified)] ([C10-U3: lifespan failure keeps old deployment]), run on staging:* with
 `API_SHARED_SECRET` removed from the Railway API service, the redeploy did **not** replace the running API: the previous deployment kept answering `/health`
 (first attempt, where the variable was mistyped, so the new deployment crashed on start and the old one kept serving unnoticed). The second attempt's deploy
 log showed `RuntimeError: APP_ENV=staging but API_SHARED_SECRET is not set: a hosted API would answer anyone`, a crash loop, and Railway's healthcheck declared the
@@ -139,7 +139,7 @@ run (exit 4), as on December 21: no `main` commit had a run of that job yet, so 
 `RUNNING` status (with "5s so far") for a run started by `railway cron run -s worker -e staging --yes`, then `EXITED` with its duration; the schedule line reads `Schedule: 0 10 * * * (at 10:00), next run in …`.
 Staging's cron runs last 5 to 23 seconds, far short of a real run, so they are skips by the flag, not extraction. A **manual run from the laptop**
 (`make worker-hosted ENV=staging VENUE=1`: `trigger=manual`, `run_id=15`, 11 shows inserted for venue 1, 30 seconds) **never appears in the cron list**, not even after the run had finished and
-minutes had passed: the list shows only runs Railway's own scheduler started (finding Beta1-F5, confirmed). So the cron list can give `make promote` the schedule but not whether a run is in progress; `agent_run`
+minutes had passed: the list shows only runs Railway's own scheduler started (finding [Beta1-F5: `railway cron list` cannot see a manual run], confirmed). So the cron list can give `make promote` the schedule but not whether a run is in progress; `agent_run`
 (the read-only role) is the only source that sees a laptop run. The script's guards were met in the order a person meets them: `RAILWAY_PROJECT_ID` in the shell, then a clean tree on the commit staging deploys
 (a `main` checkout, not a feature branch). *L3, first half:* the read-only role `promote_reader` was created on production's branch, and
 `DatabaseRuns(<its connection string>).read(now)` returned `RunReading(rows=[], problem=None)`: the role logs in, the string parses, and it can read `agent_run` (empty, because no run had
@@ -507,6 +507,8 @@ How production moves, how an environment is proved, and how a fix reaches produc
 (`docs/dev/implementations/beta/beta1-release-tooling.md`); every command is a module in `apps/api/scripts/` tested on fakes, so
 `make check` covers its logic and the real GitHub, Railway and Neon were read once by hand (the "Checks recorded" paragraph for December 21, 2026).
 
+**Where each environment's names live.** What differs between staging and production (the name `/health` reports, Railway's environment name, the branch it deploys from, the worker's Railway service, the two public addresses, and the GitHub Deployment names Railway and Vercel write) is one table, `apps/api/scripts/environments.py`. `make worker-hosted`, `make promote` and `make verify-env` all read it, and a test (`scripts/tests/test_environments.py`) fails if another script writes one of those names as a string. When an environment's address or service changes, change that file and this document's "Current state" together. The API's own `app/config.py` keeps its own map from Railway's name to `APP_ENV`, because the API must not import from `scripts/`.
+
 | Command | What it does |
 |---|---|
 | `make promote SHA=<40-hex> [DRY_RUN=1] [RUN_CHECKED=1]` | Moves the `production` branch to one pinned commit after every refusal passes, then watches both production deployments. Replaces C11's Step 0 and Step 4(a). `DRY_RUN=1` runs every check and pushes nothing. |
@@ -529,14 +531,14 @@ used. It never overrides a run that was actually seen in progress or a window th
 
 **Where the numbers live.** The four durations are constants at the top of `apps/api/scripts/run_state.py`: `BEFORE_START` (30 minutes), `AFTER_START_GRACE` (10), `STALE_AFTER` (3 hours) and
 `RECENT_ACTIVITY` (10). They are provisional until the pre-Drop-B whole-set run measures a real one. **The cron schedule is read live, never copied:** first `railway cron list -s worker-prod -e production`,
-then Railway's API with `PROMOTE_RAILWAY_TOKEN` (unverified, `Beta1-U10`); if neither answers the window cannot be computed and the command refuses unless `RUN_CHECKED=1`. Changing the
+then Railway's API with `PROMOTE_RAILWAY_TOKEN` (unverified, [Beta1-U10: The production cron schedule can be read by a command]); if neither answers the window cannot be computed and the command refuses unless `RUN_CHECKED=1`. Changing the
 schedule in Railway moves the window with no code change.
 
 **What `make promote` reads from the shell** (names only; values from the password manager for that one command, never `apps/api/.env`): `PROMOTE_RUNS_DATABASE_URL` (the read-only role below, a plain `postgresql://` string:
 the command removes `channel_binding` and turns `sslmode` into asyncpg's own argument), `RAILWAY_PROJECT_ID` and `PROMOTE_RAILWAY_TOKEN` (only for the API fallback), and `gh` signed in (REST only).
 Without the database string the run state is unreadable and the command refuses unless `RUN_CHECKED=1`.
 
-**The read-only role (Beta1-D6).** One SQL block, in Neon's editor on production's branch, as `neondb_owner`. It can read three columns of one table and nothing else:
+**The read-only role ([Beta1-D6: Source of "a run is in progress"]).** One SQL block, in Neon's editor on production's branch, as `neondb_owner`. It can read three columns of one table and nothing else:
 
 ```sql
 create role promote_reader login password '<generate one; keep it in the password manager>';
@@ -548,7 +550,7 @@ grant select (id, started_at, finished_at) on agent_run to promote_reader;
 The connection string is then `postgresql://promote_reader:<password>@<the branch's host>/neondb?sslmode=require` (Neon's copied string, with or without `&channel_binding=require`). Check it with one dry run:
 `PROMOTE_RUNS_DATABASE_URL=... make promote SHA=<a main commit> DRY_RUN=1` should print "No worker run in progress." A role that cannot log in or select makes the run state unreadable and the command says so by exception class only.
 
-**The hotfix lane (Req-OPS-4, Beta1-D11).** For a code-only fix between drops. **It works only once production contains Beta1** (the first promotion that carries it):
+**The hotfix lane ([Req-OPS-4: hotfix lane to production], [Beta1-D11: The hotfix lane]).** For a code-only fix between drops. **It works only once production contains Beta1** (the first promotion that carries it):
 a hotfix branch is cut from `origin/production`, so its `ci.yml` is production's, which has six jobs and no `Migrations` job, and `make promote HOTFIX=1` refuses a commit with no run of every
 required job. An urgent fix before that promotion goes the ordinary way (merge to `main`, then `make promote` from there, or C11's by-hand "Later promotions"); the first real use of this lane is
 also the first test of its pull-request steps (Beta1-L6).
@@ -556,7 +558,7 @@ also the first test of its pull-request steps (Beta1-L6).
 1. Cut a branch from `origin/production` (`git fetch; git switch -c fix-<slug> origin/production`), make the fix, **add no migration** (the command refuses one).
 2. Open a pull request **into `production`**, not `main`: it is what makes CI run, and the seven jobs (the migrations job included) run on it. Review and let them pass.
 3. `make promote HOTFIX=1 PR=<n> SHA=<the pull request's head> DRY_RUN=1`, then without `DRY_RUN`. It skips "the commit is on `main`" and "staging serves it" and says so; it requires every check `success`, `Designations` too.
-4. After the push it watches both production deployments; then `make verify-env ENV=prod`. If GitHub does not close the pull request on its own (`Beta1-U5`), close it by hand.
+4. After the push it watches both production deployments; then `make verify-env ENV=prod`. If GitHub does not close the pull request on its own ([Beta1-U5: A hotfix pull request closes itself when `production` is fast-forwarded to its head]), close it by hand.
 5. **Merge `production` back into `main` with a merge commit, never a squash** (a pull request `production` into `main`): until you do, the next normal `make promote` refuses because production is no longer an ancestor of the commit.
 
 The `production` branch's ruleset (no deletion, no force push, no bypass) is unchanged on purpose: a pull-request rule there would block `make promote`'s own push.
@@ -569,13 +571,13 @@ the Neon rehearsal (`make rehearse-migration`) is the check on real rows.
 and `SITE_URL`; production's API address has no default. A secret missing from the shell is a FAIL that names the variable. **A later milestone adds a secret** by appending it to `SECRETS_BY_ENV` in `scripts/verify_env.py`
 with the check that proves it (Beta4: the admin secret and the basic-auth credential; Beta9: Turnstile's keys); a test fails if an entry names no check.
 
-**The staging proof on every deploy (Beta1-D2).** `.github/workflows/staging-proof.yml` runs after each push to `main`: it waits for Railway and Vercel to report the commit deployed, then runs `make verify-env ENV=staging` with the two staging
+**The staging proof on every deploy ([Beta1-D2: Where the environment proof runs]).** `.github/workflows/staging-proof.yml` runs after each push to `main`: it waits for Railway and Vercel to report the commit deployed, then runs `make verify-env ENV=staging` with the two staging
 secrets from the GitHub Environment `staging`, which allows the `main` branch only. Whether GitHub gives that run the secrets (and refuses them to another branch) is checked once by hand (Beta1-L5); if it does not hold, the file is deleted and
 the proof is run by hand after a staging change (`make promote` still requires the staging deployment to be successful). Production's secrets are never given to GitHub: `make verify-env ENV=prod` is run from the laptop after a promotion.
 
 **Where this replaces C11's steps.** Step 0(b) (pin the SHA, staging serves it) and Step 4(a) (fast-forward check, migration diff, the push) are `make promote`; Step 4(d)'s and Step 9(e)'s proof lines are `make verify-env`; Step 3 (rehearse) is still
-`make rehearse-migration ENV=prod` from a clean checkout of the SHA, and `make promote` prints the line when a migration is new. The rollback is unchanged (C11-D8). **Not automated:** the rehearsal itself (it needs a database
-password) and the approval-gated GitHub workflow (`DEF-82`).
+`make rehearse-migration ENV=prod` from a clean checkout of the SHA, and `make promote` prints the line when a migration is new. The rollback is unchanged ([C11-D8: promotion is one pinned fast-forward]). **Not automated:** the rehearsal itself (it needs a database
+password) and the approval-gated GitHub workflow ([DEF-82: A promotion workflow behind an approval step]).
 
 ## Neon roles (C3-D9)
 
@@ -638,7 +640,7 @@ Railway's replacement, Infrastructure as Code (`.railway/railway.ts`), documents
 **Found December 21, 2026 (applied on staging that day; production not yet): `uv run` installs the dev tools at every start.** The build installs with `--no-dev`, but
 `uv run` syncs the default groups again, so each container start (the pre-deploy command, the app, and every restart in a
 crash loop) downloaded `ruff`, `mypy`, `faker` and `ast-serialize`, installed 13 packages and compiled 7,148 files, seen in the
-deploy log of a deliberately failed staging deploy (the DEF-1 check). That adds a few seconds to each start and makes a start
+deploy log of a deliberately failed staging deploy (the [DEF-1: Lifespan startup failure on a Railway deploy (unverified)] check). That adds a few seconds to each start and makes a start
 depend on PyPI being reachable. The fix is one variable on each API service, **`UV_NO_DEV=1`** (a Railway variable, so it
 covers the start command and the pre-deploy command with one setting; the commands themselves stay as in the table). It was
 tested in a scratch copy of `apps/api` built with `--no-dev`: a plain `uv run` installed the 13 packages, while

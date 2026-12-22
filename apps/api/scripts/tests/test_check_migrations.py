@@ -1,14 +1,14 @@
-"""The drop check: which migrations take something away ([Beta1-T9], [Beta1-D9], [Beta1-F2], [Req-OPS-7: non-additive migrations are flagged]).
+"""The drop check: which migrations take something away ([Beta1-T9: The drop check], Beta1-D9, [Beta1-F2: The drop check must read `upgrade()` only], [Req-OPS-7: non-additive migrations are flagged]).
 
 WHAT THIS COVERS
   `scripts/check_migrations.py` reads the `upgrade()` function of each migration a branch adds and reports a dropped
   column or table, a rename, and a removed enum value, unless the migration carries a reviewed marker. The rule itself,
-  `non_additive_findings`, is Beta1-K2. The marker handling, the notices, the exit statuses and `--no-new-migrations` are
+  `non_additive_findings`, is [Beta1-K2: what counts as non-additive]. The marker handling, the notices, the exit statuses and `--no-new-migrations` are
   written around it and are tested apart from it.
 
 WHERE THE EXPECTED VALUES COME FROM
   Each case is a migration source written in this file, with the verdict written next to it from what Req-OPS-7 and
-  Beta1-D9 say, not computed by the rule. The one test that reads real files reads the repository's own migrations: all of
+  [Beta1-D9: The drop check] say, not computed by the rule. The one test that reads real files reads the repository's own migrations: all of
   them must pass, so a rule that flags `c4a1e5b7d903`'s `UPDATE metro SET slug ...` (a false positive) fails here.
 """
 
@@ -49,7 +49,7 @@ def migration(upgrade_body: str, downgrade_body: str = "pass", extra: str = "") 
 
 
 # ---------------------------------------------------------------------------
-# The rule (Beta1-K2)
+# The rule ([Beta1-K2: what counts as non-additive])
 # ---------------------------------------------------------------------------
 
 ADDITIVE = {
@@ -85,7 +85,7 @@ NON_ADDITIVE = {
 
 @pytest.mark.parametrize("body", NON_ADDITIVE.values(), ids=NON_ADDITIVE.keys())
 def test_non_additive_operations_are_flagged(body: str) -> None:
-    """Proves: each way Req-OPS-7 names (a dropped column or table, a rename, a removed enum value, whether by a typed
+    """Proves: each way [Req-OPS-7: non-additive migrations are flagged] names (a dropped column or table, a rename, a removed enum value, whether by a typed
     call, raw SQL, a batch operation or a type object's `.drop(...)`) is a finding in `upgrade()`. The batch and `.drop`
     cases are the likeliest to be missed by a rule that matches `op.` only."""
     verdict = check_migration(migration(body))
@@ -94,7 +94,7 @@ def test_non_additive_operations_are_flagged(body: str) -> None:
 
 
 def test_the_same_calls_in_downgrade_only_pass() -> None:
-    """Proves: `downgrade()` is never read (Beta1-F2). Every `downgrade()` here drops what its `upgrade()` added, by
+    """Proves: `downgrade()` is never read ([Beta1-F2: The drop check must read `upgrade()` only]). Every `downgrade()` here drops what its `upgrade()` added, by
     design, so a scan of the whole file would flag every migration ever written."""
     verdict = check_migration(
         migration(ADDITIVE["add_column"], 'op.drop_column("show", "note")\nop.drop_table("thing")')
@@ -167,8 +167,8 @@ def test_narrowing_is_a_notice_not_a_failure() -> None:
     ],
 )
 def test_the_sql_patterns_see_every_spelling_of_a_drop(sql: str) -> None:
-    """Proves (Beta1-CR1-5): the raw-SQL patterns match a column drop written without the optional word COLUMN (`ALTER TABLE x DROP y`, which Postgres accepts),
-    across newlines and in any case. Written from the Postgres grammar, not from the patterns. This does not need the Beta1-K2 rule: the patterns are a constant it reads."""
+    """Proves ([Beta1-CR1-5: the drop check misses some spellings]): the raw-SQL patterns match a column drop written without the optional word COLUMN (`ALTER TABLE x DROP y`, which Postgres accepts),
+    across newlines and in any case. Written from the Postgres grammar, not from the patterns. This does not need the [Beta1-K2: what counts as non-additive] rule: the patterns are a constant it reads."""
     assert any(re.search(pattern, sql, re.IGNORECASE) for pattern in SQL_PATTERNS.values()), sql
 
 
@@ -183,14 +183,14 @@ def test_the_sql_patterns_see_every_spelling_of_a_drop(sql: str) -> None:
     ],
 )
 def test_the_sql_patterns_leave_additive_statements_alone(sql: str) -> None:
-    """Proves (Beta1-CR1-5): loosening a column (DROP NOT NULL, DROP DEFAULT) or dropping a constraint is not a drop of data, so the wider drop pattern must not flag it."""
+    """Proves ([Beta1-CR1-5: the drop check misses some spellings]): loosening a column (DROP NOT NULL, DROP DEFAULT) or dropping a constraint is not a drop of data, so the wider drop pattern must not flag it."""
     assert not any(re.search(pattern, sql, re.IGNORECASE) for pattern in SQL_PATTERNS.values()), sql
 
 
 def test_sql_held_in_a_constant_is_a_notice_not_a_silent_pass() -> None:
-    """Proves (Beta1-CR1-5): an `op.execute` whose argument has no string constant to read (SQL kept in a module constant or built by a helper) is printed as a
+    """Proves ([Beta1-CR1-5: the drop check misses some spellings]): an `op.execute` whose argument has no string constant to read (SQL kept in a module constant or built by a helper) is printed as a
     notice, so the check never reports "additive" for SQL it could not read. A readable `op.execute("...")` gives no such notice. Calls the notice function alone, so it
-    does not depend on the Beta1-K2 rule."""
+    does not depend on the [Beta1-K2: what counts as non-additive] rule."""
     unreadable = ast.parse(migration("op.execute(SQL)", extra='SQL = "ALTER TABLE show DROP notes"').source)
     fn = upgrade_function(unreadable)
     assert fn is not None
@@ -224,9 +224,13 @@ class TreeGit:
     """A git whose `ls-tree` and `show` serve one fixed base tree."""
 
     def __init__(self, files: dict[str, str]) -> None:
+        """`files` maps a migration's path to its source text."""
         self.files = files
 
     def __call__(self, args: list[str]) -> GitResult:
+        """Answer `git ls-tree` with the paths and `git show` with the source; any other command is a mistake in the
+        test.
+        """
         if args[0] == "ls-tree":
             return GitResult(0, "\n".join(self.files) + "\n")
         if args[0] == "show":
@@ -287,7 +291,7 @@ def test_an_unreviewed_finding_exits_one(tmp_path: Path) -> None:
 
 
 def test_no_new_migrations_flag_fails_when_one_is_added(tmp_path: Path) -> None:
-    """Proves: `--no-new-migrations` (the hotfix lane, Beta1-D11) fails with exit 1 when the branch adds any migration,
+    """Proves: `--no-new-migrations` (the hotfix lane, [Beta1-D11: The hotfix lane]) fails with exit 1 when the branch adds any migration,
     even a harmless one, and names it, and passes when it adds none."""
     status, lines = run_check(tmp_path, "pass", no_new=True)
     assert status == EXIT_FINDINGS

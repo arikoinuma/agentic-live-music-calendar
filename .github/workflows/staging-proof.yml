@@ -1,7 +1,7 @@
 name: Staging proof
 
-# Beta1-D2 (Option A), Req-OPS-3: after every push to `main`, wait for staging to deploy that commit and then run `make verify-env ENV=staging`, so the
-# environment proof runs on every staging deploy and cannot rot. docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D2, Beta1-T13.
+# [Beta1-D2: Where the environment proof runs] (Option A), [Req-OPS-3: environment proof script]: after every push to `main`, wait for staging to deploy that commit and then run `make verify-env ENV=staging`, so the
+# environment proof runs on every staging deploy and cannot quietly fall out of date (a proof that nobody runs stops matching the environment it is meant to check). docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D2, [Beta1-T13: The workflow cannot leak the secret to a fork].
 #
 # WHY THE TRIGGER IS A PUSH TO `main` AND NOTHING ELSE: this job reads two secrets (the staging API's shared secret and the site's gate password) from the
 # GitHub Environment `staging`, whose deployment-branch policy allows `main` only. A pull_request trigger would let a fork or a branch run it, and a `deployment_status` trigger
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # Railway and Vercel each record a GitHub Deployment per commit and then a status (`in_progress`, then `success`, `failure` or `error`;
-      # Beta1-F3). Wait, up to 15 minutes, until BOTH services report this commit deployed; stop at once on a failure, since the proof would only fail.
+      # [Beta1-F3: GitHub already says what staging and production serve]). Wait, up to 15 minutes, until BOTH services report this commit deployed; stop at once on a failure, since the proof would only fail.
       - name: Wait for staging to deploy this commit
         run: |
           repo="$GITHUB_REPOSITORY"

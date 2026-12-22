@@ -287,11 +287,11 @@ jobs:
 
   migrations:
     # The name is a contract with `make promote` (scripts/promote.py reads the required checks from this file) and, a week after
-    # it first runs green, with the `main` ruleset (Beta1-D13). Rename it only together with both.
+    # it first runs green, with the `main` ruleset ([Beta1-D13: The new CI job becomes a required check]). Rename it only together with both.
     name: Migrations (drop check and populated upgrade)
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Beta1-D10 and Beta1-D9: two checks on a branch's migrations that an empty database cannot make. (1) The drop check
+    # [Beta1-D10: The populated-database job] and [Beta1-D9: The drop check]: two checks on a branch's migrations that an empty database cannot make. (1) The drop check
     # (scripts/check_migrations.py): a migration added since origin/production must be additive, or carry a module-level
     # `NON_ADDITIVE_REVIEWED = "<why this is safe>"` constant. On a PR into `production` it also refuses any new migration at all (Beta1-D9). (2) The populated upgrade
     # (scripts/populated_upgrade.py): build a database with production's OWN code, then upgrade it with this branch's migrations

@@ -52,16 +52,19 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from scripts.environments import ENVIRONMENTS
+
 # The environments that have a worker service ([C8-D1: which environments get a worker now]: staging and production now, dev when it has an API). The key is
 # this project's name for the environment; the value is the branch it deploys from, and Railway's name for it.
-BRANCH_FOR_ENV = {"staging": "main", "prod": "production"}
-RAILWAY_ENV = {"staging": "staging", "prod": "production"}
+# All three maps are views of `scripts/environments.py` ([Beta1-D17: One table of environment facts]), so the next script that needs one of these names reads the same row.
+BRANCH_FOR_ENV = {name: row.git_branch for name, row in ENVIRONMENTS.items()}
+RAILWAY_ENV = {name: row.railway_environment for name, row in ENVIRONMENTS.items()}
 # The Railway service each environment's worker runs as (environments.md, "The worker on Railway (C8)"). The names
 # differ because each environment's worker is its own service here: staging's holds `worker`, and creating production's as
 # another service named `worker` was refused ("already exists", C11 Step 5), so it is `worker-prod`. (Whether Railway
 # could instead have given one `worker` service an instance in each environment is not verified.) One shared name sent
 # `-s worker -e production` and found no service (GH-123).
-SERVICE_FOR_ENV = {"staging": "worker", "prod": "worker-prod"}
+SERVICE_FOR_ENV = {name: row.worker_service for name, row in ENVIRONMENTS.items()}
 
 # Exit status for "a guard refused, or the CLI is missing". The worker exits 0, 1 or 2, so this can never be mistaken
 # for a run's result.

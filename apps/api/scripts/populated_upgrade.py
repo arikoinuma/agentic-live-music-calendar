@@ -1,4 +1,4 @@
-"""Upgrade a populated database to this branch's head and check nothing was lost ([Beta1-D10: the populated-database job], [Req-OPS-5: CI upgrades a populated database]).
+"""Upgrade a populated database to this branch's head and check nothing was lost ([Beta1-D10: The populated-database job], [Req-OPS-5: CI upgrades a populated database]).
 
 Run, from the repository root:   make upgrade-check
 or from apps/api:                uv run python -m scripts.populated_upgrade
@@ -12,7 +12,7 @@ first; one that deletes rows fails the third ([Beta-PR1-7: CI seeds the wrong re
 revision, not "the previous one": a drop is a chain).
 
 WHAT IT DOES NOT PROVE: the data is the sample world, not production's, and three tables hold no rows in it (`agent_run`, `audit_log`, `event`), so a bad
-`NOT NULL` or a row loss there passes; those are the worker's tables, which hold real rows in production (Beta1-CR1-11). The Neon rehearsal (`make rehearse-migration`) is the
+`NOT NULL` or a row loss there passes; those are the worker's tables, which hold real rows in production ([Beta1-CR1-11: the populated upgrade leaves tables empty]). The Neon rehearsal (`make rehearse-migration`) is the
 check on real rows, and a lock on a large table or a slow `UPDATE` shows in neither.
 
 THE GUARD: this process drops a database. It refuses any name but `calendar_e2e` (the production worktree path, as
@@ -26,7 +26,7 @@ HOW THIS FILE IS ORGANISED: the pure comparison (`count_problems`), the database
 `upgrade_to_head`), `check_upgrade` (those three around one database, used by the tests with a base built from this checkout),
 then the production-worktree path (`build_base_in_production_worktree`, `run`, `main`) that CI and `make upgrade-check` call.
 
-docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D10, Beta1-T11.
+docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D10, [Beta1-T11: The populated upgrade].
 """
 
 import asyncio
@@ -97,7 +97,7 @@ def check_upgrade_database_url(url: URL) -> None:
 
 
 # ---------------------------------------------------------------------------
-# The comparison (pure)
+# Comparing row counts before and after the upgrade (no database needed)
 # ---------------------------------------------------------------------------
 
 
@@ -126,11 +126,12 @@ class UpgradeReport:
 
     @property
     def ok(self) -> bool:
+        """True when nothing went wrong: the upgrade reached this branch's head and no table lost rows."""
         return not self.problems
 
 
 # ---------------------------------------------------------------------------
-# The database steps
+# The database steps: upgrading and counting rows on a real PostgreSQL
 # ---------------------------------------------------------------------------
 
 
@@ -179,6 +180,9 @@ async def upgrade_to_head(engine: AsyncEngine, extra_version_dirs: Sequence[Path
     cfg = branch_config(extra_version_dirs)
 
     def _run(sync_conn: Connection) -> None:
+        """The synchronous half of the upgrade: Alembic cannot await, so `run_sync` hands it this connection to run
+        `upgrade head` on.
+        """
         cfg.attributes["connection"] = sync_conn
         command.upgrade(cfg, "head")
 
@@ -254,6 +258,9 @@ class Runner:
     """Starts a child process: argv, an explicit environment, a working directory; returns its exit status."""
 
     def __call__(self, argv: list[str], *, env: dict[str, str], cwd: Path) -> int:
+        """Run one command as a child process in `cwd` with `env`, and return its exit status. The real runner; tests
+        pass a fake that records the call.
+        """
         return subprocess.run(argv, env=env, cwd=cwd, check=False).returncode  # noqa: S603 - a list, no shell
 
 
@@ -302,6 +309,9 @@ def build_base_in_production_worktree(
 
 
 async def _check_on(database_url: URL) -> UpgradeReport:
+    """Open an engine on `database_url`, run `check_upgrade` on it and always close the engine afterwards, so the
+    command does not leave a connection to the shared test database open.
+    """
     engine = create_async_engine(database_url, poolclass=NullPool)
     try:
         return await check_upgrade(engine)
@@ -335,6 +345,10 @@ def run(
 
 
 def main(argv: list[str], environ: Mapping[str, str] | None = None) -> int:
+    """Command line for `make upgrade-check`: needs `DATABASE_URL` pointing at the local throwaway database and `uv` on
+    the path, takes an optional git ref (default `origin/production`) and returns the exit status (0 held, 1 did not,
+    2 could not run).
+    """
     environ = os.environ if environ is None else environ
     raw = environ.get("DATABASE_URL")
     if not raw:

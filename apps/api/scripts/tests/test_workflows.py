@@ -1,4 +1,4 @@
-"""The staging-proof workflow cannot hand its secrets to a fork or another branch ([Beta1-T13], [Beta1-D2: where the environment proof runs]).
+"""The staging-proof workflow cannot hand its secrets to a fork or another branch ([Beta1-T13: The workflow cannot leak the secret to a fork], [Beta1-D2: Where the environment proof runs]).
 
 WHAT THIS COVERS
   `.github/workflows/staging-proof.yml` reads two secrets from the GitHub Environment `staging`. The boundary that keeps them from a stranger is that Environment's
@@ -22,12 +22,16 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "staging-proof.yml"
 
 
 def load() -> dict[Any, Any]:
+    """The staging-proof workflow file, parsed."""
     document = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     assert isinstance(document, dict)
     return document
 
 
 def triggers(document: dict[Any, Any]) -> dict[str, Any]:
+    """The workflow's triggers, with a failure if there are none (an empty set would make the checks below pass for
+    nothing).
+    """
     # PyYAML reads the key `on` as the boolean True (YAML 1.1), so look under both.
     found = document.get("on", document.get(True))
     assert found, "the workflow has no triggers (an empty set would make the checks below pass for nothing)"

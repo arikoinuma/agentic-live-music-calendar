@@ -1,4 +1,4 @@
-"""The populated upgrade: a migration must survive meeting data ([Beta1-T11], [Beta1-D10], [Req-OPS-5: CI upgrades a populated database]).
+"""The populated upgrade: a migration must survive meeting data ([Beta1-T11: The populated upgrade], [Beta1-D10: The populated-database job], [Req-OPS-5: CI upgrades a populated database]).
 
 WHAT THIS COVERS
   `scripts/populated_upgrade.py` upgrades a database that already holds rows to this branch's head and fails when the
@@ -107,9 +107,13 @@ class FakeGit:
     """Serves production's migration listing for the head read, and records the worktree add and remove."""
 
     def __init__(self) -> None:
+        """Start with no recorded commands."""
         self.calls: list[list[str]] = []
 
     def __call__(self, args: list[str]) -> GitResult:
+        """Answer the three git commands the command uses (list a tree, show a file, and the worktree commands) with a
+        one-migration history, and remember each call.
+        """
         self.calls.append(list(args))
         if args[0] == "ls-tree":
             return GitResult(0, "apps/api/migrations/versions/a1_x.py\n")
@@ -122,10 +126,14 @@ class FakeRunner:
     """Records each child process (argv, environment, directory) and exits with a chosen status."""
 
     def __init__(self, statuses: list[int] | None = None) -> None:
+        """`statuses` are the exit statuses to return call by call (0 after they run out); `calls` records each command,
+        its environment and its directory.
+        """
         self.calls: list[tuple[list[str], dict[str, str], Path]] = []
         self.statuses = statuses or []
 
     def __call__(self, argv: list[str], *, env: dict[str, str], cwd: Path) -> int:
+        """Record the command and return the next scripted exit status instead of running anything."""
         self.calls.append((argv, dict(env), cwd))
         return self.statuses[len(self.calls) - 1] if len(self.calls) <= len(self.statuses) else 0
 
@@ -140,6 +148,7 @@ def run_with_fakes(
     """Run `populated_upgrade.run` with a fake git and runner and a canned report instead of a real database."""
 
     async def canned(_url: URL) -> UpgradeReport:
+        """A finished report that says the upgrade held, so the test does not need a database."""
         return UpgradeReport("a1", "a1", "a1", [], {"show": 1}, {"show": 1})
 
     monkeypatch.setattr(populated_upgrade, "_check_on", canned)
@@ -159,7 +168,7 @@ def run_with_fakes(
 def test_run_builds_the_base_with_productions_code_and_removes_the_worktree(monkeypatch: pytest.MonkeyPatch) -> None:
     """Proves: the base database is built by `uv sync --locked` and `python -m app.testing.e2e_database` run inside a
     detached worktree of `origin/production`, in an environment holding exactly PATH, HOME, DATABASE_URL and MODEL_NAME (no
-    stray variable from a developer's shell), and the worktree is removed afterwards. Expected argv are written from Beta1-D10."""
+    stray variable from a developer's shell), and the worktree is removed afterwards. Expected argv are written from [Beta1-D10: The populated-database job]."""
     status, git, runner, lines = run_with_fakes(monkeypatch)
     assert status == EXIT_OK
     assert [argv for argv, _env, _cwd in runner.calls] == [

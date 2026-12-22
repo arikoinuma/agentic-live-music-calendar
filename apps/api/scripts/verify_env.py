@@ -1,4 +1,4 @@
-"""Prove that a hosted environment behaves as configured, without printing a secret ([Beta1-D12: the environment proof], [Req-OPS-3: environment proof script]).
+"""Prove that a hosted environment behaves as configured, without printing a secret ([Beta1-D12: The environment proof], [Req-OPS-3: environment proof script]).
 
 Run, from the repository root:   make verify-env ENV=staging|prod
 or from apps/api:                uv run python -m scripts.verify_env staging
@@ -6,7 +6,7 @@ or from apps/api:                uv run python -m scripts.verify_env staging
 WHAT IT CHECKS, and why only behavior: a secret's presence on Railway or Vercel cannot be read without printing it, but what it DOES can be
 observed. Each check is one request and one fixed question:
   - the API answers `/health` 200 and says it is the environment it should be (a copied variable set shows up here);
-  - the shared-secret guard is on: `/metro` is 401 with no header, 401 with a wrong one, 200 with the real one ([Beta1-U4: a bad secret keeps the old deploy] is why this runs after every drop);
+  - the shared-secret guard is on: `/metro` is 401 with no header, 401 with a wrong one, 200 with the real one ([Beta1-U4: Railway keeps the old deploy when the new one's lifespan refuses to start] is why this runs after every drop);
   - the interactive docs are off (`/docs` and `/openapi.json` are 404 on a hosted API);
   - staging only: the site's gate takes the password (`POST /gate/enter`, 303 and a `__Host-gate` cookie), then the site's `/health` page and its home page answer 200.
 
@@ -22,7 +22,7 @@ HOW TO ADD A SECRET (a later milestone's job): add the variable to `SECRETS_BY_E
 
 EXIT STATUS: 0 every check passed; 1 at least one failed; 2 usage (an unknown environment).
 
-docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D12, Beta1-T12.
+docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D12, [Beta1-T12: The environment proof].
 """
 
 import logging
@@ -35,15 +35,17 @@ from typing import Final
 
 import httpx
 
+from scripts.environments import ENVIRONMENTS, KNOWN_APP_ENVS
+
 EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
 
 # What each environment should report as its own name on `/health`, and where its public addresses are (docs/dev/environments.md).
-APP_ENV_FOR: Final = {"staging": "staging", "prod": "prod"}
-DEFAULT_API_URL: Final = {"staging": "https://kind-spontaneity-staging.up.railway.app"}
-DEFAULT_SITE_URL: Final = {"staging": "https://msp.staging.pebblebeats.com", "prod": "https://msp.pebblebeats.com"}
-KNOWN_APP_ENVS: Final = {"local", "dev", "staging", "prod"}
+# All of it comes from `scripts/environments.py` ([Beta1-D17: One table of environment facts]); an environment with no recorded API address is simply absent from `DEFAULT_API_URL`.
+APP_ENV_FOR: Final = {name: row.app_env for name, row in ENVIRONMENTS.items()}
+DEFAULT_API_URL: Final = {name: row.api_url for name, row in ENVIRONMENTS.items() if row.api_url}
+DEFAULT_SITE_URL: Final = {name: row.site_url for name, row in ENVIRONMENTS.items()}
 
 # A value that is not the secret, sent to prove the guard refuses a wrong one.
 WRONG_SECRET: Final = "verify-env-wrong-value"  # noqa: S105 - deliberately not a secret
@@ -77,12 +79,18 @@ class CheckFailedError(Exception):
 
 
 def _need(value: str | None, variable: str) -> str:
+    """A value the check cannot run without, or a failure that names the shell variable that is missing (never its
+    value).
+    """
     if not value:
         raise CheckFailedError(f"{variable} is not set in the shell")
     return value
 
 
 def _status(response: httpx.Response, expected: int, what: str) -> None:
+    """Fail with a fixed message when a response's status is not the expected one; the body is never read into the
+    message.
+    """
     if response.status_code != expected:
         raise CheckFailedError(f"{what}: expected {expected}, got {response.status_code}")
 
@@ -91,6 +99,9 @@ def _status(response: httpx.Response, expected: int, what: str) -> None:
 
 
 def api_health(ctx: Context) -> str:
+    """The API answers `/health` with 200 and names the environment it believes it is, which is the environment the
+    operator meant to check.
+    """
     api = _need(ctx.api, "API_BASE_URL")
     response = ctx.client.get(f"{api}/health")
     _status(response, 200, "/health")
@@ -106,18 +117,23 @@ def api_health(ctx: Context) -> str:
 
 
 def guard_closed_without_header(ctx: Context) -> str:
+    """The shared-secret guard refuses a request that carries no secret."""
     api = _need(ctx.api, "API_BASE_URL")
     _status(ctx.client.get(f"{api}/metro"), 401, "/metro with no header")
     return "/metro with no header is 401"
 
 
 def guard_closed_with_wrong_header(ctx: Context) -> str:
+    """The guard refuses a request that carries the wrong secret (a fixed value that is not the secret)."""
     api = _need(ctx.api, "API_BASE_URL")
     _status(ctx.client.get(f"{api}/metro", headers={"X-Api-Secret": WRONG_SECRET}), 401, "/metro with a wrong header")
     return "/metro with a wrong header is 401"
 
 
 def guard_open_with_secret(ctx: Context) -> str:
+    """The guard lets a request through with the operator's copy of the real secret, which proves the secret in the
+    shell matches the one the API holds.
+    """
     api = _need(ctx.api, "API_BASE_URL")
     secret = _need(ctx.secret, "API_SHARED_SECRET")
     _status(ctx.client.get(f"{api}/metro", headers={"X-Api-Secret": secret}), 200, "/metro with the real secret")
@@ -125,6 +141,7 @@ def guard_open_with_secret(ctx: Context) -> str:
 
 
 def docs_off(ctx: Context) -> str:
+    """The interactive API docs and the OpenAPI document are not served outside local development."""
     api = _need(ctx.api, "API_BASE_URL")
     for path in ("/docs", "/openapi.json"):
         _status(ctx.client.get(f"{api}{path}"), 404, path)
@@ -132,6 +149,9 @@ def docs_off(ctx: Context) -> str:
 
 
 def gate_takes_password(ctx: Context) -> str:
+    """The site's password gate accepts the staging password: it answers with a redirect and sets the gate cookie that
+    the later page checks carry.
+    """
     site = _need(ctx.site, "SITE_URL")
     password = _need(ctx.gate_password, "SITE_GATE_PASSWORD")
     response = ctx.client.post(f"{site}/gate/enter", data={"password": password, "next": "/"})
@@ -141,7 +161,7 @@ def gate_takes_password(ctx: Context) -> str:
     return f"303 and a {GATE_COOKIE} cookie"
 
 
-# What a site page must contain to show that the SITE can read the API (Beta1-CR1-1). A status of 200 alone is not enough: the home page streams its
+# What a site page must contain to show that the SITE can read the API ([Beta1-CR1-1: site checks pass without the API]). A status of 200 alone is not enough: the home page streams its
 # shell before it calls the API, and the status page never throws, so both answer 200 with the API down or with a wrong `API_SHARED_SECRET` on Vercel.
 # The markers are fixed text the pages render only with data. The proof tests the operator's copy of the secret against Railway; these check Vercel's copy.
 DATA_ACCESS_OK = re.compile(r"API data access</dt>\s*<dd[^>]*>\s*<span[^>]*>ok</span>")
@@ -149,6 +169,9 @@ HOME_HAS_DATA = "Showing "  # the "Showing <start> – <end>" line that `Calenda
 
 
 def site_health_page(ctx: Context) -> str:
+    """The site's own health page loads and, on staging, reports that the site can read the API (production's page does
+    not make that probe).
+    """
     site = _need(ctx.site, "SITE_URL")
     response = ctx.client.get(f"{site}/health")
     _status(response, 200, "the site's /health page")
@@ -159,6 +182,9 @@ def site_health_page(ctx: Context) -> str:
 
 
 def site_home_page(ctx: Context) -> str:
+    """The site's home page loads and shows calendar data, which it only does when the site's copy of the shared secret
+    is accepted by the API.
+    """
     site = _need(ctx.site, "SITE_URL")
     response = ctx.client.get(f"{site}/")
     _status(response, 200, "the site's home page")
@@ -188,7 +214,7 @@ CHECKS_FOR: Final = {
 }
 
 # Each secret a drop needs, and the checks that prove it works. Beta4 appends the admin secret and the basic-auth credential and Beta9
-# appends Turnstile's keys (`docs/dev/beta-build-plan.md`, DEF-8 part 2). `test_verify_env.py` fails if a name here is not a check.
+# appends Turnstile's keys (`docs/dev/beta-build-plan.md`, [DEF-8: Automating the promotion and its proofs] part 2). `test_verify_env.py` fails if a name here is not a check.
 SECRETS_BY_ENV: Final = {
     "staging": {
         "API_SHARED_SECRET": ["guard open with the secret", "guard closed with a wrong header"],
@@ -212,6 +238,9 @@ def _fixed_reason(exc: Exception) -> str:
 
 
 def run_check(name: str, ctx: Context) -> Result:
+    """Run one check by name and report it as passed or failed. A check that raises is a failure with a fixed message,
+    and its text is never shown, so one broken check neither stops the others nor leaks a value.
+    """
     try:
         return Result(name, True, CHECKS[name](ctx))
     except CheckFailedError as failure:
@@ -243,6 +272,7 @@ def verify(
 
 
 def main(argv: list[str], environ: Mapping[str, str] | None = None) -> int:
+    """Command line for `make verify-env`: one argument, the environment name. Anything else is a usage error."""
     # httpx logs each request line at INFO if logging is configured by something else; keep it quiet whatever the caller did.
     logging.getLogger("httpx").setLevel(logging.WARNING)
     if len(argv) != 1:

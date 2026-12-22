@@ -1,11 +1,11 @@
-"""`make promote`: every refusal, the order they run in, the push, the hotfix lane and the watch ([Beta1-T3] to [Beta1-T8], [Beta1-D3] to [Beta1-D11], [Req-OPS-2: promotion refuses an unsafe moment], [Req-OPS-4: hotfix lane to production]).
+"""`make promote`: every refusal, the order they run in, the push, the hotfix lane and the watch ([Beta1-T3: Each refusal of `make promote`] to [Beta1-T8: The required checks match `ci.yml`], [Beta1-D3: What `make promote` does and does not do] to [Beta1-D11: The hotfix lane], [Req-OPS-2: promotion refuses an unsafe moment], [Req-OPS-4: hotfix lane to production]).
 
 WHAT THIS COVERS
   `scripts/promote.py` run end to end on a fake world: a `World` holds the repository (refs, ancestry, migration files), GitHub (check
   runs, deployments and their statuses), the cron schedule, the `agent_run` rows, a clock and the operator's typed answers, and
   records every call that reached each of them. A test changes ONE thing about the world and asserts the refusal, its wording and that
   nothing was pushed. The two rules (`judge_run_state`, `non_additive_findings`) are replaced by small stand-ins
-  (`fake_judge`, `fake_findings`), so these tests are about the command's refusals and not about the rules, which have their own tests ([Beta1-D1: house pattern for the commands]).
+  (`fake_judge`, `fake_findings`), so these tests are about the command's refusals and not about the rules, which have their own tests ([Beta1-D1: House pattern for the commands]).
 
 WHERE THE EXPECTED VALUES COME FROM
   Refusal wording, exit statuses, call counts and the push line are written in this file from the plan's decisions. The one value read from
@@ -102,6 +102,9 @@ class World:
     on_prompt: Callable[["World"], None] | None = None
 
     def __post_init__(self) -> None:
+        """Fill in the default check runs: every required check green, except the one that is skipped on a push to
+        `main`.
+        """
         self.check_runs = self.check_runs or [
             check(name, "skipped" if name == DESIGNATIONS else "success", index)
             for index, name in enumerate(REQUIRED_CHECKS, start=1)
@@ -174,26 +177,40 @@ class World:
         return self.schedule
 
     def read_runs(self, now: datetime.datetime) -> RunReading:
+        """The run reader: count the read, and answer with the rows the test set (or an unreadable reading when it set
+        none).
+        """
         self.run_reads += 1
         return RunReading(self.rows, None if self.rows is not None else "PostgresError: check the role")
 
     def judge(self, rows: Sequence[Any] | None, now: datetime.datetime) -> RunVerdict:
+        """The run-state judge: the verdict the test set, or unknown when the rows could not be read."""
         return RunVerdict(RunState.UNKNOWN, "rows unreadable") if rows is None else self.verdict
 
     def confirm(self, prompt: str) -> str:
+        """The operator's typed answers: record the prompt, let the test change the world while it waits, and hand back
+        the next scripted answer.
+        """
         self.prompts.append(prompt)
         if self.on_prompt is not None:
             self.on_prompt(self)
         return self.answers.pop(0) if self.answers else ""
 
     def sleep(self, seconds: float) -> None:
+        """Advance the fake clock instead of waiting."""
         self.now += datetime.timedelta(seconds=seconds)
 
     def deps(self) -> Deps:
+        """Build the command's whole outside world out of this fake."""
+
         class Schedule:
+            """The schedule source: reads the world's cron expression."""
+
             read = staticmethod(self.read_schedule)
 
         class Runs:
+            """The run source: reads the world's rows."""
+
             read = staticmethod(self.read_runs)
 
         return Deps(
@@ -211,10 +228,12 @@ class World:
 
     @property
     def text(self) -> str:
+        """Everything the command printed, as one string."""
         return "\n".join(self.output)
 
     @property
     def pushes(self) -> list[list[str]]:
+        """The `git push` commands the command ran."""
         return [call for call in self.git_calls if call[0] == "push"]
 
 
@@ -239,11 +258,14 @@ def check(
 
 
 def fake_findings(fn: ast.FunctionDef) -> list[Finding]:
-    """Stand-in for the Beta1-K2 rule: a migration whose `upgrade()` calls `drop_column` is non-additive."""
+    """Stand-in for the [Beta1-K2: what counts as non-additive] rule: a migration whose `upgrade()` calls `drop_column` is non-additive."""
     return [Finding(1, "drops a column")] if "drop_column" in ast.unparse(fn) else []
 
 
 def run(world: World, **options: Any) -> int:
+    """Run `promote` against this world with the given options (the SHA defaults to the world's own) and return its exit
+    status.
+    """
     return promote.promote(Options(sha=options.pop("sha", SHA), **options), world.deps())
 
 
@@ -261,10 +283,12 @@ def test_the_clean_world_promotes() -> None:
 
 
 def _check_run(world: World, name: str) -> dict[str, Any]:
+    """The world's check run with this name."""
     return next(r for r in world.check_runs if r["name"] == name)
 
 
 def drop(files: dict[str, str], name: str) -> None:
+    """Remove one file from a fake tree: how a test deletes a migration."""
     files.pop(name)
 
 
@@ -367,7 +391,7 @@ def test_each_refusal(label: str, change: Callable[[World], None], expected: str
 )
 def test_a_bad_sha_is_refused_before_any_outside_call(sha: str) -> None:
     """Proves: a sha that is not one full lowercase 40-hex commit id is refused before git, GitHub, Railway or the database is touched (the cheap
-    refusals come first, [Beta1-D3: what make promote does and does not do])."""
+    refusals come first, [Beta1-D3: What `make promote` does and does not do])."""
     world = World()
     assert run(world, sha=sha) == EXIT_REFUSED
     assert "40-character" in world.text
@@ -410,6 +434,7 @@ def test_paged_reads_every_page_by_hand() -> None:
     calls: list[str] = []
 
     def github(path: str) -> Any:
+        """A GitHub with two pages: 100 items, then 50."""
         calls.append(path)
         page = int(path.rsplit("page=", 1)[1])
         return {"items": list(range(100)) if page == 1 else list(range(50))}
@@ -458,15 +483,18 @@ def test_the_cheap_refusals_come_first_and_the_database_is_read_last() -> None:
 
 def test_the_recheck_catches_what_changed_while_the_prompt_waited() -> None:
     """Proves: the clock moving into the buffer, a manual run appearing, `main` moving so production is no longer an ancestor, or a branch fetch
-    failing, between the checks and the typed word, each stops the push ([Beta1-D3: what make promote does and does not do]; plan review round 1, row 5)."""
+    failing, between the checks and the typed word, each stops the push ([Beta1-D3: What `make promote` does and does not do]; plan review round 1, row 5)."""
 
     def into_window(w: World) -> None:
+        """Move the clock into the no-deploy buffer before a scheduled start."""
         w.now = datetime.datetime(2026, 12, 22, 9, 40, tzinfo=UTC)
 
     def a_run_appears(w: World) -> None:
+        """Make the database say a run is now in progress."""
         w.verdict = RunVerdict(RunState.RUNNING, "run 9 is open")
 
     def main_moved(w: World) -> None:
+        """Make `production` no longer an ancestor of the commit, as if another push had landed."""
         w.production_is_ancestor = False
 
     for label, change in (("window", into_window), ("manual run", a_run_appears), ("ancestry", main_moved)):
@@ -485,7 +513,7 @@ def test_a_failed_push_exits_5() -> None:
 
 
 def test_a_failed_push_prints_gits_reason_without_a_credential() -> None:
-    """Proves (Beta1-CR1-2): the exit-5 output carries what git said (a ruleset rejection reads differently from a lost network), and a credential inside a URL in
+    """Proves ([Beta1-CR1-2: a failed push loses git's reason]): the exit-5 output carries what git said (a ruleset rejection reads differently from a lost network), and a credential inside a URL in
     that text is masked, because the operator's remote can hold one. The output used to say "read git's message above" with no message above."""
     world = World(
         answers=["production"],
@@ -692,10 +720,13 @@ def test_the_workflow_file_is_where_the_test_looks() -> None:
 
 
 def test_gh_and_railway_time_out_instead_of_hanging(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Proves (Beta1-CR1-10): a hung `gh` or Railway CLI ends in a refusal path (`GitHubError`, or a non-zero status that reads as "cannot tell") instead of blocking
+    """Proves ([Beta1-CR1-10: gh and railway have no timeout]): a hung `gh` or Railway CLI ends in a refusal path (`GitHubError`, or a non-zero status that reads as "cannot tell") instead of blocking
     the command, which would otherwise defeat the watch's ten-minute cap. The subprocess is replaced by one that raises `TimeoutExpired`."""
 
     def hang(*args: Any, **kwargs: Any) -> Any:
+        """A subprocess that never answers: it fails the test if called without a timeout, and otherwise raises the
+        timeout.
+        """
         assert kwargs.get("timeout"), "a subprocess call with no timeout"
         raise subprocess.TimeoutExpired(cmd="x", timeout=kwargs["timeout"])
 

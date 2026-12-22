@@ -1,4 +1,4 @@
-"""The `make promote` switches take only the value 1 ([Beta1-CR1-3]).
+"""The `make promote` switches take only the value 1 ([Beta1-CR1-3: a 0 turns a switch on]).
 
 WHAT THIS COVERS
   `make promote HOTFIX=0 RUN_CHECKED=0` used to turn both options ON, because the Makefile tested whether the variable was non-empty. An operator who writes `RUN_CHECKED=0`
@@ -17,6 +17,7 @@ from scripts.gitio import REPO_ROOT
 
 
 def make(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run `make` with these arguments in the repository root and return its result (a fixed argument list, no shell)."""
     return subprocess.run(["make", "-C", str(REPO_ROOT), *args], capture_output=True, text=True, check=False)  # noqa: S607 - fixed argv, no shell
 
 

@@ -1,10 +1,10 @@
-"""The migration graph and the "did this edit change the code?" comparison ([Beta1-T10], [Beta1-D8], [Beta1-F1]).
+"""The migration graph and the "did this edit change the code?" comparison ([Beta1-T10: The migration graph], [Beta1-D8: Migration policy in `make promote`], Beta1-F1).
 
 WHAT THIS COVERS
   `scripts/migration_graph.py` reads each migration's revision and parent from its syntax tree, finds the head, and decides
   whether an edit to an applied migration changed its code. `make promote` and the drop check both rely on it, so a
   mistake here would either refuse today's real promotion (an exact text comparison does, because five applied
-  migrations differ between `origin/production` and `origin/main` in docstrings and comments only: Beta1-F1) or let a
+  migrations differ between `origin/production` and `origin/main` in docstrings and comments only: [Beta1-F1: An exact "no edit to applied migrations" rule refuses today's drop]) or let a
   real edit to applied code through.
 
 WHERE THE EXPECTED VALUES COME FROM
@@ -109,7 +109,7 @@ def test_two_heads_is_an_error(tmp_path: Path) -> None:
 
 
 def test_two_files_with_the_same_revision_id_are_an_error(tmp_path: Path) -> None:
-    """Proves (Beta1-CR1-6): a copied migration that kept its old revision id is refused by name. The graph is keyed by revision, so the later file would silently
+    """Proves ([Beta1-CR1-6: duplicate revision ids hide a file]): a copied migration that kept its old revision id is refused by name. The graph is keyed by revision, so the later file would silently
     replace the earlier one and a drop in either would escape both the drop check and the edited-migration refusal."""
     write_chain(tmp_path, [("a1", None), ("b2", "a1")])
     (tmp_path / "copy_of_b2.py").write_text(
@@ -148,7 +148,7 @@ def test_the_real_migrations_have_exactly_one_head() -> None:
 @pytest.mark.parametrize("name", ["audit_log_detail", "metro_slug"])
 def test_real_comment_and_docstring_edits_compare_equal(name: str) -> None:
     """Proves: two of the five real edits that production's last promotion left behind (docstring and comment rewording,
-    Beta1-F1) compare equal as syntax trees. If this failed, `make promote` would refuse the first real promotion
+    [Beta1-F1: An exact "no edit to applied migrations" rule refuses today's drop]) compare equal as syntax trees. If this failed, `make promote` would refuse the first real promotion
     because of a plan link in a docstring. The files are checked-in text, so the test does not need `origin/production`."""
     before = (DATA / f"{name}_production.py.txt").read_text(encoding="utf-8")
     after = (DATA / f"{name}_main.py.txt").read_text(encoding="utf-8")
@@ -176,7 +176,7 @@ def test_comment_only_and_docstring_only_edits_compare_equal() -> None:
 
 
 def test_text_comparison_would_have_refused_the_real_pair() -> None:
-    """Proves: the reason the syntax comparison exists. Plain text equality (the rule Beta1-D8 rejected) calls the real
+    """Proves: the reason the syntax comparison exists. Plain text equality (the rule [Beta1-D8: Migration policy in `make promote`] rejected) calls the real
     pair different, so a rule built on it would refuse an unchanged-in-effect migration. (Mutation check M4 replaces
     `same_syntax` with exactly this comparison and the real-pair test above must then fail.)"""
     before = (DATA / "metro_slug_production.py.txt").read_text(encoding="utf-8")
@@ -223,10 +223,12 @@ class FakeGit:
     """A git that serves a fixed tree: `ls-tree` lists paths and `show` returns the file at that path for any ref."""
 
     def __init__(self, files: dict[str, str]) -> None:
+        """`files` maps a path to its text at each ref; `calls` records every command so a test can see what was asked."""
         self.files = files
         self.calls: list[list[str]] = []
 
     def __call__(self, args: list[str]) -> GitResult:
+        """Answer `git ls-tree` and `git show` from `files`, and remember the command."""
         self.calls.append(list(args))
         if args[0] == "ls-tree":
             return GitResult(0, "\n".join(self.files) + "\n")
@@ -261,7 +263,10 @@ def test_scaffold_changed_compares_env_py_by_syntax_and_the_template_by_text() -
     assert scaffold_changed(git_same, "base", "head") == []
 
     class Differing(FakeGit):
+        """A git whose head copy differs from the base only in a comment and a name."""
+
         def __call__(self, args: list[str]) -> GitResult:
+            """Show the head's text with the comment and the name changed, and everything else as the base has it."""
             result = super().__call__(args)
             if args[0] == "show" and args[1].startswith("head:"):
                 text = result.stdout.replace("# old", "# new").replace("T1", "T2")
@@ -274,7 +279,10 @@ def test_scaffold_changed_compares_env_py_by_syntax_and_the_template_by_text() -
     changed_code = {"apps/api/migrations/env.py": "x = 1\n", "apps/api/migrations/script.py.mako": "T1\n"}
 
     class CodeEdit(FakeGit):
+        """A git whose head `env.py` has a different line of code."""
+
         def __call__(self, args: list[str]) -> GitResult:
+            """Show the head's `env.py` as one different statement, and everything else as the base has it."""
             result = super().__call__(args)
             if args[0] == "show" and args[1].startswith("head:") and "env.py" in args[1]:
                 return GitResult(0, "x = 2\n")

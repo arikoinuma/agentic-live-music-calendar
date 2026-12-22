@@ -1,4 +1,4 @@
-"""What the migration files say about themselves: their revision chain, and whether an edit changed their code ([Beta1-D8: migration policy in make promote], [Beta1-F1: an exact edit rule refuses today's drop]).
+"""What the migration files say about themselves: their revision chain, and whether an edit changed their code ([Beta1-D8: Migration policy in `make promote`], [Beta1-F1: An exact "no edit to applied migrations" rule refuses today's drop]).
 
 Used by `scripts/check_migrations.py` (the drop check, CI), `scripts/populated_upgrade.py` (which revision production is
 at) and `scripts/promote.py` (what a drop adds, edits or deletes), so the three never disagree about "what is a migration".
@@ -15,7 +15,7 @@ HOW TO READ IT, top to bottom:
      comments or docstrings changed).
   6. `scaffold_changed`: `migrations/env.py` and `script.py.mako` are not migrations but change how every migration runs.
 
-The filename's date prefix is never used: the first migration has none (Beta1-T10).
+The filename's date prefix is never used: the first migration has none ([Beta1-T10: The migration graph]).
 """
 
 import ast
@@ -44,7 +44,7 @@ class Migration:
 
 
 # ---------------------------------------------------------------------------
-# One file
+# Reading one migration file: its revision ids and what it assigns
 # ---------------------------------------------------------------------------
 
 
@@ -85,7 +85,7 @@ def parse_migration(path: str, source: str) -> Migration:
 
 
 # ---------------------------------------------------------------------------
-# Many files, from a directory or from a commit
+# Reading many migration files, from a directory on disk or from a git commit
 # ---------------------------------------------------------------------------
 
 
@@ -116,7 +116,7 @@ def load_ref(git: Git, ref: str, versions_dir: str = VERSIONS_DIR) -> list[Migra
 
 
 # ---------------------------------------------------------------------------
-# The graph
+# The chain of revisions: its heads, and whether it is a single line
 # ---------------------------------------------------------------------------
 
 
@@ -133,7 +133,7 @@ def single_head(migrations: list[Migration]) -> str:
         raise GraphError("no migrations found")
     known = {m.revision for m in migrations}
     if len(known) != len(migrations):
-        # The graph is keyed by revision, so a copied file that kept its id would silently replace the other one (Beta1-CR1-6).
+        # The graph is keyed by revision, so a copied file that kept its id would silently replace the other one ([Beta1-CR1-6: duplicate revision ids hide a file]).
         revisions = [m.revision for m in migrations]
         duplicates = sorted({r for r in revisions if revisions.count(r) > 1})
         raise GraphError(f"two migration files share the revision id {', '.join(duplicates)}")
@@ -148,7 +148,7 @@ def single_head(migrations: list[Migration]) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Did an edit change the code?
+# Did an edit change the code, or only comments and docstrings?
 # ---------------------------------------------------------------------------
 
 
@@ -177,12 +177,12 @@ def syntax_signature(source: str) -> str:
 
 
 def same_syntax(a_source: str, b_source: str) -> bool:
-    """True when two migration sources have the same syntax tree, comments and docstrings aside (Beta1-F1)."""
+    """True when two migration sources have the same syntax tree, comments and docstrings aside ([Beta1-F1: An exact "no edit to applied migrations" rule refuses today's drop])."""
     return syntax_signature(a_source) == syntax_signature(b_source)
 
 
 # ---------------------------------------------------------------------------
-# Base against head
+# Comparing production's migrations (the base) with this commit's (the head)
 # ---------------------------------------------------------------------------
 
 
@@ -222,7 +222,7 @@ def compare(base: list[Migration], head: list[Migration]) -> MigrationDiff:
 
 
 def scaffold_changed(git: Git, base_ref: str, head_ref: str) -> list[str]:
-    """The migration scaffold files (`env.py`, `script.py.mako`) whose code differs between two refs (Beta1-D8).
+    """The migration scaffold files (`env.py`, `script.py.mako`) whose code differs between two refs ([Beta1-D8: Migration policy in `make promote`]).
 
     `env.py` is compared by syntax tree, like a migration. `script.py.mako` is a template, not Python, so any text
     change counts. A file missing on one side counts as changed.
