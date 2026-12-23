@@ -144,9 +144,8 @@ minutes had passed: the list shows only runs Railway's own scheduler started (fi
 (a `main` checkout, not a feature branch). *L3, first half:* the read-only role `promote_reader` was created on production's branch, and
 `DatabaseRuns(<its connection string>).read(now)` returned `RunReading(rows=[], problem=None)`: the role logs in, the string parses, and it can read `agent_run` (empty, because no run had
 happened in the last 3 hours 10 minutes). That read proves access, not that a recent run reads as "running"; that case is covered by tests on fakes only (the role lives on production's branch,
-so a staging run does not show to it). **Not done:** the second half of L3 (the full dry run printing "No worker run in progress.", which needs a `main` commit that has the `Migrations` job's run);
-the staging-proof workflow's first run and the refusal of another branch, both passed (Beta1-L5, done December 22 to 23, 2026);
-a hotfix dry run (Beta1-L6, after the first promotion that carries Beta1); `make verify-env ENV=staging` with the real secrets and the production run.
+so a staging run does not show to it). **Done since (December 22 to 23, 2026):** the second half of L3 (on `main` commit `4dbafba`, the full dry run with the database role printed "No worker run in progress." and passed every check, and so did the run with `RUN_CHECKED=1`);
+the staging-proof workflow's first run and the refusal of another branch, both passed (Beta1-L5); and the proof's real-secret runs (staging by the workflow, production from the laptop, 7 passed). **Not done:** a hotfix dry run (Beta1-L6), which waits for the first production promotion that carries Beta1.
 
 ## How a process knows where it is (C3-D3, C3-D4)
 
