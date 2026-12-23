@@ -4,16 +4,16 @@ The standard (decided by Ari, October 10, 2026; requirements-initial.md, "Agent 
 Accuracy Standards"; [A2.1-D1: accuracy standard and how it is scored] of docs/dev/implementations/alpha/a2.1-extraction-reliability.md) is
 tiered, and this module counts exactly its tiers:
 
-- **date and acts: 100%** — `missed` (a labelled show not found on its date) and `acts_wrong`
+- **date and acts: 100%** — `missed` (a labeled show not found on its date) and `acts_wrong`
   (found, but the acts differ) must be 0;
 - **no invented shows** — `fabricated` (an extra matching nothing on the page) must be 0;
 - **other fields: missing tolerated, wrong never** — per field, `missing` at most 10% of the
   values the page states (pooled per run), `wrong` always 0;
-- **non-music leaks: about one per month per venue** — `leaks` (an extra matching a labelled
+- **non-music leaks: about one per month per venue** — `leaks` (an extra matching a labeled
   non-show entry) at most 1 per page.
 
 How to read it: `ReturnedShow` normalises one returned show (including A2's legacy
-string-acts form); `match_shows` pairs labelled and returned shows ([A2.1-K2: matching returned shows to labels]);
+string-acts form); `match_shows` pairs labeled and returned shows ([A2.1-K2: matching returned shows to labels]);
 `score_page` counts one page; `gate` applies the standard to every run of a label. A returned
 show with `acts: []` is dropped before anything is counted — both routes keep rejected
 non-music entries that way for A3's completeness check to drop ([A2.1-PR1-4: zero-act shows counting undefined]).
@@ -28,7 +28,7 @@ import datetime
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from agent_worker.model_eval.labels import LabelledShow, NonShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, NonShow, PageLabel
 from agent_worker.normalize import fold_text, identifying_words
 
 # The fields the standard scores as "missing tolerated, wrong never", besides the image link
@@ -36,6 +36,21 @@ from agent_worker.normalize import fold_text, identifying_words
 FIELDS = ("time", "end_time", "admission_advance", "admission_day", "free_admission", "status")
 MISSING_TOLERANCE = 0.10  # "if the venue lists a time but the model misses it 1 times out of 10"
 LEAKS_PER_PAGE = 1  # "1 per month per venue"; a captured page is about a month
+
+
+# Keys that saved results used before they were renamed: old name -> new. This is the one place the old names are written
+# ([Beta2-D3: one reader for old results keys]). The committed baselines and the raw results files on a laptop still hold them, and are not rewritten.
+LEGACY_KEYS = {"labelled": "labeled"}
+
+
+def upgrade_legacy_keys(obj: Any) -> Any:
+    """A parsed results file with every old key renamed, at any depth. Everything that reads a results file calls this right
+    after `json.loads`, so scoring, the reports and the policy tables only ever see the new names."""
+    if isinstance(obj, dict):
+        return {LEGACY_KEYS.get(key, key): upgrade_legacy_keys(value) for key, value in obj.items()}
+    if isinstance(obj, list):
+        return [upgrade_legacy_keys(value) for value in obj]
+    return obj
 
 
 # ---------------------------------------------------------------------------
@@ -97,7 +112,7 @@ class ReturnedShow:
         )
 
 
-def acts_correct(label: LabelledShow, acts: tuple[str, ...]) -> bool:
+def acts_correct(label: LabeledShow, acts: tuple[str, ...]) -> bool:
     """True when the returned acts, as a set, equal the label's or one of its alternatives,
     after folding spelling (case, entities, typographic punctuation, spacing). Order is not
     compared ([A2.1-D1: accuracy standard and how it is scored])."""
@@ -113,15 +128,15 @@ def acts_correct(label: LabelledShow, acts: tuple[str, ...]) -> bool:
 
 @dataclass
 class Matching:
-    """The result of pairing a page's labelled shows with the shows returned for it."""
+    """The result of pairing a page's labeled shows with the shows returned for it."""
 
-    matched: list[tuple[LabelledShow, ReturnedShow]]
-    missed: list[LabelledShow]  # labelled shows nothing was paired with
+    matched: list[tuple[LabeledShow, ReturnedShow]]
+    missed: list[LabeledShow]  # labeled shows nothing was paired with
     extras: list[ReturnedShow]  # returned shows nothing was paired with
 
 
-def match_shows(labelled: list[LabelledShow], returned: list[ReturnedShow]) -> Matching:
-    """Pair each labelled show with at most one returned show on the same date."""
+def match_shows(labeled: list[LabeledShow], returned: list[ReturnedShow]) -> Matching:
+    """Pair each labeled show with at most one returned show on the same date."""
     # What counts as correct is a design decision. Ari's standard ([A2.1-D1: accuracy standard and how it is scored]) makes a show's IDENTITY its
     # date and acts, and makes time a field with its own tolerance, so match on date, then judge acts
     # and fields. Matching on (date, time), the key reconcile uses, would turn a found show with a
@@ -131,14 +146,14 @@ def match_shows(labelled: list[LabelledShow], returned: list[ReturnedShow]) -> M
     # whatever is left. That runs in three passes over all labels, so a weak pairing for one label
     # can't take a strong one from another. Each returned show is used once.
     remaining = list(returned)
-    pairs: dict[LabelledShow, ReturnedShow] = {}
+    pairs: dict[LabeledShow, ReturnedShow] = {}
     for prefer in (lambda lbl, r: acts_correct(lbl, r.acts), lambda lbl, r: r.time == lbl.time, lambda lbl, r: True):
-        for lbl in labelled:
+        for lbl in labeled:
             hit = None if lbl in pairs else next((r for r in remaining if r.date == lbl.date and prefer(lbl, r)), None)
             if hit is not None:
                 remaining.remove(hit)
                 pairs[lbl] = hit
-    return Matching(matched=list(pairs.items()), missed=[lbl for lbl in labelled if lbl not in pairs], extras=remaining)
+    return Matching(matched=list(pairs.items()), missed=[lbl for lbl in labeled if lbl not in pairs], extras=remaining)
 
 
 # ---------------------------------------------------------------------------
@@ -150,7 +165,7 @@ def match_shows(labelled: list[LabelledShow], returned: list[ReturnedShow]) -> M
 class FieldTally:
     """One field's counts over a page's matched shows."""
 
-    stated: int = 0  # labelled shows whose page states the value
+    stated: int = 0  # labeled shows whose page states the value
     correct: int = 0
     missing: int = 0  # stated, returned null — tolerated up to MISSING_TOLERANCE
     wrong: int = 0  # returned a different value, or a value the page never states — never ok
@@ -178,14 +193,14 @@ class PageScore:
 
     fixture: str = ""
     route: str = "model"
-    labelled: int = 0
+    labeled: int = 0
     returned: int = 0
     dropped_empty: int = 0  # returned with acts: [] — not counted ([A2.1-PR1-4: zero-act shows counting undefined])
     missed: int = 0
     acts_wrong: int = 0
     fabricated: int = 0
     leaks: int = 0
-    unsplit: int = 0  # diagnostic: of acts_wrong, one returned act holding several labelled acts
+    unsplit: int = 0  # diagnostic: of acts_wrong, one returned act holding several labeled acts
     order_differs: int = 0  # diagnostic: correct acts in a different order (not gated)
     fields: dict[str, FieldTally] = field(default_factory=lambda: {f: FieldTally() for f in (*FIELDS, "image_url")})
     errors: list[str] = field(default_factory=list)  # human-readable, for reading a run
@@ -259,8 +274,8 @@ def _is_leak(show: ReturnedShow, non_shows: tuple[NonShow, ...]) -> bool:
     )
 
 
-def _unsplit(label: LabelledShow, acts: tuple[str, ...]) -> bool:
-    """Diagnostic for [A2-F9: acts not split]: one returned act that contains two or more of the labelled acts."""
+def _unsplit(label: LabeledShow, acts: tuple[str, ...]) -> bool:
+    """Diagnostic for [A2-F9: acts not split]: one returned act that contains two or more of the labeled acts."""
     wanted = [fold_text(a) for a in label.acts]
     return any(sum(w in fold_text(a) for w in wanted) >= 2 for a in acts)
 
@@ -290,7 +305,7 @@ def score_page(label: PageLabel, extraction: dict[str, Any], page_html: str = ""
     dropped = [s for s in shows if not s.acts]
     score = PageScore(
         fixture=fixture,
-        labelled=len(label.shows),
+        labeled=len(label.shows),
         returned=len(with_acts),
         dropped_empty=len(dropped),
     )
@@ -340,7 +355,7 @@ def score_page(label: PageLabel, extraction: dict[str, Any], page_html: str = ""
 def scheduled_only(label: PageLabel) -> PageLabel:
     """The label with its cancelled and postponed shows removed: what the DATABASE can be held to.
 
-    A cancelled or postponed listing is labelled with its status ([A2.1-D12: cancelled and postponed listings]), but `ShowStatus` has only active and removed,
+    A cancelled or postponed listing is labeled with its status ([A2.1-D12: cancelled and postponed listings]), but `ShowStatus` has only active and removed,
     and reconcile skips such a listing with nothing stored (`reconcile.Action.SKIP`), so the rows left cannot hold it.
     Scored against the full label, every run of a page like 7th St Entry's would report those shows missed for correct
     behaviour ([C5-PR1-5: single-page columns scored against full label]). Used for the committed column and by `[C5-K3: what database holds after scenarios]`."""
@@ -358,7 +373,7 @@ class Rates:
     returned show that has acts against it, `precision_lenient` leaves out the tolerated leaks ([A2.1-D1: accuracy standard and how it is scored])."""
 
     found: int
-    labelled: int
+    labeled: int
     returned: int
     recall: float
     precision: float
@@ -371,7 +386,7 @@ def summed(scores: list[PageScore]) -> PageScore:
     count added to `PageScore` must be added here too."""
     total = PageScore()
     for name in (
-        "labelled",
+        "labeled",
         "returned",
         "dropped_empty",
         "missed",
@@ -395,17 +410,17 @@ def summed(scores: list[PageScore]) -> PageScore:
 def headline_rates(score: PageScore) -> Rates:
     """Precision and recall for one page's counts."""
     # A show is FOUND when it was matched AND its acts are right ([C5-K2: what counts as found]). Ari's standard makes a show's identity its date and
-    # acts ([A2.1-D1: accuracy standard and how it is scored]), so a matched show with the wrong acts is an error and not a find: found = labelled - missed - acts_wrong.
-    # Recall is found over labelled. Precision's denominator is every show returned with acts. The standard tolerates about one
+    # acts ([A2.1-D1: accuracy standard and how it is scored]), so a matched show with the wrong acts is an error and not a find: found = labeled - missed - acts_wrong.
+    # Recall is found over labeled. Precision's denominator is every show returned with acts. The standard tolerates about one
     # non-music leak per page, but a leak is still a row in the calendar that is not a show, so the strict precision counts it
     # against the pipeline; `precision_lenient` leaves the leaks out. Both are reported so the tolerated case stays visible.
     # (docs/dev/alpha-deployment-plan.md, C5.)
-    found = score.labelled - score.missed - score.acts_wrong
+    found = score.labeled - score.missed - score.acts_wrong
     return Rates(
         found=found,
-        labelled=score.labelled,
+        labeled=score.labeled,
         returned=score.returned,
-        recall=found / score.labelled if score.labelled else 1.0,
+        recall=found / score.labeled if score.labeled else 1.0,
         precision=found / score.returned if score.returned else 1.0,
         precision_lenient=found / (score.returned - score.leaks) if score.returned - score.leaks else 1.0,
     )

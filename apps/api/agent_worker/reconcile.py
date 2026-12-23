@@ -416,7 +416,7 @@ def _null_time_pairs(listings: list[Listing], stored: list[StoredShow]) -> list[
     # comparing the two times directly would pair two different untimed shows but not an untimed one with a timed one,
     # so the test is "either side is missing", not "the times are equal". A tie among several candidates is broken the
     # same way every run (`_assign_by_acts`), so nothing churns.
-    pairable = [(l, s) for l in listings for s in stored if l.time is None or s.start_time is None]
+    pairable = [(listing, s) for listing in listings for s in stored if listing.time is None or s.start_time is None]
     if len(listings) == 1 and len(stored) == 1 and pairable and listings[0].is_scheduled:
         return [(*pairable[0], False)]
     return _assign_by_acts(pairable, need_overlap=True)
@@ -442,12 +442,18 @@ def match_shows(listings: Sequence[Listing], stored: Sequence[StoredShow]) -> Ma
     for pool in pools:
         for day in sorted({listing.date for listing in listings}):
             left_l = sorted(
-                (l for l in listings if l.date == day and l.index not in taken_listings), key=_order_listing
+                (listing for listing in listings if listing.date == day and listing.index not in taken_listings),
+                key=_order_listing,
             )
             left_s = sorted((s for s in pool if s.date == day and s.id not in taken_stored), key=_order_stored)
             if not left_l or not left_s:
                 continue
-            timed = [(l, s) for l in left_l for s in left_s if l.time is not None and l.time == s.start_time]
+            timed = [
+                (listing, s)
+                for listing in left_l
+                for s in left_s
+                if listing.time is not None and listing.time == s.start_time
+            ]
             found = _assign_by_acts(timed, need_overlap=False)
             for listing, show, _ in found:
                 pairs.append((listing, show))
@@ -455,7 +461,7 @@ def match_shows(listings: Sequence[Listing], stored: Sequence[StoredShow]) -> Ma
                 taken_stored.add(show.id)
             if any(tied for _, _, tied in found):  # a guessed pairing is flagged whole, not just its first half
                 review_listings |= {listing.index for listing, _, _ in found}
-            left_l = [l for l in left_l if l.index not in taken_listings]
+            left_l = [listing for listing in left_l if listing.index not in taken_listings]
             left_s = [s for s in left_s if s.id not in taken_stored]
             if left_l and left_s:
                 found = _null_time_pairs(left_l, left_s)
@@ -466,16 +472,16 @@ def match_shows(listings: Sequence[Listing], stored: Sequence[StoredShow]) -> Ma
                 if any(tied for _, _, tied in found):
                     review_listings |= {listing.index for listing, _, _ in found}
 
-    unpaired_l = [l for l in listings if l.index not in taken_listings]
+    unpaired_l = [listing for listing in listings if listing.index not in taken_listings]
     unpaired_s = [s for s in stored if s.id not in taken_stored]
     review_stored: set[int] = set()
-    for day in {l.date for l in unpaired_l if l.is_scheduled} & {
+    for day in {listing.date for listing in unpaired_l if listing.is_scheduled} & {
         s.date for s in unpaired_s if s.status is ShowStatus.ACTIVE
     }:
-        day_l = [l for l in unpaired_l if l.date == day and l.is_scheduled]
+        day_l = [listing for listing in unpaired_l if listing.date == day and listing.is_scheduled]
         day_s = [s for s in unpaired_s if s.date == day and s.status is ShowStatus.ACTIVE]
-        if any(l.time is None for l in day_l) or any(s.start_time is None for s in day_s):
-            review_listings |= {l.index for l in day_l}
+        if any(listing.time is None for listing in day_l) or any(s.start_time is None for s in day_s):
+            review_listings |= {listing.index for listing in day_l}
             review_stored |= {s.id for s in day_s}
     return MatchResult(
         tuple(pairs), tuple(unpaired_l), tuple(unpaired_s), frozenset(review_listings), frozenset(review_stored)
@@ -682,9 +688,9 @@ def build_plan(
     """
     matched = match_shows(inputs.listings, stored)
     twin = {listing.index: show for listing, show in matched.pairs}
-    scheduled = [l for l in inputs.listings if l.is_scheduled]
+    scheduled = [listing for listing in inputs.listings if listing.is_scheduled]
     resolutions = resolve_artists(
-        [act.name for l in scheduled for act in l.acts],
+        [act.name for listing in scheduled for act in listing.acts],
         known_artists,
         client=client,
         options=options,

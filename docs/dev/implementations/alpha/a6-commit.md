@@ -1,5 +1,7 @@
 # A6 — commit
 
+> Spelling updated to `labeled` in Beta2; no other words changed.
+
 **Status:** Done (Ari sign off) - Oct 20, 2026
 **Date:** October 19, 2026 (plan); October 20, 2026 (decisions, implementation)
 **Author model:** Claude Sonnet 5.5 (plan and plan-review resolution, October 19 to 20, 2026; implementation, October 20, 2026)
@@ -367,7 +369,7 @@ does); failures are **only** in the `failed` list, never a sixth key ([A6-PR2-8:
 ## Test approach (written first, watched fail, then made green)
 
 Every test is written before its code and watched fail (build plan §3). Tests follow `AGENTS.md`: each opens with `Proves:`,
-tests sit under labelled section comments, and the source of every expected value is stated. **Expected values come from the
+tests sit under labeled section comments, and the source of every expected value is stated. **Expected values come from the
 requirements, the data model and the literal inputs, never from the code under test.** Five layers. Because the writer's two
 `TODO(Ari)` gaps ([K1: one show, one transaction], [K2: what survives a failed show]) sit on every path that writes, every test that writes is red until they are filled; the pure tests
 (layer 1) and the rows' shapes (layer 2) are green from the start. **K2's placeholder sits in `write_plan`'s loop, which every

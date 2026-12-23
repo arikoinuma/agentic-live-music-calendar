@@ -1,4 +1,4 @@
-"""Run one labelled page through the real graph and record what came out, at three points (the C5 harness's unit of work).
+"""Run one labeled page through the real graph and record what came out, at three points (the C5 harness's unit of work).
 
 What this is: `run_page` hands a fixture to `main.run_venue`, the same cycle the scheduled worker runs (open a run, run the
 compiled graph, close the run), then reads the final state and scores it three ways against the page's hand-written label:
@@ -44,7 +44,7 @@ from agent_worker.state import VenueGraphState
 from agent_worker.validation import Severity
 from app.enums import RunTrigger
 
-# What a scored column holds when nothing was produced: no shows. Scoring it against a label counts every labelled show missed,
+# What a scored column holds when nothing was produced: no shows. Scoring it against a label counts every labeled show missed,
 # which is the truth for an escalated run (it commits nothing) and for a model call that failed outright.
 NOTHING: dict[str, Any] = {"page_readable": False, "shows": []}
 
@@ -164,7 +164,7 @@ class PageRun:
 
 
 def score_dict(label: PageLabel, extraction: dict[str, Any] | None, page_html: str, fixture: str) -> dict[str, Any]:
-    """`score_page` as a plain dict; a missing extraction is scored as nothing returned (every labelled show missed).
+    """`score_page` as a plain dict; a missing extraction is scored as nothing returned (every labeled show missed).
 
     Public because `--rescore` (`run_labeled_pages`) rebuilds a saved run's scores with the very same function: a rule for how a column
     is scored then lives in one place, and a rescore cannot disagree with a fresh run ([C5-CR2-3: rescore duplicates scoring logic])."""

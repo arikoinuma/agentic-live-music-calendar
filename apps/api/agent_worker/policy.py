@@ -213,7 +213,7 @@ def decide_route(verdict: Verdict | None, attempt_count: int, policy: RetryPolic
 # ---------------------------------------------------------------------------
 
 # One fixed sentence per check code: what to look at again. Used beside the finding's own message,
-# never instead of it, and never quoting a labelled answer (a test scans for that).
+# never instead of it, and never quoting a labeled answer (a test scans for that).
 _ADVICE: dict[CheckCode, str] = {
     CheckCode.DATE_IMPLAUSIBLE: "Check each show's date against the page; read the month and day carefully.",
     CheckCode.FREE_WITH_PRICE: "Only mark a show free if the listing says so, and then give it no price.",

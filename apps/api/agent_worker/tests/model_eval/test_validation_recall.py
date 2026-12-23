@@ -16,7 +16,7 @@ from typing import Any
 import pytest
 
 from agent_worker.model_eval import validation_recall as recall
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.model_eval.scoring import ErrorItem
 from agent_worker.tests import fakes
 from agent_worker.tests.fakes import (
@@ -127,8 +127,8 @@ LABEL = PageLabel(
     gated=True,
     captured_on=fakes.FETCHED,
     shows=(
-        LabelledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),
-        LabelledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),
+        LabeledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),
+        LabeledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),
     ),
 )
 

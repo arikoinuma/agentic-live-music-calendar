@@ -25,7 +25,7 @@ export function formatPrice(price: string): string {
  * Admission is true only when the listing says so). So that case returns
  * `null` and the block prints nothing, rather than "Free".
  *
- * A lone price is the day-of-show price when unlabelled (requirements,
+ * A lone price is the day-of-show price when unlabeled (requirements,
  * "Agent Extraction: Fields"), so it is shown plain; only a price that is
  * known to be the advance/online one is labeled "adv". When the listing
  * sold one unlabeled price through a buy link, the extractor stores that

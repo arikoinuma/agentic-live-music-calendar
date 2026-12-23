@@ -1,5 +1,7 @@
 # C4 — metro hosts and the domain
 
+> Spelling updated to `labeled` in Beta2; no other words changed.
+
 **Status:** Done (signed off by Ari November 2, 2026, after the hosted steps; built October 29, 2026; approved by Ari October 29, 2026: the plan and every recommended decision, D4, [D10: dev out of scope for C4], [D11: slug change is its own early PR] and the two gaps included; dev is dropped from C4's scope, D10 below; the domain is `pebblebeats.com`)
 **Date:** October 29, 2026
 **Author model:** Claude Sonnet 5.5
@@ -334,7 +336,7 @@ D4's unverified point is now settled (CONFIRMED, experiment 1).
 7. **The login redirects have a relative `Location`** (`/venue/3`). Found by the `next start` matrix: `request.url` inside the route handler was the server's own address (`http://localhost:3210`), not the visitor's host, so an absolute redirect named the wrong host. Not in the plan; `notes.md` records it.
 8. **The liveness check uses the API client's 5-second timeout**, not a "short" one (`C4-D4` said short). It runs only for a non-default slug after the gate, so the hot path never pays it, but a visitor to an unknown slug during an API outage waits up to 5 seconds before the page is served as the default metro.
 9. **The `C4-T4` constant-time test uses `vi.mock("node:crypto")`** (the plan allowed it) to assert `timingSafeEqual` is called on equal-length buffers; without it the mutation "compare with `===`" is invisible to every behavioural test (see the mutation results).
-10. **No unit test of `app/gate/page.tsx`** (an async Server Component; `apps/calendar/AGENTS.md`). It is exercised by the e2e spec (`/gate` answers 200) and the `curl` matrix. It is not in the axe screen list (`e2e/support/screens.ts`), so its accessibility is by construction (a labelled input, an `alert` for the error), not scanned.
+10. **No unit test of `app/gate/page.tsx`** (an async Server Component; `apps/calendar/AGENTS.md`). It is exercised by the e2e spec (`/gate` answers 200) and the `curl` matrix. It is not in the axe screen list (`e2e/support/screens.ts`), so its accessibility is by construction (a labeled input, an `alert` for the error), not scanned.
 11. **Steps 4–6 are Ari's and are not done**, and the current-state section of `environments.md` (Step 7) waits for them. `environments.md` documents the hosts, the gate and the variables as the plan *intends*; the table marks dev as not set up and production as not attached.
 12. `reserved-slugs.json` was created in the Step 1 commit (the Python test reads it), not Step 2.
 

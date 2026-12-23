@@ -4,7 +4,7 @@ HOW TO READ THIS FILE
   The ORM models in app/db/models/ describe the schema in Python. This file
   checks that description against what docs/arch/data-model-initial.md says
   the schema should be: which tables and columns exist, which are required,
-  what types they have, how enums are labelled, and how constraints/indexes
+  what types they have, how enums are labeled, and how constraints/indexes
   are named. Nothing here connects to Postgres, so it runs everywhere
   (including a laptop with Docker off).
 

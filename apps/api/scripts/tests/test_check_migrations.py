@@ -276,7 +276,7 @@ def test_no_new_migrations_exits_zero(tmp_path: Path) -> None:
 
 
 def test_an_additive_migration_exits_zero(tmp_path: Path) -> None:
-    """Proves: an added migration with no finding passes and is labelled additive."""
+    """Proves: an added migration with no finding passes and is labeled additive."""
     status, lines = run_check(tmp_path, "pass")
     assert status == EXIT_OK
     assert any("additive" in line for line in lines)

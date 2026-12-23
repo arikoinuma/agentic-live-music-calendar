@@ -1,5 +1,7 @@
 # B5 — frontend testing
 
+> Spelling updated to `labeled` in Beta2; no other words changed.
+
 **Status:** Done — signed off by Ari, October 17, 2026. [K1: mock router at framework edge]–[K3: empty state asserts absence] were filled by Ari (commit `e8bd025`) and the scaffold was then cleaned out by Claude.
 **Date:** October 16, 2026
 **Author model:** Claude Sonnet 5.5
@@ -38,7 +40,7 @@ accessible name).
 - **Async Server Components are not unit tested; Vitest + Testing Library is for "pure functions, … small sync
   components"** (style guide, Testing). B5 draws the line there, which is why [D1: extract CalendarResults and helper] exists.
 - **Tests state what they prove** (`AGENTS.md`, Conventions): each test opens with a `Proves:` comment, tests sit under
-  labelled section comments, helpers are explained, and expected values say where they come from. A test that reads its
+  labeled section comments, helpers are explained, and expected values say where they come from. A test that reads its
   expectation from the code under test cannot catch that code being wrong.
 - **Filter state lives in the URL** (`arch-initial.md` §4; [B3-D8: filter changes use router.push]: `push`, not `replace`). So for the filter header
   the pushed URL *is* the behaviour, and the tests assert on it.

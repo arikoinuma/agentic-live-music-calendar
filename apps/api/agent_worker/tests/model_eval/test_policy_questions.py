@@ -261,8 +261,8 @@ def test_an_older_file_without_confidences_reads_as_not_recorded() -> None:
 # §2 The threshold sweep ([C7-Q1: The confidence threshold]; [C7-K2: would_fail and sweep_cell rows])
 # ---------------------------------------------------------------------------
 
-PASSES = scoring.PageScore.from_dict(score_dict(labelled=2, returned=2))
-FAILS = scoring.PageScore.from_dict(score_dict(labelled=2, returned=2, acts_wrong=1))
+PASSES = scoring.PageScore.from_dict(score_dict(labeled=2, returned=2))
+FAILS = scoring.PageScore.from_dict(score_dict(labeled=2, returned=2, acts_wrong=1))
 
 
 @pytest.mark.parametrize(
@@ -288,9 +288,9 @@ def test_sweep_should_retry_is_the_scorers_own_gate() -> None:
     # Proves ([C7-K2: would_fail and sweep_cell rows], [C7-PR1-2: wrong and gate error sets differ]): "should retry" is `scoring.gate` on attempt 1, so the standard is not re-coded. Two leaks fail
     # (more than one a page); one leak alone passes; one wrong time fails (a wrong field, never allowed). A confidence of 1.0 and no
     # reasons make "would" false, so the cell is "missed" exactly when the gate fails.
-    two_leaks = scoring.PageScore.from_dict(score_dict(labelled=2, returned=4, leaks=2))
-    one_leak = scoring.PageScore.from_dict(score_dict(labelled=2, returned=3, leaks=1))
-    wrong_time = scoring.PageScore.from_dict(score_dict(labelled=2, returned=2))
+    two_leaks = scoring.PageScore.from_dict(score_dict(labeled=2, returned=4, leaks=2))
+    one_leak = scoring.PageScore.from_dict(score_dict(labeled=2, returned=3, leaks=1))
+    wrong_time = scoring.PageScore.from_dict(score_dict(labeled=2, returned=2))
     wrong_time.fields["time"].wrong = 1
     assert [pq.sweep_cell([], 1.0, s, 0.8) for s in (two_leaks, one_leak, wrong_time)] == ["missed", "quiet", "missed"]
 
@@ -333,7 +333,7 @@ def test_sweep_mirror_agrees_with_combine(
 def test_the_sweep_keeps_gated_and_informational_pages_apart() -> None:
     # Proves ([C7-K2: would_fail and sweep_cell rows] through the records; [A2.1-D2: which pages are gated]): informational pages never gate, so their cells are counted on their own line.
     # Gated: attempt 1 at 0.9 with a wrong-acts error. Informational: the same. At t = 0.95 both are "caught", each in its own line.
-    wrong = score_dict(labelled=1, returned=1, acts_wrong=1)
+    wrong = score_dict(labeled=1, returned=1, acts_wrong=1)
     records = [
         run("gated.html", [attempt_dict(confidence=0.9, score=dict(wrong))]),
         run("info.html", [attempt_dict(confidence=0.9, score=dict(wrong))]),
@@ -515,7 +515,7 @@ def test_an_attempt_is_compared_with_attempt_one_of_the_same_runs() -> None:
 def test_the_sweep_puts_structured_route_pages_on_their_own_line() -> None:
     # Proves ([C7-CR1-4: sweep pools structured-route pages]): a structured page has no confidence (None never fails), so no threshold can catch its errors; counted with
     # the model-judged pages it would read as "the threshold missed these". It goes to its own line, whatever its gating.
-    wrong = score_dict(labelled=1, returned=1, acts_wrong=1)
+    wrong = score_dict(labeled=1, returned=1, acts_wrong=1)
     records = [run("gated.html", [attempt_dict(route="structured", confidence=None, score=dict(wrong))])]
     out = pq.sweep(records, {"gated.html": GATED}, thresholds=(0.95,))
     assert out["structured"][0.95]["missed"] == 1 and sum(out["gated"][0.95].values()) == 0

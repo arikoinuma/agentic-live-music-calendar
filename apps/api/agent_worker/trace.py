@@ -53,7 +53,6 @@ from agent_worker.audit import attempt_number, entry_for, model_decision_entries
 from agent_worker.calendar_reader import CalendarReader
 from agent_worker.calendar_writer import write_plan
 from agent_worker.context import WorkerContext
-from agent_worker.nodes import metro_today
 from agent_worker.reconcile import load_request, prepare_inputs
 from agent_worker.snapshots import SnapshotError, SnapshotRef
 from agent_worker.state import VenueGraphState
@@ -73,7 +72,7 @@ async def read_calendar(state: VenueGraphState, reader: CalendarReader) -> Venue
         state.extraction,
         state.validated_extraction,
         state.validation,
-        state.fetched_on or metro_today(state.metro_timezone),
+        state.effective_fetch_date(),
     )
     wanted = load_request(inputs)
     if wanted is None:
@@ -122,7 +121,7 @@ def audited(step: StepType, node: Node) -> Callable[..., Awaitable[VenueGraphSta
             try:
                 snapshot = await runtime.context.snapshots.put(
                     venue_id=state.venue_id,
-                    fetched_on=state.fetched_on or metro_today(state.metro_timezone),
+                    fetched_on=state.effective_fetch_date(),
                     run_id=state.run_id,
                     page=state.page_html,
                 )

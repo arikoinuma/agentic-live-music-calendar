@@ -14,11 +14,9 @@ A4 writes the audit trail around these functions, not inside them: `graph.py` re
 """
 
 import base64
-import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
-from zoneinfo import ZoneInfo
 
 import httpx
 import structlog
@@ -90,13 +88,6 @@ class EmptyPageError(Exception):
     """
 
 
-def metro_today(metro_timezone: str) -> datetime.date:
-    """Today's date on the metro's clock, not the machine's: a worker running in UTC late on a
-    Chicago evening is already on tomorrow's date, which would shift the year rule's window
-    ([A2.1-D13: supplying the year in code])."""
-    return datetime.datetime.now(ZoneInfo(metro_timezone)).date()
-
-
 def _is_transient(error: BaseException) -> bool:
     """Worth another try: the network failed, the server errored (5xx), or the body was empty (which
     can be a transient blank). A 4xx is the venue's answer, not a glitch, so it is not retried."""
@@ -162,7 +153,7 @@ def fetch_node(state: VenueGraphState) -> VenueGraphState:
     # The raw HTML is kept in `page_html` (the JSON-LD route needs the <script> blocks that cleaning
     # strips), and the date is recorded for the year rule ([A2.1-D13: supplying the year in code]). A caller that knows when the
     # page was captured (local_test's August fixture) passes it; otherwise it is today on the metro's clock.
-    state.fetched_on = state.fetched_on or metro_today(state.metro_timezone)
+    state.fetched_on = state.effective_fetch_date()
     try:
         if _is_http_url(state.calendar_url):
             state.page_html = fetch_html(state.calendar_url, reject_empty=True)
@@ -184,7 +175,7 @@ def fetch_node(state: VenueGraphState) -> VenueGraphState:
 def _run_extraction(state: VenueGraphState, plan: AttemptPlan) -> PageExtractionResult:
     """The model call for one attempt: the poster image path or the page path, each configured by the
     attempt's plan. The same functions the eval harness calls, so what is measured is what runs."""
-    fetched_on = state.fetched_on or metro_today(state.metro_timezone)
+    fetched_on = state.effective_fetch_date()
     if Path(state.calendar_url).suffix in IMAGE_SUFFIXES:
         return extract_image(
             state.page_content or "",
@@ -288,7 +279,7 @@ def validate_node(state: VenueGraphState) -> VenueGraphState:
             state.extraction,
             source=state.extraction_source,
             notes=state.extraction_notes,
-            fetched_on=state.fetched_on or metro_today(state.metro_timezone),
+            fetched_on=state.effective_fetch_date(),
             page_html=page_html,
             page_text=clean_text(page_html, False) if page_html else "",
         )
@@ -336,7 +327,7 @@ def reconcile_node(state: VenueGraphState) -> VenueGraphState:
         state.extraction,
         state.validated_extraction,
         state.validation,
-        state.fetched_on or metro_today(state.metro_timezone),
+        state.effective_fetch_date(),
     )
     state.reconcile_plan = build_plan(
         inputs,

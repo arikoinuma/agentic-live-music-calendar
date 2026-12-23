@@ -1,4 +1,4 @@
-"""Tests for running one labelled page through the real graph and reading what came out (`model_eval/labeled_page_runs/run_one_page.py`).
+"""Tests for running one labeled page through the real graph and reading what came out (`model_eval/labeled_page_runs/run_one_page.py`).
 
 Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Test approach §2). The graph is the real compiled graph,
 the model is `fakes.scripted_client` (the test decides what the splitter says, so each failure is exact), and the stores are the
@@ -29,7 +29,7 @@ from agent_worker.model_eval.labeled_page_runs.run_one_page import (
     column_scores,
     run_page,
 )
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.model_eval.saved_run_reports.policy_questions import FORCED_THRESHOLD
 from agent_worker.policy import DEFAULT_POLICY
 from agent_worker.tests import fakes
@@ -54,8 +54,8 @@ LABEL = PageLabel(
     gated=True,
     captured_on=fakes.FETCHED,
     shows=(
-        LabelledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),
-        LabelledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),
+        LabeledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),
+        LabeledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),
     ),
 )
 FULL = split_answer(("Nona", ["Nona"]), ("Lent", ["Lent"]))
@@ -127,11 +127,11 @@ async def test_a_page_that_never_validates_escalates_at_the_cap(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # Proves: the escalation path. The splitter drops Lent on every attempt: three attempts (`THREE_ATTEMPTS`, the cap this helper passes), escalated, no
-    # validated extraction (nothing reaches reconcile), and every labelled show Lent... is counted missed in the validated column.
+    # validated extraction (nothing reaches reconcile), and every labeled show Lent... is counted missed in the validated column.
     run = await run_scripted(tmp_path, monkeypatch, TWO_EVENTS, LABEL, {SPLITTER: [DROPS_LENT]})
     assert (run.attempt_count, run.escalated, run.retried, run.recovered) == (3, True, True, False)
     assert run.validated is None
-    assert run.validated_score["missed"] == 2  # an escalated run commits nothing, so both labelled shows are missed
+    assert run.validated_score["missed"] == 2  # an escalated run commits nothing, so both labeled shows are missed
     assert run.escalation_reason is not None
 
 
@@ -172,15 +172,15 @@ async def test_the_run_record_is_plain_json_data(tmp_path: Path, monkeypatch: py
 
 def test_the_committed_column_is_held_to_the_scheduled_shows_but_raw_and_validated_are_not() -> None:
     # Proves: the column rule `run_page` and `--rescore` now share. The database cannot hold a cancelled show (reconcile skips
-    # it), so with a cancelled show labelled, the raw and validated columns that return nothing miss both labelled shows while the
+    # it), so with a cancelled show labeled, the raw and validated columns that return nothing miss both labeled shows while the
     # committed column that returns nothing misses only the scheduled one. Expected counts are read off the label below.
     label = PageLabel(
         venue="v",
         gated=True,
         captured_on=datetime.date(2026, 10, 12),
         shows=(
-            LabelledShow(datetime.date(2026, 10, 20), ("Nona",), "Nona"),
-            LabelledShow(datetime.date(2026, 10, 21), ("Lent",), "Lent", status="cancelled"),
+            LabeledShow(datetime.date(2026, 10, 20), ("Nona",), "Nona"),
+            LabeledShow(datetime.date(2026, 10, 21), ("Lent",), "Lent", status="cancelled"),
         ),
     )
     scores = column_scores(label, raw=None, validated=None, committed={"shows": []}, page_html="", fixture="p.html")
@@ -203,7 +203,7 @@ MODEL_LABEL = PageLabel(
     venue="test_venue",
     gated=True,
     captured_on=fakes.FETCHED,
-    shows=(LabelledShow(D(2026, 10, 20), ("Nona",), "Nona", T(20, 0)),),
+    shows=(LabeledShow(D(2026, 10, 20), ("Nona",), "Nona", T(20, 0)),),
 )
 MODEL_SCRIPT: dict[Any, list[Any]] = {
     fakes.PAGE: [

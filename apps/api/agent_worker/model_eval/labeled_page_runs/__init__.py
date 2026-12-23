@@ -1,4 +1,4 @@
-"""Run the real extraction pipeline on hand-labelled venue pages, and score what comes out.
+"""Run the real extraction pipeline on hand-labeled venue pages, and score what comes out.
 
 What this is: the half of `model_eval` that DOES things. It drives `main.run_venue` (the same cycle the scheduled worker runs) against
 a scratch Postgres database, `calendar_eval`, once per page or per two-run scenario, and scores the model's raw answer, the validated

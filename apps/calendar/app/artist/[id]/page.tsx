@@ -50,7 +50,7 @@ export default async function ArtistPage(props: PageProps<"/artist/[id]">) {
   // (api-contract.md §7): FastAPI always sends them, as null when unknown,
   // but the schema marks them optional because they have defaults. A bare
   // truthiness check handles both, and a field the API doesn't have
-  // renders nothing — not a labelled blank (api-contract.md §6).
+  // renders nothing — not a labeled blank (api-contract.md §6).
   return (
     <section>
       <h1 className="text-2xl font-semibold tracking-tight">{artist.name}</h1>

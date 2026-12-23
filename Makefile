@@ -107,7 +107,7 @@ worker-hosted: ## Manual worker run on a hosted environment: make worker-hosted 
 # SCENARIO (repeat|sequence|overlap|perturbed), THRESHOLD, MAX_ATTEMPTS, FORCE_RETRIES=1 (C7: fail every model-judged attempt, so
 # every tier the cap allows runs, so add MAX_ATTEMPTS=3 for all three; not with THRESHOLD), ESCALATION_MODEL=<id>|none (C7: override or clear ESCALATION_MODEL_NAME), KEEP_DB=1. The
 # scratch database `calendar_eval` is made on the server DATABASE_URL names (or EVAL_DATABASE_URL, if set); it must be local.
-eval-graph: ## Score the whole pipeline on labelled pages (local only: needs make db-up, Ollama, the fixtures)
+eval-graph: ## Score the whole pipeline on labeled pages (local only: needs make db-up, Ollama, the fixtures)
 	@test -n "$(LABEL)" || { echo "usage: make eval-graph LABEL=<name> [SET=...] [ONLY=...] [RUNS=n] [SCENARIO=...] [THRESHOLD=x] [MAX_ATTEMPTS=n] [FORCE_RETRIES=1] [ESCALATION_MODEL=<id>|none] [KEEP_DB=1]"; exit 2; }
 	cd $(API_DIR) && uv run python -m agent_worker.model_eval.labeled_page_runs --label $(LABEL) $(if $(SET),--set $(SET)) $(if $(ONLY),--only "$(ONLY)") $(if $(RUNS),--runs $(RUNS)) $(if $(SCENARIO),--scenario $(SCENARIO)) $(if $(THRESHOLD),--threshold $(THRESHOLD)) $(if $(MAX_ATTEMPTS),--max-attempts $(MAX_ATTEMPTS)) $(if $(FORCE_RETRIES),--force-retries) $(if $(ESCALATION_MODEL),--escalation-model $(ESCALATION_MODEL)) $(if $(KEEP_DB),--keep-db)
 
@@ -259,7 +259,7 @@ check: lint typecheck test contract-check designation-check e2e ## Run everythin
 #      code, so a doc-only edit there can still fail the full suite. Add a test here when a new one reads a doc.
 # Needs no Postgres, no browser and no Node. Skipped on purpose: ruff, mypy, the rest of pytest, vitest, tsc, eslint,
 # contract-check and e2e, none of which read a .md file.
-DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py scripts/tests/test_environments_doc.py
+DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py scripts/tests/test_environments_doc.py scripts/tests/test_spelling.py
 
 check-docs: ## Light check for documentation-only changes (guard + designations + the tests that read docs)
 	@python3 scripts/check_docs_only.py $(BASE)

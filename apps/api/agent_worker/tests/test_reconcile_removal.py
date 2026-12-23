@@ -159,7 +159,7 @@ def test_excluded_dates_come_from_the_raw_list_not_the_validated_one() -> None:
     )
     inputs = prepare_inputs(raw, kept, result, FETCHED)
     assert inputs.excluded_dates == frozenset({day(22)})
-    assert [(l.index, l.date) for l in inputs.listings] == [(0, day(20)), (1, day(25))]
+    assert [(listing.index, listing.date) for listing in inputs.listings] == [(0, day(20)), (1, day(25))]
 
 
 def test_a_listing_carries_its_status_when_the_schema_has_one_and_is_scheduled_when_it_does_not() -> None:

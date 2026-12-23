@@ -14,12 +14,22 @@ How to read it: `build_clients` makes the OpenAI client and the instructor clien
 `RequestOptions` is what a call is configured with; `ModelRoles` is one `RequestOptions` per kind of call and
 `roles_from_settings` builds it; `request_kwargs` turns options into the arguments
 `chat.completions.create` takes, and each line of it says why that argument is there.
+
+Retries happen at four layers, and they multiply:
+  1. the OpenAI SDK retries one HTTP request up to `model_max_retries` times (connection errors, timeouts, 408, 409, 429
+     and 5xx), so a hung endpoint costs about `model_max_retries + 1` timeouts;
+  2. instructor makes up to `RequestOptions.max_retries + 1` attempts, only when the answer does not parse or validate;
+     an API error passes straight through;
+  3. `agent_worker/policy.py` caps the graph's extraction attempts, and each attempt repeats 1 and 2 for every model call
+     it makes;
+  4. tenacity retries the page fetch only, and does not touch model calls.
 """
 
 from dataclasses import dataclass, replace
 from typing import Any, Literal
 
 import instructor
+import openai
 from instructor import Mode
 from instructor.core.exceptions import InstructorError
 from openai import OpenAI, OpenAIError
@@ -47,7 +57,14 @@ def build_clients(config: Settings) -> tuple[OpenAI, Any]:
     # With no `MODEL_BASE_URL` (the hosted API, which never calls a model) the OpenAI client would otherwise default to
     # api.openai.com. Point it at a name that cannot resolve (`.invalid` is reserved), so an unconfigured call fails
     # loudly instead of reaching a real provider; the worker's start-up rule stops before any call (Ari's comment on PR 80).
-    raw = OpenAI(base_url=config.model_base_url or _NO_ENDPOINT, api_key=config.model_api_key.get_secret_value())
+    raw = OpenAI(
+        base_url=config.model_base_url or _NO_ENDPOINT,
+        api_key=config.model_api_key.get_secret_value(),
+        # Written out so the limits are visible and tunable ([Beta2-D8: explicit model timeout and retries]). The connect limit is given separately: a bare number
+        # would apply the whole timeout to connecting too.
+        timeout=openai.Timeout(config.model_timeout_seconds, connect=5.0),
+        max_retries=config.model_max_retries,
+    )
     return raw, instructor.from_openai(raw, mode=Mode.JSON)
 
 

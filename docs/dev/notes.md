@@ -396,6 +396,9 @@ label changed. The C5.1 move renamed a folder named in one comment there (`# eva
 it, because the report prints the stored hash and never recomputes it, so the golden-output check could not. The comment was
 restored, and it still says `eval/capture.py`. When a label really changes, the hash should change: say so in the log.
 
+Beta2's spelling rename edited `labels.py`, so its hash changed with no label changing. `make eval-policy` refuses to pool
+runs with different hashes: rescore the older run first (`--rescore <label>`), which records the current hash.
+
 ## A fixture-based test can't run in CI: `model_eval/captured_pages/` and `model_eval/results/` are gitignored
 
 The venue pages and the stored eval results are not in the repo, so CI and a fresh clone have neither, and the
@@ -1024,3 +1027,9 @@ seen from outside by a signed-out client there. Any script (`make verify-env` fr
 to the site (not the API), kept as the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET` (`environments.md`, "The Vercel bypass secret").
 `verify_env.py` also now names the host an unexpected redirect went to (`redirected to vercel.com`), which would have shown the cause
 on the first run; it prints only the host, never the address, since the address carries a one-time nonce.
+
+## The first migration's filename has no date prefix, and stays that way
+
+[PQR1-16: The first migration's filename has no date prefix]. Every later file in `apps/api/migrations/versions/` starts with
+a date; the first does not. Left as it is in Beta2: Alembic finds a migration by the revision id inside the file, never by its
+name, so renaming buys only tidiness and risks a stale reference.

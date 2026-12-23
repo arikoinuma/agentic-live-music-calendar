@@ -1,3 +1,9 @@
+"""The state LangGraph hands from node to node during one venue's processing run.
+
+One model, `VenueGraphState`: what the run was given about the venue, then what each node adds, in the order the graph runs
+them (the section comments follow the milestones that added the fields).
+"""
+
 import datetime
 from typing import Any
 
@@ -15,6 +21,7 @@ from agent_worker.policy import (
 from agent_worker.reconcile import ReconcilePlan, StoredShow
 from agent_worker.schemas import VenuePageExtraction
 from agent_worker.validation import ValidationResult
+from app.clock import get_now, metro_today
 
 # A Pydantic model rather than a TypedDict. LangGraph supports both, and TypedDict is what its own tutorials use
 # (a plain dict at runtime, with no validation cost). Pydantic matches the rest of this codebase (Settings,
@@ -88,6 +95,13 @@ class VenueGraphState(BaseModel):
     # the cap escalates to human review") — this is the field that cap gets
     # checked against.
     attempt_count: int = 0
+
+    def effective_fetch_date(self) -> datetime.date:
+        """The date this run reads the page as of: the recorded `fetched_on`, else today on the metro's clock ([Beta2-D6: one helper for the fetch date]).
+
+        The metro's clock and not the machine's, because a worker running in UTC late on a Chicago evening is already on
+        tomorrow's date, which would shift the year rule's window ([A2.1-D13: supplying the year in code])."""
+        return self.fetched_on or metro_today(get_now(), self.metro_timezone)
 
     # ---------------------------------------------------------------------
     # A3: validation and retry. Everything below is defaulted, so

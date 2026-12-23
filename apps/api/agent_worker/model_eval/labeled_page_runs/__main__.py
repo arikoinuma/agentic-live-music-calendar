@@ -1,4 +1,4 @@
-"""`python -m agent_worker.model_eval.labeled_page_runs ...`: the command line of the labelled-page runs.
+"""`python -m agent_worker.model_eval.labeled_page_runs ...`: the command line of the labeled-page runs.
 
 What this is: the entry point `make eval-graph`, `eval-report`, `eval-compare` and `eval-snapshot` call. The code is in
 `run_labeled_pages.py` (`main` parses the flags and dispatches to a run, a rescore, a report, a comparison or a snapshot); this file

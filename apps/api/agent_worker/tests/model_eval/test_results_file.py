@@ -208,3 +208,33 @@ def test_a_snapshot_keeps_the_c7_numbers_and_still_no_page_text() -> None:
     assert (kept["show_confidences"], kept["tokens"], kept["seconds"]) == ([0.9], {"prompt": 5, "completion": 1}, 2.5)
     assert snap["runs"][0]["tokens_after_last_attempt"] == {"prompt": 0, "completion": 0}
     assert "THE VENUE PAGE TEXT" not in json.dumps(snap)
+
+
+# ---------------------------------------------------------------------------
+# Old results files: the key renamed in Beta2 ([Beta2-D3: one reader for old results keys])
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("path", sorted(results_file.SNAPSHOT_DIR.glob("*.json")), ids=lambda p: p.stem)
+def test_every_committed_baseline_still_loads_and_renders(
+    path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Proves ([Beta2-T1: old baselines still load]): the committed baselines, written under the old key, load with the new one and render and compare.
+    # The raw results folder is pointed somewhere empty so that a laptop's own raw files can't stand in for the committed ones.
+    # It would fail if a reader skipped `upgrade_legacy_keys`: the report raises `KeyError` on the old key.
+    monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
+    loaded = results_file.load_results(path.stem)
+    assert markdown_report.render(loaded, {})
+    assert "labels_sha" in markdown_report.compare_table({path.stem: loaded})
+
+
+def test_a_baselines_counts_are_the_ones_written_in_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Proves ([Beta2-T1: old baselines still load]): upgrading the key keeps the numbers. The expected counts are copied by hand from
+    # docs/dev/eval-baselines/c5-baseline.json, not read through the code under test.
+    monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
+    columns = results_file.load_results("c5-baseline")["aggregate"]["columns"]
+    assert {name: column["labeled"] for name, column in columns.items()} == {
+        "raw": 120,
+        "validated": 120,
+        "committed": 117,
+    }

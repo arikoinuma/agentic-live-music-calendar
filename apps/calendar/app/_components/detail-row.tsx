@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * (the venue, artist and show pages). A fragment, so the <dt>/<dd> pair
  * sits directly in the grid. Callers decide WHETHER to render a row —
  * `{venue.address && <DetailRow …/>}` — because a field the API doesn't
- * have renders nothing at all, not a labelled blank (api-contract.md §6).
+ * have renders nothing at all, not a labeled blank (api-contract.md §6).
  */
 export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (

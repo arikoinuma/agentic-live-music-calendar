@@ -1,6 +1,6 @@
 """Hand-written facts about each eval fixture, used to score extraction runs.
 
-Not A8's full hand-labelling (build plan A8): this is only the handful of facts that
+Not A8's full hand-labeling (build plan A8): this is only the handful of facts that
 make three of A2's questions countable — "did a non-music entry leak into `shows`?",
 "did the model invent an end time?", "did it invent a start time the page never
 states?". It is written once, by reading each fixture, *before* the baseline run, so the
