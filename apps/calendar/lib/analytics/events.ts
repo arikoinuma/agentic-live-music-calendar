@@ -85,9 +85,7 @@ export function idOrNull(value: string | null): string | null {
 
 export function toEvent(
   // TODO(Ari): delete the two eslint comments with the gap; they only quiet "unused" while the body is a throw.
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   element: Tracked,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   pathname: string,
 ): { name: string; data: EventData } | null {
   // TODO(Ari) — Key point of interest: an event is built ONLY from the data-track* attributes and the page's TYPE.
@@ -96,16 +94,15 @@ export function toEvent(
   //   goes in. (Beta3-K1)
   // To align: copy the Code lines by hand over the `throw` below, then run the Check.
   // Code:
-  //   const name = element.getAttribute("data-track");
-  //   if (!name) return null;
-  //   const data: EventData = { page: pageType(pathname) };
-  //   const venue = idOrNull(element.getAttribute("data-track-venue"));
-  //   if (venue !== null) data.venue = venue;
-  //   const artist = idOrNull(element.getAttribute("data-track-artist"));
-  //   if (artist !== null) data.artist = artist;
-  //   return { name, data };
+  const name = element.getAttribute("data-track");
+  if (!name) return null;
+  const data: EventData = { page: pageType(pathname) };
+  const venue = idOrNull(element.getAttribute("data-track-venue"));
+  if (venue !== null) data.venue = venue;
+  const artist = idOrNull(element.getAttribute("data-track-artist"));
+  if (artist !== null) data.artist = artist;
+  return { name, data };
   // Check: `pnpm --filter calendar exec vitest run lib/analytics/events` (T3), then `make e2e` for T10. The likeliest
   //   mistakes: `{ ...element.dataset }` (sends whatever is on the element), and `data.venue = Number(...)` for a
   //   missing attribute (sends 0).
-  throw new Error("TODO(Ari)");
 }
