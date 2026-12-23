@@ -1,6 +1,7 @@
 # Beta3 — Usage analytics and Core Web Vitals
 
-**Status:** Awaiting approval
+**Status:** Approved
+**Approved:** Ari, December 23, 2026, taking the recommendation on D3, D5 and D13 and the proposed Req-ANL-4 wording under D2
 **Date:** December 22, 2026
 **Author model:** Claude Sonnet 5.6
 **Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026)
