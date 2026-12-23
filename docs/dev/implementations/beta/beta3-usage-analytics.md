@@ -4,9 +4,10 @@
 **Date:** December 22, 2026
 **Author model:** Claude Sonnet 5.6
 **Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026)
+**Changed after review:** December 23, 2026, Ari chose D2(b). The edits that follow from it have not been reviewed.
 **Spec:** `docs/dev/beta-build-plan.md` §3 "Beta3 — Usage analytics and Core Web Vitals" (its decisions of December 14, "What the milestone has to check first", "Done means"), §4 dependencies 3 and 5, §5 (Drop A, the Drop B Lighthouse check), §6 "Decided by Ari, December 14, 2026 (Beta3, usage analytics)", "Exit criteria" and the test-approach row for `data-track`; `docs/arch/requirements-master.md` ([Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], [Req-ANL-5: Core Web Vitals measured]); `docs/references/nextjs-style-guide.md`; `apps/calendar/AGENTS.md`
 
-**Designations.** Inside this plan the decisions are D1–D13, the fill-in key point is K1, the unverified outside facts U1–U10, the test rows T1–T12 and the mutation checks M1–M7, all written bare. Everywhere else (code, tests, comments, other documents) the scoped form is the only one allowed, because the build step copies from this file: `Beta3-D2`, `Beta3-K1`, `Beta3-U1`, `Beta3-T8`, `Beta3-M3`. Review items are `Beta3-PR<round>-<n>` and `Beta3-CR<round>-<n>` (`docs/dev/conventions.md`).
+**Designations.** Inside this plan the decisions are D1–D13, the fill-in key point is K1, the unverified outside facts U1–U11, the test rows T1–T12 and the mutation checks M1–M7, all written bare. Everywhere else (code, tests, comments, other documents) the scoped form is the only one allowed, because the build step copies from this file: `Beta3-D2`, `Beta3-K1`, `Beta3-U1`, `Beta3-T8`, `Beta3-M3`. Review items are `Beta3-PR<round>-<n>` and `Beta3-CR<round>-<n>` (`docs/dev/conventions.md`).
 
 ## Context
 
@@ -20,7 +21,7 @@ The alpha is public and nobody can say how many people use it, what they click, 
 | **Event** | One click (or form submit) reported to the analytics service: a name, and a few values. |
 | **Event delegation** | One listener on the whole document that reads the clicked element's `data-track` attribute, instead of a handler on every link. Server Components stay Server Components. |
 | **Core Web Vitals** | Google's loading (LCP), interaction (INP) and layout-stability (CLS) measures. **Field** data comes from real visitors; **lab** data from a test run by Lighthouse on one machine. |
-| **Counts only** | No cookies, nothing stored in the browser, no personal data, and no way to tell that two visits were the same person. |
+| **Counts only** | No cookies and nothing stored in the browser. The service can recognise a returning visitor on this site until its salt rotates (monthly by default), only to count visitors (D2). |
 
 ### What exists today (read from the repo, December 22, 2026)
 
@@ -70,7 +71,7 @@ The plan's "check first" list. Vendor sites are blocked by this cloud session's 
 
 ### What Beta3 is not
 
-- No cookies, funnels or returning visitors ([Req-ANL-6: richer analytics with cookies], deferred).
+- No cookies, funnels or following a visitor beyond the service's salt period ([Req-ANL-6: richer analytics with cookies], deferred).
 - No security headers. Beta5 must allow the vendor's script and collect hosts in its rules (noted for its plan, U3).
 - No proxying of the script through our host to get past ad blockers. Blocked visitors are not counted.
 - No change to what the pages look like.
@@ -82,11 +83,19 @@ The plan's "check first" list. Vendor sites are blocked by this cloud session's 
 | # | Gloss | Question | Options | Recommendation |
 |---|---|---|---|---|
 | D1 | analytics service is Umami Cloud | Which service? | (a) **Umami Cloud**, free plan. (b) Self-hosted Umami: full control of the salt, but a new service and database to run. (c) PostHog: far larger free allowance and SDK, one behavior unconfirmed. (d) Plausible: paid. (e) Cloudflare: **ruled out**, no custom events. | **(a)**. Front-runner already, no cookies, custom events, vitals, nothing to host. |
-| D2 | random ID per page load | Umami's default would recognise a returning visitor for up to a month, which reads against "no following of one visitor across visits". What do we do? | (a) Send a **random ID held in memory**, made new on each page load and after 30 idle minutes. (b) Keep Umami's default and reword [Req-ANL-4: analytics privacy stance]. (c) Self-host with a daily salt. (d) The tracker's daily client salt, which keeps a daily unique count but links visits within a day, and works only if Cloud enables it (U10). | **(a)**. **Read this one most carefully.** What it promises: nothing links two page loads, or two bursts of use more than 30 minutes apart. The cost: "visitors" then means roughly **page loads** (a reload, or coming back from a venue's site, is a new one), so [Req-ANL-1: visitor usage measured] loses a true unique-visitor count. |
+| D2 | count visitors with Umami's default | Umami's default can recognise a returning visitor for up to a month, which reads against "no following of one visitor across visits". What do we do? | (a) A random ID held in memory, new per page load and after 30 idle minutes. (b) Keep Umami's default and reword [Req-ANL-4: analytics privacy stance]. (c) Self-host with a daily salt. (d) The tracker's daily client salt, only if Cloud enables it. | **Decided by Ari, December 23, 2026: (b)**, because Ari needs to say how many people use the site. The page sends no `id` of its own. See "What D2(b) means" below. |
 | D3 | real-visit vitals via the service | On December 14 you decided vitals are measured **apart from** the analytics service, with its report as the fallback. Change that to run both? | (a) Yes: Umami's vitals collection as well as Search Console. (b) Keep December 14: turn it on only if step 0 or U8 shows Search Console cannot deliver. | **(a)**. It is one attribute and real-visit data from the first day. It uses some of the event allowance (U6). This **changes your decision**; step 8 then edits the build plan's text to match. |
 | D4 | implement after Beta2 merges | Beta3 is planned alongside Beta2. When is it built? | (a) Plan now, **run `/build-milestone` after Beta2 has merged**. (b) Build in parallel and have Beta3 merge `main` and resolve conflicts afterwards. | **(a)**. See "Running beside Beta2". (b) is workable if you want the time. |
 | D5 | baseline on production and staging | Where is the lab baseline taken? Drop B compares **staging** against it, but the alpha "app" people use is production. | (a) Both. (b) Production only. (c) Staging only. | **(a)**: one extra command, and Drop B then compares like with like. |
-| D13 | Do Not Track | Should visitors whose browser sends Do Not Track be left out of the counts? Not in the December 14 decisions. | (a) Count everyone. (b) Honor it (`data-do-not-track`). | **(a)**. Nothing here follows a person, so there is nothing to opt out of, and the counts stay complete. |
+| D13 | Do Not Track | Should visitors whose browser sends Do Not Track be left out of the counts? Not in the December 14 decisions. | (a) Count everyone. (b) Honor it (`data-do-not-track`). | **(a)**, so the counts stay complete. Weigh it against D2(b): a returning visitor can now be recognised on this site, and (a) counts people who asked not to be tracked. |
+
+**What D2(b) means.**
+
+- **The number is an estimate.** A visitor is a hash of IP address and browser string, so a phone and a laptop count twice, as does one phone on two networks. Quote it per month; adding months counts regulars again.
+- **It holds only if Cloud rotates monthly** (U11). If it rotates daily, only daily counts exist and D2 reopens.
+- **No consent banner** is planned. This rests on a practical reading for a small Minneapolis site, not legal advice: EU regulators read their device-access rule broadly, and "no cookies" is not by itself an exemption. Revisit if the site courts European visitors, sells data or adds ad trackers.
+- **Proposed wording for [Req-ANL-4: analytics privacy stance]** (yours to confirm; step 8 writes it, with its change-log row and the build plan's matching text): "The analytics set no cookies and store nothing on the visitor's device, and keep no name, contact details or IP address. The service may recognise a returning visitor on this site for up to a month, only to count visitors. No following across sites, and no consent banner. A service that cannot meet this is not used."
+- Beta10's privacy policy says the same.
 
 **What the service records (read before approving D1 and D2).** Besides our event: the page's address (trimmed, D9) and title, the referrer, and the screen size. From the request, the server derives and stores browser, operating system, device type, and **country, region and city**. The IP address goes into the visitor hash and is not stored as a field. The browser's language is sent by default; the hook removes it, since no requirement needs it. These are what Beta10's privacy policy must list.
 
@@ -151,7 +160,7 @@ With D4(a) there is nothing to resolve. With D4(b): Beta2 merges first, then Bet
 
 | # | Gloss | Fact assumed | Checked by |
 |---|---|---|---|
-| U1 | Cloud honors the per-load ID | Umami Cloud runs the public server code, so a different `id` gives a different visitor, including a new `id` within one tab (the server's cache token must not pin the old one). | Step 0's bare-page test, then step 6. If not, stop and return to D2. |
+| U1 | dropped with D2(b) | (Was: Cloud honors a per-load ID.) | Not needed. |
 | U2 | free plan limits and counting | 100K events, 1 website, a property counts as an event. | Step 0, on the pricing page. |
 | U3 | script and collect hosts | The script is `https://cloud.umami.is/script.js`; the collect host may differ. | Step 0 (the snippet and network tab). Recorded for Beta5's rules. |
 | U4 | page views follow client navigation | Next's router calls the history methods the tracker wraps, and the title is current enough. | Step 6. |
@@ -160,7 +169,8 @@ With D4(a) there is nothing to resolve. With D4(b): Beta2 merges first, then Bet
 | U7 | properties readable per id | The dashboard breaks an event down by the `venue` and `artist` values. | Step 0's bare-page test, then step 6 (done-means 3). |
 | U8 | field data for the metro host | `msp.pebblebeats.com` may have too little traffic for Search Console to show anything. | Step 0. The fallback is the service's vitals (D3). |
 | U9 | where the data is stored | Region of Umami Cloud's storage, for Beta10's privacy policy. | Step 0. |
-| U10 | client salt on Cloud | Whether Umami Cloud enables the client salt that D2(d) needs is unknown. | Step 0, only if D2(d) is chosen. |
+| U10 | dropped with D2(b) | (Was: client salt on Cloud.) | Not needed. |
+| U11 | Cloud's salt rotation | Umami Cloud rotates the visitor salt monthly, as the public code does by default. Not stated for Cloud. | Step 0: ask Umami support. If daily, reopen D2. |
 
 ## Test approach (written first, watched fail, then made green)
 
@@ -171,7 +181,7 @@ Every test opens with `Proves:`. Expected values are written from this plan and 
 | T1 | when analytics is on | `lib/analytics/config.test.ts` | prod + id is on; staging, dev and local with an id are off; prod without an id is off; the override turns staging on; a bad `APP_ENV` is off, with no throw. |
 | T2 | path to page type | `lib/analytics/events.test.ts` | `/`, `/day/…`, `/venue/3`, `/venues`, `/artist/1`, `/artists`, `/show/2`, `/health`, `/gate`, unknown (`other`). |
 | T3 | event built from element | same (jsdom not needed: a tiny fake element) | name from `data-track`; ids as strings; non-numeric or missing ids are left out; other attributes, `href` and text never appear; no `data-track` gives `null`. **Red until K1.** |
-| T4 | before-send scrubs and randomises | `lib/analytics/service.test.ts` | unknown params, referrer query and `language` gone, known params kept; an empty referrer stays empty and a path-only one stays a path; a payload that cannot be parsed returns `null` and nothing throws; same `id` within a document, a new one after a module reset and after 30 idle minutes (fake clock). |
+| T4 | before-send scrubs | `lib/analytics/service.test.ts` | unknown params, referrer query and `language` gone, known params kept; an empty referrer stays empty and a path-only one stays a path; a payload that cannot be parsed returns `null` and nothing throws; no `id` is added to the payload. |
 | T5 | track never breaks a page | same | calls `window.umami.track(name, data)`; does nothing when the script is absent; swallows a tracker that throws **and one that returns a rejected promise**. |
 | T6 | the listener | `app/_components/analytics.test.tsx` | a click on a child resolves to the tracked ancestor; untracked: nothing; a stopped-propagation click still counted; middle click counted; a click inside a form is not the form, a submit is; a submit by a tracked button is **one** event, by click or Enter; unmount removes listeners; the before-send hook exists before the script is rendered. |
 | T7 | venue and artist ids carried | component tests beside `show-block`, `calendar-grid`, `filter-header` | each element those render carries the name and id the vocabulary table gives it. Pages that are async Server Components are covered by T9. |
@@ -189,7 +199,7 @@ The existing e2e, accessibility and reflow suites must stay green with analytics
 | M2 | send the link's address | add `href` to the event data | T3 |
 | M3 | remove the env check | render whenever an id is set | T1 |
 | M4 | listen in the bubble phase | drop `capture` | T6 |
-| M5 | one ID forever | make the random ID a constant | T4 |
+| M5 | send our own ID | add an `id` to the payload in the before-send hook | T4 |
 | M6 | chip remove untracked | drop the chip's remove prop | T9 |
 | M7 | unlisted library control | import a `@repo/ui` control the list does not name, untracked | T8 |
 
@@ -232,15 +242,15 @@ The throw is inside a click handler, so an unfilled gap logs an error and the pa
 
 | # | Marking | What |
 |---|---|---|
-| 0 | Ari (before the build) | (i) Create the Umami Cloud account and website; note the website ID, the snippet, the region and the plan limits (U2, U3, U9). (ii) **The test event the build plan asks for first:** on a throwaway local HTML page with the snippet, send one event with a `venue` property, load it twice with two different `id` values, and change the `id` once without reloading; read back the event, the property and the visitor count (U1, U7). A failure reopens D1 or D2 before any code. (iii) **Search Console:** add the Domain property for `pebblebeats.com` (one DNS TXT record), submit the sitemap, and see whether the Core Web Vitals report has data (U8). It needs no Beta3 code. |
-| 1 | [fill-in] | `lib/analytics/`: `config.ts`, `events.ts` (types, `pageType`, `idOrNull`, `toEvent` with K1), `service.ts` (D7, D9, D2's ID). Tests T1–T5 first. |
+| 0 | Ari (before the build) | (i) Create the Umami Cloud account and website; note the website ID, the snippet, the region and the plan limits (U2, U3, U9), and ask Umami support how often Cloud rotates the visitor salt (U11). (ii) **The test event the build plan asks for first:** on a throwaway local HTML page with the snippet, send one event with a `venue` property, reload, and read back the event, the property and a visitor count of one (U7). A failure reopens D1 before any code. (iii) **Search Console:** add the Domain property for `pebblebeats.com` (one DNS TXT record), submit the sitemap, and see whether the Core Web Vitals report has data (U8). It needs no Beta3 code. |
+| 1 | [fill-in] | `lib/analytics/`: `config.ts`, `events.ts` (types, `pageType`, `idOrNull`, `toEvent` with K1), `service.ts` (D7, D9). Tests T1–T5 first. |
 | 2 | [written] | `app/_components/analytics.tsx` (client: installs the hook, renders `next/script`, adds the listeners), mounted by `app/layout.tsx` when the config is on. `ANALYTICS_SITE_ID` and `ANALYTICS_ALLOW_NONPRODUCTION` added to `turbo.json`'s `globalPassThroughEnv` and `environments.md`'s Vercel rows. T6. |
 | 3 | [written] | `data-track` and ids on every element (names below). A `removeProps` passthrough on `ComboboxChip` in `packages/ui` so the remove button can be marked. T7. |
 | 4 | [written] | Coverage and end-to-end tests T8–T11; the e2e stack gets the two variables. |
 | 5 | [written] | The Lighthouse script and T12; a `make lighthouse-baseline` target; the empty record file with its method. |
-| 6 | Ari | On the PR preview, with both variables set for that branch: browse, click, filter; read back page views, events by venue and artist, vitals; reload twice and check two visitors (U1, U4, U6, U7); confirm a direct visit and an in-app navigation both arrive; check no cookie or storage entry appears. Then remove the override and reset the website's data. |
+| 6 | Ari | On the PR preview, with both variables set for that branch: browse, click, filter; read back page views, events by venue and artist, vitals; reload twice and check the visitor count stays one (U4, U6, U7); confirm a direct visit and an in-app navigation both arrive; check no cookie or storage entry appears. Then remove the override and reset the website's data. |
 | 7 | Ari | Run the baseline on production and on staging (D5) from his machine; commit the record. |
-| 8 | [written] | The rule in `apps/calendar/AGENTS.md` and a section plus anti-pattern row in the Next.js guide; `environments.md` (service, variables, the Search Console runbook below); the build plan's "Plan and record" pointer; requirement rows at sign-off; if D3(a), the build plan's Core Web Vitals text; a `Beta3` row in `conventions.md`'s scopes table. |
+| 8 | [written] | The rule in `apps/calendar/AGENTS.md` and a section plus anti-pattern row in the Next.js guide; `environments.md` (service, variables, the Search Console runbook below); the build plan's "Plan and record" pointer; requirement rows at sign-off, with the new Req-ANL-4 wording (D2); if D3(a), the build plan's Core Web Vitals text; a `Beta3` row in `conventions.md`'s scopes table. |
 
 **At Drop A (recorded in `environments.md`, not done in Beta3):** set `ANALYTICS_SITE_ID` on Vercel Production before the promotion's build; after a day, confirm counts, and no cookie.
 
@@ -285,7 +295,7 @@ No Python or schema change, so no regenerated contract and no migration.
 ## Verification
 
 1. `make check` (green once K1 is filled) and `make designation-check`.
-2. M1–M6, each run and reverted.
+2. M1–M7, each run and reverted.
 3. `pnpm --filter calendar build`, then the bundle holds no Temporal in client chunks (B3's check) and no vendor string outside the analytics chunk.
 4. `make lighthouse-baseline` run once against a local build, to prove the script (the numbers that count are Ari's, step 7).
 5. Steps 6 and 7.
