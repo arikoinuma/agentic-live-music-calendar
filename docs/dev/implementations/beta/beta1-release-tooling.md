@@ -1,7 +1,7 @@
 # Beta1 — Release and environment tooling
 
 **Status:** Awaiting sign-off
-**Merge note (December 22, 2026):** this branch is merged before sign-off, and Status stays `Awaiting sign-off` until the checks that need the merged code are done. Open after the merge: the first staging-proof run on `main` and the throwaway-branch refusal (L5 steps 2 to 4), then `make verify-env ENV=staging` and `ENV=prod` once; the full `make promote` dry run on a `main` commit that has the `Migrations` run (L1 again, which also finishes L3's second half); the hotfix-lane check after the first promotion that carries Beta1 (L6); adding the job to `Basic Protection` after a week green (L7); and the production API's deploy log showing no `Downloading ruff` once `UV_NO_DEV=1` takes effect at its next deploy. A later docs-only pull request records those results, and Ari sets `Done`.
+**Merge note (December 22, 2026):** this branch is merged before sign-off, and Status stays `Awaiting sign-off` until the checks that need the merged code are done. L5 is finished (Round 6: Option A confirmed, December 22 to 23, 2026). Still open after the merge: the full `make promote` dry run on a `main` commit that has the `Migrations` run (L1 again, which also finishes L3's second half); the hotfix-lane check after the first promotion that carries Beta1 (L6); adding the job to `Basic Protection` after a week green (L7); and the production API's deploy log showing no `Downloading ruff` once `UV_NO_DEV=1` takes effect at its next deploy. A later docs-only pull request records those results, and Ari sets `Done`.
 **Date:** December 21, 2026
 **Author model:** Claude Sonnet 5.5 (plan, December 21, 2026)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, December 21, 2026); Claude Opus 5.6 (code review round 1, December 21, 2026)
@@ -443,7 +443,7 @@ Not a code round: the `L` steps Ari has run, with the evidence recorded in `docs
 | L2 | `RUNNING` exists in `railway cron list`; a hand-started cron run shows; a **laptop-started manual run does not** (`Beta1-F5` confirmed), so `agent_run` through the read-only role is the only source that sees it. `Beta1-U2` and `Beta1-U10`: the schedule line is printed by the CLI, so `RailwayApiSchedule` stays an unused fallback. |
 | L3, first half | The role `promote_reader` reads `agent_run`: `RunReading(rows=[], problem=None)`. The second half (the full dry run) waits for a `main` commit with the `Migrations` run. |
 | L4 | Done on staging on December 21 (recorded in `environments.md`); `make verify-env ENV=staging` is still to run. |
-| L5 | Step 1 done (Environment `staging`, branch policy `main`, two secrets). **Still to do before the merge (added December 22, 2026): create the two Environment variables `STAGING_SITE_URL` and `STAGING_API_URL`**; without them the first run on `main` fails by naming the missing one. Steps 2 to 4 follow the merge. |
+| L5 | Step 1 done (Environment `staging`, branch policy `main`, two secrets). **Still to do before the merge (added December 22, 2026): create the two Environment variables `STAGING_SITE_URL` and `STAGING_API_URL`**; without them the first run on `main` fails by naming the missing one. **Steps 2 to 4 are done, and Option A is confirmed (Round 6).** |
 | L6, L7, L8 | L6 after the first promotion carrying Beta1; L7 after a week green; L8 not needed. |
 
 ### Round 4: Ari's review comments on the pull request, December 22, 2026 (Claude Sonnet 5.5)
@@ -479,6 +479,26 @@ Two follow-ups Ari asked for after the review comments, on the same branch. Scop
 - **`TODO(Ari)` gaps:** none.
 - **Deferred.** The gloss check on code comments is `DEF-87` in `deferred.md` (Triggered), with `conventions.md` "Checking" saying what the report does not see and why.
 - **Verification.** See the handoff for the `make check` result of this round's commit.
+
+### Round 6: the staging site is behind Vercel's login, and L5 finished, December 22 to 23, 2026 (Claude Sonnet 5.5)
+
+A follow-up on its own branch (`beta1-site-proof-bypass`, from `main` after the first pull request merged), written up here afterwards: pull request 191's description named this round, but the edit that added it had not landed, so it is added with the L5 results. Scope of that change: `apps/api/scripts/verify_env.py` and `scripts/tests/test_verify_env.py`, `test_workflows.py`, `.github/workflows/staging-proof.yml`, comments in the `Makefile` and `apps/api/.env.hosted.example`, `docs/dev/environments.md` and `docs/dev/notes.md`.
+
+- **What the first run on `main` showed.** Five API checks passed; the gate and the two site pages answered 302. Ari's `curl` showed `location: https://vercel.com/sso-api?...` and "Protected by Vercel Authentication". The project has Vercel Authentication on (`all_except_custom_domains`) and the staging domains are tied to the `main` branch, so they are protected; only production's custom domains are exempt (inferred from the behavior, not from Vercel's documentation; see `notes.md`). The app never emits a 302 (its gate answers 303, its own redirects 307), which is how this was told apart from an app bug.
+- **Decided by Ari (December 22, 2026): use a Vercel bypass secret**, not turn the login off for previews (which would also unprotect every pull request's preview address).
+- **The change.** `verify_env.py` sends the project's "Protection Bypass for Automation" secret as the header `x-vercel-protection-bypass` on every request to the staging SITE, never to the API (a different host). It is a registered secret, `VERCEL_AUTOMATION_BYPASS_SECRET`, proved by the gate, health-page and home-page checks; missing, those three FAIL naming it and nothing is sent to the site. An unexpected redirect now also reports the host it went to (`redirected to vercel.com`), never the address (it carries a one-time nonce). The workflow passes the third secret from the `staging` Environment. Tests came first (21 red, then green); `make check` passed (pytest 2094, e2e 113) and all 11 CI checks passed on the pull request.
+- **Departures from the plan.** The proof has a third secret (D2 and T12 spoke of two), and a failure message that names a host. Both stay inside the fixed-vocabulary, no-value rule the leak test pins.
+- **`TODO(Ari)` gaps:** none.
+
+**L5 results (reported by Ari).**
+
+| Step | Result |
+|---|---|
+| 2. First run on `main` after the merge (commit `4dbafba`) | **Passed**: the wait step and "Prove staging" both succeeded, so the runner reads the Environment's secrets, reaches staging, and Vercel accepts the bypass header on both the pages and the gate POST. |
+| 3. A run from a branch other than `main` (the existing branch `beta1-site-proof-bypass`, started with `workflow_dispatch`, which the workflow already has, so no copied workflow was needed) | **Refused**: "Branch "beta1-site-proof-bypass" is not allowed to deploy to staging due to environment protection rules." No step ran, so the secrets were not given out. The Environment's `main`-only rule holds. |
+| 4. `make verify-env ENV=prod` from the laptop | **Passed**: 7 passed, 0 failed (the gate check is skipped in production). |
+
+**Option A (D2) is confirmed**: GitHub Actions runs the staging proof. Recorded in `environments.md` too.
 
 ## Code review
 
