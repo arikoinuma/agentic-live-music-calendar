@@ -85,7 +85,7 @@ The plan's "check first" list. Vendor sites are blocked by this cloud session's 
 | D1 | analytics service is Umami Cloud | Which service? | (a) **Umami Cloud**, free plan. (b) Self-hosted Umami: full control of the salt, but a new service and database to run. (c) PostHog: far larger free allowance and SDK, one behavior unconfirmed. (d) Plausible: paid. (e) Cloudflare: **ruled out**, no custom events. | **(a)**. Front-runner already, no cookies, custom events, vitals, nothing to host. |
 | D2 | count visitors with Umami's default | Umami's default can recognise a returning visitor for up to a month, which reads against "no following of one visitor across visits". What do we do? | (a) A random ID held in memory, new per page load and after 30 idle minutes. (b) Keep Umami's default and reword [Req-ANL-4: analytics privacy stance]. (c) Self-host with a daily salt. (d) The tracker's daily client salt, only if Cloud enables it. | **Decided by Ari, December 23, 2026: (b)**, because Ari needs to say how many people use the site. The page sends no `id` of its own. See "What D2(b) means" below. |
 | D3 | real-visit vitals via the service | On December 14 you decided vitals are measured **apart from** the analytics service, with its report as the fallback. Change that to run both? | (a) Yes: Umami's vitals collection as well as Search Console. (b) Keep December 14: turn it on only if step 0 or U8 shows Search Console cannot deliver. | **(a)**. It is one attribute and real-visit data from the first day. It uses some of the event allowance (U6). This **changes your decision**; step 8 then edits the build plan's text to match. |
-| D4 | implement after Beta2 merges | Beta3 is planned alongside Beta2. When is it built? | (a) Plan now, **run `/build-milestone` after Beta2 has merged**. (b) Build in parallel and have Beta3 merge `main` and resolve conflicts afterwards. | **(a)**. See "Running beside Beta2". (b) is workable if you want the time. |
+| D4 | implement after Beta2 merges | Beta3 was planned alongside Beta2. When is it built? | (a) After Beta2 has merged. (b) In parallel. | **Settled: Beta2 has merged** (December 23, 2026), so the build can start once this plan is approved. |
 | D5 | baseline on production and staging | Where is the lab baseline taken? Drop B compares **staging** against it, but the alpha "app" people use is production. | (a) Both. (b) Production only. (c) Staging only. | **(a)**: one extra command, and Drop B then compares like with like. |
 | D13 | Do Not Track | Should visitors whose browser sends Do Not Track be left out of the counts? Not in the December 14 decisions. | (a) Count everyone. (b) Honor it (`data-do-not-track`). | **(a)**, so the counts stay complete. Weigh it against D2(b): a returning visitor can now be recognised on this site, and (a) counts people who asked not to be tracked. |
 
@@ -144,17 +144,9 @@ A source scan (TypeScript's parser over `app/**/*.tsx`, test files excluded) cov
 
 Pages: home (`/`), one day (the next date with the most shows), one venue (the one with the most upcoming shows), one artist and one show (both from that venue). The record keeps each full URL and its show count, so Drop B compares by page type and can see when the content differs. For gated staging the script signs in through `/gate` in a fresh browser (password from an environment variable) and points Lighthouse at that browser, so the cookie stays on the staging host. Lighthouse's extra-headers option is **not** used: it would send the cookie to every poster host. The record goes to `docs/dev/performance-baseline.md`, with the commit served, the date, the machine and the version.
 
-## Running beside Beta2
+## After Beta2
 
-The build plan's dependency 3 expects no other branch during Beta2's spelling change. Running both is your call; this is what it touches.
-
-| Overlap | Where | Handling |
-|---|---|---|
-| Spelling edits in files Beta3 also edits | `app/artist/[id]/page.tsx`, `app/_components/detail-row.tsx`, `lib/json-ld.ts`, `lib/show-format.ts` and their tests, `AGENTS.md`, `Makefile` (from a `labelled` search) | Small. Beta3 adds attributes and does not touch existing comments. |
-| Comment rules | `AGENTS.md`, `docs/references/nextjs-style-guide.md` (both milestones edit the guide) | Beta3 adds one anti-pattern row and one section, away from the comment rules. |
-| New text | Everything Beta3 writes | Spelled "labeled", one L. |
-
-With D4(a) there is nothing to resolve. With D4(b): Beta2 merges first, then Beta3 merges `origin/main` (no rebase of pushed work) and reruns `make check`.
+Beta2 merged into `main` and was merged into this branch on December 23, 2026, so there is nothing left to run side by side. New text is spelled "labeled", which Beta2's `scripts/tests/test_spelling.py` now enforces.
 
 ## Unverified outside facts
 
