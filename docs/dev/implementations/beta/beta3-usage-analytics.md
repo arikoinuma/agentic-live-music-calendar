@@ -5,10 +5,10 @@
 **Date:** December 22, 2026
 **Author model:** Claude Sonnet 5.6
 **Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026)
-**Changed after review:** December 23, 2026, Ari chose D2(b). The edits that follow from it have not been reviewed.
+**Changed after review:** December 23, 2026, Ari chose D2(b). The edits that follow from it have not been reviewed. Also December 23, after approval, at Ari's request: the hostname safeguard (D9, T4, M8); not reviewed.
 **Spec:** `docs/dev/beta-build-plan.md` §3 "Beta3 — Usage analytics and Core Web Vitals" (its decisions of December 14, "What the milestone has to check first", "Done means"), §4 dependencies 3 and 5, §5 (Drop A, the Drop B Lighthouse check), §6 "Decided by Ari, December 14, 2026 (Beta3, usage analytics)", "Exit criteria" and the test-approach row for `data-track`; `docs/arch/requirements-master.md` ([Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], [Req-ANL-5: Core Web Vitals measured]); `docs/references/nextjs-style-guide.md`; `apps/calendar/AGENTS.md`
 
-**Designations.** Inside this plan the decisions are D1–D13, the fill-in key point is K1, the unverified outside facts U1–U11, the test rows T1–T12 and the mutation checks M1–M7, all written bare. Everywhere else (code, tests, comments, other documents) the scoped form is the only one allowed, because the build step copies from this file: `Beta3-D2`, `Beta3-K1`, `Beta3-U1`, `Beta3-T8`, `Beta3-M3`. Review items are `Beta3-PR<round>-<n>` and `Beta3-CR<round>-<n>` (`docs/dev/conventions.md`).
+**Designations.** Inside this plan the decisions are D1–D13, the fill-in key point is K1, the unverified outside facts U1–U11, the test rows T1–T12 and the mutation checks M1–M8, all written bare. Everywhere else (code, tests, comments, other documents) the scoped form is the only one allowed, because the build step copies from this file: `Beta3-D2`, `Beta3-K1`, `Beta3-U1`, `Beta3-T8`, `Beta3-M3`. Review items are `Beta3-PR<round>-<n>` and `Beta3-CR<round>-<n>` (`docs/dev/conventions.md`).
 
 ## Context
 
@@ -126,6 +126,8 @@ The before-send hook keeps only the query parameters the app defines (`venue`, `
 
 The tracker sends the referrer as `""` on a direct visit and as a path (`/?venue=1`) after a client-side navigation, so the hook parses against the page's origin and keeps each shape. It **never throws** (the tracker calls it outside its `try`): if scrubbing fails it returns `null`, which drops the event instead of sending it untrimmed.
 
+**The hostname is kept, always.** It is the only thing that says which metro a visit was for (page paths do not), and Ari will want numbers per metro later, which cannot be rebuilt for past visits. So the hook leaves the payload's `hostname` as the tracker sent it, and the script tag carries **no `data-domains`**: it matches exact hostnames, so `pebblebeats.com` there would silently drop everything from `msp.`. One Umami website (`pebblebeats.com`, created by Ari) covers every metro, filtered by hostname.
+
 **D10. Clicks and submits are different listeners.**
 **Gloss:** forms counted on submit, not click
 
@@ -174,7 +176,7 @@ Every test opens with `Proves:`. Expected values are written from this plan and 
 | T1 | when analytics is on | `lib/analytics/config.test.ts` | prod + id is on; staging, dev and local with an id are off; prod without an id is off; the override turns staging on; a bad `APP_ENV` is off, with no throw. |
 | T2 | path to page type | `lib/analytics/events.test.ts` | `/`, `/day/…`, `/venue/3`, `/venues`, `/artist/1`, `/artists`, `/show/2`, `/health`, `/gate`, unknown (`other`). |
 | T3 | event built from element | same (jsdom not needed: a tiny fake element) | name from `data-track`; ids as strings; non-numeric or missing ids are left out; other attributes, `href` and text never appear; no `data-track` gives `null`. **Red until K1.** |
-| T4 | before-send scrubs | `lib/analytics/service.test.ts` | unknown params, referrer query and `language` gone, known params kept; an empty referrer stays empty and a path-only one stays a path; a payload that cannot be parsed returns `null` and nothing throws; no `id` is added to the payload. |
+| T4 | before-send scrubs | `lib/analytics/service.test.ts` | unknown params, referrer query and `language` gone, known params kept; an empty referrer stays empty and a path-only one stays a path; a payload that cannot be parsed returns `null` and nothing throws; no `id` is added to the payload. The `hostname` comes out unchanged, and the script's attributes include no `data-domains`. |
 | T5 | track never breaks a page | same | calls `window.umami.track(name, data)`; does nothing when the script is absent; swallows a tracker that throws **and one that returns a rejected promise**. |
 | T6 | the listener | `app/_components/analytics.test.tsx` | a click on a child resolves to the tracked ancestor; untracked: nothing; a stopped-propagation click still counted; middle click counted; a click inside a form is not the form, a submit is; a submit by a tracked button is **one** event, by click or Enter; unmount removes listeners; the before-send hook exists before the script is rendered. |
 | T7 | venue and artist ids carried | component tests beside `show-block`, `calendar-grid`, `filter-header` | each element those render carries the name and id the vocabulary table gives it. Pages that are async Server Components are covered by T9. |
@@ -195,6 +197,7 @@ The existing e2e, accessibility and reflow suites must stay green with analytics
 | M5 | send our own ID | add an `id` to the payload in the before-send hook | T4 |
 | M6 | chip remove untracked | drop the chip's remove prop | T9 |
 | M7 | unlisted library control | import a `@repo/ui` control the list does not name, untracked | T8 |
+| M8 | lose the metro | delete `hostname` in the hook, or add `data-domains` to the script | T4 |
 
 ## Implementation steps
 
@@ -235,13 +238,13 @@ The throw is inside a click handler, so an unfilled gap logs an error and the pa
 
 | # | Marking | What |
 |---|---|---|
-| 0 | Ari (before the build) | (i) Create the Umami Cloud account and website; note the website ID, the snippet, the region and the plan limits (U2, U3, U9), and ask Umami support how often Cloud rotates the visitor salt (U11). (ii) **The test event the build plan asks for first:** on a throwaway local HTML page with the snippet, send one event with a `venue` property, reload, and read back the event, the property and a visitor count of one (U7). A failure reopens D1 before any code. (iii) **Search Console:** add the Domain property for `pebblebeats.com` (one DNS TXT record), submit the sitemap, and see whether the Core Web Vitals report has data (U8). It needs no Beta3 code. |
+| 0 | Ari (before the build) | (i) Create the Umami Cloud account and website (`pebblebeats.com`; done December 23); note the website ID, the snippet, the region and the plan limits (U2, U3, U9), and ask Umami support how often Cloud rotates the visitor salt (U11). (ii) **The test event the build plan asks for first:** on a throwaway local HTML page with the snippet, send one event with a `venue` property, reload, and read back the event, the property and a visitor count of one (U7). A failure reopens D1 before any code. (iii) **Search Console:** add the Domain property for `pebblebeats.com` (one DNS TXT record), submit the sitemap, and see whether the Core Web Vitals report has data (U8). It needs no Beta3 code. |
 | 1 | [fill-in] | `lib/analytics/`: `config.ts`, `events.ts` (types, `pageType`, `idOrNull`, `toEvent` with K1), `service.ts` (D7, D9). Tests T1–T5 first. |
 | 2 | [written] | `app/_components/analytics.tsx` (client: installs the hook, renders `next/script`, adds the listeners), mounted by `app/layout.tsx` when the config is on. `ANALYTICS_SITE_ID` and `ANALYTICS_ALLOW_NONPRODUCTION` added to `turbo.json`'s `globalPassThroughEnv` and `environments.md`'s Vercel rows. T6. |
 | 3 | [written] | `data-track` and ids on every element (names below). A `removeProps` passthrough on `ComboboxChip` in `packages/ui` so the remove button can be marked. T7. |
 | 4 | [written] | Coverage and end-to-end tests T8–T11; the e2e stack gets the two variables. |
 | 5 | [written] | The Lighthouse script and T12; a `make lighthouse-baseline` target; the empty record file with its method. |
-| 6 | Ari | On the PR preview, with both variables set for that branch: browse, click, filter; read back page views, events by venue and artist, vitals; reload twice and check the visitor count stays one (U4, U6, U7); confirm a direct visit and an in-app navigation both arrive; check no cookie or storage entry appears. Then remove the override and reset the website's data. |
+| 6 | Ari | On the PR preview, with both variables set for that branch: browse, click, filter; read back page views, events by venue and artist, vitals; reload twice and check the visitor count stays one (U4, U6, U7); confirm a direct visit and an in-app navigation both arrive; check no cookie or storage entry appears. Then remove the override and reset the website's data. Find the hostname filter in the dashboard (read in the public code, not yet seen in Cloud). |
 | 7 | Ari | Run the baseline on production and on staging (D5) from his machine; commit the record. |
 | 8 | [written] | The rule in `apps/calendar/AGENTS.md` and a section plus anti-pattern row in the Next.js guide; `environments.md` (service, variables, the Search Console runbook below); the build plan's "Plan and record" pointer; requirement rows at sign-off, with the new Req-ANL-4 wording (D2); if D3(a), the build plan's Core Web Vitals text; a `Beta3` row in `conventions.md`'s scopes table. |
 
@@ -288,7 +291,7 @@ No Python or schema change, so no regenerated contract and no migration.
 ## Verification
 
 1. `make check` (green once K1 is filled) and `make designation-check`.
-2. M1–M7, each run and reverted.
+2. M1–M8, each run and reverted.
 3. `pnpm --filter calendar build`, then the bundle holds no Temporal in client chunks (B3's check) and no vendor string outside the analytics chunk.
 4. `make lighthouse-baseline` run once against a local build, to prove the script (the numbers that count are Ari's, step 7).
 5. Steps 6 and 7.
