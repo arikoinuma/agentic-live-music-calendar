@@ -1,8 +1,8 @@
 /**
  * T6: the one listener that turns clicks and form submits into events (Beta3-D10).
  *
- * The event builder is mocked, so these tests are about WHICH element is reported and how often, and stay green
- * while Beta3-K1 (what an event says) is open. The expected calls are written from the plan's listener rules.
+ * The event builder is mocked, so these tests are about WHICH element is reported and how often; what an
+ * event says is events.test.ts's job. The expected calls are written from the plan's listener rules.
  */
 import { fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";

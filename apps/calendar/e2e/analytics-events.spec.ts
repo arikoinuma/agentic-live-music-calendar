@@ -3,7 +3,7 @@
  *
  * The service's script is never loaded (e2e/support/test.ts aborts outside requests), so `window.umami` is a
  * stand-in that reports each call to the test. It reports through `exposeBinding` because records kept on
- * `window` would be lost when a link leaves the page. Stays red until Beta3-K1 is filled.
+ * `window` would be lost when a link leaves the page.
  *
  * Expected values are written from the plan's vocabulary and the sample data (venue 1 is The White Squirrel Bar,
  * venue 3 is Zhora Darling, the one with an address; artist 1 is Charlie Parr).

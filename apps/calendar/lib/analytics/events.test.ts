@@ -1,8 +1,7 @@
 /**
  * T2 and T3: the page type of a path, and the event built from a clicked element (Beta3-D8).
  *
- * Expected values are written from the plan's vocabulary and the app's routes. The T3 tests stay red until
- * Beta3-K1 is filled.
+ * Expected values are written from the plan's vocabulary and the app's routes.
  */
 import { describe, expect, it } from "vitest";
 import { pageType, toEvent } from "./events";

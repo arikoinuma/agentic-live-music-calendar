@@ -83,17 +83,17 @@ export function idOrNull(value: string | null): string | null {
   return value !== null && /^[1-9]\d*$/.test(value) ? value : null;
 }
 
+/**
+ * The event for a clicked element, or null if it is not tracked (Beta3-K1, event built only from track attributes).
+ *
+ * Only the `data-track*` attributes and the page's TYPE are read. Anything else (text, an address, an input's value,
+ * `dataset` in bulk) is how personal data would leak into a counts-only log (Req-ANL-4). Each property is also billed
+ * as one more event, so nothing speculative goes in, and a missing id is left out rather than sent as 0.
+ */
 export function toEvent(
-  // TODO(Ari): delete the two eslint comments with the gap; they only quiet "unused" while the body is a throw.
   element: Tracked,
   pathname: string,
 ): { name: string; data: EventData } | null {
-  // TODO(Ari) — Key point of interest: an event is built ONLY from the data-track* attributes and the page's TYPE.
-  //   Reading anything else (textContent, href, an input's value, dataset in bulk) is how personal data leaks into a
-  //   counts-only log (Req-ANL-4, Beta3-D8). Each property is also billed as one more event, so nothing speculative
-  //   goes in. (Beta3-K1)
-  // To align: copy the Code lines by hand over the `throw` below, then run the Check.
-  // Code:
   const name = element.getAttribute("data-track");
   if (!name) return null;
   const data: EventData = { page: pageType(pathname) };
@@ -102,7 +102,4 @@ export function toEvent(
   const artist = idOrNull(element.getAttribute("data-track-artist"));
   if (artist !== null) data.artist = artist;
   return { name, data };
-  // Check: `pnpm --filter calendar exec vitest run lib/analytics/events` (T3), then `make e2e` for T10. The likeliest
-  //   mistakes: `{ ...element.dataset }` (sends whatever is on the element), and `data.venue = Number(...)` for a
-  //   missing attribute (sends 0).
 }

@@ -379,6 +379,14 @@ Rejected: none. Round 2 not run: the fixes tighten the design and do not rework 
 - `choosePages` in the Lighthouse script: it reads the home page's DOM, and only the arithmetic is tested.
 - Lighthouse runs load the analytics script, so once analytics is on a baseline run is counted as visits (noted in the record file, not blocked).
 
+### Round 2 — Claude Sonnet 5.6, December 23, 2026 (the K1 gap closed)
+
+**Scope.** Ari filled K1 (commit `a043cba`). Then a comment-only pass took the scaffold out of `events.ts` and the "red until K1" notes out of three test files. The code is the same before and after (files printed with comments removed, then compared).
+
+**TODO(Ari) gaps.** None open.
+
+**Verification.** `make check` passes: API 2132 passed, 20 skipped; calendar 730 passed; browser 138 passed.
+
 ## Code review
 
 ### Round 1 — Claude Opus 5.6, December 23, 2026
