@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import "./globals.css";
 import { Geist } from "next/font/google";
+import { Analytics } from "@/app/_components/analytics";
+import { getAnalyticsConfig } from "@/lib/analytics/config";
 import { getMetroOrNull, siteDescription } from "@/lib/metro";
 import { getSiteContext } from "@/lib/site-context";
 import { siteMetadata } from "@/lib/site-url";
@@ -78,19 +80,21 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Production only, decided on the server (Beta3-D6). No `await`, so nothing below is held up.
+  const analytics = getAnalyticsConfig();
   return (
     <html lang="en" className={cn("font-sans", geist.variable)}>
       <body className="flex min-h-dvh flex-col">
         <header className="border-b">
           <div className="mx-auto flex w-full max-w-6xl items-center px-4 py-3">
-            <Link href="/" className="font-semibold tracking-tight">
+            <Link href="/" className="font-semibold tracking-tight" data-track="nav-home">
               {SITE_NAME}
             </Link>
             <nav className="ml-6 flex gap-4 text-sm">
-              <Link href="/venues" className="hover:underline">
+              <Link href="/venues" className="hover:underline" data-track="nav-venues">
                 Venues
               </Link>
-              <Link href="/artists" className="hover:underline">
+              <Link href="/artists" className="hover:underline" data-track="nav-artists">
                 Artists
               </Link>
             </nav>
@@ -104,11 +108,12 @@ export default function RootLayout({
             <Suspense fallback={<span aria-hidden="true">&nbsp;</span>}>
               <MetroName />
             </Suspense>
-            <Link href="/health" className="hover:text-foreground">
+            <Link href="/health" className="hover:text-foreground" data-track="nav-status">
               Status
             </Link>
           </div>
         </footer>
+        {analytics && <Analytics siteId={analytics.siteId} />}
       </body>
     </html>
   );

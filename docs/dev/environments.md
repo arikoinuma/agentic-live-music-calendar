@@ -208,6 +208,8 @@ Variables the API's `Settings` does not read (the frontend's, and the other side
 | `SITE_ZONE` | Vercel | `staging.pebblebeats.com` on Preview, branch `main`; `pebblebeats.com` on Production (C11, December 3, 2026); unset elsewhere | Server-only. The environment's own zone ([C4-D2: hosts from one configured zone]): hosts inside it are `<slug>.<zone>`; hosts outside it (`*.vercel.app`, `localhost`) use the default metro. Also the base of every canonical URL and JSON-LD `url` ([C4-D8: canonical URLs from configuration]); unset means none are emitted. |
 | `SITE_GATE_PASSWORD` | Vercel | a long random value on every Preview branch (staging, and every PR preview, which is also `staging`); unset on Production and local | Server-only secret, never committed or pasted in chat. A gated environment (staging, dev) with this unset answers 503 by design ([C4-D6: shared password gate]). Changing it logs everyone out (the cookie is an HMAC keyed by it), but only on deployments built after the change: Vercel applies an edited variable to new deployments, so an older preview URL keeps the old password. Declared in `turbo.json`'s `globalPassThroughEnv` with the other two request-time variables, or Vercel's build warns that it "WILL NOT be available". |
 | `DEFAULT_METRO_SLUG` | Vercel | unset everywhere; the code default is `msp` | Optional (C4-D2). A set value that is not a valid, non-reserved slug makes the proxy answer 503 ([C4-PR1-4: unset default metro slug undecided]). |
+| `ANALYTICS_SITE_ID` | Vercel | Production only, set at Drop A; unset on every Preview and locally, except during the one preview test | The analytics website's id (not a secret: it is in the page's HTML). Unset means no script and no listener. Server-only, read per request. [Analytics](#analytics-and-core-web-vitals-beta3). |
+| `ANALYTICS_ALLOW_NONPRODUCTION` | Vercel | unset everywhere; `1` on one preview branch for the test, then removed | Lets an environment other than production send events ([Beta3-D6: analytics renders in production only]). |
 | `FLAG_*` | Railway, Vercel | per flag | Feature flags (C3.1): one variable per flag, listed in [Feature flags](#feature-flags-c31) below. They are NOT `Settings` fields and do not belong in `apps/api/.env`. |
 | `API_SHARED_SECRET` | Vercel | **Preview, all branches** (every PR preview, `dev` and staging): the same value as staging's API service, marked Sensitive; Production: its own value, the same as the production API service's, marked Sensitive (C10-D1); local: unset | Server-only, never `NEXT_PUBLIC_`; read per call by `lib/api.ts` and sent as `X-Api-Secret` ([C10-D10: Next.js header added in one place]). The Railway side is the settings-inventory row above. Vercel applies a changed variable to NEW deployments only, so redeploy after changing it. |
 
@@ -501,6 +503,30 @@ cause, not confirmed).
 The smoke test also found a bug in `migrations/env.py`: a `%` in `DATABASE_URL` (any role password containing `@`, `:`,
 `/` or `#`, once percent-encoded) crashed Alembic with "invalid interpolation syntax". Fixed, with a regression test
 (`app/tests/test_alembic_env.py`).
+
+## Analytics and Core Web Vitals (Beta3)
+
+The calendar counts page views and clicks with **Umami Cloud** (one website, `pebblebeats.com`, covering every metro; the
+dashboard filters by hostname). No cookies. It renders only when `ANALYTICS_SITE_ID` is set and the environment is
+production. What an event says and why: `docs/dev/implementations/beta/beta3-usage-analytics.md`.
+
+**Test from a preview** (before Drop A): on Vercel, set both variables above for that one branch, redeploy, browse and
+click, read the events back in the dashboard. Then delete **both** variables from the branch, redeploy it, and delete the
+tested deployment (Vercel applies a changed variable to new deployments only, so the old address keeps sending). Reset
+the website's data last.
+
+**At Drop A:** set `ANALYTICS_SITE_ID` on Vercel Production **before** the promotion's build. A day later, confirm that
+views arrive for `msp.pebblebeats.com` and that the browser holds no cookie.
+
+**Search Console** (Core Web Vitals from real Chrome visitors; needs no code):
+
+1. In Search Console, add a **Domain** property for `pebblebeats.com` (it covers every subdomain).
+2. Add the TXT record it shows at the DNS host (see "Hosts, the gate and `noindex`" for who holds DNS), then verify.
+3. Under Sitemaps, submit `https://msp.pebblebeats.com/sitemap.xml`.
+4. Open the Core Web Vitals report. With too little traffic it shows nothing; the analytics service's vitals are the
+   fallback.
+
+**Lab baseline:** `make lighthouse-baseline`, described in `docs/dev/performance-baseline.md`.
 
 ## Releasing (Beta1)
 

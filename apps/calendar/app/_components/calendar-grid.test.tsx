@@ -192,3 +192,16 @@ describe("CalendarGrid venue columns", () => {
     expect(screen.getAllByRole("article")).toHaveLength(3);
   });
 });
+
+// --- analytics attributes (Beta3-T7) ----------------------------------------
+
+describe("CalendarGrid analytics attributes", () => {
+  it("tracks the date heading and each venue column's heading", () => {
+    // Proves (Req-ANL-2, Req-ANL-3): the grid's own two links are counted, the venue one for its venue.
+    render(<CalendarGrid rows={[row("2026-10-07", [column(zhora, [show(1, zhora)])])]} />);
+    expect(screen.getByRole("link", { name: "Wed, Oct 7" })).toHaveAttribute("data-track", "day-link");
+    const venue = screen.getByRole("link", { name: "Zhora Darling" });
+    expect(venue).toHaveAttribute("data-track", "venue-link");
+    expect(venue).toHaveAttribute("data-track-venue", "3");
+  });
+});

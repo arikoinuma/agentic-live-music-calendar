@@ -66,7 +66,7 @@ export default async function ArtistPage(props: PageProps<"/artist/[id]">) {
           )}
           {website && (
             <DetailRow label="Website">
-              <a className="underline" href={website}>
+              <a className="underline" href={website} data-track="website-link" data-track-artist={artist.id}>
                 {website}
               </a>
             </DetailRow>
@@ -89,7 +89,7 @@ export default async function ArtistPage(props: PageProps<"/artist/[id]">) {
             {inNightOrder(shows).map((show) => (
               <li key={show.id}>
                 <h3 className="mb-2 font-medium">
-                  <Link className="underline" href={`/day/${show.date}`}>
+                  <Link className="underline" href={`/day/${show.date}`} data-track="day-link">
                     {formatDayHeadingWithYear(show.date)}
                   </Link>
                 </h3>

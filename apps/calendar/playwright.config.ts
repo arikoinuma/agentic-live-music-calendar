@@ -106,6 +106,11 @@ export default defineConfig({
         // The status page shows the frontend's environment and reports an invalid one as an error line
         // (C3-D7); the stack is a local one, so say so instead of scanning an error state.
         APP_ENV: "local",
+        // Analytics ON for the whole suite (Beta3-T9, Beta3-T10), so what is scanned and clicked is what production
+        // serves. `local` is not production, hence the override. The service's script is an outside request, which
+        // e2e/support/test.ts aborts, so nothing is ever sent.
+        ANALYTICS_SITE_ID: "e2e-site",
+        ANALYTICS_ALLOW_NONPRODUCTION: "1",
         // Freeze this process's clock (e2e/support/clock.ts says why). `NODE_OPTIONS` is
         // set here, on the Next server only, so the Playwright runner keeps the real clock.
         // A file URL, not a path, because `--import` wants one on Windows.

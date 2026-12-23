@@ -10,6 +10,11 @@ export default [
     languageOptions: { globals: { process: "readonly" } },
   },
   {
+    // The baseline script is plain Node too, and hands `page.evaluate` a function that runs in the browser.
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly", URL: "readonly", document: "readonly" } },
+  },
+  {
     // Playwright fixtures receive a callback named `use` (`async ({ page }, use) => { ... }`).
     // eslint-plugin-react-hooks takes any function called `use` for React's `use()` hook
     // and objects to it. It is not React code; the rule has nothing to say about e2e/.

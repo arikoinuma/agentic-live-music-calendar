@@ -154,3 +154,23 @@ describe("ShowBlock admission", () => {
     expect(screen.queryByText(/\$/)).not.toBeInTheDocument();
   });
 });
+
+// --- analytics attributes (Beta3-T7) ----------------------------------------
+
+describe("ShowBlock analytics attributes", () => {
+  it("names each link and carries the venue or artist it is about", () => {
+    // Proves (Req-ANL-3): clicks can be counted per venue and per artist. A missing or swapped id would give wrong
+    // numbers with nothing visibly wrong on the page. Names are the plan's vocabulary; ids are the fixture's.
+    const { container } = render(<ShowBlock show={timed} withVenue />);
+    const tracked = [...container.querySelectorAll("[data-track]")].map((el) => [
+      el.getAttribute("data-track"),
+      el.getAttribute("data-track-venue"),
+      el.getAttribute("data-track-artist"),
+    ]);
+    expect(tracked).toEqual([
+      ["show-link", String(timed.venue.id), null],
+      ["venue-link", String(timed.venue.id), null],
+      ...timed.lineup.map((entry) => ["artist-link", null, String(entry.artist.id)]),
+    ]);
+  });
+});

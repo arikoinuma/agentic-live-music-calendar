@@ -12,7 +12,8 @@
   // wildcard form is unverified on Vercel's build: that warning only names variables set on Vercel, so check the
   // build log for it when the first web flag's variable is set there (C3.1 sign-off). So is C10's `API_SHARED_SECRET`
   // (lib/api.ts, read per call and sent as `X-Api-Secret`): passed through and never hashed, so a secret's value can
-  // never land in a build's cache key (and `eslint-plugin-turbo` accepts the read).
+  // never land in a build's cache key (and `eslint-plugin-turbo` accepts the read). Beta3's `ANALYTICS_*`
+  // (lib/analytics/config.ts) are read per request like the others, and `LIGHTHOUSE_*` belong to the baseline script.
   "globalPassThroughEnv": [
     "E2E_CHROMIUM_PATH",
     "E2E_FROZEN_NOW",
@@ -23,6 +24,9 @@
     "SITE_GATE_PASSWORD",
     "API_SHARED_SECRET",
     "FLAG_*",
+    "ANALYTICS_SITE_ID",
+    "ANALYTICS_ALLOW_NONPRODUCTION",
+    "LIGHTHOUSE_*",
     "CI"
   ],
   "tasks": {

@@ -31,7 +31,7 @@ export default async function GatePage(props: PageProps<"/gate">) {
           That password was not accepted.
         </p>
       )}
-      <form method="post" action="/gate/enter" className="mt-6 flex flex-col gap-3">
+      <form method="post" action="/gate/enter" className="mt-6 flex flex-col gap-3" data-track="gate-submit">
         <input type="hidden" name="next" value={next} />
         <label htmlFor="gate-password" className="text-sm font-medium">
           Password
@@ -44,7 +44,7 @@ export default async function GatePage(props: PageProps<"/gate">) {
           required
           className="rounded-md border px-3 py-2"
         />
-        <button type="submit" className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
+        <button type="submit" data-track="gate-submit" className="rounded-md border px-3 py-2 text-sm font-medium hover:bg-accent">
           Continue
         </button>
       </form>

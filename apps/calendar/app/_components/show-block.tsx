@@ -56,7 +56,7 @@ export function ShowBlock({ show, withVenue }: { show: ShowSummary; withVenue: b
               block keeps the suffix inside the row. (Same family as the
               calendar row's scroller in calendar-grid.tsx; recorded in
               docs/dev/notes.md.) */}
-          <Link className="relative inline-block py-1 underline" href={`/show/${show.id}`}>
+          <Link className="relative inline-block py-1 underline" href={`/show/${show.id}`} data-track="show-link" data-track-venue={show.venue.id}>
             {start}
             {end && ` – ${end}`}
             <span className="sr-only">, show details</span>
@@ -66,7 +66,7 @@ export function ShowBlock({ show, withVenue }: { show: ShowSummary; withVenue: b
         <p className="text-muted-foreground">
           {end ? `Start time not listed – ${end}` : "Time not listed"}
           {" · "}
-          <Link className="inline-block py-1 underline" href={`/show/${show.id}`}>
+          <Link className="inline-block py-1 underline" href={`/show/${show.id}`} data-track="show-link" data-track-venue={show.venue.id}>
             Details
           </Link>
         </p>
@@ -74,7 +74,7 @@ export function ShowBlock({ show, withVenue }: { show: ShowSummary; withVenue: b
 
       {withVenue && (
         <p className="mt-1 font-medium">
-          <Link className="underline" href={`/venue/${show.venue.id}`}>
+          <Link className="underline" href={`/venue/${show.venue.id}`} data-track="venue-link" data-track-venue={show.venue.id}>
             {show.venue.name}
           </Link>
         </p>
@@ -87,7 +87,7 @@ export function ShowBlock({ show, withVenue }: { show: ShowSummary; withVenue: b
                 only 18px tall by itself. WCAG 2.5.8 (Target Size, minimum) wants 24px
                 unless nothing else is within reach, so the link gets vertical padding
                 (the same fix the day view's show links have; finding B6-F1). */}
-            <Link className="inline-block py-1 underline" href={`/artist/${entry.artist.id}`}>
+            <Link className="inline-block py-1 underline" href={`/artist/${entry.artist.id}`} data-track="artist-link" data-track-artist={entry.artist.id}>
               {entry.artist.name}
             </Link>
             {/* A per-act time only means something on a multi-act bill. */}

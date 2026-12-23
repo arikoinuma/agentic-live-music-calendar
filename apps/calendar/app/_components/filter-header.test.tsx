@@ -270,3 +270,33 @@ describe("FilterHeader 'Clear filters'", () => {
     expect(screen.queryByRole("link", { name: "Clear filters" })).not.toBeInTheDocument();
   });
 });
+
+// --- analytics attributes (Beta3-T7) ----------------------------------------
+
+describe("FilterHeader analytics attributes", () => {
+  it("marks the venue picker's input, options and chip remove button with the venue", async () => {
+    // Proves (Req-ANL-3): the parts a UI library renders, the chip's remove button included, are tracked for the
+    // venue they are about. Venue 3 is Zhora Darling in the fixture.
+    renderHeader({ ...noFilters, venueIds: [3] });
+    const input = screen.getByLabelText("Venues");
+    expect(input).toHaveAttribute("data-track", "venue-filter-input");
+    const remove = screen.getByRole("button", { name: "Remove Zhora Darling" });
+    expect(remove).toHaveAttribute("data-track", "venue-filter-remove");
+    expect(remove).toHaveAttribute("data-track-venue", "3");
+
+    await userEvent.click(input);
+    const option = await screen.findByRole("option", { name: "The White Squirrel Bar" });
+    expect(option).toHaveAttribute("data-track", "venue-filter-option");
+    expect(option).toHaveAttribute("data-track-venue", "1");
+  });
+
+  it("marks an artist option with the artist, not a venue", async () => {
+    // Proves: the two pickers share one component and must not share ids. Artist 1 is Charlie Parr.
+    renderHeader(noFilters);
+    await userEvent.click(screen.getByLabelText("Artists"));
+    const option = await screen.findByRole("option", { name: "Charlie Parr" });
+    expect(option).toHaveAttribute("data-track", "artist-filter-option");
+    expect(option).toHaveAttribute("data-track-artist", "1");
+    expect(option).not.toHaveAttribute("data-track-venue");
+  });
+});

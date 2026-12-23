@@ -1,10 +1,10 @@
 # Beta3 — Usage analytics and Core Web Vitals
 
-**Status:** Approved
+**Status:** Awaiting sign-off
 **Approved:** Ari, December 23, 2026, taking the recommendation on D3, D5 and D13 and the proposed Req-ANL-4 wording under D2
 **Date:** December 22, 2026
 **Author model:** Claude Sonnet 5.6
-**Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026)
+**Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026; code review round 1, December 23, 2026)
 **Changed after review:** December 23, 2026, Ari chose D2(b). The edits that follow from it have not been reviewed. Also December 23, after approval, at Ari's request: the hostname safeguard (D9, T4, M8); not reviewed.
 **Spec:** `docs/dev/beta-build-plan.md` §3 "Beta3 — Usage analytics and Core Web Vitals" (its decisions of December 14, "What the milestone has to check first", "Done means"), §4 dependencies 3 and 5, §5 (Drop A, the Drop B Lighthouse check), §6 "Decided by Ari, December 14, 2026 (Beta3, usage analytics)", "Exit criteria" and the test-approach row for `data-track`; `docs/arch/requirements-master.md` ([Req-ANL-1: visitor usage measured], [Req-ANL-2: every clickable element tracked], [Req-ANL-3: venue and artist attention counted], [Req-ANL-4: analytics privacy stance], [Req-ANL-5: Core Web Vitals measured]); `docs/references/nextjs-style-guide.md`; `apps/calendar/AGENTS.md`
 
@@ -133,7 +133,7 @@ The tracker sends the referrer as `""` on a direct visit and as a path (`/?venue
 
 The listener takes `click` and middle-button `auxclick`, in the capture phase so a component that stops propagation cannot hide a click, and resolves the nearest ancestor with `data-track`. A match that is a `<form>` is ignored on click (otherwise every click into a text field would count as the form) and counted on `submit`.
 
-One submit is one event: when the button that submitted (`event.submitter`, which Enter in a field also sets) has its own `data-track`, the click already counted it and `submit` is ignored. Removing a filter chip with Backspace makes no click and is **not counted**; accepted.
+One submit is one event: when the button that submitted (`event.submitter`, which Enter in a field also sets) has its own `data-track`, the click already counted it and `submit` is ignored. Removing a filter chip with Backspace makes no click and is **not counted**; accepted. So is typing a month's name on the closed month select, which changes the filter with no click (Beta3-CR1-4; the page view still counts).
 
 **D11. Two coverage tests, not one.**
 **Gloss:** source scan plus rendered-page scan
@@ -343,4 +343,77 @@ Rejected: none. Round 2 not run: the fixes tighten the design and do not rework 
 
 ## Implementation log
 
+### Round 1 — Claude Sonnet 5.6, December 23, 2026
+
+**Scope.** Steps 1–5 and 8. Diff base `50c8ec685330d4d1b28c465e1603bb0bce89b1a2`; the work is the **uncommitted working tree** (`git diff` plus untracked files).
+- New: `apps/calendar/lib/analytics/` (`config`, `events`, `service`, their tests, `coverage.test.ts`), `app/_components/analytics{,.test}.tsx`, `e2e/analytics-{coverage,events}.spec.ts`, `scripts/lighthouse-baseline{.mjs,.test.ts}`, `docs/dev/performance-baseline.md`.
+- Changed: attributes across `app/**`, component tests (T7), `packages/ui` `combobox.tsx` (`removeProps`), `playwright.config.ts`, `eslint.config.js`, `turbo.json`, `Makefile`, `apps/calendar/AGENTS.md`, the Next.js guide, `environments.md`, `conventions.md`, `beta-build-plan.md`.
+
+**Departures from the plan.**
+- T9 exempts one thing the plan did not name: the visually hidden `span[aria-label=Dismiss]` buttons the popup library adds. They take no attributes and are not on screen.
+- K1's two parameters carry `eslint-disable` comments, since they are unused while the body is a throw. They go out with the gap.
+- `eslint.config.js` gives `scripts/**/*.mjs` the Node and browser globals the script uses.
+- `turbo.json` also passes `LIGHTHOUSE_*` through (the lint rule asks for every variable read).
+- The calendar's "Reset filters" link (empty result) is named `clear-filters`.
+- T10's external-link case uses venue 3's map link; venue 1 has no address in the sample data.
+- Requirement rows (and the new Req-ANL-4 wording) are **not** written yet: step 8 says at sign-off.
+
+**TODO(Ari) gaps.** K1 (`lib/analytics/events.ts`, `toEvent`): **open**.
+
+**Verification.**
+
+| Command | Result |
+|---|---|
+| `make check` | Stops at `test` on the 4 T3 failures (the open gap): API 2132 passed, 20 skipped; calendar 717 passed, 4 failed. Lint and types pass. |
+| `make contract-check` | current |
+| `make designation-check BASE=50c8ec6` | exit 0 |
+| `make e2e` | 131 passed, 5 failed: all of T10 (the open gap) |
+| T3 and the analytics e2e specs with K1's code pasted in, then removed | 50 unit and 23 e2e passed |
+| M1–M8, each reverted | M1 fails T8 and T9; M2 fails T3 (run with K1 filled); M3 T1; M4 T6; M5 T4; M6 T9; M7 T8; M8 T4, both forms |
+| `pnpm --filter calendar build` | no `Temporal.` in client chunks; the vendor's name is in one chunk |
+| `make lighthouse-baseline` on a local build behind the gate (`APP_ENV=staging`, a local password) | five pages, five runs each, recorded; the local record was then discarded. Its numbers mean nothing. |
+
+**Where to look hardest.**
+- The before-send hook's scrubbing (D9), against what the tracker really sends.
+- The listener's submit and click rules (D10).
+- `choosePages` in the Lighthouse script: it reads the home page's DOM, and only the arithmetic is tested.
+- Lighthouse runs load the analytics script, so once analytics is on a baseline run is counted as visits (noted in the record file, not blocked).
+
 ## Code review
+
+### Round 1 — Claude Opus 5.6, December 23, 2026
+
+**Scope.** Implementation log round 1: the uncommitted working tree (`git diff` plus untracked files) against `50c8ec6`. K1 is open, so it is not a finding.
+
+**What was checked, and how.**
+- Read the whole diff and every new file against this plan, the Next.js guide with its Anti-patterns table, `apps/calendar/AGENTS.md`, the build plan's Beta3 section and the `ANL` rows. Read Umami's public tracker and send route again (GitHub, today).
+- `make check`: stops at the 4 T3 failures, calendar 717 passed, as the log says. `make designation-check BASE=50c8ec6`: exit 0.
+- In a scratch `git worktree` (removed) with K1's code pasted in: 721 unit tests passed; `make e2e` passed, 146 including 10 scratch probes; T9 repeated four times, 72 passed.
+- **The probes ran Umami's real tracker source** (compiled, served in place of the script, its posts captured) against the built app. This is the public code, not a live Cloud account.
+- Extra mutations on the ids and the source scan (findings 2 and 3).
+- Not rerun: M1 to M8, the bundle check, and the Lighthouse script, which was only read.
+
+**What held up.**
+- With the real tracker, `language` was gone, the hostname was kept, `fbclid` and `email` were trimmed from the address, no `id` was sent and no cookie was set.
+- A direct visit sent `""` as its referrer. In-app navigation and Back sent paths, with the right titles (U4, for the public code).
+- One action gave one event for a mouse and a keyboard option choice, a month chosen by click, drag or keyboard, and Enter in the gate form (D10).
+- An outside link's event left before the page did.
+
+**Counts.** 0 blocker, 2 should-fix, 6 nit.
+
+**Verdict: proceed after fixes.** Finding 1 loses real data; finding 2 leaves per-venue numbers unprotected.
+
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+|---|---|---|---|---|---|---|
+| 1 | Android app referrers are lost | should-fix | **`scrubAddress` turns an Android app's referrer into `null/`.** Chrome on Android can report `android-app://com.google.android.gm/` as the referrer. For a scheme that is not http(s), `URL.origin` is the string `"null"`, so `url.origin + path` is `null/`. Rebuild from the protocol and host instead (still without user name or password), and add this shape to T4. | `lib/analytics/service.ts`, `scrubAddress`, last line. Same expression run in Node: `android-app://com.google.android.gm/` gives `null/`. CONFIRMED. Umami's send route resolves a referrer with no scheme against the site's own host, then drops self-referrals (read, not run). | Visits from Android apps such as Gmail look like they have no outside referrer, so [Req-ANL-1: visitor usage measured] under-reports a source, and past visits cannot be repaired. | **Fixed.** `scrubAddress` rebuilds from the scheme and host; T4 has the `android-app://` shape (failed first). |
+| 2 | ids on async pages are untested | should-fix | **Most ids in the vocabulary table are checked by nothing on the pages T7 cannot render.** T9 checks an id only where the link goes to `/venue/<n>` or `/artist/<n>`. The ids on `source-link`, `website-link`, the show page's `map-link`, and by the same rule the day view's `show-link` and the venue page's calendar, phone, email and `open-in-calendar` links, can vanish unnoticed. Write the table's required id per name into T9 (or T8) and assert it. | Removed `data-track-venue` from `source-link` and `map-link` on the show page and `website-link` on the venue page: 721 unit tests and the analytics e2e specs raised nothing about them. The one failure was for the `window-*` ids, removed in the same run, which T9 does catch. CONFIRMED for those three; the rest PLAUSIBLE. | Per-venue click counts go quietly wrong ([Req-ANL-3: venue and artist attention counted]), and Beta6 is about to rework these pages. | **Fixed.** T8 requires the vocabulary table's id on each literal name (bad samples failed first); T9 also checks that every venue id on `/venue/3` is 3. |
+| 3 | source scan has gaps | nit | T8 checks a `data-track` value only when it is a plain string literal, and knows `Link` only by that local name. These all pass: `data-track={"nav-statsu"}`, a bare `data-track`, `<Form>` from `next/form`, and `import NextLink from "next/link"`. Reject a missing value, look inside expressions, and resolve the imported name. Checking rendered values against `TRACK_NAMES` in T9 would add a second net. | `lib/analytics/coverage.test.ts`, `visit` and `INTERACTIVE`. Each added in the worktree: T8 stayed green. CONFIRMED. | A typo can still split a count, which the comment on `TRACK_NAMES` says cannot happen. T9 catches untracked elements only on screens it visits. | **Fixed.** T8 rejects a `data-track` with no value, checks strings inside braces, and follows `next/link` and `next/form` under any name. The four samples failed first. |
+| 4 | month typed on the closed select | nit | Typing a month's name while the closed month select has focus changes the filter with no click, so `month-filter-option` is not counted. Accept it in D10 beside the Backspace case, or count it. | Browser probe: focus Month, type "Oct"; the address became `/?month=2026-10` with 0 clicks. CONFIRMED. | A few keyboard users' month changes are missing. The page view still counts. | **Fixed** by accepting it: D10 now lists it beside the Backspace case. Counting it would need a `track()` call that doubles clicked choices. |
+| 5 | Enter on the gate form has no test | nit | T6 promises "one event, by click or Enter", but its test uses a `type="button"` and dispatches `submit` by hand, so no real submit is tested. The gate is not in `SCREENS` either. Add an Enter case to T10. | `app/_components/analytics.test.tsx`, last test; `e2e/support/screens.ts`. The behavior is right today: a browser probe gave one `gate-submit`. CONFIRMED. | Beta9's forms inherit an untested rule, and a double count would go unseen. | **Fixed.** T10 presses Enter in the gate form and expects one event (red until K1, green with it filled); T6 now uses a real submit button. |
+| 6 | preview test cleanup is incomplete | nit | The preview runbook says to delete `ANALYTICS_ALLOW_NONPRODUCTION` and reset the data. Vercel applies a changed variable to **new** deployments only, so the tested preview keeps sending. Add: redeploy or delete that deployment before the reset, and remove `ANALYTICS_SITE_ID` from the branch too. | `docs/dev/environments.md`, "Test from a preview", against its own `SITE_GATE_PASSWORD` and `API_SHARED_SECRET` rows and the `ANALYTICS_SITE_ID` row ("unset on every Preview"). CONFIRMED by reading. | Opening the old preview adds test visits after the reset. | **Fixed.** The preview runbook removes both variables, redeploys, deletes the tested deployment, then resets. |
+| 7 | build plan still has the old privacy stance | nit | D2 says step 8 also changes the build plan's matching text. The vitals text was changed, but the privacy row still says "no following of one visitor across visits", and the log defers only the requirement rows. Update it now, or list it with the sign-off edits. | `docs/dev/beta-build-plan.md` §3 Beta3, "Privacy stance" row; D2(b). CONFIRMED. | Two documents disagree on what visitors are promised, and Beta10's privacy policy reads both. | **Fixed.** The build plan's privacy row records the December 23 change; the requirement row waits for sign-off, as step 8 says. |
+| 8 | baseline omits the browser version | nit | The record names the Lighthouse version and the machine, not the Chromium version, which comes from Playwright and moves with its updates. Record the browser from Lighthouse's own report (its `environment` user-agent field). Also, the new Makefile target sits between the `e2e` comment block and the `e2e` target; move it below. | `scripts/lighthouse-baseline.mjs`, `appendFile` block; `Makefile`, after `E2E_ARGS ?=`. CONFIRMED by reading. | At Drop B, a change caused by a newer browser reads as a change in the pages. | **Fixed.** The record names the browser Lighthouse drove (`browserOf`, test first); the Makefile target moved below `e2e`. |
+
+Rejected: none. Round 2 not run: the fixes are small and contained.
+
+After the fixes: `make check` stops at the 4 T3 failures (API 2132 passed, 20 skipped; calendar 726 passed). `make contract-check` current; `make designation-check BASE=50c8ec6` exit 0. `make e2e`: 132 passed, 6 failed, all T10 (the open gap). With K1's code pasted in and then removed: 730 unit and 138 e2e tests passed.

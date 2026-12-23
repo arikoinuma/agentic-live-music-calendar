@@ -44,6 +44,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/select";
+import type { TrackName } from "@/lib/analytics/events";
 import {
   buildCalendarHref,
   hasActiveFilters,
@@ -53,6 +54,23 @@ import {
 
 type Option = { id: number; name: string };
 type MonthOption = { value: string; label: string };
+
+// What each picker's parts are called in analytics, and which id an option or chip carries. Typed against the closed
+// list of names, so a misspelled one fails to compile.
+const PICKER_TRACKING = {
+  venue: {
+    input: "venue-filter-input",
+    option: "venue-filter-option",
+    remove: "venue-filter-remove",
+    idAttribute: "data-track-venue",
+  },
+  artist: {
+    input: "artist-filter-input",
+    option: "artist-filter-option",
+    remove: "artist-filter-remove",
+    idAttribute: "data-track-artist",
+  },
+} satisfies Record<string, Record<"input" | "option" | "remove", TrackName> & { idAttribute: string }>;
 
 // The select needs a real value for "no month filter" (the server's
 // default four-week window); `null` isn't a selectable item.
@@ -102,6 +120,7 @@ export function FilterHeader({
       <div className="min-w-0 flex-1">
         <PickerLabel htmlFor="filter-venues">Venues</PickerLabel>
         <OptionPicker
+          kind="venue"
           inputId="filter-venues"
           placeholder="Any venue"
           options={venues}
@@ -112,6 +131,7 @@ export function FilterHeader({
       <div className="min-w-0 flex-1">
         <PickerLabel htmlFor="filter-artists">Artists</PickerLabel>
         <OptionPicker
+          kind="artist"
           inputId="filter-artists"
           placeholder="Any artist"
           options={artists}
@@ -128,13 +148,13 @@ export function FilterHeader({
             navigate({ ...current, month: value === NEXT_FOUR_WEEKS ? null : value })
           }
         >
-          <SelectTrigger id="filter-month" className="w-full md:w-48">
+          <SelectTrigger id="filter-month" className="w-full md:w-48" data-track="month-filter-open">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value={NEXT_FOUR_WEEKS}>Next four weeks</SelectItem>
+            <SelectItem value={NEXT_FOUR_WEEKS} data-track="month-filter-option">Next four weeks</SelectItem>
             {months.map((m) => (
-              <SelectItem key={m.value} value={m.value}>
+              <SelectItem key={m.value} value={m.value} data-track="month-filter-option">
                 {m.label}
               </SelectItem>
             ))}
@@ -145,7 +165,7 @@ export function FilterHeader({
         {isFiltered && (
           // A plain link, not a handler: "clear" is just the URL with no
           // filters, so it works before hydration too.
-          <Link href="/" className="underline">
+          <Link href="/" className="underline" data-track="clear-filters">
             Clear filters
           </Link>
         )}
@@ -170,12 +190,14 @@ function PickerLabel({ htmlFor, children }: { htmlFor: string; children: React.R
 // so the chip can show a name while the URL carries the id; Base UI needs
 // to be told how to label one and how to tell two apart.
 function OptionPicker({
+  kind,
   inputId,
   placeholder,
   options,
   selectedIds,
   onChange,
 }: {
+  kind: keyof typeof PICKER_TRACKING;
   inputId: string;
   placeholder: string;
   options: Option[];
@@ -184,6 +206,7 @@ function OptionPicker({
 }) {
   const anchor = useComboboxAnchor();
   const selected = options.filter((o) => selectedIds.includes(o.id));
+  const tracking = PICKER_TRACKING[kind];
 
   return (
     <Combobox
@@ -201,12 +224,17 @@ function OptionPicker({
               {values.map((o) => (
                 // `removeLabel` names the chip's icon-only remove button for
                 // screen readers ("Remove Zhora Darling"); see B5-D3.
-                <ComboboxChip key={o.id} removeLabel={`Remove ${o.name}`}>
+                <ComboboxChip
+                  key={o.id}
+                  removeLabel={`Remove ${o.name}`}
+                  removeProps={{ "data-track": tracking.remove, [tracking.idAttribute]: o.id }}
+                >
                   {o.name}
                 </ComboboxChip>
               ))}
               <ComboboxChipsInput
                 id={inputId}
+                data-track={tracking.input}
                 placeholder={values.length > 0 ? "" : placeholder}
               />
             </>
@@ -217,7 +245,12 @@ function OptionPicker({
         <ComboboxEmpty>No matches</ComboboxEmpty>
         <ComboboxList>
           {(o: Option) => (
-            <ComboboxItem key={o.id} value={o}>
+            <ComboboxItem
+              key={o.id}
+              value={o}
+              data-track={tracking.option}
+              {...{ [tracking.idAttribute]: o.id }}
+            >
               {o.name}
             </ComboboxItem>
           )}

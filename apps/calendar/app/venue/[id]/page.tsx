@@ -94,7 +94,7 @@ export default async function VenuePage(props: PageProps<"/venue/[id]">) {
         <dl className="grid max-w-xl grid-cols-[auto_1fr] gap-x-6 gap-y-2">
           {venue.address && (
             <DetailRow label="Address">
-              <a className="underline" href={mapsUrl(venue.address)}>
+              <a className="underline" href={mapsUrl(venue.address)} data-track="map-link" data-track-venue={id}>
                 {venue.address}
               </a>
             </DetailRow>
@@ -115,7 +115,7 @@ export default async function VenuePage(props: PageProps<"/venue/[id]">) {
               {venue.phone_numbers.map((phone, i) => (
                 <span key={`${i}:${phone}`}>
                   {i > 0 && ", "}
-                  <a className="underline" href={`tel:${phone}`}>
+                  <a className="underline" href={`tel:${phone}`} data-track="phone-link" data-track-venue={id}>
                     {phone}
                   </a>
                 </span>
@@ -127,7 +127,7 @@ export default async function VenuePage(props: PageProps<"/venue/[id]">) {
               {venue.emails.map((email, i) => (
                 <span key={`${i}:${email}`}>
                   {i > 0 && ", "}
-                  <a className="underline" href={`mailto:${email}`}>
+                  <a className="underline" href={`mailto:${email}`} data-track="email-link" data-track-venue={id}>
                     {email}
                   </a>
                 </span>
@@ -136,14 +136,14 @@ export default async function VenuePage(props: PageProps<"/venue/[id]">) {
           )}
           {website && (
             <DetailRow label="Website">
-              <a className="underline" href={website}>
+              <a className="underline" href={website} data-track="website-link" data-track-venue={id}>
                 {website}
               </a>
             </DetailRow>
           )}
           {calendarUrl && (
             <DetailRow label="Calendar">
-              <a className="underline" href={calendarUrl}>
+              <a className="underline" href={calendarUrl} data-track="venue-calendar-link" data-track-venue={id}>
                 {calendarUrl}
               </a>
             </DetailRow>
@@ -152,13 +152,15 @@ export default async function VenuePage(props: PageProps<"/venue/[id]">) {
       </div>
 
       <h2 className="mt-10 text-xl font-semibold tracking-tight">Shows</h2>
-      <WindowNav path={`/venue/${id}`} start={start} end={end} isDefault={from === null} />
+      <WindowNav path={`/venue/${id}`} start={start} end={end} isDefault={from === null} venueId={id} />
       <p className="mt-2 text-sm">
         {/* The requirement: anything beyond paging this exact calendar means
             going to the calendar page (filters live there, not here). */}
         <Link
           className="underline"
           href={buildCalendarHref({ venueIds: [id], artistIds: [], month: null })}
+          data-track="open-in-calendar"
+          data-track-venue={id}
         >
           Open in the calendar
         </Link>

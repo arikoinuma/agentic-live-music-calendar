@@ -36,7 +36,7 @@ export function CalendarGrid({ rows }: { rows: CalendarRow[] }) {
             className="py-3 md:grid md:grid-cols-[9rem_1fr] md:gap-3"
           >
             <h2 className="sticky top-0 z-10 bg-background py-1 text-base font-semibold md:self-start">
-              <Link className="underline" href={`/day/${row.date}`}>
+              <Link className="underline" href={`/day/${row.date}`} data-track="day-link">
                 {heading}
               </Link>
               {row.isToday && (
@@ -88,7 +88,7 @@ export function CalendarGrid({ rows }: { rows: CalendarRow[] }) {
                     className="w-[min(80vw,16rem)] shrink-0 snap-start"
                   >
                     <h3 className="mb-2 font-medium">
-                      <Link className="underline" href={`/venue/${column.venue.id}`}>
+                      <Link className="underline" href={`/venue/${column.venue.id}`} data-track="venue-link" data-track-venue={column.venue.id}>
                         {column.venue.name}
                       </Link>
                     </h3>

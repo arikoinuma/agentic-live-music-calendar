@@ -41,7 +41,7 @@ export function CalendarResults({
       // any JavaScript has loaded.
       <p className="mt-6">
         No matches found.{" "}
-        <Link className="underline" href="/">
+        <Link className="underline" href="/" data-track="clear-filters">
           Reset filters
         </Link>
       </p>

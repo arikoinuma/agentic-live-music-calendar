@@ -11,7 +11,7 @@ export default function NotFound() {
       <h1 className="text-2xl font-semibold tracking-tight">Not found</h1>
       <p className="mt-2 text-muted-foreground">
         We couldn&apos;t find that page.{" "}
-        <Link className="underline" href="/">
+        <Link className="underline" href="/" data-track="back-home">
           Back to the calendar
         </Link>
         .

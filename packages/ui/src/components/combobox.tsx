@@ -234,6 +234,7 @@ function ComboboxChip({
   children,
   showRemove = true,
   removeLabel,
+  removeProps,
   ...props
 }: ComboboxPrimitive.Chip.Props & {
   showRemove?: boolean
@@ -242,6 +243,9 @@ function ComboboxChip({
   // that know what the chip is should pass e.g. "Remove Zhora Darling"
   // (apps/calendar B5-D3).
   removeLabel?: string
+  // Extra attributes for the remove button, which is rendered in here and so
+  // cannot be reached otherwise. The calendar marks it for analytics with them.
+  removeProps?: ComboboxPrimitive.ChipRemove.Props & Record<`data-${string}`, unknown>
 }) {
   return (
     <ComboboxPrimitive.Chip
@@ -259,6 +263,7 @@ function ComboboxChip({
           className="-ml-1 opacity-50 hover:opacity-100"
           data-slot="combobox-chip-remove"
           aria-label={removeLabel}
+          {...removeProps}
         >
           <XIcon className="pointer-events-none" />
         </ComboboxPrimitive.ChipRemove>

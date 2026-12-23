@@ -15,7 +15,7 @@ WEB := calendar
 .DEFAULT_GOAL := help
 .PHONY: help setup dev api web db db-up db-down db-reset db-shell db-wait worker worker-hosted eval-graph eval-report eval-compare eval-snapshot eval-policy \
         migrate migration rehearse-migration migration-check upgrade-check promote verify-env seed fixtures types flags contract-check designation-check test coverage format lint typecheck \
-        e2e check check-docs clean
+        e2e check check-docs lighthouse-baseline clean
 
 help: ## Show this help
 	@echo "Agentic Live Music Calendar — local development"
@@ -305,6 +305,10 @@ E2E_ARGS ?=
 e2e: ## Playwright end-to-end tests (builds the app, starts API + proxy + Next)
 	API_BASE_URL=http://127.0.0.1:8102 pnpm --filter $(WEB) build
 	pnpm --filter $(WEB) exec playwright test $(E2E_ARGS)
+
+lighthouse-baseline: ## Lab Core Web Vitals of a live site: make lighthouse-baseline SITE=https://... COMMIT=<sha served>
+	@test -n "$(SITE)" -a -n "$(COMMIT)" || { echo "usage: make lighthouse-baseline SITE=<address> COMMIT=<sha served>"; exit 2; }
+	LIGHTHOUSE_COMMIT=$(COMMIT) pnpm --filter $(WEB) exec node scripts/lighthouse-baseline.mjs $(SITE)
 
 clean: ## Remove caches and build output
 	rm -rf .turbo apps/*/.turbo apps/*/.next

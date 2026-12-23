@@ -15,7 +15,7 @@ export default async function ArtistsPage() {
       <ul className="mt-4 space-y-1">
         {artists.map((artist) => (
           <li key={artist.id}>
-            <Link className="underline" href={`/artist/${artist.id}`}>
+            <Link className="underline" href={`/artist/${artist.id}`} data-track="artist-link" data-track-artist={artist.id}>
               {artist.name}
             </Link>
           </li>

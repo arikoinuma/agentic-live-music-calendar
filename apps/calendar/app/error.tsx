@@ -42,7 +42,7 @@ export default function ErrorPage({
           Reference: {error.digest}
         </p>
       )}
-      <button className="mt-4 underline" onClick={() => retry()}>
+      <button className="mt-4 underline" onClick={() => retry()} data-track="error-retry">
         Try again
       </button>
     </section>

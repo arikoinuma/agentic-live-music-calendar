@@ -17,7 +17,7 @@ export default async function VenuesPage() {
       <ul className="mt-4 space-y-1">
         {venues.map((venue) => (
           <li key={venue.id}>
-            <Link className="underline" href={`/venue/${venue.id}`}>
+            <Link className="underline" href={`/venue/${venue.id}`} data-track="venue-link" data-track-venue={venue.id}>
               {venue.name}
             </Link>
           </li>

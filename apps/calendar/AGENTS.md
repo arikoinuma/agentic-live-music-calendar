@@ -169,6 +169,12 @@ table `lib/flag-cases.json`. Details: `docs/dev/environments.md` "Feature flags"
   (and add its path in `sitemapEntries`, `lib/crawl-policy.ts`) or the reason it is left out. The test fails until you do.
   Every venue and artist, and the shows in the API's default window, are listed automatically; `robots.txt` changes only
   to keep crawlers off a page.
+- **Every link, button and form control carries `data-track` (Beta3-D8, event is kind, page type, id).** Use a name
+  from `TRACK_NAMES` (`lib/analytics/events.ts`; add one there first), plus `data-track-venue` / `data-track-artist`
+  with the id when the element is about one. Never put text, an address or typed input in an event. No handler is
+  needed, so a Server Component stays one. A new `@repo/ui` component must be classified in
+  `lib/analytics/coverage.test.ts`, which fails on anything left out. Only `lib/analytics/service.ts` names the
+  analytics service.
 - **Generate shadcn components** with `pnpm dlx shadcn@latest add <name>`; don't hand-roll
   something that has to match the CVA setup `components.json` expects. Shared primitives go
   in `packages/ui` and import as `@repo/ui/components/<name>`.
