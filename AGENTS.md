@@ -101,6 +101,12 @@ mypy, pytest) and is not in the pipeline.
 - **Comments explain why, in addition to what.** This codebase is unusually comment-dense on purpose:
   it's a learning project, and the reasoning behind a decision is the point. Match that —
   but comment the non-obvious choice, not the obvious line.
+- **Writing new comments** (new or rewritten ones; don't rewrite old ones to fit):
+  - Keep every sentence that says *why*.
+  - Cite a decision where the code explains it: one scoped ID, with its gloss, not a run of IDs. A module that implements
+    many names its plan file once in the module docstring.
+  - Leave history to git and the plan files: no "this used to…", no "moved from…", no who or when.
+  - A measured fact the choice depends on stays (with where it was measured), because it is part of the why.
 - **Every file is understandable to an engineer who has never seen this app.** Each module
   opens with a docstring saying what it is and how to read it. Each class, function, and
   logical block says what it is for at a high level, so nobody has to reverse-engineer a

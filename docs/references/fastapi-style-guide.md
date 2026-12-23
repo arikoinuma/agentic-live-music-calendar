@@ -402,6 +402,12 @@ Add to a pre-commit hook or run in CI. Ruff replaces black + isort + autoflake +
 
 ---
 
+## Comments
+
+Follow "Writing new comments" in the root [`AGENTS.md`](../../AGENTS.md) ("Conventions"): keep the *why*, cite one scoped
+ID with its gloss where the code explains it, leave history to git and the plan files, and keep a measured fact the choice
+depends on. It applies to new and rewritten comments; old ones are not rewritten to fit.
+
 ## Anti-patterns — common AI-agent mistakes
 
 If you're an agent reviewing a diff, check for these. Each is a real failure mode I've
