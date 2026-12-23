@@ -165,7 +165,7 @@ Beta2 merged into `main` and was merged into this branch on December 23, 2026, s
 | U8 | field data for the metro host | `msp.pebblebeats.com` may have too little traffic for Search Console to show anything. | Step 0. The fallback is the service's vitals (D3). |
 | U9 | where the data is stored | Region of Umami Cloud's storage, for Beta10's privacy policy. | Step 0. |
 | U10 | dropped with D2(b) | (Was: client salt on Cloud.) | Not needed. |
-| U11 | Cloud's salt rotation | Umami Cloud rotates the visitor salt monthly, as the public code does by default. Not stated for Cloud. | Step 0: ask Umami support. If daily, reopen D2. |
+| U11 | Cloud's salt rotation | Umami Cloud's **server** salt rotates monthly, as the public code does by default. Not stated for Cloud. The tracker's `data-salt-rotation` option (v3.5.0, works on Cloud) is mixed into the server salt, so it can only shorten the period, never lengthen it; the app does not set it. | Ari, step 0: click the test page again 24 hours or more later, before the month ends; one visitor over both days means it is not daily. Support can confirm monthly. If daily, reopen D2. |
 
 ## Test approach (written first, watched fail, then made green)
 
@@ -238,7 +238,7 @@ The throw is inside a click handler, so an unfilled gap logs an error and the pa
 
 | # | Marking | What |
 |---|---|---|
-| 0 | Ari (before the build) | (i) Create the Umami Cloud account and website (`pebblebeats.com`; done December 23); note the website ID, the snippet, the region and the plan limits (U2, U3, U9), and ask Umami support how often Cloud rotates the visitor salt (U11). (ii) **The test event the build plan asks for first:** on a throwaway local HTML page with the snippet, send one event with a `venue` property, reload, and read back the event, the property and a visitor count of one (U7). A failure reopens D1 before any code. (iii) **Search Console:** add the Domain property for `pebblebeats.com` (one DNS TXT record), submit the sitemap, and see whether the Core Web Vitals report has data (U8). It needs no Beta3 code. |
+| 0 | Ari (before the build) | (i) Create the Umami Cloud account and website (`pebblebeats.com`; done December 23); note the website ID, the snippet, the region and the plan limits (U2, U3, U9), and ask Umami support how often Cloud rotates the visitor salt (U11). (ii) **The test event the build plan asks for first:** on a throwaway local HTML page with the snippet, send one event with a `venue` property, reload, and read back the event, the property and a visitor count of one (U7). A failure reopens D1 before any code. *(December 23: the event arrived and a reload left the visitor count at one. The property is read back at step 6.)* (iii) **Search Console:** add the Domain property for `pebblebeats.com` (one DNS TXT record), submit the sitemap, and see whether the Core Web Vitals report has data (U8). It needs no Beta3 code. |
 | 1 | [fill-in] | `lib/analytics/`: `config.ts`, `events.ts` (types, `pageType`, `idOrNull`, `toEvent` with K1), `service.ts` (D7, D9). Tests T1–T5 first. |
 | 2 | [written] | `app/_components/analytics.tsx` (client: installs the hook, renders `next/script`, adds the listeners), mounted by `app/layout.tsx` when the config is on. `ANALYTICS_SITE_ID` and `ANALYTICS_ALLOW_NONPRODUCTION` added to `turbo.json`'s `globalPassThroughEnv` and `environments.md`'s Vercel rows. T6. |
 | 3 | [written] | `data-track` and ids on every element (names below). A `removeProps` passthrough on `ComboboxChip` in `packages/ui` so the remove button can be marked. T7. |
