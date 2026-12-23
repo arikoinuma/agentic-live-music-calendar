@@ -48,7 +48,8 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncEngine, create_async_engine
 from sqlalchemy.pool import NullPool
 
-from app.testing.db import LOCAL_HOSTS, alembic_config
+from app.local_hosts import is_local_host
+from app.testing.db import alembic_config
 from scripts.gitio import API_DIR, Git, run_git
 from scripts.migration_graph import VERSIONS_DIR, GraphError, Migration, load_directory, load_ref, single_head
 
@@ -92,7 +93,7 @@ def check_upgrade_database_url(url: URL) -> None:
         raise UnsafeUpgradeDatabaseError(
             f"Refusing to use database {url.database!r}; it must be one of {sorted(ALLOWED_DB_NAMES)}."
         )
-    if url.host not in LOCAL_HOSTS:
+    if not is_local_host(url.host):
         raise UnsafeUpgradeDatabaseError(f"Refusing to use {url.database!r} on host {url.host!r}: it must be local.")
 
 

@@ -25,6 +25,7 @@ import pytest
 from agent_worker import act_split, extraction, nodes, prompts, schemas, status_check
 from agent_worker.model_eval import run_eval
 from agent_worker.state import VenueGraphState
+from app.clock import get_now, metro_today
 
 CHICAGO = "America/Chicago"
 FETCHED = datetime.date(2026, 10, 10)
@@ -369,7 +370,7 @@ def test_fetch_node_keeps_raw_html_and_cleaned_text(monkeypatch: pytest.MonkeyPa
     )
     assert live.page_html == html
     assert live.page_content == extraction.clean_text(html, extraction.PIPELINE_CONFIG.keep_line_breaks)
-    assert live.fetched_on == nodes.metro_today(CHICAGO)
+    assert live.fetched_on == metro_today(get_now(), CHICAGO)
 
     page = tmp_path / "page.html"
     page.write_text(html)

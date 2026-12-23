@@ -29,7 +29,6 @@ ALLOWED_LINES: dict[str, tuple[str, ...]] = {
     "apps/api/agent_worker/model_eval/scoring.py": ("LEGACY_KEYS = ",),
     "apps/api/agent_worker/tests/model_eval/test_eval_harness.py": ("OLD_KEY = ",),
     "apps/api/agent_worker/tests/model_eval/test_run_labeled_pages.py": ("OLD_KEY = ",),
-    "docs/dev/deferred.md": ("| DEF-54 |",),
     "docs/dev/implementations/alpha/c5.1-model-eval-layout.md": (
         "after first agreeing to",
         "The spelling `labelled` appears",

@@ -126,7 +126,7 @@ line-length = 120
 # A broader rule set than ruff's default (E4, E7, E9, F), chosen from PQR1-7: pyflakes and pycodestyle (F, E, W),  # designation-ok: ruff rule codes
 # import order (I), likely bugs (B), modern syntax (UP), simplifications (SIM, C4, RET), ruff's own rules (RUF), naming
 # (N), async pitfalls (ASYNC), naive datetimes (DTZ) and bandit's security checks (S).
-select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "RET", "RUF", "N", "ASYNC", "DTZ", "S"]
+select = ["E", "W", "F", "I", "B", "UP", "SIM", "C4", "RET", "RUF", "N", "ASYNC", "DTZ", "S", "D100"]  # designation-ok: ruff rule codes
 ignore = [
     # The formatter owns line length for code. What it can't break is a long comment, string or URL, and this
     # codebase's long why-comments are deliberate (AGENTS.md, Conventions). An over-long code line the formatter
@@ -146,6 +146,3 @@ ignore = [
 "app/testing/**" = ["S101"]  # designation-ok: ruff rule codes
 "agent_worker/model_eval/**" = ["S101"]  # designation-ok: ruff rule codes
 "agent_worker/local_test.py" = ["S101"]  # designation-ok: ruff rule codes
-# The single-letter `l` is PQR1-18; these ignores stay until it lands.
-"agent_worker/reconcile.py" = ["E741"]  # designation-ok: ruff rule codes
-"agent_worker/tests/test_reconcile_removal.py" = ["E741"]  # designation-ok: ruff rule codes

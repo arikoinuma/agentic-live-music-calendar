@@ -66,6 +66,7 @@ from sqlalchemy.ext.asyncio import (
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
+from app.local_hosts import is_local_host
 
 # apps/api/ — two levels up from this file (app/testing/db.py). Used to find
 # alembic.ini and the migrations/ directory regardless of the cwd.
@@ -76,7 +77,6 @@ API_DIR = Path(__file__).resolve().parents[2]
 TEST_DB_NAME = "calendar_test"
 # Hosts considered safe when the test URL is derived from DATABASE_URL.
 # (Hostnames are matched exactly; "::1" is IPv6 loopback.)
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 class UnsafeTestDatabaseError(RuntimeError):
@@ -113,7 +113,7 @@ def check_test_database_url(url: URL, *, derived: bool) -> None:
             f"Refusing to run destructive test fixtures against database {url.database!r}; it must be {TEST_DB_NAME!r}."
         )
     # Check 2: a guessed URL must point at this machine.
-    if derived and url.host not in LOCAL_HOSTS:
+    if derived and not is_local_host(url.host):
         raise UnsafeTestDatabaseError(
             f"TEST_DATABASE_URL was derived from DATABASE_URL, whose host is "
             f"{url.host!r} (not local). Refusing to create/drop a database "

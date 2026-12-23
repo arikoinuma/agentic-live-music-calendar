@@ -1027,3 +1027,9 @@ seen from outside by a signed-out client there. Any script (`make verify-env` fr
 to the site (not the API), kept as the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET` (`environments.md`, "The Vercel bypass secret").
 `verify_env.py` also now names the host an unexpected redirect went to (`redirected to vercel.com`), which would have shown the cause
 on the first run; it prints only the host, never the address, since the address carries a one-time nonce.
+
+## The first migration's filename has no date prefix, and stays that way
+
+[PQR1-16: The first migration's filename has no date prefix]. Every later file in `apps/api/migrations/versions/` starts with
+a date; the first does not. Left as it is in Beta2: Alembic finds a migration by the revision id inside the file, never by its
+name, so renaming buys only tidiness and risks a stale reference.

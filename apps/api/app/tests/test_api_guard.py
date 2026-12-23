@@ -22,6 +22,7 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import main as app_main
 from app.config import settings
 from app.db.session import get_db
 from app.main import app
@@ -34,6 +35,20 @@ REFUSAL = {"detail": "Missing or invalid API secret"}
 # The one operation that is open: Railway's deploy check and the status page need it with no header ([C10-D6: guard covers every route but health]). Written
 # by hand, never computed, so a route that wrongly joined it is a red test and not a silent exemption.
 OPEN = {("GET", "/health")}
+
+
+@pytest.fixture(autouse=True)
+def disposed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Stand in for the database engine, so that running the lifespan here never closes the pool other tests share
+    (Beta2-D7). The list records each disposal."""
+    calls: list[str] = []
+
+    class _Engine:
+        async def dispose(self) -> None:
+            calls.append("dispose")
+
+    monkeypatch.setattr(app_main, "engine", _Engine(), raising=False)
+    return calls
 
 
 @pytest.fixture
@@ -200,3 +215,25 @@ async def test_health_is_open_and_never_echoes_the_secret(guarded: None, client:
     response = await client.get("/health")
     assert response.status_code == 200
     assert SECRET not in response.text
+
+
+# ---------------------------------------------------------------------------
+# Shutting down (Beta2-D7)
+# ---------------------------------------------------------------------------
+
+
+async def test_the_engine_is_disposed_once_and_only_on_the_way_out(disposed: list[str]) -> None:
+    # Proves (Beta2-T6): the lifespan closes the connection pool when the API stops, after the body and not before it.
+    async with app.router.lifespan_context(app):
+        assert disposed == []
+    assert disposed == ["dispose"]
+
+
+async def test_a_start_up_refusal_disposes_nothing(monkeypatch: pytest.MonkeyPatch, disposed: list[str]) -> None:
+    # Proves (Beta2-T6): a hosted API that refuses to start never reached the point of having work to clean up.
+    monkeypatch.setattr(settings, "app_env", "staging")
+    monkeypatch.setattr(settings, "api_shared_secret", None)
+    with pytest.raises(RuntimeError):
+        async with app.router.lifespan_context(app):
+            pass
+    assert disposed == []

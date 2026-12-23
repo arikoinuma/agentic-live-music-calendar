@@ -1,3 +1,10 @@
+"""The worker's graph: which node runs after which, for one venue's processing run.
+
+`fetch -> extract -> validate`, then by the verdict either `reconcile -> commit`, another `extract` (a retry), or
+`escalate`. The nodes are in `nodes.py`, the routing decision in `policy.py`, the shared state in `state.py`; `trace.audited`
+wraps each node to write its audit row (arch-initial.md §7).
+"""
+
 from langgraph.graph import END, START, StateGraph
 
 from agent_worker.constants import NodeNames, NodeOutcomes

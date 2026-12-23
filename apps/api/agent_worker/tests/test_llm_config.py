@@ -23,7 +23,9 @@ import datetime
 from dataclasses import replace
 from typing import Any
 
+import openai
 import pytest
+from pydantic import ValidationError
 
 from agent_worker import extraction
 from agent_worker.llm import (
@@ -66,6 +68,8 @@ def isolate_from_the_shell(monkeypatch: pytest.MonkeyPatch) -> None:
         "STATUS_MODEL_NAME",
         "MATCHER_MODEL_NAME",
         "ESCALATION_MODEL_NAME",
+        "MODEL_TIMEOUT_SECONDS",
+        "MODEL_MAX_RETRIES",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -434,3 +438,32 @@ def test_reconcile_node_uses_the_matcher_role_even_on_a_tier_three_attempt(monke
     with pytest.raises(StopIteration):
         nodes.reconcile_node(extract_state(attempt_count=3))
     assert seen["options"].model == "matcher-m"
+
+
+# ---------------------------------------------------------------------------
+# The call's time limit and retries (Beta2-D8)
+# ---------------------------------------------------------------------------
+
+
+def test_by_default_the_client_keeps_the_sdks_own_timeout_and_retries() -> None:
+    # Proves (Beta2-T7): making the two values explicit changed nothing. The expected values are the SDK's constants.
+    raw, _ = build_clients(make_settings())
+    assert raw.timeout == openai.DEFAULT_TIMEOUT
+    assert raw.max_retries == openai.DEFAULT_MAX_RETRIES
+
+
+def test_the_two_variables_reach_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Proves (Beta2-T7): both are read from the environment, and the connect limit stays at the SDK's 5 seconds: a bare
+    # number would have raised it to the whole timeout.
+    monkeypatch.setenv("MODEL_TIMEOUT_SECONDS", "12")
+    monkeypatch.setenv("MODEL_MAX_RETRIES", "0")
+    raw, _ = build_clients(make_settings())
+    assert raw.timeout == openai.Timeout(12.0, connect=5.0)
+    assert raw.max_retries == 0
+
+
+@pytest.mark.parametrize(("name", "value"), [("model_timeout_seconds", 0), ("model_max_retries", -1)])
+def test_a_zero_timeout_or_negative_retries_is_refused(name: str, value: int) -> None:
+    # Proves (Beta2-T7): a setting that would make every call fail, or means nothing, stops the process at start-up.
+    with pytest.raises(ValidationError, match="greater than"):
+        make_settings(**{name: value})

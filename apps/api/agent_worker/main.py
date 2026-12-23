@@ -65,6 +65,7 @@ from app.db.models import Metro, Venue
 from app.db.session import SessionFactory, engine
 from app.enums import RunTrigger
 from app.flags import effective_flags, env_key, is_enabled
+from app.local_hosts import is_local_host
 from app.log_config import configure_logging
 
 log = structlog.get_logger()
@@ -214,7 +215,7 @@ def model_endpoint_problem(app_env: AppEnv, provider: str, base_url: str | None,
     if not base_url:
         return "MODEL_BASE_URL is not set: the model endpoint comes only from the environment (see .env.example)"
     host = urlparse(base_url).hostname or ""
-    if app_env != "local" and host in ("localhost", "127.0.0.1", "::1"):
+    if app_env != "local" and is_local_host(host):
         return f"APP_ENV={app_env} but MODEL_BASE_URL points at {host!r}, which does not exist on a hosted service"
     if provider == "openai_compatible" and api_key == "ollama":
         return "MODEL_PROVIDER=openai_compatible but MODEL_API_KEY is unset (still the Ollama placeholder)"
