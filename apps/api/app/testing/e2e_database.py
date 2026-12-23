@@ -22,7 +22,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from app.config import settings
-from app.testing.db import LOCAL_HOSTS, run_alembic
+from app.local_hosts import is_local_host
+from app.testing.db import run_alembic
 from app.testing.sample_data import load_sample_data
 
 # The ONLY database this module will ever drop. Not a setting, so a mistyped variable can't redirect it.
@@ -39,7 +40,7 @@ def check_e2e_database_url(url: URL) -> None:
         raise UnsafeE2eDatabaseError(
             f"Refusing to run the end-to-end job against database {url.database!r}; it must be {E2E_DB_NAME!r}."
         )
-    if url.host not in LOCAL_HOSTS:
+    if not is_local_host(url.host):
         raise UnsafeE2eDatabaseError(
             f"Refusing to drop {E2E_DB_NAME!r} on host {url.host!r}: the end-to-end database must be local."
         )

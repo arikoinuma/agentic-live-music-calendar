@@ -25,7 +25,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from agent_worker.model_eval import labels, run_eval
+from agent_worker.model_eval import labels, run_eval, scoring
 from agent_worker.model_eval.labels import PageLabel
 from agent_worker.policy import RetryPolicy
 
@@ -140,7 +140,7 @@ def load_results(label: str) -> dict[str, Any]:
     raw, snap = results_path(label), SNAPSHOT_DIR / f"{label}.json"
     for path in (raw, snap):
         if path.is_file():
-            loaded: dict[str, Any] = json.loads(path.read_text())
+            loaded: dict[str, Any] = scoring.upgrade_legacy_keys(json.loads(path.read_text()))
             return loaded
     raise FileNotFoundError(f"no saved run {label!r}: looked for {raw} and {snap}")
 

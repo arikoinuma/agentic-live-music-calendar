@@ -3,7 +3,7 @@ name: Staging proof
 # [Beta1-D2: Where the environment proof runs] (Option A), [Req-OPS-3: environment proof script]: after every push to `main`, wait for staging to deploy that commit and then run `make verify-env ENV=staging`, so the
 # environment proof runs on every staging deploy and cannot quietly fall out of date (a proof that nobody runs stops matching the environment it is meant to check). docs/dev/implementations/beta/beta1-release-tooling.md, Beta1-D2, [Beta1-T13: The workflow cannot leak the secret to a fork].
 #
-# WHY THE TRIGGER IS A PUSH TO `main` AND NOTHING ELSE: this job reads two secrets (the staging API's shared secret and the site's gate password) from the
+# WHY THE TRIGGER IS A PUSH TO `main` AND NOTHING ELSE: this job reads three secrets (the staging API's shared secret, the site's gate password, and the Vercel bypass secret that lets the proof past Vercel's login) from the
 # GitHub Environment `staging`, whose deployment-branch policy allows `main` only. A pull_request trigger would let a fork or a branch run it, and a `deployment_status` trigger
 # runs the workflow file from the DEPLOYED commit, which Vercel produces for every branch, so an edited workflow on any branch could read the secrets. A push to
 # `main` carries a branch name the policy can check, and only code already merged to `main` can reach them. The secrets guard staging only: production's are never given to GitHub.
@@ -30,7 +30,7 @@ jobs:
     name: Prove staging (guard, gate and pages)
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # The GitHub Environment holding the two staging secrets, restricted to the `main` branch (Settings > Environments > staging).
+    # The GitHub Environment holding the three staging secrets, restricted to the `main` branch (Settings > Environments > staging).
     environment: staging
     env:
       GH_TOKEN: ${{ github.token }}
@@ -70,6 +70,8 @@ jobs:
       - run: uv sync --locked
         working-directory: apps/api
 
+      # Vercel Authentication sits in front of the staging site (its domains are tied to the `main` branch, which Vercel treats as a Preview environment), so without the project's
+      # "Protection Bypass for Automation" secret every site request is redirected to Vercel's login. `make verify-env` sends it to the SITE only, never to the API, and never prints it.
       # The two addresses are GitHub Environment VARIABLES (Settings > Environments > staging > Environment variables), not secrets and not written in this file: the site's
       # address begins with a metro's slug, and there will be more metros, so no address lives in code ([Beta1-D17: One table of environment facts], `apps/api/scripts/environments.py`).
       # If one is unset, `make verify-env` fails and names it, and sends no request.
@@ -77,6 +79,7 @@ jobs:
         env:
           API_SHARED_SECRET: ${{ secrets.API_SHARED_SECRET }}
           SITE_GATE_PASSWORD: ${{ secrets.SITE_GATE_PASSWORD }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
           STAGING_SITE_URL: ${{ vars.STAGING_SITE_URL }}
           STAGING_API_URL: ${{ vars.STAGING_API_URL }}
         run: make verify-env ENV=staging

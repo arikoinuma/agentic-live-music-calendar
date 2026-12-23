@@ -27,7 +27,8 @@ from app.security import openapi_url_for, require_shared_secret, shared_secret_p
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    """Refuse to start a hosted API that would answer anyone ([C10-D9: unset secret serves openly locally only]).
+    """Refuse to start a hosted API that would answer anyone ([C10-D9: unset secret serves openly locally only]), and close
+    the database pool on the way out.
 
     A laptop (`local`) serves openly with or without a secret, so the check is skipped there; that exemption is decided
     here and nowhere else ([C10-PR1-7: local skip makes C10-K2 branch dead]). On `dev`, `staging` and `prod` a missing or short `API_SHARED_SECRET` raises, so the
@@ -39,7 +40,11 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         problem = shared_secret_problem(settings.app_env, None if secret is None else secret.get_secret_value())
         if problem is not None:  # `is not None`, not truthiness: an empty sentence must still stop a hosted API
             raise RuntimeError(problem)
-    yield
+    try:
+        yield
+    finally:
+        # Close the pool's connections when the API stops ([Beta2-D7: dispose the engine on shutdown]), so a redeploy does not leave them to time out.
+        await engine.dispose()
 
 
 app = FastAPI(

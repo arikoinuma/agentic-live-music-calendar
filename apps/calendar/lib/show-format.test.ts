@@ -4,7 +4,7 @@ import type { LineupEntry } from "./types";
 
 // Expected values come from api-contract.md §4 (money is a string; all
 // three admission fields null means "not stated", never free) and from
-// requirements-initial.md "Agent Extraction: Fields" (an unlabelled price
+// requirements-initial.md "Agent Extraction: Fields" (an unlabeled price
 // is the day-of-show price; an online ticket price is the advance price).
 
 describe("formatPrice", () => {
@@ -29,14 +29,14 @@ describe("formatAdmission", () => {
   });
 
   it("shows both prices", () => {
-    // Proves: advance and day-of are labelled differently.
+    // Proves: advance and day-of are labeled differently.
     expect(
       formatAdmission({ ...none, admission_advance: "18.00", admission_day: "22.00" }),
     ).toBe("$18 adv / $22 door");
   });
 
-  it("shows a lone day price unlabelled", () => {
-    // Proves: a single unlabelled price is stored as the day price, so the
+  it("shows a lone day price unlabeled", () => {
+    // Proves: a single unlabeled price is stored as the day price, so the
     // block doesn't claim "door" for something the venue never called that.
     expect(formatAdmission({ ...none, admission_day: "10.00" })).toBe("$10");
   });

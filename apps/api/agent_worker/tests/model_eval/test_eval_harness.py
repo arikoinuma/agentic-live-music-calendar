@@ -10,6 +10,7 @@ the arithmetic that produces them is pinned here.
 How to read it: scoring -> aggregation -> legacy configuration.
 """
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -389,7 +390,7 @@ def test_the_labels_sha_is_the_sha_of_the_labels_file() -> None:
 def test_run_once_sends_the_splitter_its_roles_model(tmp_path: Path) -> None:
     # Proves ([C6-CR1-1: roles never tested to reach calls]): the harness passes the roles it was configured with into the extraction, so a
     # `--splitter-model` rung really changes the model that splits the acts. Without this wiring every rung
-    # would silently measure the page model. The fixture is named after a labelled page so `run_once` finds its
+    # would silently measure the page model. The fixture is named after a labeled page so `run_once` finds its
     # venue facts; its content is only a listing the scripted answers match.
     from agent_worker.tests.fakes import (
         PAGE,
@@ -451,3 +452,71 @@ def test_the_extraction_harness_never_selects_a_held_out_page_unless_asked(
         (tmp_path / name).write_text("<html></html>")
     assert [p.name for p in run_eval.select_fixtures("all", None)] == ["seen.html"]
     assert [p.name for p in run_eval.select_fixtures("held_out", None)] == ["held.html"]
+
+
+# ---------------------------------------------------------------------------
+# Saved runs written before Beta2 renamed a key ([Beta2-D3: one reader for old results keys])
+# ---------------------------------------------------------------------------
+
+# The count's key in results files written before the rename.
+OLD_KEY = "labelled"
+
+
+def _old_key_file(folder: Path, label: str) -> None:
+    """A saved `run_eval` label whose per-run score uses the old key."""
+    score = {"fixture": "p.html", OLD_KEY: 3, "returned": 3}
+    run = {"outcome": "ok", "fixture": "p.html", "run": 0, "label_score": score}
+    aggregate = run_eval.aggregate([])
+    aggregate["gate"] = {}
+    aggregate["pages"] = {"p.html": [{OLD_KEY: 3}]}
+    (folder / f"{label}.json").write_text(json.dumps({"runs": [run], "aggregate": aggregate, "provenance": {"m": {}}}))
+
+
+def test_compare_and_the_act_check_upgrade_an_old_results_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Proves ([Beta2-T2: other readers take old files]): both readers that take a saved label by name hand on the new key only. They are watched at the point
+    # where they pass the data on, because what they print does not include this count.
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
+    _old_key_file(tmp_path, "old")
+    seen: list[dict[str, Any]] = []
+
+    def watch_gate(data: dict[str, Any], scope: str) -> str:
+        seen.append(data)
+        return "-"
+
+    def watch_act_check(data: dict[str, Any]) -> dict[str, int]:
+        seen.append(data)
+        return {}
+
+    monkeypatch.setattr(run_eval, "_gate_line", watch_gate)
+    monkeypatch.setattr(run_eval, "act_title_check", watch_act_check)
+    run_eval.compare(["old"])
+    monkeypatch.setattr("sys.argv", ["run_eval", "--act-check", "old"])
+    run_eval.main()
+    assert seen
+    for data in seen:
+        assert data["runs"][0]["label_score"]["labeled"] == 3
+        assert OLD_KEY not in json.dumps(data)
+
+
+def test_the_older_harness_rescore_upgrades_an_old_results_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Proves ([Beta2-T2: other readers take old files]): `run_eval.rescore` writes the new key even for a run it does not
+    # score again (a failed one keeps its stored score). Without the upgrade the old key is carried into the new file.
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
+    run = {
+        "outcome": "error",
+        "fixture": "p.html",
+        "run": 0,
+        "key": "p",
+        "seconds": 1.0,
+        "attempts_used": 1,
+        "parse_failures": 0,
+        "parse_failure_fields": [],
+    }
+    run["label_score"] = {OLD_KEY: 3}
+    (tmp_path / "old.json").write_text(json.dumps({"runs": [run]}))
+    run_eval.rescore("old")
+    out = (tmp_path / "a21-rescore-old.json").read_text()
+    assert json.loads(out)["runs"][0]["label_score"] == {"labeled": 3}
+    assert OLD_KEY not in out

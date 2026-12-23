@@ -47,7 +47,7 @@ approach — most "what should we do about X" questions have an answer with reas
 | What did a code quality review find, and which findings are resolved? | `docs/dev/review/` (each doc ends with a Resolution tracker) |
 | What does a designation like `A2.1-D5` or `v0.1-G6` mean, and how do I write one? | `docs/dev/conventions.md` |
 | How do I survey what each new Beta7 venue's site needs, and where do the results go? | `docs/dev/implementations/beta/beta7-add-venues.md` |
-| How do I add a venue, or a new capture, to the hand-labelled evaluation pool (and mark pages held out)? | `docs/dev/adding-eval-venues.md` |
+| How do I add a venue, or a new capture, to the hand-labeled evaluation pool (and mark pages held out)? | `docs/dev/adding-eval-venues.md` |
 | How do I measure the model and the pipeline, read the results, and compare runs (local now, hosted in C6)? | `docs/dev/evaluating-model-performance.md` |
 | Which code runs on every fetch, and which only measures a model? What is in `agent_worker/model_eval/`? | `apps/api/agent_worker/model_eval/README.md` |
 
@@ -101,6 +101,12 @@ mypy, pytest) and is not in the pipeline.
 - **Comments explain why, in addition to what.** This codebase is unusually comment-dense on purpose:
   it's a learning project, and the reasoning behind a decision is the point. Match that —
   but comment the non-obvious choice, not the obvious line.
+- **Writing new comments** (new or rewritten ones; don't rewrite old ones to fit):
+  - Keep every sentence that says *why*.
+  - Cite a decision where the code explains it: one scoped ID, with its gloss, not a run of IDs. A module that implements
+    many names its plan file once in the module docstring.
+  - Leave history to git and the plan files: no "this used to…", no "moved from…", no who or when.
+  - A measured fact the choice depends on stays (with where it was measured), because it is part of the why.
 - **Every file is understandable to an engineer who has never seen this app.** Each module
   opens with a docstring saying what it is and how to read it. Each class, function, and
   logical block says what it is for at a high level, so nobody has to reverse-engineer a
@@ -108,7 +114,7 @@ mypy, pytest) and is not in the pipeline.
   the purpose of a block, not the syntax of its lines.
 - **Tests state what they prove.** Every test opens with a comment beginning `Proves:`
   that says what behavior it pins down and why that matters, plus the failure it would
-  catch where that isn't obvious. Group tests under labelled section comments, and explain
+  catch where that isn't obvious. Group tests under labeled section comments, and explain
   each helper and fixture in plain terms. Tests that read their expectations from the code
   under test can't catch that code being wrong, so say where the expected values come from.
 - **Comment-only passes must not change code.** When adding or revising comments across
@@ -130,8 +136,7 @@ mypy, pytest) and is not in the pipeline.
   `docs/dev/conventions.md`. **`make designation-check`** lists the bare ones a branch adds; it is part of `make check` and a CI job on pull requests, so
   a bare one fails the PR. (Milestone branches that hold more than one milestone pass `BASE=<the diff base your Implementation
   log names>`.)
-- **Spell it "labeled", one L.** New text (code, comments, docs) uses the American spelling, including
-  "labeling". Existing code keeps its identifiers (`LabelledShow`) until a rename pass touches them.
+- **Spell it "labeled", one L**, and "labeling". A test fails on the other spelling (`apps/api/scripts/tests/test_spelling.py`).
 - **Name the service in full: "Cloudflare R2", not "R2", when you mean the service.** A bare "R2" reads like an
   orphan code. Identifiers stay as they are (`R2_*` environment variables and the settings built from them), and so
   does the `r2` in names such as `r2-snapshots`. Bracketed glosses copy the definition's wording, so change them with it.

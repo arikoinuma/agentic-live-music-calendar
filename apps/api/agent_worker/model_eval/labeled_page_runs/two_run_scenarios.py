@@ -32,7 +32,7 @@ from agent_worker.main import VenueFacts
 from agent_worker.model_eval import scoring
 from agent_worker.model_eval.labeled_page_runs import scratch_calendar_rows
 from agent_worker.model_eval.labeled_page_runs.run_one_page import PageRun, run_page
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.policy import RetryPolicy
 from app.db.models import Show, ShowArtist
 from app.enums import ShowStatus
@@ -260,15 +260,15 @@ async def run_scenario(
 # ---------------------------------------------------------------------------
 
 
-def expected_rows(scenario: Scenario, first: PageLabel, second: PageLabel | None) -> list[LabelledShow]:
+def expected_rows(scenario: Scenario, first: PageLabel, second: PageLabel | None) -> list[LabeledShow]:
     """The shows a perfect pipeline would leave in the database after the scenario's second run (from the LABELS, never from
     running the pipeline)."""
     # What the database should hold after the second run is not "the second page's labels" ([C5-K3: what database holds after scenarios]). Reconcile soft-deletes only
     # inside the window the second fetch covered: from that fetch's date to the latest date the page evidences ([A5-D1: how far the page reaches];
     # `reconcile.covered_window` and `removed_by_absence`). So after a SEQUENCE or OVERLAP the first page's shows outside that
     # window survive, those inside it that the second page no longer lists are gone, and a show both pages list is one row, not
-    # two. The window's end counts the dates of labelled non-shows too, because an excluded no-act listing extends what the page
-    # evidences. After a PERTURBED run the stale row is gone and the rest equals the labels. A labelled cancelled or postponed
+    # two. The window's end counts the dates of labeled non-shows too, because an excluded no-act listing extends what the page
+    # evidences. After a PERTURBED run the stale row is gone and the rest equals the labels. A labeled cancelled or postponed
     # show is absent, since `ShowStatus` has no such value and reconcile skips it ([A2.1-D12: cancelled and postponed listings], `reconcile.Action.SKIP`), which is
     # what `scoring.scheduled_only` removes. Everything here comes from the LABELS, never from running the pipeline, so the
     # expectation cannot inherit a bug from the code it checks.

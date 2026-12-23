@@ -618,6 +618,12 @@ Next.js's own docs recommend **Vitest** for unit tests and **Playwright** for E2
 - Test Server Actions by importing and calling the exported function directly in Vitest
   (they're just async functions) rather than driving them through a rendered form.
 
+## Comments
+
+Follow "Writing new comments" in the root [`AGENTS.md`](../../AGENTS.md) ("Conventions"): keep the *why*, cite one scoped
+ID with its gloss where the code explains it, leave history to git and the plan files, and keep a measured fact the choice
+depends on. It applies to new and rewritten comments; old ones are not rewritten to fit.
+
 ## Anti-patterns — common AI-agent mistakes
 
 | Anti-pattern | Why it's wrong | Fix |

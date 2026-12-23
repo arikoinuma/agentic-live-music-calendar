@@ -17,11 +17,12 @@ import os
 from typing import Literal, Self
 from urllib.parse import urlparse
 
-from pydantic import SecretStr, ValidationInfo, field_validator, model_validator
+from pydantic import Field, SecretStr, ValidationInfo, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
 from app.flags import environment_problems
+from app.local_hosts import is_local_host
 
 # The four places a process can be ([C3-D3: four APP_ENV values]). `local` is a laptop (or CI); the other three are hosted
 # ([Dep-D1: Three environments: hosted dev, staging and production]). A `Literal`, as `log_format` below does, so a typo such as "prodution" fails at startup instead of
@@ -62,7 +63,7 @@ def environment_problem(
     role = url.username or ""
 
     # a) local vs hosted database
-    local_db = host in ("localhost", "127.0.0.1", "::1")
+    local_db = is_local_host(host)
     if (app_env == "local") != local_db:
         return f"APP_ENV={app_env} but the database host is {host!r}"
 
@@ -81,7 +82,7 @@ def environment_problem(
     # split (a) makes for Postgres, so a laptop that keeps its Docker `MONGODB_URI` is not refused ([C3-CR1-1: check refuses laptop runbook commands]).
     want = "calendar" if app_env == "prod" else f"calendar_{app_env}"
     mongo_host = urlparse(mongodb_uri or "").hostname or ""
-    if mongo_host not in ("", "localhost", "127.0.0.1", "::1") and mongodb_database != want:
+    if mongo_host != "" and not is_local_host(mongo_host) and mongodb_database != want:
         return f"APP_ENV={app_env} but the MongoDB database is {mongodb_database!r}"
 
     # e) the R2 bucket ([C9-D9: fifth environment check for buckets]). Same reason as (d): "copy variables from Production" would bring `R2_BUCKET` and its
@@ -146,6 +147,10 @@ class Settings(BaseSettings):
     splitter_model_name: str | None = None
     status_model_name: str | None = None
     matcher_model_name: str | None = None
+    # One model request's time limit and the OpenAI SDK's retries ([Beta2-D8: explicit model timeout and retries]). The defaults are the SDK's own; the connect
+    # limit is 5 seconds (`agent_worker.llm.build_clients`).
+    model_timeout_seconds: float = Field(default=600, gt=0)
+    model_max_retries: int = Field(default=2, ge=0)
 
     # The larger model the third retry attempt escalates to (arch-initial.md §7: "larger model
     # second"; agent_worker/policy.py). Optional and unset by default: the development laptop can't

@@ -1,11 +1,14 @@
+"""The names the worker's graph uses for its nodes and for what a node decided.
+
+Enums rather than plain strings, so that a misspelled node or outcome is an error and not an edge that silently never runs.
+`graph.py` wires the edges with them.
+"""
+
 from enum import StrEnum
 
 
 class NodeNames(StrEnum):
-    """
-    Creating an enum to store node names so
-    we are not passing plain strings to identify nodes
-    """
+    """The graph's nodes, named once so that no edge is wired to a plain string."""
 
     FETCH = "fetch"
     EXTRACT = "extract"
@@ -16,10 +19,7 @@ class NodeNames(StrEnum):
 
 
 class NodeOutcomes(StrEnum):
-    """
-    Same as above but for what happens when a node
-    finishes
-    """
+    """What a node's router can decide after the node has run, which picks the next edge."""
 
     PASS = "pass"  # noqa: S105 - a verdict value, not a password
     RETRY = "retry"

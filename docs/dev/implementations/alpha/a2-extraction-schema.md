@@ -1,5 +1,7 @@
 # A2 — the extraction schema, against the real requirements
 
+> Spelling updated to `labeled` in Beta2; no other words changed.
+
 **Status:** Done — signed off by Ari October 12, 2026, together with A2.1. Everything A2 set out to build was built, verified and closed on October 10, 2026: all Decisions for Ari resolved, `make check` green, `local_test` run, `TODO(Ari)` scaffolding tidied (Implementation log round 5). The extraction quality bar Ari judged unacceptable on October 10 (Eval results › Addendum) was taken up by A2.1 (`a2.1-extraction-reliability.md`). It reached 56 of 60 on the gated venues, and the rest is milestone H1 (now C6) of `docs/dev/alpha-deployment-plan.md`. Approval was recorded when `/build-milestone` was invoked on October 9, 2026.
 **Date:** October 8, 2026
 **Author model:** Claude Sonnet 5.5 (plan, implementation rounds 1–4); Claude Opus 5.5 (Implementation log round 5, closing A2, October 10, 2026)
@@ -48,7 +50,7 @@ better or worse is an experiment, not an assumption** (build plan A2, last item)
   maps `time` → `show.start_time`** and should say so.
 - No change to fetch or `html_clean` ([v0.1-G25: html_clean drops image and link URLs, so image_url cannot be filled] above), and no change to `extract_node`'s model call,
   `max_tokens`, `num_ctx`, or its missing error handling (A3, [v0.1-G2: extract_node has no error handling]).
-- No hand-labelled ground truth (A8). The A2 measurement is directional, not scored.
+- No hand-labeled ground truth (A8). The A2 measurement is directional, not scored.
 
 ## Design
 
@@ -331,7 +333,7 @@ Order matters: **the baseline must be captured before the schema changes.**
    file under "Eval reference": each non-music entry by name and date (by the decided scope —
    karaoke, open mic, comedy, artist-less parties out; named DJs in), each listing that states an
    end time, each listing with a price, and each multi-act listing. This is **not** A8's full
-   hand-labelling; it is the few facts needed to make "non-music leaked" and "invented end time"
+   hand-labeling; it is the few facts needed to make "non-music leaked" and "invented end time"
    countable, and it is written once so the baseline and the later runs are scored against the same
    thing.
 2. **Baseline run — label `baseline`.** Old schema, verbatim prompt, the six fixture files (four
@@ -476,7 +478,7 @@ It is mechanical string handling, so the
    `AGENTS.md` warns about). You kept all four TODOs, which doesn't settle this. **Recommendation:**
    re-mark the item, keep the four TODOs.
    — **RESOLVED (Ari, October 10, 2026): moot.** Ari kept and filled all four gaps and the item is ticked;
-   relabelling a finished item changes nothing. The build plan is left as it is.
+   relabeling a finished item changes nothing. The build plan is left as it is.
 
 **D6. Which Ollama context window should the A2 eval run under?**
 **Gloss:** Ollama context window for A2 eval
@@ -495,7 +497,7 @@ It is mechanical string handling, so the
 
 *Written October 9, 2026 by reading each cleaned fixture (and viewing both posters), **before** the
 baseline run, so every label is scored against the same facts. Machine-readable form:
-`apps/api/agent_worker/eval/reference.py`. This is not A8's labelling — only what makes "leaked",
+`apps/api/agent_worker/eval/reference.py`. This is not A8's labeling — only what makes "leaked",
 "invented end time" and "invented start time" countable. Scoring matches lower-case substrings
 against returned act names.*
 
@@ -628,7 +630,7 @@ Shows found per fixture, three runs each (reference ≈ in the first column):
   Squirrel 18 in `after`). The field description says "otherwise null" and the plan's rule is null-not-false
   (absence of a price must never read as "not free"), so this is the model ignoring the instruction. It
   would read as "confirmed not free" downstream; A3's validation or a coercion should treat it.
-- **Zhora's single prices are mostly mislabelled.** Every Zhora listing shows one price; the requirements say a
+- **Zhora's single prices are mostly mislabeled.** Every Zhora listing shows one price; the requirements say a
   single price goes in `admission_day`. The model put 46 of ~70 shows' price in `admission_advance` (the page
   says "Buy now") and 24 in `admission_day`, in both new labels. Fill-rate reading: the field is used, but
   the single-price rule isn't followed reliably. One page; do not generalise.
@@ -716,7 +718,7 @@ this refinement, not on a rubber stamp.)
 | ID | Gloss | Failure | Evidence (label, fixture) | Kind of problem |
 | --- | --- | --- | --- | --- |
 | F1 | false written where no admission is stated | `free_admission: false` written where the page states no admission at all, against "otherwise null" | `schema-only`: 56 shows (Midway 36, White Squirrel 12, Terminal 8); `after`: 18 (White Squirrel) | model ignores an instruction; **fixable in code** |
-| F2 | single price goes to admission advance | A single listed price goes to `admission_advance`, not `admission_day` | Zhora, both new labels: 46 advance vs 24 day of ~70 shows; the page says "Buy now" | model misreads a label; **a deterministic rule** (requirements: single price ⇒ day). *October 10: possibly not a model error* — the text is "Buy now $15.24", the DICE online price with fees (the JSON-LD's `offers.price`), which is arguably an advance price; the requirements' rule fits an unlabelled price. A requirements question for Ari in A2.1, before any code rule (see "[S1: use structured data where the page has it] look: results") |
+| F2 | single price goes to admission advance | A single listed price goes to `admission_advance`, not `admission_day` | Zhora, both new labels: 46 advance vs 24 day of ~70 shows; the page says "Buy now" | model misreads a label; **a deterministic rule** (requirements: single price ⇒ day). *October 10: possibly not a model error* — the text is "Buy now $15.24", the DICE online price with fees (the JSON-LD's `offers.price`), which is arguably an advance price; the requirements' rule fits an unlabeled price. A requirements question for Ari in A2.1, before any code rule (see "[S1: use structured data where the page has it] look: results") |
 | F3 | invented year | Year invented where the page states none | posters: 2023 or 2024 in every run (baseline and new labels) | missing context; **code can supply it** |
 | F4 | same-day listings merged | Separately timed same-day listings merged into one show with a null show `time` and per-act times; act names left unsplit ("X w. Y") | White Squirrel seed 2: 6 shows, not 12, in `schema-only` and `after` (pre-A2 schema: 12 on all seeds). One repeatable case, not two | **schema invites it** (per-act start time) and flattened text hides listing boundaries |
 | F5 | layout lost, wrong dates | Layout lost, so entries attach to the wrong date or repeat | Midway: 7–36 shows across runs, "Blues Jam" listed 3–25× (page has 6); Terminal Bar run 0 in the 4096 baseline had dates shifted by one listing; "Dirty 930" read as a 21:30 / 09:30 start time in both new labels | **text preprocessing**: `get_text(separator=" ")` flattens the DOM into one line |
@@ -764,7 +766,7 @@ What this means for A2.1 (recommendations; the A2.1 plan decides):
   time half of [F4: same-day listings merged], and prices. What remains for the model is a narrow task — split one title into acts — which is
   exactly where [F9: acts not split] lives, and can be scored directly.
 - **The JSON-LD is ready-made ground truth** for those two pages: it and the visible text come from the same
-  site record, so dates, times and prices can be scored automatically. Hand-labelling shrinks to act splits,
+  site record, so dates, times and prices can be scored automatically. Hand-labeling shrinks to act splits,
   Terminal Bar, Midway and the posters.
 - **Fixture vs. production input (unchecked, important).** The fixtures were saved from a browser (the `_files`
   folders), i.e. the page *after* JavaScript ran. The pipeline fetches with `httpx.get`, which runs none. Midway's
@@ -787,7 +789,7 @@ Right now "better" and "worse" in this file are judged from counts, leaks, inven
 eye. There is **no ground truth**, so a refinement could look better and not be. Before comparing strategies:
 
 1. **Hand-label a few pages** — White Squirrel, Zhora and the Terminal Bar page are the cleanest; Midway needs a
-   decision about its month grid first. This is A8's labelling, pulled forward in a small form. It turns "shows
+   decision about its month grid first. This is A8's labeling, pulled forward in a small form. It turns "shows
    found" into precision/recall and lets field accuracy (date, time, acts, price) be scored per run.
 2. **More seeds** (5+, not 3) and **independent seeds across labels**; the current labels share seeds 0–2, so
    they are not independent samples, and one White Squirrel seed has driven a lot of the story.
@@ -808,8 +810,8 @@ eye. There is **no ground truth**, so a refinement could look better and not be.
 4. **S2**
 **Gloss:** preserve structure in cleaned text
 
-(structure-preserving cleaning) and re-run the labelled pages; this is the main test of the "less to
-   sift through" idea — measured by [F4: same-day listings merged]/[F5: layout lost, wrong dates] on the labelled pages, not by token count.
+(structure-preserving cleaning) and re-run the labeled pages; this is the main test of the "less to
+   sift through" idea — measured by [F4: same-day listings merged]/[F5: layout lost, wrong dates] on the labeled pages, not by token count.
 5. **[S4: shrink the model's output schema]/[S5: chunk the page]/[S7: test the model's thinking off]** as needed, one at a time, each against the labels.
 6. [S6: two passes: list entries, then parse], [S8: bigger model on the hard pages], [S9: vision: screenshot of the page], [S10: repeat and vote] only if 1–5 aren't enough.
 
@@ -845,7 +847,7 @@ for the pages still going to the model; [S12: constrain output to the JSON schem
 This is more than a fix-up. It touches fetch/cleaning ([S1: use structured data where the page has it], [S2: preserve structure in cleaned text]), validation ([S3: code-fixable rules out of the model], which is A3's territory), and
 possibly the extraction schema ([S4: shrink the model's output schema]), and it needs its own plan, review and approval under `AGENTS.md`'s cycle.
 **Decided (Ari, October 10): a new milestone, A2.1.** This file stays as the record of A2 as built and measured; the
-refinement gets its own plan (`a2.1-extraction-reliability.md`, via `/plan-milestone`), with S1 and the labelling as its
+refinement gets its own plan (`a2.1-extraction-reliability.md`, via `/plan-milestone`), with S1 and the labeling as its
 first items. A3 keeps the validation half (see [D7: a new milestone, A2.1]).
 
 ### Decisions for Ari (October 10) — resolved
@@ -873,7 +875,7 @@ first items. A3 keeps the validation half (see [D7: a new milestone, A2.1]).
 **Gloss:** the 95% reliable-enough bar
 
 (Ari). Wording to carry into A2.1's plan: *at least 95% of shows on the
-   labelled pages are extracted with the correct date, time and acts.* Ari's reasoning: the information is simple, so
+   labeled pages are extracted with the correct date, time and acts.* Ari's reasoning: the information is simple, so
    the extraction has to be reliable; a calendar that is often wrong is of no use. **Left for A2.1's plan to define
    precisely and for Ari to confirm** (not yet decided): whether the 95% is measured as recall (real shows found and
    correct), precision (returned shows that are real and correct), or both; whether a null time on a page that states
@@ -1059,7 +1061,7 @@ imports `app.testing.db` and defines fixtures nothing in `agent_worker/tests` re
 | 11 | time rule for ranges unstated | nit | The `time` description doesn't say which time counts when a listing gives both doors and music. | Plan §Design; common "Doors 7 / Show 8" listings. PLAUSIBLE | Inconsistent choices across runs change reconcile's key and read as time changes, i.e. remove + insert (requirements, Agent Reconciliation). | **Fixed.** The `time` description defines it as when the music starts, not doors; test asserts it mentions doors (TODO #1 lesson updated). |
 | 12 | empty acts list allowed | nit | `acts` is required but can be `[]`. The requirements say a show has "one or more" artists, and the non-music rule says artist-less entries are not shows. The plan doesn't say whether that is a schema rule (`min_length=1`) or A3's completeness check. | `requirements-initial.md` "Show" ("Artists … One or more"). PLAUSIBLE | Left implicit, A3 may assume the schema enforces it while the schema assumes A3 does. A leaked "Karaoke" with `acts: []` passes both. | **Fixed.** `acts` stays a plain list; `acts=[]` validates, pinned by a test that says A3 owns the check; Step 6 adds the non-empty-`acts` completeness check to A3. Reason in Design › Consequences: a schema rule would turn one leaked entry into a full-page re-ask. |
 | 13 | optional-null test proves too little | nit | The "every optional description contains `null`" test is satisfied by words like "nullable" or "not null". | Plan test table. PLAUSIBLE | The convention it guards ("say how to express not-stated") can quietly drop out while the test stays green. | **Fixed.** Descriptions must contain the exact phrase `otherwise null` (test table). |
-| 14 | images all labelled as PNG | nit | Both the pipeline and the eval label every image as `image/png`, including `terminal_bar_show_2.webp`. This predates A2 and affects both labels equally, but it adds noise to the two image rows. | `nodes.py:151`; `run_eval.py:124`. CONFIRMED | The poster results for the webp fixture may reflect a mislabelled image rather than the model. | **Rejected.** The `image/png` label is a pre-existing bug on a path the build plan defers (§8, image-embedded shows) and affects every label equally. Not fixed in A2; Step 1 and Risks record it as known noise on the two image rows. |
+| 14 | images all labeled as PNG | nit | Both the pipeline and the eval label every image as `image/png`, including `terminal_bar_show_2.webp`. This predates A2 and affects both labels equally, but it adds noise to the two image rows. | `nodes.py:151`; `run_eval.py:124`. CONFIRMED | The poster results for the webp fixture may reflect a mislabeled image rather than the model. | **Rejected.** The `image/png` label is a pre-existing bug on a path the build plan defers (§8, image-embedded shows) and affects every label equally. Not fixed in A2; Step 1 and Risks record it as known noise on the two image rows. |
 | 15 | testpaths pull A7 forward | nit | Adding `agent_worker/tests` to `testpaths` pulls part of A7 ([v0.1-G14: pytest testpaths excludes agent_worker tests]) forward, but Step 6 doesn't update A7's item. | `alpha-build-plan.md` A7 item 1; plan Step 6. CONFIRMED | A7 later redoes or contradicts the change ("a `tests/` directory and a narrower `python_files`"). | **Fixed.** Step 6 edits A7's v0.1-G14 item to say the `agent_worker/tests` path was added to `testpaths` in A2. |
 | 16 | results miss model digest | nit | Reproducibility: the results files don't record the model digest, Ollama version or options. | Plan Step 1. PLAUSIBLE | A later "after" or re-run can't be checked against the same model build, and `ollama pull` silently changes `gemma4:e4b`. | **Fixed.** Results files record the model digest (`/api/show`), Ollama version (`/api/version`) and request options, with `options.seed` = run index; temperature left at the pipeline default (Step 1). |
 | 17 | only one fixture shows price | nit | Only one fixture shows any price (Zhora: `$12`–`$34`); White Squirrel, Midway and Terminal have none. | Cleaned-fixture scan. CONFIRMED | Admission fill rates and the single-price → `admission_day` rule are measured on one page × 3 runs. The verdict should say so rather than generalize. | **Fixed.** Added to Risks: admission fill rates and the single-price rule rest on one page × 3 runs. |
@@ -1384,5 +1386,5 @@ changed, below).
    choice; Ari may want a one-round code review before sign-off, or fold it into A2.1's first review.
 2. **The `"10:30"` limit.** A two-digit time with no meridiem is trusted as 24-hour; only the description tells the
    model to assume PM before converting. If the model copies a page's "10:30" verbatim, the show lands at 10:30 AM.
-   A2.1's labelled pages should include a late listing to measure it.
+   A2.1's labeled pages should include a late listing to measure it.
 3. **The F9 hypothesis** (the description lost "name(s)") is untested.

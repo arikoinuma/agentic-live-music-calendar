@@ -119,7 +119,7 @@ describe("showJsonLd", () => {
   it("describes a show as a schema.org MusicEvent", () => {
     // Proves: the whole object for the fixture show, field by field —
     // type, name from the lineup in performance order, offset dates,
-    // performers, venue with address, the poster, and two labelled offers
+    // performers, venue with address, the poster, and two labeled offers
     // carrying the API's price STRINGS (never parseFloat'd).
     expect(showJsonLd(show, ctx)).toEqual({
       "@context": "https://schema.org",
@@ -183,8 +183,8 @@ describe("showJsonLd", () => {
       ]);
     });
 
-    it("is one unlabelled offer for a lone day price", () => {
-      // Proves: an unlabelled price is stored as the day price
+    it("is one unlabeled offer for a lone day price", () => {
+      // Proves: an unlabeled price is stored as the day price
       // (requirements, "Agent Extraction: Fields"), so it isn't called "Door".
       expect(showJsonLd(priced({ admission_day: "10.00" }), noZone).offers).toEqual([
         { "@type": "Offer", price: "10.00", priceCurrency: "USD" },

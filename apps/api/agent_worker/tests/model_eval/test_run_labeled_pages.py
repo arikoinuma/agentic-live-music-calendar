@@ -24,7 +24,7 @@ from agent_worker.model_eval.labeled_page_runs import (
     run_labeled_pages,
     two_run_scenarios,
 )
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.model_eval.labels import VenueFacts as LabelVenueFacts
 from agent_worker.model_eval.saved_run_reports import results_file
 from agent_worker.tests.fakes import (
@@ -100,7 +100,7 @@ def test_rescore_rebuilds_scores_from_the_stored_extractions_and_leaves_the_orig
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: the [A2.1-PR1-13: rescore overwrites results in place] rule, for the graph file. A label corrected after a run (here: one more labelled show) changes
+    # Proves: the [A2.1-PR1-13: rescore overwrites results in place] rule, for the graph file. A label corrected after a run (here: one more labeled show) changes
     # the scores on --rescore with no model call; the rescored data goes to a NEW file and the original is byte-identical.
     page = tmp_path / "page.html"
     page.write_text("<html></html>")
@@ -123,7 +123,7 @@ def test_rescore_rebuilds_scores_from_the_stored_extractions_and_leaves_the_orig
         ],
     }
     original_label = PageLabel(
-        venue="v", gated=True, captured_on=D(2026, 10, 12), shows=(LabelledShow(D(2026, 10, 20), ("A",), "A"),)
+        venue="v", gated=True, captured_on=D(2026, 10, 12), shows=(LabeledShow(D(2026, 10, 20), ("A",), "A"),)
     )
     run = record("page.html", raw=extraction)
     run["validated"], run["committed"] = extraction, extraction
@@ -132,7 +132,7 @@ def test_rescore_rebuilds_scores_from_the_stored_extractions_and_leaves_the_orig
     source.write_text(json.dumps({"label": "old", "runs": [run], "aggregate": {}}))
     before = source.read_bytes()
     corrected = dataclasses.replace(
-        original_label, shows=(*original_label.shows, LabelledShow(D(2026, 10, 21), ("B",), "B"))
+        original_label, shows=(*original_label.shows, LabeledShow(D(2026, 10, 21), ("B",), "B"))
     )
     monkeypatch.setitem(labels.PAGE_LABELS, "page.html", corrected)
     out = run_labeled_pages.rescore("old")
@@ -169,9 +169,9 @@ async def test_run_pages_runs_each_page_alone_on_an_empty_calendar(
         venue="v",
         gated=True,
         captured_on=D(2026, 10, 12),
-        shows=(LabelledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),),
+        shows=(LabeledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),),
     )
-    label_two = dataclasses.replace(label_one, shows=(LabelledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),))
+    label_two = dataclasses.replace(label_one, shows=(LabeledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),))
     monkeypatch.setattr(
         nodes,
         "instructor_client",
@@ -219,13 +219,13 @@ def test_rescore_also_rescores_the_scenarios_database_score(tmp_path: Path, monk
         ],
     }
     label = PageLabel(
-        venue="v", gated=True, captured_on=D(2026, 10, 12), shows=(LabelledShow(D(2026, 10, 20), ("A",), "A"),)
+        venue="v", gated=True, captured_on=D(2026, 10, 12), shows=(LabeledShow(D(2026, 10, 20), ("A",), "A"),)
     )
     run = record("page.html", raw=rows)
     run["raw"] = run["validated"] = run["committed"] = rows
     scenario = {
         "pages": ["page.html"],
-        "database_score": score_dict(labelled=1),
+        "database_score": score_dict(labeled=1),
         "result": {
             "scenario": "repeat",
             "runs": [run, run],
@@ -239,7 +239,7 @@ def test_rescore_also_rescores_the_scenarios_database_score(tmp_path: Path, monk
         json.dumps({"label": "old", "scenario": "repeat", "runs": [run], "scenarios": [scenario]})
     )
     monkeypatch.setattr(two_run_scenarios, "expected_rows", lambda sc, first, second: list(first.shows))
-    corrected = dataclasses.replace(label, shows=(*label.shows, LabelledShow(D(2026, 10, 21), ("B",), "B")))
+    corrected = dataclasses.replace(label, shows=(*label.shows, LabeledShow(D(2026, 10, 21), ("B",), "B")))
     monkeypatch.setitem(labels.PAGE_LABELS, "page.html", corrected)
     out = json.loads(run_labeled_pages.rescore("old").read_text())
     assert out["scenarios"][0]["database_score"]["missed"] == 1
@@ -389,3 +389,20 @@ def test_the_policy_report_refuses_runs_scored_against_different_labels(
     assert run_labeled_pages.main(["--policy-report", "a", "c", "--out", str(out)]) == 0
     text = out.read_text()
     assert "- a: labels_sha 1111111111" in text and "- c: labels_sha 1111111111" in text
+
+
+# The count's key in results files written before Beta2 renamed it ([Beta2-D3: one reader for old results keys]).
+OLD_KEY = "labelled"
+
+
+def test_rescore_reads_a_file_written_with_the_old_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Proves ([Beta2-T2: other readers take old files]): a raw results file from before the rename can still be rescored. The page has no label here, so its
+    # stored scores pass through untouched and the aggregate has to read them; without the upgrade, `from_dict` raises.
+    monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
+    run = record("unlabeled-page.html")
+    for column in ("raw_score", "validated_score", "committed_score"):
+        run[column][OLD_KEY] = run[column].pop("labeled")
+    (tmp_path / "graph-old.json").write_text(json.dumps({"label": "old", "runs": [run]}))
+    out = json.loads(run_labeled_pages.rescore("old").read_text())
+    assert out["runs"][0]["raw_score"]["labeled"] == run["raw_score"][OLD_KEY]
+    assert OLD_KEY not in out["runs"][0]["raw_score"]

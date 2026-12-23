@@ -158,7 +158,7 @@ export function eventEndDateTime(
  * What the show costs, as schema.org offers; an empty list when the listing
  * didn't say. Mirrors `formatAdmission` (lib/show-format.ts) so the page and
  * the JSON-LD never disagree: `free_admission` true -> free; an advance and
- * a day price -> two labelled offers; a lone advance price is labelled
+ * a day price -> two labeled offers; a lone advance price is labeled
  * "Advance"; a lone price is the unlabeled day price; the same price in
  * both fields (C6.1-D13) is that one unlabeled offer. The prices are the
  * API's STRINGS ("18.00"), passed through — never `parseFloat`.

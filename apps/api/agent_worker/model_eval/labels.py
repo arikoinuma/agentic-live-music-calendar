@@ -3,15 +3,15 @@
 Each `PageLabel` says, for one fixture, which shows the page really lists — date, acts, and
 the fields the page states — and which entries on it are NOT shows (karaoke, comedy, a
 recurring header), so the scorer can tell a tolerated leak from an invented show
-(docs/dev/implementations/alpha/a2.1-extraction-reliability.md, [A2.1-D1: accuracy standard and how it is scored], [A2.1-D2: which pages are gated], A2.1-D5, [A2.1-D11: hand-labelling the gated pages]; the standard itself
+(docs/dev/implementations/alpha/a2.1-extraction-reliability.md, [A2.1-D1: accuracy standard and how it is scored], [A2.1-D2: which pages are gated], A2.1-D5, [A2.1-D11: hand-labeling the gated pages]; the standard itself
 is in requirements-initial.md, "Agent Extraction: Accuracy Standards").
 
 How labels were written (so they can be checked):
 - **From the page text, never from JSON-LD or a model's output.** Each show carries the
   `source_line` it was read from, so a reviewer can check a row without opening the fixture.
 - **A field left as None means the page doesn't state it** — then any returned value there is
-  wrong (an invented value). A start time is labelled only where the page's text states one.
-- **Acts follow [A2.1-D5: labelling conventions for acts]'s conventions** (`prompts._act_conventions()`); a row where a convention was
+  wrong (an invented value). A start time is labeled only where the page's text states one.
+- **Acts follow [A2.1-D5: labeling conventions for acts]'s conventions** (`prompts._act_conventions()`); a row where a convention was
   a judgement call names it in `convention`, and a genuinely ambiguous title lists its other
   acceptable readings in `alternatives`. Ari confirms those rows before the first gated run.
 - **Labels describe the captured page**, not the venue's whole season.
@@ -30,7 +30,7 @@ T = datetime.time
 
 @dataclass(frozen=True)
 class NonShow:
-    """An entry the page lists that is not a show ([A2.1-D5: labelling conventions for acts] and [A2.1-D12: cancelled and postponed listings], and the exclusion rule). A returned
+    """An entry the page lists that is not a show ([A2.1-D5: labeling conventions for acts] and [A2.1-D12: cancelled and postponed listings], and the exclusion rule). A returned
     show on its `date`, or on its `weekday` (0 = Monday) for a recurring header such as
     "OPEN MIC Every Monday", is scored as a tolerated leak, not a fabrication."""
 
@@ -41,7 +41,7 @@ class NonShow:
 
 
 @dataclass(frozen=True)
-class LabelledShow:
+class LabeledShow:
     """One real show on a page. Every optional field is None when the page doesn't state it."""
 
     date: datetime.date
@@ -52,11 +52,11 @@ class LabelledShow:
     admission_advance: float | None = None
     admission_day: float | None = None
     free_admission: bool | None = None
-    status: str = "scheduled"  # A2.1-D12: cancelled / postponed listings are labelled with status
-    convention: str | None = None  # the [A2.1-D5: labelling conventions for acts] judgement call applied, if any
+    status: str = "scheduled"  # A2.1-D12: cancelled / postponed listings are labeled with status
+    convention: str | None = None  # the [A2.1-D5: labeling conventions for acts] judgement call applied, if any
     alternatives: tuple[
         tuple[str, ...], ...
-    ] = ()  # other acceptable act sets ([A2.1-D5: labelling conventions for acts])
+    ] = ()  # other acceptable act sets ([A2.1-D5: labeling conventions for acts])
 
 
 @dataclass(frozen=True)
@@ -68,10 +68,10 @@ class PageLabel:
     captured_on: (
         datetime.date
     )  # the fetch date the year rule ([A2.1-D13: supplying the year in code]) uses for this fixture
-    shows: tuple[LabelledShow, ...]
+    shows: tuple[LabeledShow, ...]
     non_shows: tuple[NonShow, ...] = ()
     note: str = ""
-    # C5-D3: set aside for C6's held-out test. A held-out page is labelled now (label once) but is in no default set, so the
+    # C5-D3: set aside for C6's held-out test. A held-out page is labeled now (label once) but is in no default set, so the
     # baseline and every tuning run never score it; `--set held_out` is how C6 scores it, and the results file says it did.
     held_out: bool = False
 
@@ -209,7 +209,7 @@ OCTOBER_CAPTURE = D(2026, 10, 10)  # eval/capture.py, the pipeline's own fetch
 
 NOVEMBER_CAPTURE = D(2026, 11, 4)  # Ari's manual effort as part of the milestone C5
 
-S = LabelledShow  # short alias: the rows below are long enough already
+S = LabeledShow  # short alias: the rows below are long enough already
 
 # Recurring headers on both Terminal Bar pages: "OPEN MIC Every Monday", "DJ Night Every
 # Wednesday" (no DJ named), "OPEN COMEDY Every Thursday" — not shows (exclusion rule).
@@ -337,7 +337,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 "Steve McPherson’s 50th Birthday ft. 120 Minutes, Big Trouble, Catfish Blue / Saturday October 10 @ 5:00 pm - 8:00 pm",
                 T(17, 0),
                 T(20, 0),
-                convention="Ari decided (Nov 5): the honoree is an act. An artist's name can sit inside the event's name ('Birthday', 'Album Release', 'Holiday Bash'), so a name there is an act, unlike a series or night name. Before Nov 5 this was labelled without him (C6 log, round 5)",
+                convention="Ari decided (Nov 5): the honoree is an act. An artist's name can sit inside the event's name ('Birthday', 'Album Release', 'Holiday Bash'), so a name there is an act, unlike a series or night name. Before Nov 5 this was labeled without him (C6 log, round 5)",
             ),
             S(
                 D(2026, 10, 10),
@@ -503,7 +503,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
     # -------------------------------------------------------------------------------------
     # 7th St Entry — gated. October listing: headliner | tour or tag | with | support. No
     # times in the listing (they are on each show's detail page — a deeper fetch, deferred);
-    # no prices. Cancelled / postponed listings are labelled with their status ([A2.1-D12: cancelled and postponed listings]).
+    # no prices. Cancelled / postponed listings are labeled with their status ([A2.1-D12: cancelled and postponed listings]).
     # -------------------------------------------------------------------------------------
     "seventh_st_entry-2026-10-10.html": PageLabel(
         venue="seventh_st_entry",
@@ -656,21 +656,21 @@ PAGE_LABELS: dict[str, PageLabel] = {
         ),
     ),
     # -------------------------------------------------------------------------------------
-    # Mortimer's — gated. The labelling fill-in ([A2.1-D11: hand-labelling the gated pages]): rows by Ari and Claude, October 10.
+    # Mortimer's — gated. The labeling fill-in ([A2.1-D11: hand-labeling the gated pages]): rows by Ari and Claude, October 10.
     # -------------------------------------------------------------------------------------
     # Ground truth is a set of decisions, and writing it is where you find out how many there are.
     # The scorer can only be as right as these rows: each one decides what "correct" means for one
-    # listing ([A2.1-D1: accuracy standard and how it is scored], [A2.1-D5: labelling conventions for acts]). Mortimer's has the most calls of any page: weekly comedy and karaoke between
+    # listing ([A2.1-D1: accuracy standard and how it is scored], [A2.1-D5: labeling conventions for acts]). Mortimer's has the most calls of any page: weekly comedy and karaoke between
     # real shows, a night's name in front of its performers, a B2B DJ set, a parenthetical hometown,
     # and an album-release show that ends in "+ Karaoke".
     #
-    # No times are labelled, on purpose. The site shows start and end times (Ari checked:
+    # No times are labeled, on purpose. The site shows start and end times (Ari checked:
     # e.g. Flange August Back to Back 10 pm), but they live in the page's embedded Wix event
     # data, not in its visible text — and the visible text is all the model route sends. A
     # time the pipeline can't see can only ever be "missing", and seven guaranteed misses
     # would sink the pooled 10% tier on every run for a reason no rung can fix. The page
     # states no year either (the year rule, [A2.1-D13: supplying the year in code]) and no prices. When a Wix reader exists
-    # (deferred: build plan §8), the times become labellable.
+    # (deferred: build plan §8), the times become labelable.
     "mortimers-2026-10-10.html": PageLabel(
         venue="mortimers",
         gated=True,
@@ -920,7 +920,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         note="unreachable by the pipeline's plain fetch (Context); informational only",
     ),
     # The two Terminal Bar posters (the image path; deferred for live pages). Each states one
-    # unlabelled price, so admission_day ([A2.1-D7: single-price rule]); no year (the rule supplies it).
+    # unlabeled price, so admission_day ([A2.1-D7: single-price rule]); no year (the rule supplies it).
     "terminal_bar_show_1.png": PageLabel(
         venue="terminal",
         gated=False,
@@ -951,7 +951,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         ),
     ),
     # -------------------------------------------------------------------------------------
-    # Ginkgo's — gated. held out. The labelling fill-in ([A2.1-D11: hand-labelling the gated pages]): rows by Ari and Claude, November 4.
+    # Ginkgo's — gated. held out. The labeling fill-in ([A2.1-D11: hand-labeling the gated pages]): rows by Ari and Claude, November 4.
     # -------------------------------------------------------------------------------------
     "ginkgo_coffee-2026-11-04.html": PageLabel(
         venue="ginkgo_coffee",
@@ -987,7 +987,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         ),
     ),
     # -------------------------------------------------------------------------------------
-    # Hook & Ladder — gated, held out. The labelling fill-in ([A2.1-D11: hand-labelling the gated pages]): rows by Ari and Claude, November 4.
+    # Hook & Ladder — gated, held out. The labeling fill-in ([A2.1-D11: hand-labeling the gated pages]): rows by Ari and Claude, November 4.
     # -------------------------------------------------------------------------------------
     "hook_ladder-2026-11-04.html": PageLabel(
         venue="hook_ladder",
@@ -998,7 +998,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         "carries a room (Theater / Zen Arcade), which the schema does not model. The two Trailer Trash titles say "
         "Friday and Saturday but are dated Saturday and Sunday. Times are each event's `startTime` in the page's embedded data "
         "(C6.1-D3); the time the page prints (the `source_line`) is the doors, 30 or 60 minutes earlier on 27 of the 29 shows "
-        "(relabelled November 5, 2026, with Ari's permission).",
+        "(relabeled November 5, 2026, with Ari's permission).",
         shows=(
             S(
                 D(2026, 11, 6),
@@ -1137,14 +1137,14 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 ("Trailer Trash",),
                 "Trailer Trash's Trashy Little X-Mas (Friday) / SAT 12 / 7 pm",
                 T(19, 30),
-                convention="the title says (Friday) but the page dates it Saturday Dec 12; labelled by the page's date",
+                convention="the title says (Friday) but the page dates it Saturday Dec 12; labeled by the page's date",
             ),
             S(
                 D(2026, 12, 12),
                 ("Trailer Trash",),
                 "Trailer Trash's Trashy Little X-Mas (Saturday) / SUN 13 / 7 pm",
                 T(20, 0),
-                convention="the title says (Saturday) but the page dates it Sunday Dec 13; labelled by the page's date",
+                convention="the title says (Saturday) but the page dates it Sunday Dec 13; labeled by the page's date",
             ),
             S(
                 D(2026, 12, 17),
@@ -1205,7 +1205,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         ),
     ),
     # -------------------------------------------------------------------------------------
-    # Turf Club — gated. The labelling fill-in ([A2.1-D11: hand-labelling the gated pages]): rows by Ari and Claude, November 4.
+    # Turf Club — gated. The labeling fill-in ([A2.1-D11: hand-labeling the gated pages]): rows by Ari and Claude, November 4.
     # -------------------------------------------------------------------------------------
     "turf_club-2026-11-04.html": PageLabel(
         venue="turf_club",
@@ -1360,7 +1360,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         held_out=True,
         note="Month view. Every entry states a start time and no end time, price or status. Nov 1-4 are already past on the capture date "
         "(the page says 'This event has wrapped') but are still listed. Dec 5 has two 7:00 pm entries (Gunhild Carling and Leo Kottke, "
-        "the latter 'Live at The Ordway'). The page's LIMITED AVAILABILITY / THEATER SHOW / CLOSED tags are not tied to a dated entry in the text, so no status is labelled.",
+        "the latter 'Live at The Ordway'). The page's LIMITED AVAILABILITY / THEATER SHOW / CLOSED tags are not tied to a dated entry in the text, so no status is labeled.",
         shows=(
             S(D(2026, 11, 1), ("Kenny Garrett",), "Nov 1 | 5:30 pm / Kenny Garrett", T(17, 30)),
             S(D(2026, 11, 1), ("Kenny Garrett",), "Nov 1 | 8:00 pm / Kenny Garrett", T(20, 0)),
@@ -1642,7 +1642,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 T(20, 0),
                 admission_advance=35.0,
                 admission_day=35.0,
-                convention="[ARI] a title with no performers, read as one act's name. The $35 line is the price shown; the description's $25 advance / $40 VIP tiers are not labelled",
+                convention="[ARI] a title with no performers, read as one act's name. The $35 line is the price shown; the description's $25 advance / $40 VIP tiers are not labeled",
             ),
             S(
                 D(2026, 11, 8),
@@ -1683,7 +1683,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 T(21, 0),
                 admission_advance=30.0,
                 admission_day=40.0,
-                convention="[ARI] the page lists this 9:00 PM show twice and contradicts itself on the price: the 6:30/9:00 card and the standalone card's own text say $30 adv / $40 door, while the standalone card's price line says $25 adv / $35 door. Labelled once, with the $30 / $40 the page states twice; the $25 / $35 line is ignored",
+                convention="[ARI] the page lists this 9:00 PM show twice and contradicts itself on the price: the 6:30/9:00 card and the standalone card's own text say $30 adv / $40 door, while the standalone card's price line says $25 adv / $35 door. Labeled once, with the $30 / $40 the page states twice; the $25 / $35 line is ignored",
                 alternatives=(
                     ("Electrical Field of Love",),
                     ("Electrical Field of Love", "Harriet Tubman", "Georgia Anne Muldrow"),
@@ -1787,7 +1787,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 T(20, 0),
                 admission_advance=12.0,
                 admission_day=20.0,
-                convention="'(co-headline)' is dropped; 'w/' introduces the openers. The $10 student ticket (door only) is not labelled",
+                convention="'(co-headline)' is dropped; 'w/' introduces the openers. The $10 student ticket (door only) is not labeled",
             ),
             S(
                 D(2026, 11, 22),
@@ -2115,5 +2115,5 @@ def informational_fixtures() -> list[str]:
 
 
 def held_out_fixtures() -> list[str]:
-    """Fixture file names set aside for C6's held-out test ([C5-D3: held-out pages shared with C6]): labelled, and in no other set."""
+    """Fixture file names set aside for C6's held-out test ([C5-D3: held-out pages shared with C6]): labeled, and in no other set."""
     return [name for name, page in PAGE_LABELS.items() if page.held_out]

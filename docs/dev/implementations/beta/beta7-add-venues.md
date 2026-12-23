@@ -192,7 +192,7 @@ Fill one row per venue as the survey goes. The columns:
 - **Dubliner and Berlin failed the trial** with `IncompleteOutputException`, and failed the same way on a second run made to keep the cut-off answer. Each used all 16,000 output tokens (`RequestOptions.max_tokens`) after writing 49 and 44 listings. Those answers are only about 21,000 and 15,000 characters, fewer than 16,000 tokens should give, so something else used part of the limit. The survey did not find out what.
 - Step 6 was also not run for the 8 non-gate venues whose capture holds no listings (Schooner, Bunker's, Uptown Arthouse, Underground, Midway, Blues Saloon, Crooners, Aster): there was nothing for the model to read.
 - Ginkgo's November 4 page is held out. The trial ran on the new December 8 capture, which is a different page that may repeat some of its shows.
-- The new captures are listed in `UNLABELLED_ON_PURPOSE` (`agent_worker/tests/model_eval/test_labels.py`) until Beta8 labels the gate pages. `VENUE_FACTS` also records the feeds found and which pages a plain fetch cannot read.
+- The new captures are listed in `UNLABELED_ON_PURPOSE` (`agent_worker/tests/model_eval/test_labels.py`) until Beta8 labels the gate pages. `VENUE_FACTS` also records the feeds found and which pages a plain fetch cannot read.
 
 ## After the survey
 

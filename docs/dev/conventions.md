@@ -20,6 +20,7 @@ carries that defining document's scope.
 | `Dep` | `docs/dev/alpha-deployment-plan.md` (its plan-level decisions, `Dep-D1`; each C milestone in it gets its own scope when planned) |
 | `Beta` | `docs/dev/beta-build-plan.md` (its plan-level decisions, `Beta-D1`; each `Beta<n>` milestone in it gets its own scope when planned) |
 | `Beta1` | `docs/dev/implementations/beta/beta1-release-tooling.md` |
+| `Beta2` | `docs/dev/implementations/beta/beta2-code-quality.md` |
 | `Beta7` | `docs/dev/implementations/beta/beta7-add-venues.md` |
 | `A1` | `docs/dev/implementations/alpha/a1-data-layer.md` |
 | `A2` | `docs/dev/implementations/alpha/a2-extraction-schema.md` |

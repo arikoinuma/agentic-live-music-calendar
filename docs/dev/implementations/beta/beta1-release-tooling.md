@@ -1,7 +1,7 @@
 # Beta1 — Release and environment tooling
 
 **Status:** Awaiting sign-off
-**Merge note (December 22, 2026):** this branch is merged before sign-off, and Status stays `Awaiting sign-off` until the checks that need the merged code are done. Open after the merge: the first staging-proof run on `main` and the throwaway-branch refusal (L5 steps 2 to 4), then `make verify-env ENV=staging` and `ENV=prod` once; the full `make promote` dry run on a `main` commit that has the `Migrations` run (L1 again, which also finishes L3's second half); the hotfix-lane check after the first promotion that carries Beta1 (L6); adding the job to `Basic Protection` after a week green (L7); and the production API's deploy log showing no `Downloading ruff` once `UV_NO_DEV=1` takes effect at its next deploy. A later docs-only pull request records those results, and Ari sets `Done`.
+**Merge note (December 22, 2026):** this branch is merged before sign-off, and Status stays `Awaiting sign-off` until the checks that need the merged code are done. L5 is finished (Round 6: Option A confirmed, December 22 to 23, 2026), and so are the L1 re-run and L3's second half (Round 7, December 23, 2026). What is still open cannot be done before Beta's first production drop, the first promotion that carries Beta1, or a week of green runs: the hotfix-lane check after that promotion (L6); the production API's deploy log showing no `Downloading ruff`, which needs `UV_NO_DEV=1` to take effect at production's next deploy (the same drop); and adding the job to `Basic Protection` after about a week green (L7). A later docs-only pull request records those results, and Ari sets `Done`.
 **Date:** December 21, 2026
 **Author model:** Claude Sonnet 5.5 (plan, December 21, 2026)
 **Reviewer model:** Claude Opus 5.5 (plan review round 1, December 21, 2026); Claude Opus 5.6 (code review round 1, December 21, 2026)
@@ -247,7 +247,7 @@ raise NotImplementedError("TODO(Ari)")
 | L2 | At about 10:05 UTC on a day the cron runs: `railway cron list -s worker-prod -e production`. Then start `make worker-hosted ENV=staging` and, while it runs, `railway cron list -s worker -e staging`. Paste both outputs, and say whether the production output shows the schedule expression. | U2, U10 and F5: whether a "running" word exists, that a manual run is absent, and whether `RailwayCliSchedule` is enough (D16). Decides whether `RailwayCronRuns` is built. |
 | L3 | Create the read-only role (the SQL is in `environments.md`) and run one dry run with `PROMOTE_RUNS_DATABASE_URL` set for that command only (never in `apps/api/.env`, never pasted anywhere). | U3; D6. |
 | L4 | **DEF-1:** on staging, with the old deployment's id written down, delete `API_SHARED_SECRET` from the Railway API service (value kept in the password manager first), deploy, watch the deployment fail and the previous one keep answering `/health`, then restore the variable and deploy again and run `make verify-env ENV=staging`. Not at 10:00 UTC. | U4; done-means (5). |
-| L5 | **Validate D2's Option A.** (1) Create the GitHub Environment `staging` with a deployment-branch policy of `main` only and its two secrets (`API_SHARED_SECRET`, `SITE_GATE_PASSWORD`), kept in the password manager first, plus two Environment **variables** (not secrets), `STAGING_SITE_URL` and `STAGING_API_URL`, holding staging's two public addresses (added December 22, 2026 with D17: no address is in the code). (2) Merge the milestone and watch the first push-to-`main` run: it must pass, which shows the runner can read the secrets and reach staging. (3) On a throwaway branch, copy the workflow with its trigger changed to that branch and push it: the job must be refused the environment's secrets (a run that can read them means the policy is wrong; stop and use B). (4) Write the result, A confirmed or B adopted, in the Implementation log and `environments.md`. Then `make verify-env ENV=prod` once from the laptop. | U7; D2; done-means (2). |
+| L5 | **Validate D2's Option A.** (1) Create the GitHub Environment `staging` with a deployment-branch policy of `main` only and its two secrets (`API_SHARED_SECRET`, `SITE_GATE_PASSWORD`), kept in the password manager first, plus two Environment **variables** (not secrets), `STAGING_SITE_URL` and `STAGING_API_URL`, holding staging's two public addresses (added December 22, 2026 with D17: no address is in the code), and a third secret, `VERCEL_AUTOMATION_BYPASS_SECRET` (the Vercel project's "Protection Bypass for Automation" secret; added the same day, because Vercel's login is in front of the staging site). (2) Merge the milestone and watch the first push-to-`main` run: it must pass, which shows the runner can read the secrets and reach staging. (3) On a throwaway branch, copy the workflow with its trigger changed to that branch and push it: the job must be refused the environment's secrets (a run that can read them means the policy is wrong; stop and use B). (4) Write the result, A confirmed or B adopted, in the Implementation log and `environments.md`. Then `make verify-env ENV=prod` once from the laptop. | U7; D2; done-means (2). |
 | L6 | **Run it after the first promotion that carries Beta1** (code review CR1-4: before that, production's `ci.yml` has six jobs and no `Migrations` job, so the lane refuses by design). A throwaway branch cut from `production`, a draft pull request into `production` (CI runs, U8), `make promote HOTFIX=1 PR=<n> DRY_RUN=1 SHA=<its head>`, then close the pull request unmerged. | The hotfix lane's refusals on real data; U8; done-means (4). U5 and U6 wait for the first real hotfix, which the log records as not yet exercised. |
 | L7 | After the job has been green for a week of pull requests: add it to `Basic Protection` (D13). | The ruleset. |
 | L8 | Only if L2's output does not show the schedule: with a Railway token in `PROMOTE_RAILWAY_TOKEN` (never pasted anywhere), one read of `worker-prod`'s `cronSchedule` through Railway's API, and a note of what the token could change (read-only or not). | U10 and D16: whether `RailwayApiSchedule` works and how much the token can do. |
@@ -439,11 +439,11 @@ Not a code round: the `L` steps Ari has run, with the evidence recorded in `docs
 
 | Step | Result |
 |---|---|
-| L1 | Ran on real GitHub from a laptop. The five comment-only migrations passed, "Non-additive migrations: none", refused only for the missing `Migrations` run on that `main` commit, as expected. Re-run after the merge. |
+| L1 | Ran on real GitHub from a laptop. The five comment-only migrations passed, "Non-additive migrations: none", refused only for the missing `Migrations` run on that `main` commit, as expected. **Re-run after the merge: passed (Round 7).** |
 | L2 | `RUNNING` exists in `railway cron list`; a hand-started cron run shows; a **laptop-started manual run does not** (`Beta1-F5` confirmed), so `agent_run` through the read-only role is the only source that sees it. `Beta1-U2` and `Beta1-U10`: the schedule line is printed by the CLI, so `RailwayApiSchedule` stays an unused fallback. |
-| L3, first half | The role `promote_reader` reads `agent_run`: `RunReading(rows=[], problem=None)`. The second half (the full dry run) waits for a `main` commit with the `Migrations` run. |
-| L4 | Done on staging on December 21 (recorded in `environments.md`); `make verify-env ENV=staging` is still to run. |
-| L5 | Step 1 done (Environment `staging`, branch policy `main`, two secrets). **Still to do before the merge (added December 22, 2026): create the two Environment variables `STAGING_SITE_URL` and `STAGING_API_URL`**; without them the first run on `main` fails by naming the missing one. Steps 2 to 4 follow the merge. |
+| L3, first half | The role `promote_reader` reads `agent_run`: `RunReading(rows=[], problem=None)`. **The second half (the full dry run) is done (Round 7).** |
+| L4 | Done on staging on December 21 (recorded in `environments.md`); **the staging proof has since run, through the workflow (Round 6).** |
+| L5 | Step 1 done (Environment `staging`, branch policy `main`, two secrets). **Still to do before the merge (added December 22, 2026): create the two Environment variables `STAGING_SITE_URL` and `STAGING_API_URL`**; without them the first run on `main` fails by naming the missing one. **Steps 2 to 4 are done, and Option A is confirmed (Round 6).** |
 | L6, L7, L8 | L6 after the first promotion carrying Beta1; L7 after a week green; L8 not needed. |
 
 ### Round 4: Ari's review comments on the pull request, December 22, 2026 (Claude Sonnet 5.5)
@@ -479,6 +479,39 @@ Two follow-ups Ari asked for after the review comments, on the same branch. Scop
 - **`TODO(Ari)` gaps:** none.
 - **Deferred.** The gloss check on code comments is `DEF-87` in `deferred.md` (Triggered), with `conventions.md` "Checking" saying what the report does not see and why.
 - **Verification.** See the handoff for the `make check` result of this round's commit.
+
+### Round 6: the staging site is behind Vercel's login, and L5 finished, December 22 to 23, 2026 (Claude Sonnet 5.5)
+
+A follow-up on its own branch (`beta1-site-proof-bypass`, from `main` after the first pull request merged), written up here afterwards: pull request 191's description named this round, but the edit that added it had not landed, so it is added with the L5 results. Scope of that change: `apps/api/scripts/verify_env.py` and `scripts/tests/test_verify_env.py`, `test_workflows.py`, `.github/workflows/staging-proof.yml`, comments in the `Makefile` and `apps/api/.env.hosted.example`, `docs/dev/environments.md` and `docs/dev/notes.md`.
+
+- **What the first run on `main` showed.** Five API checks passed; the gate and the two site pages answered 302. Ari's `curl` showed `location: https://vercel.com/sso-api?...` and "Protected by Vercel Authentication". The project has Vercel Authentication on (`all_except_custom_domains`) and the staging domains are tied to the `main` branch, so they are protected; only production's custom domains are exempt (inferred from the behavior, not from Vercel's documentation; see `notes.md`). The app never emits a 302 (its gate answers 303, its own redirects 307), which is how this was told apart from an app bug.
+- **Decided by Ari (December 22, 2026): use a Vercel bypass secret**, not turn the login off for previews (which would also unprotect every pull request's preview address).
+- **The change.** `verify_env.py` sends the project's "Protection Bypass for Automation" secret as the header `x-vercel-protection-bypass` on every request to the staging SITE, never to the API (a different host). It is a registered secret, `VERCEL_AUTOMATION_BYPASS_SECRET`, proved by the gate, health-page and home-page checks; missing, those three FAIL naming it and nothing is sent to the site. An unexpected redirect now also reports the host it went to (`redirected to vercel.com`), never the address (it carries a one-time nonce). The workflow passes the third secret from the `staging` Environment. Tests came first (21 red, then green); `make check` passed (pytest 2094, e2e 113) and all 11 CI checks passed on the pull request.
+- **Departures from the plan.** The proof has a third secret (D2 and T12 spoke of two), and a failure message that names a host. Both stay inside the fixed-vocabulary, no-value rule the leak test pins.
+- **`TODO(Ari)` gaps:** none.
+
+**L5 results (reported by Ari).**
+
+| Step | Result |
+|---|---|
+| 2. First run on `main` after the merge (commit `4dbafba`) | **Passed**: the wait step and "Prove staging" both succeeded, so the runner reads the Environment's secrets, reaches staging, and Vercel accepts the bypass header on both the pages and the gate POST. |
+| 3. A run from a branch other than `main` (the existing branch `beta1-site-proof-bypass`, started with `workflow_dispatch`, which the workflow already has, so no copied workflow was needed) | **Refused**: "Branch "beta1-site-proof-bypass" is not allowed to deploy to staging due to environment protection rules." No step ran, so the secrets were not given out. The Environment's `main`-only rule holds. |
+| 4. `make verify-env ENV=prod` from the laptop | **Passed**: 7 passed, 0 failed (the gate check is skipped in production). |
+
+**Option A (D2) is confirmed**: GitHub Actions runs the staging proof. Recorded in `environments.md` too.
+
+### Round 7: the full promotion dry run, December 23, 2026 (recorded by Claude Sonnet 5.5, run by Ari)
+
+L1 again, which also finishes L3's second half. Run by Ari from a laptop on `main` commit `4dbafbaba2f09383520ab71d1d0306750c0bb08a` (the merge of pull request 191; it has a green `Migrations` run and a green `Python` run, and staging serves it). Nothing was pushed: both runs were dry runs.
+
+| Run | Result |
+|---|---|
+| `make promote SHA=<commit> DRY_RUN=1 RUN_CHECKED=1` | Every check passed. Production is at `6e75f8bc3dafdda05ade7f2ae1dafa7af70685eb` and this is a fast-forward; the five comment-only migrations (`5e652b75cd03`, `67609c405218`, `829af2c3f26f`, `c4a1e5b7d903`, `d7b3c2a91e45`) pass; "Non-additive migrations in this drop: none"; every required check passed on the commit; staging serves it (API and site); the next scheduled start is 10:00 UTC; with `RUN_CHECKED=1` it says the run state is unknown and the operator checked by hand. It would then ask for each reviewed migration's revision id and for `production`, and would run `git push origin <commit>:production`. |
+| `make promote SHA=<commit> DRY_RUN=1` with `PROMOTE_RUNS_DATABASE_URL` set for that command only | Same results, and the run check read the database through the `promote_reader` role and printed "No worker run in progress." No `RUN_CHECKED=1` was needed. |
+
+- **What this shows.** The real check-run and deployment shapes match the fakes (L1's purpose); the cron schedule was read live (D16: "the next scheduled start is 10:00 UTC"); the read-only role reads `agent_run` through the full command, not only through a one-line call (L3). The case "a recent run reads as running" is still covered by tests on fakes only.
+- **Not done, and why.** L6 (the hotfix-lane check), the production deploy log without `Downloading ruff`, and L7 (adding the job to `Basic Protection`) wait for Beta's first production drop or a week of green runs; see the merge note.
+- **`TODO(Ari)` gaps:** none.
 
 ## Code review
 

@@ -209,7 +209,7 @@ _SHOW_ROWS: list[tuple] = [
     #     all (renders nothing — not "Free"):
     (9, "The White Squirrel Bar", "18:00", None, _lineup("Lanue"), None, None, None, None),
     #   - the late one ends after midnight, has per-act times, and an
-    #     unlabelled (so day-of-show) price:
+    #     unlabeled (so day-of-show) price:
     (
         9,
         "The White Squirrel Bar",

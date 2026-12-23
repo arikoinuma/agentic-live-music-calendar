@@ -27,13 +27,13 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.pool import NullPool
 
+from app.local_hosts import is_local_host
+
 # apps/api/ — three levels up from agent_worker/model_eval/labeled_page_runs/scratch_database.py. Used to find alembic.ini and migrations/ from any cwd.
 API_DIR = Path(__file__).resolve().parents[3]
 
 # The ONLY database name this module will ever create, migrate, truncate or drop. A constant, not configurable.
 EVAL_DB_NAME = "calendar_eval"
-# Hosts that are this machine. (Hostnames are matched exactly; "::1" is IPv6 loopback.)
-LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
 
 class UnsafeEvalDatabaseError(RuntimeError):
@@ -54,7 +54,7 @@ def check_eval_database_url(url: URL) -> None:
         raise UnsafeEvalDatabaseError(
             f"Refusing to create, drop or truncate database {url.database!r}; the harness only touches {EVAL_DB_NAME!r}."
         )
-    if url.host not in LOCAL_HOSTS:
+    if not is_local_host(url.host):
         raise UnsafeEvalDatabaseError(
             f"Refusing to use a database on host {url.host!r}: the harness's scratch database must be on this machine."
         )

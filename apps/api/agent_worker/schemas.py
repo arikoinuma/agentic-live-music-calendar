@@ -287,7 +287,7 @@ def page_model(*, status: bool, split_acts: bool) -> type[VenuePageExtraction]:
 # full-page model returns each listing with its performer text copied verbatim (`title`) and NO act
 # list, and the act splitter (act_split.py) turns every title into acts. Every other field means
 # what it means on ShowExtraction, so their descriptions are reused, not restated. The verbatim
-# title is also the listing's display text that [A2.1-D5: labelling conventions for acts]'s artist-display idea would store.
+# title is also the listing's display text that [A2.1-D5: labeling conventions for acts]'s artist-display idea would store.
 
 _SHOW = ShowExtraction.model_fields
 

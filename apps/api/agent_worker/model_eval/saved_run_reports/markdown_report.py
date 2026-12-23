@@ -105,7 +105,7 @@ def _headline(aggregate: Mapping[str, Any]) -> list[str]:
                 f"{rates['recall']:.3f}",
                 f"{rates['precision']:.3f}",
                 f"{rates['precision_lenient']:.3f}",
-                f"{c['found']}/{c['labelled']}",
+                f"{c['found']}/{c['labeled']}",
                 f"{c['missed']}/{c['acts_wrong']}/{c['fabricated']}/{c['leaks']}",
                 "PASS" if gate["passed"] else "FAIL",
             ]
@@ -119,7 +119,7 @@ def _headline(aggregate: Mapping[str, Any]) -> list[str]:
                 "recall",
                 "precision",
                 "precision (lenient)",
-                "found/labelled",
+                "found/labeled",
                 "missed/wrong/invented/leaks",
                 "gate (gated pages)",
             ],
@@ -233,7 +233,7 @@ def _pages(data: Mapping[str, Any], labels: Mapping[str, PageLabel]) -> list[str
                 r["fixture"],
                 gated,
                 r.get("source") or "-",
-                str(r["raw_score"]["labelled"]),
+                str(r["raw_score"]["labeled"]),
                 _counts(r["raw_score"]),
                 _counts(r["validated_score"]),
                 _counts(r["committed_score"]),
@@ -254,7 +254,7 @@ def _pages(data: Mapping[str, Any], labels: Mapping[str, PageLabel]) -> list[str
         "G = gated, i = informational (never gates), ? = no longer in the labels. Counts are missed/wrong acts/invented/leaks.",
         "",
         *_table(
-            ["page", "G/i", "route", "labelled", "raw", "validated", "committed", "attempts", "escalated", "seconds"],
+            ["page", "G/i", "route", "labeled", "raw", "validated", "committed", "attempts", "escalated", "seconds"],
             rows,
         ),
         "",
@@ -318,7 +318,7 @@ def _scenarios(data: Mapping[str, Any], show_errors: bool) -> list[str]:
         db = s.get("database_score")
         if db is not None:
             lines.append(
-                f"- database vs expected: labelled {db['labelled']}, returned {db['returned']}, missed {db['missed']}, "
+                f"- database vs expected: labeled {db['labeled']}, returned {db['returned']}, missed {db['missed']}, "
                 f"wrong acts {db['acts_wrong']}, invented {db['fabricated']}"
             )
             if show_errors:

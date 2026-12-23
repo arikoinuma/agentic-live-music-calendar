@@ -1,5 +1,7 @@
 # A5 — reconcile
 
+> Spelling updated to `labeled` in Beta2; no other words changed.
+
 **Status:** Done (Ari sign off) - Oct 19, 2026
 **Date:** October 16, 2026 (plan); October 17, 2026 (decisions, implementation)
 **Author model:** Claude Sonnet 5.5 (plan and plan-review resolution, October 16, 2026; implementation and code-review resolution, October 17, 2026)
@@ -294,7 +296,7 @@ were split and renumbered. **Plan review round 1 cites the old numbers**; this t
   ratio alone would miss.
 - **Option A — `difflib` plus a word-containment rule, in Python, over all artists loaded per run.** No new dependency
   and no migration. Starting values, in a named `ArtistMatchPolicy`: ratio 0.85, up to three candidates shown to the
-  model. A8 calibrates them against labelled data.
+  model. A8 calibrates them against labeled data.
 - **Option B — `rapidfuzz`** (a new dependency, same ratio). **Option C — Postgres `pg_trgm`** (a migration).
 - **Cost of A:** loading every artist per run doesn't scale past a large table. Fine at alpha size.
 
@@ -441,7 +443,7 @@ stored twin and be inserted again every night, and those duplicates sit outside 
 ## Test approach (written first, watched fail, then made green)
 
 Every test is written before its code and watched fail (build plan §3). Tests follow `AGENTS.md`: each opens with
-`Proves:`, tests sit under labelled section comments, and the source of every expected value is stated. **Expected
+`Proves:`, tests sit under labeled section comments, and the source of every expected value is stated. **Expected
 values come from the requirements and the data model and from the literal inputs, never from the code under test.**
 Four layers.
 
@@ -921,7 +923,7 @@ plan, the `reconcile` audit rows and the database.
 the local verification (Postgres 18, MongoDB 7.0, Ollama with `gemma4-e4b-32k`; recorded in the Implementation log, commit `7153119`),
 which found everything in order. Plan review round 1 (16 findings) and code review round 1 (9 findings) are both fully resolved. Not
 verified, and not claimed: reconcile's effect on the calendar itself, since nothing writes to `show`, `show_artist` or `artist`
-until A6; and the artist-match thresholds, which A8 calibrates against labelled data.
+until A6; and the artist-match thresholds, which A8 calibrates against labeled data.
 
 ## Plan review
 

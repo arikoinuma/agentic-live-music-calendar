@@ -24,7 +24,8 @@ import httpx
 
 from agent_worker.extraction import clean_text
 from agent_worker.model_eval.labels import VENUE_FACTS
-from agent_worker.nodes import fetch_html, metro_today
+from agent_worker.nodes import fetch_html
+from app.clock import get_now, metro_today
 
 CAPTURED_PAGES_DIR = Path(__file__).parent / "captured_pages"
 # Fewer visible characters than this means the listings weren't in what was fetched (Zhora's
@@ -43,7 +44,7 @@ def default_venues() -> list[str]:
 def capture(venue: str, today: datetime.date, force: bool = False) -> None:
     """Fetch one venue's calendar (and feed, if any) and save it under CAPTURED_PAGES_DIR. An existing
     fixture is never replaced unless `force`: a label describes that exact page, and
-    re-capturing means re-labelling ([A2.1-CR1-10: capture with no arguments refetches all])."""
+    re-capturing means re-labeling ([A2.1-CR1-10: capture with no arguments refetches all])."""
     facts = VENUE_FACTS[venue]
     targets = [(facts.url, "html")] + ([(facts.feed_url, "ics")] if facts.feed_url else [])
     for url, suffix in targets:
@@ -70,8 +71,8 @@ def main() -> None:
     args = parser.parse_args()
     for venue in args.venues or default_venues():
         # The capture date is the fixture's fetch date for the year rule, so it is the metro's
-        # date, as the pipeline's is (nodes.metro_today).
-        capture(venue, metro_today(VENUE_FACTS[venue].metro_timezone), force=args.force)
+        # date, as the pipeline's is (app.clock.metro_today).
+        capture(venue, metro_today(get_now(), VENUE_FACTS[venue].metro_timezone), force=args.force)
 
 
 if __name__ == "__main__":

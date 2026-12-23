@@ -1,7 +1,7 @@
-"""The graph-level evaluation harness's runner and command line: run labelled pages through the real pipeline and store the result.
+"""The graph-level evaluation harness's runner and command line: run labeled pages through the real pipeline and store the result.
 
 What this is: C5's counterpart to `run_eval.py`. `run_eval` asks whether the MODEL can read a page (it calls `extract_page`
-only). This asks whether the PIPELINE puts correct data in the calendar: it runs each labelled page through the compiled graph
+only). This asks whether the PIPELINE puts correct data in the calendar: it runs each labeled page through the compiled graph
 (`run_one_page.run_page`: fetch, extract, validate, retry, reconcile, commit) against a scratch Postgres database, and scores the
 model's raw answer, the validated extraction and the rows left behind with the same scorer and the same labels (`scoring.py`).
 With `--scenario` it runs the two-run database scenarios (`two_run_scenarios.py`). It needs the local model and the gitignored fixtures, so
@@ -53,7 +53,7 @@ from agent_worker.calendar_writer import PostgresCalendarWriter
 from agent_worker.context import WorkerContext
 from agent_worker.extraction import PIPELINE_ROLES
 from agent_worker.main import model_endpoint_problem
-from agent_worker.model_eval import run_eval
+from agent_worker.model_eval import run_eval, scoring
 from agent_worker.model_eval.labeled_page_runs import (
     scratch_calendar_rows,
     scratch_database,
@@ -125,7 +125,7 @@ def build_policy(
 def scenario_pairs(names: list[str]) -> list[tuple[str, str]]:
     """Consecutive captures of one venue, oldest first: the pairs the sequence and overlap scenarios run.
 
-    Only labelled text pages count (a poster image is not a capture of the calendar page), and only a strictly later capture
+    Only labeled text pages count (a poster image is not a capture of the calendar page), and only a strictly later capture
     pairs with an earlier one, so two files saved the same day are never a sequence."""
     by_venue: dict[str, list[tuple[datetime.date, str]]] = {}
     for name in names:
@@ -172,7 +172,7 @@ def rescore(label: str) -> Path:
     change, so a corrected label or a fixed scorer can be applied without a model call ([A2.1-PR1-13: rescore overwrites results in place], the rule `run_eval`
     follows). Needs the fixtures only to check image links against the page.
     """
-    data = json.loads(results_file.results_path(label).read_text())
+    data = scoring.upgrade_legacy_keys(json.loads(results_file.results_path(label).read_text()))
     for run in data["runs"]:
         _rescore_run(run)
     # The scenario block holds its own copy of each run and a database score; both are recomputed, or a corrected label would
@@ -338,7 +338,7 @@ async def run_scenarios(
         print(f"{scenario.value}: {first_name} {'-> ' + second_name if second_name else ''} | {note}")
         if database is not None:
             print(
-                f"  database vs expected: labelled {database['labelled']}, returned {database['returned']}, "
+                f"  database vs expected: labeled {database['labeled']}, returned {database['returned']}, "
                 f"missed {database['missed']}, wrong acts {database['acts_wrong']}, invented {database['fabricated']}"
             )
     return out
@@ -356,7 +356,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--set",
         choices=["gated", "informational", "held_out", "all"],
         default="all",
-        help="which labelled pages to run; 'all' is gated + informational and never includes held_out (C5-D3)",
+        help="which labeled pages to run; 'all' is gated + informational and never includes held_out (C5-D3)",
     )
     parser.add_argument("--only", help="only fixtures whose file name contains this text")
     parser.add_argument(
@@ -415,7 +415,7 @@ async def evaluate(args: argparse.Namespace) -> int:
     )
     fixtures = run_eval.select_fixtures(args.set, args.only)
     if not fixtures:
-        print("no labelled fixtures to run (they are gitignored; capture them with model_eval/capture.py)")
+        print("no labeled fixtures to run (they are gitignored; capture them with model_eval/capture.py)")
         return 2
     names = [p.name for p in fixtures]
     started_at = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
