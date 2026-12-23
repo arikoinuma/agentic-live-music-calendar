@@ -10,6 +10,7 @@ the arithmetic that produces them is pinned here.
 How to read it: scoring -> aggregation -> legacy configuration.
 """
 
+import json
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -451,3 +452,47 @@ def test_the_extraction_harness_never_selects_a_held_out_page_unless_asked(
         (tmp_path / name).write_text("<html></html>")
     assert [p.name for p in run_eval.select_fixtures("all", None)] == ["seen.html"]
     assert [p.name for p in run_eval.select_fixtures("held_out", None)] == ["held.html"]
+
+
+# ---------------------------------------------------------------------------
+# Saved runs written before Beta2 renamed a key (Beta2-D3)
+# ---------------------------------------------------------------------------
+
+# The count's key in results files written before the rename.
+OLD_KEY = "labelled"
+
+
+def _old_key_file(folder: Path, label: str) -> None:
+    """A saved `run_eval` label whose per-run score uses the old key."""
+    score = {"fixture": "p.html", OLD_KEY: 3, "returned": 3}
+    run = {"outcome": "ok", "fixture": "p.html", "run": 0, "label_score": score}
+    aggregate = run_eval.aggregate([])
+    aggregate["gate"] = {}
+    aggregate["pages"] = {"p.html": [{OLD_KEY: 3}]}
+    (folder / f"{label}.json").write_text(json.dumps({"runs": [run], "aggregate": aggregate, "provenance": {"m": {}}}))
+
+
+def test_compare_and_the_act_check_upgrade_an_old_results_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Proves (Beta2-T2): both readers that take a saved label by name hand on the new key only. They are watched at the point
+    # where they pass the data on, because what they print does not include this count.
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
+    _old_key_file(tmp_path, "old")
+    seen: list[dict[str, Any]] = []
+
+    def watch_gate(data: dict[str, Any], scope: str) -> str:
+        seen.append(data)
+        return "-"
+
+    def watch_act_check(data: dict[str, Any]) -> dict[str, int]:
+        seen.append(data)
+        return {}
+
+    monkeypatch.setattr(run_eval, "_gate_line", watch_gate)
+    monkeypatch.setattr(run_eval, "act_title_check", watch_act_check)
+    run_eval.compare(["old"])
+    monkeypatch.setattr("sys.argv", ["run_eval", "--act-check", "old"])
+    run_eval.main()
+    assert seen
+    for data in seen:
+        assert data["runs"][0]["label_score"]["labeled"] == 3
+        assert OLD_KEY not in json.dumps(data)

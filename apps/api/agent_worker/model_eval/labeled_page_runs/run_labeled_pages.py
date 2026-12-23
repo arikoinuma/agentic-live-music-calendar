@@ -53,7 +53,7 @@ from agent_worker.calendar_writer import PostgresCalendarWriter
 from agent_worker.context import WorkerContext
 from agent_worker.extraction import PIPELINE_ROLES
 from agent_worker.main import model_endpoint_problem
-from agent_worker.model_eval import run_eval
+from agent_worker.model_eval import run_eval, scoring
 from agent_worker.model_eval.labeled_page_runs import (
     scratch_calendar_rows,
     scratch_database,
@@ -172,7 +172,7 @@ def rescore(label: str) -> Path:
     change, so a corrected label or a fixed scorer can be applied without a model call ([A2.1-PR1-13: rescore overwrites results in place], the rule `run_eval`
     follows). Needs the fixtures only to check image links against the page.
     """
-    data = json.loads(results_file.results_path(label).read_text())
+    data = scoring.upgrade_legacy_keys(json.loads(results_file.results_path(label).read_text()))
     for run in data["runs"]:
         _rescore_run(run)
     # The scenario block holds its own copy of each run and a database score; both are recomputed, or a corrected label would
@@ -338,7 +338,7 @@ async def run_scenarios(
         print(f"{scenario.value}: {first_name} {'-> ' + second_name if second_name else ''} | {note}")
         if database is not None:
             print(
-                f"  database vs expected: labelled {database['labelled']}, returned {database['returned']}, "
+                f"  database vs expected: labeled {database['labeled']}, returned {database['returned']}, "
                 f"missed {database['missed']}, wrong acts {database['acts_wrong']}, invented {database['fabricated']}"
             )
     return out
@@ -356,7 +356,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--set",
         choices=["gated", "informational", "held_out", "all"],
         default="all",
-        help="which labelled pages to run; 'all' is gated + informational and never includes held_out (C5-D3)",
+        help="which labeled pages to run; 'all' is gated + informational and never includes held_out (C5-D3)",
     )
     parser.add_argument("--only", help="only fixtures whose file name contains this text")
     parser.add_argument(
@@ -415,7 +415,7 @@ async def evaluate(args: argparse.Namespace) -> int:
     )
     fixtures = run_eval.select_fixtures(args.set, args.only)
     if not fixtures:
-        print("no labelled fixtures to run (they are gitignored; capture them with model_eval/capture.py)")
+        print("no labeled fixtures to run (they are gitignored; capture them with model_eval/capture.py)")
         return 2
     names = [p.name for p in fixtures]
     started_at = datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")

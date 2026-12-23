@@ -29,7 +29,7 @@ from agent_worker.model_eval.labeled_page_runs.run_one_page import (
     column_scores,
     run_page,
 )
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.model_eval.saved_run_reports.policy_questions import FORCED_THRESHOLD
 from agent_worker.policy import DEFAULT_POLICY
 from agent_worker.tests import fakes
@@ -54,8 +54,8 @@ LABEL = PageLabel(
     gated=True,
     captured_on=fakes.FETCHED,
     shows=(
-        LabelledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),
-        LabelledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),
+        LabeledShow(D(2026, 10, 20), ("Nona",), "Nona", T(21, 0)),
+        LabeledShow(D(2026, 10, 21), ("Lent",), "Lent", T(21, 0)),
     ),
 )
 FULL = split_answer(("Nona", ["Nona"]), ("Lent", ["Lent"]))
@@ -179,8 +179,8 @@ def test_the_committed_column_is_held_to_the_scheduled_shows_but_raw_and_validat
         gated=True,
         captured_on=datetime.date(2026, 10, 12),
         shows=(
-            LabelledShow(datetime.date(2026, 10, 20), ("Nona",), "Nona"),
-            LabelledShow(datetime.date(2026, 10, 21), ("Lent",), "Lent", status="cancelled"),
+            LabeledShow(datetime.date(2026, 10, 20), ("Nona",), "Nona"),
+            LabeledShow(datetime.date(2026, 10, 21), ("Lent",), "Lent", status="cancelled"),
         ),
     )
     scores = column_scores(label, raw=None, validated=None, committed={"shows": []}, page_html="", fixture="p.html")
@@ -203,7 +203,7 @@ MODEL_LABEL = PageLabel(
     venue="test_venue",
     gated=True,
     captured_on=fakes.FETCHED,
-    shows=(LabelledShow(D(2026, 10, 20), ("Nona",), "Nona", T(20, 0)),),
+    shows=(LabeledShow(D(2026, 10, 20), ("Nona",), "Nona", T(20, 0)),),
 )
 MODEL_SCRIPT: dict[Any, list[Any]] = {
     fakes.PAGE: [

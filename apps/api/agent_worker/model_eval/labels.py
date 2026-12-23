@@ -41,7 +41,7 @@ class NonShow:
 
 
 @dataclass(frozen=True)
-class LabelledShow:
+class LabeledShow:
     """One real show on a page. Every optional field is None when the page doesn't state it."""
 
     date: datetime.date
@@ -68,7 +68,7 @@ class PageLabel:
     captured_on: (
         datetime.date
     )  # the fetch date the year rule ([A2.1-D13: supplying the year in code]) uses for this fixture
-    shows: tuple[LabelledShow, ...]
+    shows: tuple[LabeledShow, ...]
     non_shows: tuple[NonShow, ...] = ()
     note: str = ""
     # C5-D3: set aside for C6's held-out test. A held-out page is labeled now (label once) but is in no default set, so the
@@ -209,7 +209,7 @@ OCTOBER_CAPTURE = D(2026, 10, 10)  # eval/capture.py, the pipeline's own fetch
 
 NOVEMBER_CAPTURE = D(2026, 11, 4)  # Ari's manual effort as part of the milestone C5
 
-S = LabelledShow  # short alias: the rows below are long enough already
+S = LabeledShow  # short alias: the rows below are long enough already
 
 # Recurring headers on both Terminal Bar pages: "OPEN MIC Every Monday", "DJ Night Every
 # Wednesday" (no DJ named), "OPEN COMEDY Every Thursday" — not shows (exclusion rule).
@@ -337,7 +337,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 "Steve McPherson’s 50th Birthday ft. 120 Minutes, Big Trouble, Catfish Blue / Saturday October 10 @ 5:00 pm - 8:00 pm",
                 T(17, 0),
                 T(20, 0),
-                convention="Ari decided (Nov 5): the honoree is an act. An artist's name can sit inside the event's name ('Birthday', 'Album Release', 'Holiday Bash'), so a name there is an act, unlike a series or night name. Before Nov 5 this was labelled without him (C6 log, round 5)",
+                convention="Ari decided (Nov 5): the honoree is an act. An artist's name can sit inside the event's name ('Birthday', 'Album Release', 'Holiday Bash'), so a name there is an act, unlike a series or night name. Before Nov 5 this was labeled without him (C6 log, round 5)",
             ),
             S(
                 D(2026, 10, 10),
@@ -998,7 +998,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         "carries a room (Theater / Zen Arcade), which the schema does not model. The two Trailer Trash titles say "
         "Friday and Saturday but are dated Saturday and Sunday. Times are each event's `startTime` in the page's embedded data "
         "(C6.1-D3); the time the page prints (the `source_line`) is the doors, 30 or 60 minutes earlier on 27 of the 29 shows "
-        "(relabelled November 5, 2026, with Ari's permission).",
+        "(relabeled November 5, 2026, with Ari's permission).",
         shows=(
             S(
                 D(2026, 11, 6),
@@ -1137,14 +1137,14 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 ("Trailer Trash",),
                 "Trailer Trash's Trashy Little X-Mas (Friday) / SAT 12 / 7 pm",
                 T(19, 30),
-                convention="the title says (Friday) but the page dates it Saturday Dec 12; labelled by the page's date",
+                convention="the title says (Friday) but the page dates it Saturday Dec 12; labeled by the page's date",
             ),
             S(
                 D(2026, 12, 12),
                 ("Trailer Trash",),
                 "Trailer Trash's Trashy Little X-Mas (Saturday) / SUN 13 / 7 pm",
                 T(20, 0),
-                convention="the title says (Saturday) but the page dates it Sunday Dec 13; labelled by the page's date",
+                convention="the title says (Saturday) but the page dates it Sunday Dec 13; labeled by the page's date",
             ),
             S(
                 D(2026, 12, 17),
@@ -1360,7 +1360,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
         held_out=True,
         note="Month view. Every entry states a start time and no end time, price or status. Nov 1-4 are already past on the capture date "
         "(the page says 'This event has wrapped') but are still listed. Dec 5 has two 7:00 pm entries (Gunhild Carling and Leo Kottke, "
-        "the latter 'Live at The Ordway'). The page's LIMITED AVAILABILITY / THEATER SHOW / CLOSED tags are not tied to a dated entry in the text, so no status is labelled.",
+        "the latter 'Live at The Ordway'). The page's LIMITED AVAILABILITY / THEATER SHOW / CLOSED tags are not tied to a dated entry in the text, so no status is labeled.",
         shows=(
             S(D(2026, 11, 1), ("Kenny Garrett",), "Nov 1 | 5:30 pm / Kenny Garrett", T(17, 30)),
             S(D(2026, 11, 1), ("Kenny Garrett",), "Nov 1 | 8:00 pm / Kenny Garrett", T(20, 0)),
@@ -1642,7 +1642,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 T(20, 0),
                 admission_advance=35.0,
                 admission_day=35.0,
-                convention="[ARI] a title with no performers, read as one act's name. The $35 line is the price shown; the description's $25 advance / $40 VIP tiers are not labelled",
+                convention="[ARI] a title with no performers, read as one act's name. The $35 line is the price shown; the description's $25 advance / $40 VIP tiers are not labeled",
             ),
             S(
                 D(2026, 11, 8),
@@ -1683,7 +1683,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 T(21, 0),
                 admission_advance=30.0,
                 admission_day=40.0,
-                convention="[ARI] the page lists this 9:00 PM show twice and contradicts itself on the price: the 6:30/9:00 card and the standalone card's own text say $30 adv / $40 door, while the standalone card's price line says $25 adv / $35 door. Labelled once, with the $30 / $40 the page states twice; the $25 / $35 line is ignored",
+                convention="[ARI] the page lists this 9:00 PM show twice and contradicts itself on the price: the 6:30/9:00 card and the standalone card's own text say $30 adv / $40 door, while the standalone card's price line says $25 adv / $35 door. Labeled once, with the $30 / $40 the page states twice; the $25 / $35 line is ignored",
                 alternatives=(
                     ("Electrical Field of Love",),
                     ("Electrical Field of Love", "Harriet Tubman", "Georgia Anne Muldrow"),
@@ -1787,7 +1787,7 @@ PAGE_LABELS: dict[str, PageLabel] = {
                 T(20, 0),
                 admission_advance=12.0,
                 admission_day=20.0,
-                convention="'(co-headline)' is dropped; 'w/' introduces the openers. The $10 student ticket (door only) is not labelled",
+                convention="'(co-headline)' is dropped; 'w/' introduces the openers. The $10 student ticket (door only) is not labeled",
             ),
             S(
                 D(2026, 11, 22),

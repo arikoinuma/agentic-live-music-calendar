@@ -45,7 +45,7 @@ from agent_worker.model_eval.labeled_page_runs.two_run_scenarios import (
     Scenario,
     ScenarioPage,
 )
-from agent_worker.model_eval.labels import LabelledShow, NonShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, NonShow, PageLabel
 from agent_worker.model_eval.labels import VenueFacts as LabelVenueFacts
 from agent_worker.tests.fakes import (
     SPLITTER,
@@ -100,7 +100,7 @@ def page(
     events = [event(act, f"{day}T21:00:00-05:00") for day, act in days] + (extra or [])
     path = tmp_path / f"{name}.html"
     path.write_text(jsonld_page(*events))
-    shows = tuple(LabelledShow(D.fromisoformat(day), (act,), act, T(21, 0)) for day, act in days)
+    shows = tuple(LabeledShow(D.fromisoformat(day), (act,), act, T(21, 0)) for day, act in days)
     label = PageLabel(venue="test_venue", gated=True, captured_on=captured_on, shows=shows)
     return ScenarioPage(label=label, fixture=path)
 
@@ -294,7 +294,7 @@ async def test_a_cancelled_listing_is_not_in_the_rows_and_is_not_counted_missed(
         first.label,
         shows=(
             *first.label.shows,
-            LabelledShow(D(2026, 10, 21), ("Gone Band",), "Gone Band", T(21, 0), status="cancelled"),
+            LabeledShow(D(2026, 10, 21), ("Gone Band",), "Gone Band", T(21, 0), status="cancelled"),
         ),
     )
     first = ScenarioPage(label=label, fixture=first.fixture)
@@ -346,7 +346,7 @@ async def test_reset_empties_the_calendar_and_audit_tables_but_keeps_venues_and_
 # ---------------------------------------------------------------------------
 
 
-def labelled_page(
+def labeled_page(
     captured_on: datetime.date, *days: str, status: str = "scheduled", non_show_days: tuple[str, ...] = ()
 ) -> PageLabel:
     """A label with one show per ISO date (acts named for the day), all with the given status."""
@@ -354,12 +354,12 @@ def labelled_page(
         venue="test_venue",
         gated=True,
         captured_on=captured_on,
-        shows=tuple(LabelledShow(D.fromisoformat(d), (f"Act {d}",), d, status=status) for d in days),
+        shows=tuple(LabeledShow(D.fromisoformat(d), (f"Act {d}",), d, status=status) for d in days),
         non_shows=tuple(NonShow(f"Open mic {d}", D.fromisoformat(d), None, "open mic") for d in non_show_days),
     )
 
 
-def dates(shows: list[LabelledShow]) -> list[str]:
+def dates(shows: list[LabeledShow]) -> list[str]:
     return sorted(s.date.isoformat() for s in shows)
 
 
@@ -368,10 +368,10 @@ def test_expected_rows_for_a_repeat_or_perturbed_run_are_the_one_pages_scheduled
     # labeled cancelled or postponed show is ABSENT (ShowStatus has no such value; reconcile skips it, [A2.1-D12: cancelled and postponed listings] +
     # Action.SKIP). Expected: the page's three scheduled dates.
     first = replace(
-        labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21"),
+        labeled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21"),
         shows=(
-            *labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21").shows,
-            *labelled_page(D(2026, 10, 12), "2026-10-22", status="cancelled").shows,
+            *labeled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21").shows,
+            *labeled_page(D(2026, 10, 12), "2026-10-22", status="cancelled").shows,
         ),
     )
     for scenario in (Scenario.REPEAT, Scenario.PERTURBED):
@@ -382,8 +382,8 @@ def test_expected_rows_after_pages_a_month_apart_hold_both_pages() -> None:
     # Proves: [C5-K3: what database holds after scenarios], the window rule. The second fetch's window starts at ITS date (Nov 19), after the first page's last date,
     # so the first page's shows survive and the database holds both pages' shows. The likeliest mistake is returning only the
     # second page's shows, which scores the first page's surviving rows as invented shows.
-    first = labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21")
-    second = labelled_page(D(2026, 11, 19), "2026-11-20", "2026-11-21")
+    first = labeled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21")
+    second = labeled_page(D(2026, 11, 19), "2026-11-20", "2026-11-21")
     assert dates(two_run_scenarios.expected_rows(Scenario.SEQUENCE, first, second)) == [
         "2026-10-20",
         "2026-10-21",
@@ -397,8 +397,8 @@ def test_expected_rows_after_overlapping_pages_drop_what_the_window_removes_and_
     # so the first page's show on the 21st is removed, and a show on both pages is ONE row, not two. A first-page show on Oct 10,
     # before the window starts, survives. The likeliest mistake is concatenating both lists (the shared dates would appear
     # twice and score as missing rows).
-    first = labelled_page(D(2026, 10, 12), "2026-10-10", "2026-10-20", "2026-10-21", "2026-10-22")
-    second = labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-22")
+    first = labeled_page(D(2026, 10, 12), "2026-10-10", "2026-10-20", "2026-10-21", "2026-10-22")
+    second = labeled_page(D(2026, 10, 12), "2026-10-20", "2026-10-22")
     rows = two_run_scenarios.expected_rows(Scenario.OVERLAP, first, second)
     assert dates(rows) == ["2026-10-10", "2026-10-20", "2026-10-22"]
 
@@ -408,8 +408,8 @@ def test_expected_rows_window_end_includes_the_dates_of_listed_non_shows() -> No
     # reaches (reconcile's `excluded_listing_dates`), so it extends the window: the second page lists shows on the 20th and a
     # non-show on the 25th, so a first-page show on the 24th is INSIDE the window and removed; without the non-show date the
     # window would end on the 20th and the 24th would survive.
-    first = labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-24")
-    second = labelled_page(D(2026, 10, 12), "2026-10-20", non_show_days=("2026-10-25",))
+    first = labeled_page(D(2026, 10, 12), "2026-10-20", "2026-10-24")
+    second = labeled_page(D(2026, 10, 12), "2026-10-20", non_show_days=("2026-10-25",))
     assert dates(two_run_scenarios.expected_rows(Scenario.OVERLAP, first, second)) == ["2026-10-20"]
 
 
@@ -472,7 +472,7 @@ def test_the_database_score_does_not_judge_image_links() -> None:
     # on the database score. The database holds rows from several pages, so there is no one page to check a link against; the
     # check happens per run, on the page each link came from (`PageRun.committed_score`). Database scoring is about which shows
     # and acts are left. Expected values: one labeled show, returned with an image link, scores no error.
-    label = labelled_page(D(2026, 10, 12), "2026-10-20")
+    label = labeled_page(D(2026, 10, 12), "2026-10-20")
     rows = {
         "page_readable": True,
         "shows": [
@@ -516,7 +516,7 @@ async def test_the_runner_prints_each_scenarios_database_score(
     )
     monkeypatch.setattr(nodes, "instructor_client", scripted_client(script_for(page_a)))
     await run_labeled_pages.run_scenarios(Scenario.REPEAT, ["a.html"], factory=factory, policy=None)
-    assert "database vs expected: labelled 2, returned 2, missed 0, wrong acts 0, invented 0" in capsys.readouterr().out
+    assert "database vs expected: labeled 2, returned 2, missed 0, wrong acts 0, invented 0" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------------------

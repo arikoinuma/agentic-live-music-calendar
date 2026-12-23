@@ -33,7 +33,7 @@ def _column(scores: list[scoring.PageScore]) -> dict[str, Any]:
     return {
         **{
             k: getattr(total, k)
-            for k in ("labelled", "returned", "dropped_empty", "missed", "acts_wrong", "fabricated", "leaks")
+            for k in ("labeled", "returned", "dropped_empty", "missed", "acts_wrong", "fabricated", "leaks")
         },
         "found": rates.found,
         "rates": asdict(rates),

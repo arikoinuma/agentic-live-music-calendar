@@ -32,7 +32,7 @@ from agent_worker.main import VenueFacts
 from agent_worker.model_eval import scoring
 from agent_worker.model_eval.labeled_page_runs import scratch_calendar_rows
 from agent_worker.model_eval.labeled_page_runs.run_one_page import PageRun, run_page
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.policy import RetryPolicy
 from app.db.models import Show, ShowArtist
 from app.enums import ShowStatus
@@ -260,7 +260,7 @@ async def run_scenario(
 # ---------------------------------------------------------------------------
 
 
-def expected_rows(scenario: Scenario, first: PageLabel, second: PageLabel | None) -> list[LabelledShow]:
+def expected_rows(scenario: Scenario, first: PageLabel, second: PageLabel | None) -> list[LabeledShow]:
     """The shows a perfect pipeline would leave in the database after the scenario's second run (from the LABELS, never from
     running the pipeline)."""
     # What the database should hold after the second run is not "the second page's labels" ([C5-K3: what database holds after scenarios]). Reconcile soft-deletes only

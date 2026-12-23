@@ -35,7 +35,7 @@ describe("formatAdmission", () => {
     ).toBe("$18 adv / $22 door");
   });
 
-  it("shows a lone day price unlabelled", () => {
+  it("shows a lone day price unlabeled", () => {
     // Proves: a single unlabeled price is stored as the day price, so the
     // block doesn't claim "door" for something the venue never called that.
     expect(formatAdmission({ ...none, admission_day: "10.00" })).toBe("$10");

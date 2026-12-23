@@ -30,11 +30,11 @@ def test_an_existing_fixture_is_not_overwritten(fixtures_dir: Path) -> None:
     # Proves: [A2.1-CR1-10: capture with no arguments refetches all]. A second capture on the same date leaves the labeled fixture
     # alone unless forced — otherwise the page under a label changes without anyone noticing.
     existing = fixtures_dir / f"terminal-{TODAY.isoformat()}.html"
-    existing.write_text("the labelled page")
+    existing.write_text("the labeled page")
     capture.capture("terminal", TODAY)
-    assert existing.read_text() == "the labelled page"
+    assert existing.read_text() == "the labeled page"
     capture.capture("terminal", TODAY, force=True)
-    assert existing.read_text() != "the labelled page"
+    assert existing.read_text() != "the labeled page"
 
 
 def test_a_blocked_venue_is_skipped_unless_named() -> None:

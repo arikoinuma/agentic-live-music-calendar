@@ -183,7 +183,7 @@ describe("showJsonLd", () => {
       ]);
     });
 
-    it("is one unlabelled offer for a lone day price", () => {
+    it("is one unlabeled offer for a lone day price", () => {
       // Proves: an unlabeled price is stored as the day price
       // (requirements, "Agent Extraction: Fields"), so it isn't called "Door".
       expect(showJsonLd(priced({ admission_day: "10.00" }), noZone).offers).toEqual([

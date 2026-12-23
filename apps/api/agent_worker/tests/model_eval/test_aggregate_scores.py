@@ -15,7 +15,7 @@ import datetime
 from typing import Any
 
 from agent_worker.model_eval import scoring
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.model_eval.saved_run_reports import aggregate_scores
 
 D = datetime.date
@@ -102,7 +102,7 @@ def attempt(
         "error": None,
         "verdict": "failed" if errors else "passed",
         "reasons": [],
-        "score": score_dict(labelled=2, missed=missed),
+        "score": score_dict(labeled=2, missed=missed),
         "errors": errors or [],
         "warnings": [],
         "recorded_errors": errors or [],
@@ -111,7 +111,7 @@ def attempt(
 
 
 GATED = PageLabel(
-    venue="v", gated=True, captured_on=D(2026, 10, 12), shows=(LabelledShow(D(2026, 10, 20), ("A",), "A"),)
+    venue="v", gated=True, captured_on=D(2026, 10, 12), shows=(LabeledShow(D(2026, 10, 20), ("A",), "A"),)
 )
 
 
@@ -125,11 +125,11 @@ def test_rates_are_computed_from_summed_counts_not_averaged_per_page() -> None:
     # finds 4; page 2 has 10 and finds 10. Summed: 14 found of 15 labeled, recall 14/15 = 0.9333. Averaging the two pages'
     # recalls (0.8 and 1.0) would give 0.9, which weights a 5-show page like a 10-show one. Worked by hand from the case.
     runs = [
-        record("p1.html", raw_score=score_dict(labelled=5, returned=4, missed=1)),
-        record("p2.html", raw_score=score_dict(labelled=10, returned=10)),
+        record("p1.html", raw_score=score_dict(labeled=5, returned=4, missed=1)),
+        record("p2.html", raw_score=score_dict(labeled=10, returned=10)),
     ]
     raw = aggregate_scores.aggregate(runs, {"p1.html": GATED, "p2.html": GATED})["columns"]["raw"]
-    assert raw["found"] == 14 and raw["labelled"] == 15
+    assert raw["found"] == 14 and raw["labeled"] == 15
     assert raw["rates"]["recall"] == 14 / 15
 
 
@@ -138,9 +138,9 @@ def test_the_aggregate_counts_each_column_separately() -> None:
     # point of the harness) survive: here validation fixes one miss the model made, and commit loses one show.
     runs = [
         record(
-            raw_score=score_dict(labelled=4, returned=3, missed=1),
-            validated_score=score_dict(labelled=4, returned=4),
-            committed_score=score_dict(labelled=4, returned=3, missed=1),
+            raw_score=score_dict(labeled=4, returned=3, missed=1),
+            validated_score=score_dict(labeled=4, returned=4),
+            committed_score=score_dict(labeled=4, returned=3, missed=1),
         )
     ]
     columns = aggregate_scores.aggregate(runs, {"page.html": GATED})["columns"]
@@ -221,8 +221,8 @@ def test_the_gate_is_applied_to_each_column_over_the_gated_pages_only() -> None:
     # counted at all (gates apply to gated pages, [A2.1-D2: which pages are gated]).
     info = dataclasses.replace(GATED, gated=False)
     runs = [
-        record("g.html", committed_score=score_dict(labelled=1, missed=1)),
-        record("i.html", raw_score=score_dict(labelled=1, missed=1)),
+        record("g.html", committed_score=score_dict(labeled=1, missed=1)),
+        record("i.html", raw_score=score_dict(labeled=1, missed=1)),
     ]
     gate = aggregate_scores.aggregate(runs, {"g.html": GATED, "i.html": info})["gate"]
     assert (gate["raw"]["passed"], gate["committed"]["passed"]) == (True, False)
@@ -234,18 +234,18 @@ def test_the_committed_column_leaves_out_a_run_whose_rows_include_an_earlier_pag
     # `committed_scored: False` and left out of the committed column and gate (its raw and validated scores still count; the
     # scenario's own `database_score` is the right measure). Expected: the 2 "fabricated" in the flagged run are not summed.
     runs = [
-        record("p.html", run=0, committed_score=score_dict(labelled=2, returned=2)),
+        record("p.html", run=0, committed_score=score_dict(labeled=2, returned=2)),
         {
-            **record("p.html", run=1, committed_score=score_dict(labelled=2, returned=4, fabricated=2)),
+            **record("p.html", run=1, committed_score=score_dict(labeled=2, returned=4, fabricated=2)),
             "committed_scored": False,
         },
     ]
     agg = aggregate_scores.aggregate(runs, {"p.html": GATED})
     assert agg["columns"]["committed"]["fabricated"] == 0
-    assert agg["columns"]["committed"]["labelled"] == 2
+    assert agg["columns"]["committed"]["labeled"] == 2
     assert agg["gate"]["committed"]["passed"] is True
     assert (
-        agg["columns"]["raw"]["labelled"] == 0
+        agg["columns"]["raw"]["labeled"] == 0
     )  # the other columns still count both runs (both have empty scores here)
 
 

@@ -127,7 +127,7 @@ def _act_conventions() -> str:
     return (
         # Every example below is INVENTED ([A2.1-CR2-2: prompt examples are gated labels' cases]): the first version quoted
         # the eval's own labeled titles with their answers, which made the score partly
-        # in-sample. A test (test_no_prompt_quotes_a_labelled_answer) keeps it that way.
+        # in-sample. A test (test_no_prompt_quotes_a_labeled_answer) keeps it that way.
         "How to name the performing acts in a listing:\n"
         "- Split a list of acts at 'w.', 'w/', 'with', 'featuring', 'ft.', '/', ',', '+', "
         "'•' and a final '&' or 'and' ('A, B & C' is three acts).\n"

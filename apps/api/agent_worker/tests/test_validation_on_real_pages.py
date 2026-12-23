@@ -182,7 +182,7 @@ def test_the_pinned_request_hashes_are_the_ones_that_scored_56_of_60() -> None:
         assert hashlib.sha256(stored[key].encode()).hexdigest() == pinned, key
 
 
-def test_the_expected_table_covers_the_labelled_capture_dates() -> None:
+def test_the_expected_table_covers_the_labeled_capture_dates() -> None:
     # Proves: the replay uses each page's labeled capture date (what the year rule and the plausibility
     # window are relative to), and every page it names has one. Runs in CI too: labels.py is committed.
     for fixture in EXPECTED:

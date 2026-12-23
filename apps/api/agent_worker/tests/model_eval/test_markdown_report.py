@@ -19,7 +19,7 @@ import pytest
 
 from agent_worker.model_eval import labels
 from agent_worker.model_eval.labeled_page_runs import run_labeled_pages
-from agent_worker.model_eval.labels import LabelledShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, PageLabel
 from agent_worker.model_eval.saved_run_reports import (
     aggregate_scores,
     markdown_report,
@@ -66,7 +66,7 @@ def make_results(runs: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
 
 def clean_and_bad() -> list[dict[str, Any]]:
     """Two runs: a gated page with one wrong-acts error nobody noticed, and an informational page that was retried, got worse, and escalated."""
-    bad = score_dict(labelled=4, returned=4, acts_wrong=1)
+    bad = score_dict(labeled=4, returned=4, acts_wrong=1)
     bad["items"] = [{"kind": "acts_wrong", "date": "2026-10-20", "index": 0, "field": None}]
     retried = [
         attempt(1, "initial", missed=0, errors=[]),
@@ -145,7 +145,7 @@ def test_scenarios_report_the_database_score_and_a_changed_extraction() -> None:
     # a perfect pipeline would leave, and the model-changed line when run 2 read the page differently. Expected: the hand-built values.
     scenario = {
         "pages": ["a.html", "b.html"],
-        "database_score": score_dict(labelled=23, returned=22, missed=1),
+        "database_score": score_dict(labeled=23, returned=22, missed=1),
         "result": {
             "scenario": "sequence",
             "not_run": None,
@@ -161,7 +161,7 @@ def test_scenarios_report_the_database_score_and_a_changed_extraction() -> None:
     }
     text = markdown_report.render(make_results([record("a.html")], scenarios=[scenario]), LABELS)
     assert "sequence" in text and "a.html" in text and "b.html" in text
-    assert "labelled 23, returned 22, missed 1" in text
+    assert "labeled 23, returned 22, missed 1" in text
     assert "10 shows on run 1 and 11 on run 2" in text
 
 
@@ -258,7 +258,7 @@ def test_repeatability_is_reported_when_a_page_was_run_more_than_once() -> None:
 
 def fields_file() -> dict[str, Any]:
     """A results file whose raw column has one field inside the standard, one over the missing limit and one with a wrong value."""
-    score = score_dict(labelled=10, returned=10)
+    score = score_dict(labeled=10, returned=10)
     score["fields"]["time"] = {"stated": 80, "correct": 78, "missing": 2, "wrong": 0}
     score["fields"]["end_time"] = {"stated": 25, "correct": 20, "missing": 5, "wrong": 0}
     score["fields"]["admission_day"] = {"stated": 12, "correct": 11, "missing": 0, "wrong": 1}
@@ -289,7 +289,7 @@ def test_the_fields_table_says_what_it_sums_over() -> None:
 
 
 # keep names imported for the helper signatures above
-_ = (D, LabelledShow, PageLabel, FINDING)
+_ = (D, LabeledShow, PageLabel, FINDING)
 
 
 # ---------------------------------------------------------------------------
@@ -373,7 +373,7 @@ def test_a_forced_run_says_so_in_the_header() -> None:
 def c7_records() -> list[dict[str, Any]]:
     """Two runs carrying C7's per-attempt fields: a gated model-route page at 0.9 with one wrong show, retried once (forced), and
     an informational structured page."""
-    wrong = score_dict(labelled=2, returned=2, acts_wrong=1)
+    wrong = score_dict(labeled=2, returned=2, acts_wrong=1)
     wrong["items"] = [{"kind": "acts_wrong", "date": "2026-10-20", "index": 0, "field": None}]
     fields = {
         "confidence": 0.9,
@@ -392,7 +392,7 @@ def c7_records() -> list[dict[str, Any]]:
         "reasons": ["low_confidence"],
         **fields,
     }
-    second = {**attempt(2, "narrowed"), "route": "model", "score": score_dict(labelled=2, returned=2), **fields}
+    second = {**attempt(2, "narrowed"), "route": "model", "score": score_dict(labeled=2, returned=2), **fields}
     structured = {
         **attempt(1, "initial"),
         "confidence": None,

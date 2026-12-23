@@ -749,7 +749,7 @@ def rescore(label: str) -> None:
     `results/a21-rescore-<label>.json`; the original stays byte-identical ([A2.1-PR1-13: rescore overwrites results in place]).
     """
     source = RESULTS_DIR / f"{label}.json"
-    data = json.loads(source.read_text())
+    data = scoring.upgrade_legacy_keys(json.loads(source.read_text()))
     for run in data["runs"]:
         if run["outcome"] != "ok":
             continue
@@ -837,10 +837,16 @@ def _gate_line(results: dict[str, Any], scope: str) -> str:
     return "PASS" if gate["passed"] else f"FAIL ({len(gate['failures'])})"
 
 
+def _load_saved(label: str) -> dict[str, Any]:
+    """A saved label's results file, with any old key names upgraded (Beta2-D3)."""
+    loaded: dict[str, Any] = scoring.upgrade_legacy_keys(json.loads((RESULTS_DIR / f"{label}.json").read_text()))
+    return loaded
+
+
 def compare(labels: list[str]) -> None:
     """Print the headline numbers of saved labels side by side, provenance first — so a
     label run under a different context window or prompt is visibly not like-for-like."""
-    files = {lab: json.loads((RESULTS_DIR / f"{lab}.json").read_text()) for lab in labels}
+    files = {lab: _load_saved(lab) for lab in labels}
     data = {lab: files[lab]["aggregate"] for lab in labels}
     width = 30
     print("label".ljust(width) + "".join(lab.ljust(34) for lab in labels))
@@ -932,7 +938,7 @@ def main() -> None:
         "--set",
         choices=["gated", "informational", "all", "held_out"],
         default="all",
-        help="which labelled fixtures to run (labels.py; D2)",  # designation-ok: string literal, a known exception (docs/dev/conventions.md)
+        help="which labeled fixtures to run (labels.py; D2)",  # designation-ok: string literal, a known exception (docs/dev/conventions.md)
     )
     parser.add_argument("--only", help="only fixtures whose file name contains this text")
     parser.add_argument(
@@ -961,7 +967,7 @@ def main() -> None:
 
     if args.act_check:
         for label in args.act_check:
-            print(label, act_title_check(json.loads((RESULTS_DIR / f"{label}.json").read_text())))
+            print(label, act_title_check(_load_saved(label)))
         return
     if args.compare:
         compare(args.compare)

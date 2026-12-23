@@ -259,7 +259,7 @@ check: lint typecheck test contract-check designation-check e2e ## Run everythin
 #      code, so a doc-only edit there can still fail the full suite. Add a test here when a new one reads a doc.
 # Needs no Postgres, no browser and no Node. Skipped on purpose: ruff, mypy, the rest of pytest, vitest, tsc, eslint,
 # contract-check and e2e, none of which read a .md file.
-DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py scripts/tests/test_environments_doc.py
+DOC_TESTS := app/tests/test_environments_doc.py app/tests/test_flag_hygiene.py app/tests/test_worker_image.py scripts/tests/test_environments_doc.py scripts/tests/test_spelling.py
 
 check-docs: ## Light check for documentation-only changes (guard + designations + the tests that read docs)
 	@python3 scripts/check_docs_only.py $(BASE)

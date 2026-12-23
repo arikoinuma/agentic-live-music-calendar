@@ -16,7 +16,7 @@ import datetime
 from typing import Any
 
 from agent_worker.model_eval import scoring
-from agent_worker.model_eval.labels import LabelledShow, NonShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, NonShow, PageLabel
 
 D = datetime.date
 T = datetime.time
@@ -26,13 +26,13 @@ T = datetime.time
 # ---------------------------------------------------------------------------
 
 
-def label(day: int, *acts: str, **fields: Any) -> LabelledShow:
+def label(day: int, *acts: str, **fields: Any) -> LabeledShow:
     """A labeled show on October `day`, 2026. Fields the page states are passed by keyword;
     anything not passed is "the page doesn't state it" (None)."""
-    return LabelledShow(date=D(2026, 10, day), acts=tuple(acts), source_line=" / ".join(acts), **fields)
+    return LabeledShow(date=D(2026, 10, day), acts=tuple(acts), source_line=" / ".join(acts), **fields)
 
 
-def page_label(*shows: LabelledShow, non_shows: tuple[NonShow, ...] = ()) -> PageLabel:
+def page_label(*shows: LabeledShow, non_shows: tuple[NonShow, ...] = ()) -> PageLabel:
     """A gated page holding the given labeled shows and non-show entries."""
     return PageLabel(
         venue="test_venue",
@@ -513,14 +513,14 @@ def k2_page_score() -> scoring.PageScore:
     return score(lbl, *returned_shows)
 
 
-def test_headline_rates_count_found_as_labelled_minus_missed_minus_wrong_acts() -> None:
+def test_headline_rates_count_found_as_labeled_minus_missed_minus_wrong_acts() -> None:
     # Proves: [C5-K2: what counts as found]. Ari's standard makes a show's identity its date and acts ([A2.1-D1: accuracy standard and how it is scored]), so a show is FOUND only when it
     # was matched AND its acts are right. Expected numbers worked by hand from the page above: 10 labeled; show 1 missed;
     # show 3 has wrong acts; shows 2 and 4 to 10 are right, so 8 found. Returned with acts: 8 right + 1 wrong + 1 invented
     # + 1 leak = 11. Recall 8/10. Strict precision 8/11 counts the leak against; lenient 8/10 does not. The likeliest mistake
-    # is `found = labelled - missed` (counting the wrong-acts show as found).
+    # is `found = labeled - missed` (counting the wrong-acts show as found).
     base = k2_page_score()
-    assert (base.labelled, base.returned, base.missed, base.acts_wrong, base.fabricated, base.leaks) == (
+    assert (base.labeled, base.returned, base.missed, base.acts_wrong, base.fabricated, base.leaks) == (
         10,
         11,
         1,
@@ -552,15 +552,15 @@ def test_summed_adds_every_count_and_field_tally_across_pages() -> None:
     # added, so a rate taken from the sum weighs every show equally. Expected numbers are worked by hand from the two scores
     # below: 5 + 10 labeled, 1 + 0 missed, 2 + 3 time values stated, 1 + 3 of them correct.
     first, second = (
-        scoring.PageScore(labelled=5, returned=4, missed=1),
-        scoring.PageScore(labelled=10, returned=10, leaks=2),
+        scoring.PageScore(labeled=5, returned=4, missed=1),
+        scoring.PageScore(labeled=10, returned=10, leaks=2),
     )
     first.fields["time"].stated, first.fields["time"].correct = 2, 1
     second.fields["time"].stated, second.fields["time"].correct = 3, 3
     total = scoring.summed([first, second])
-    assert (total.labelled, total.returned, total.missed, total.leaks) == (15, 14, 1, 2)
+    assert (total.labeled, total.returned, total.missed, total.leaks) == (15, 14, 1, 2)
     assert (total.fields["time"].stated, total.fields["time"].correct) == (5, 4)
-    assert first.labelled == 5  # the inputs are left alone
+    assert first.labeled == 5  # the inputs are left alone
 
 
 def test_summed_names_every_count_field_of_a_page_score() -> None:

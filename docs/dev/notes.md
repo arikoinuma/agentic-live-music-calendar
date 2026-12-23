@@ -396,6 +396,9 @@ label changed. The C5.1 move renamed a folder named in one comment there (`# eva
 it, because the report prints the stored hash and never recomputes it, so the golden-output check could not. The comment was
 restored, and it still says `eval/capture.py`. When a label really changes, the hash should change: say so in the log.
 
+Beta2's spelling rename edited `labels.py`, so its hash changed with no label changing. `make eval-policy` refuses to pool
+runs with different hashes: rescore the older run first (`--rescore <label>`), which records the current hash.
+
 ## A fixture-based test can't run in CI: `model_eval/captured_pages/` and `model_eval/results/` are gitignored
 
 The venue pages and the stored eval results are not in the repo, so CI and a fresh clone have neither, and the

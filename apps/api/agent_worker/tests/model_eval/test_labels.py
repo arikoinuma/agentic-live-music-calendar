@@ -66,7 +66,7 @@ def test_gated_pages_are_the_reachable_venues() -> None:
     assert gated == GATED_VENUES
 
 
-def test_every_labelled_venue_has_its_facts() -> None:
+def test_every_labeled_venue_has_its_facts() -> None:
     # Proves: the harness can hand `extract_page` a venue name and metro zone for every
     # labeled page ([A2.1-PR1-16: extract_page required arguments missing]), and capture can find each gated venue's URL.
     for page in labels.PAGE_LABELS.values():
@@ -122,18 +122,18 @@ def test_every_real_held_out_page_is_in_no_other_set() -> None:
 def test_every_captured_fixture_has_a_label() -> None:
     # Proves: [C5-K1: which lines are shows and acts] (a local guard; it skips where `model_eval/captured_pages/` holds no captures, as in a cloud checkout and CI). A capture
     # nobody labeled is a page the harness silently ignores, because `select_fixtures` runs only labeled files. Add a file to
-    # UNLABELLED_ON_PURPOSE (with the reason) if a capture is deliberately not scored, e.g. a venue behind a bot challenge.
+    # UNLABELED_ON_PURPOSE (with the reason) if a capture is deliberately not scored, e.g. a venue behind a bot challenge.
     fixtures = [
         p.name
         for p in labels_fixtures_dir().iterdir()
-        if p.is_file() and p.name != ".gitkeep" and p.suffix != ".ics" and p.name not in UNLABELLED_ON_PURPOSE
+        if p.is_file() and p.name != ".gitkeep" and p.suffix != ".ics" and p.name not in UNLABELED_ON_PURPOSE
     ]
     if not fixtures:
         pytest.skip("no captured fixtures here (they are gitignored); this guard runs on the machine that captures")
     assert sorted(set(fixtures) - set(labels.PAGE_LABELS)) == []
 
 
-UNLABELLED_ON_PURPOSE: set[str] = {
+UNLABELED_ON_PURPOSE: set[str] = {
     "Calendar - The Midway Saloon.html",  # Midway: HTTP 403 bot challenge, not worked around ([A2.1-D3: unreachable venues stay out of A2.1])
     "uptown_arthouse-2026-10-10.html",  # Uptown uses embedded Google calendar
     "zhora-2026-10-10.html",  # Zhora is JS driven site
@@ -175,7 +175,7 @@ _BETA2_SURVEY = [
     "uptown_arthouse",
     "zhora",
 ]
-UNLABELLED_ON_PURPOSE |= {f"{venue}-2026-12-08.html" for venue in _BETA2_SURVEY}
+UNLABELED_ON_PURPOSE |= {f"{venue}-2026-12-08.html" for venue in _BETA2_SURVEY}
 
 
 def labels_fixtures_dir() -> Path:

@@ -130,8 +130,7 @@ mypy, pytest) and is not in the pipeline.
   `docs/dev/conventions.md`. **`make designation-check`** lists the bare ones a branch adds; it is part of `make check` and a CI job on pull requests, so
   a bare one fails the PR. (Milestone branches that hold more than one milestone pass `BASE=<the diff base your Implementation
   log names>`.)
-- **Spell it "labeled", one L.** New text (code, comments, docs) uses the American spelling, including
-  "labeling". Existing code keeps its identifiers (`LabelledShow`) until a rename pass touches them.
+- **Spell it "labeled", one L**, and "labeling". A test fails on the other spelling (`apps/api/scripts/tests/test_spelling.py`).
 - **Name the service in full: "Cloudflare R2", not "R2", when you mean the service.** A bare "R2" reads like an
   orphan code. Identifiers stay as they are (`R2_*` environment variables and the settings built from them), and so
   does the `r2` in names such as `r2-snapshots`. Bracketed glosses copy the definition's wording, so change them with it.

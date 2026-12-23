@@ -176,7 +176,7 @@ def test_hosts_and_album_releases_follow_aris_conventions() -> None:
     assert "never list a host" not in rule
 
 
-def test_no_prompt_quotes_a_labelled_answer() -> None:
+def test_no_prompt_quotes_a_labeled_answer() -> None:
     # Proves: [A2.1-CR2-2: prompt examples are gated labels' cases] — the model-facing texts give examples, but none of them is
     # an act name from the eval's labels, so a score on the labeled pages is out of sample. (The
     # first conventions quoted the gated pages' own hard titles with their answers; three were

@@ -99,7 +99,7 @@ It checks the shape: every page has shows, every show names a source line and an
 
 For a **gated** venue, add its key to `GATED_VENUES` at the top of that test file. `test_gated_pages_are_the_reachable_venues` asserts the gated set equals that list exactly, so a new gated page fails it until you do. (`gated=False` pages need no change.)
 
-The local guard `test_every_captured_fixture_is_labelled` fails if a file in `model_eval/captured_pages/` has no label. A capture deliberately not scored goes in `UNLABELLED_ON_PURPOSE` in the same file, with the reason.
+The local guard `test_every_captured_fixture_is_labeled` fails if a file in `model_eval/captured_pages/` has no label. A capture deliberately not scored goes in `UNLABELED_ON_PURPOSE` in the same file, with the reason.
 
 ### 7. The production venue list (optional, separate)
 

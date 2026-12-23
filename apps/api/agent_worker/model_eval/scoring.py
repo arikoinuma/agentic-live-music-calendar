@@ -28,7 +28,7 @@ import datetime
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from agent_worker.model_eval.labels import LabelledShow, NonShow, PageLabel
+from agent_worker.model_eval.labels import LabeledShow, NonShow, PageLabel
 from agent_worker.normalize import fold_text, identifying_words
 
 # The fields the standard scores as "missing tolerated, wrong never", besides the image link
@@ -36,6 +36,21 @@ from agent_worker.normalize import fold_text, identifying_words
 FIELDS = ("time", "end_time", "admission_advance", "admission_day", "free_admission", "status")
 MISSING_TOLERANCE = 0.10  # "if the venue lists a time but the model misses it 1 times out of 10"
 LEAKS_PER_PAGE = 1  # "1 per month per venue"; a captured page is about a month
+
+
+# Keys that saved results used before they were renamed: old name -> new. This is the one place the old names are written
+# (Beta2-D3). The committed baselines and the raw results files on a laptop still hold them, and are not rewritten.
+LEGACY_KEYS = {"labelled": "labeled"}
+
+
+def upgrade_legacy_keys(obj: Any) -> Any:
+    """A parsed results file with every old key renamed, at any depth. Everything that reads a results file calls this right
+    after `json.loads`, so scoring, the reports and the policy tables only ever see the new names."""
+    if isinstance(obj, dict):
+        return {LEGACY_KEYS.get(key, key): upgrade_legacy_keys(value) for key, value in obj.items()}
+    if isinstance(obj, list):
+        return [upgrade_legacy_keys(value) for value in obj]
+    return obj
 
 
 # ---------------------------------------------------------------------------
@@ -97,7 +112,7 @@ class ReturnedShow:
         )
 
 
-def acts_correct(label: LabelledShow, acts: tuple[str, ...]) -> bool:
+def acts_correct(label: LabeledShow, acts: tuple[str, ...]) -> bool:
     """True when the returned acts, as a set, equal the label's or one of its alternatives,
     after folding spelling (case, entities, typographic punctuation, spacing). Order is not
     compared ([A2.1-D1: accuracy standard and how it is scored])."""
@@ -115,12 +130,12 @@ def acts_correct(label: LabelledShow, acts: tuple[str, ...]) -> bool:
 class Matching:
     """The result of pairing a page's labeled shows with the shows returned for it."""
 
-    matched: list[tuple[LabelledShow, ReturnedShow]]
-    missed: list[LabelledShow]  # labeled shows nothing was paired with
+    matched: list[tuple[LabeledShow, ReturnedShow]]
+    missed: list[LabeledShow]  # labeled shows nothing was paired with
     extras: list[ReturnedShow]  # returned shows nothing was paired with
 
 
-def match_shows(labelled: list[LabelledShow], returned: list[ReturnedShow]) -> Matching:
+def match_shows(labeled: list[LabeledShow], returned: list[ReturnedShow]) -> Matching:
     """Pair each labeled show with at most one returned show on the same date."""
     # What counts as correct is a design decision. Ari's standard ([A2.1-D1: accuracy standard and how it is scored]) makes a show's IDENTITY its
     # date and acts, and makes time a field with its own tolerance, so match on date, then judge acts
@@ -131,14 +146,14 @@ def match_shows(labelled: list[LabelledShow], returned: list[ReturnedShow]) -> M
     # whatever is left. That runs in three passes over all labels, so a weak pairing for one label
     # can't take a strong one from another. Each returned show is used once.
     remaining = list(returned)
-    pairs: dict[LabelledShow, ReturnedShow] = {}
+    pairs: dict[LabeledShow, ReturnedShow] = {}
     for prefer in (lambda lbl, r: acts_correct(lbl, r.acts), lambda lbl, r: r.time == lbl.time, lambda lbl, r: True):
-        for lbl in labelled:
+        for lbl in labeled:
             hit = None if lbl in pairs else next((r for r in remaining if r.date == lbl.date and prefer(lbl, r)), None)
             if hit is not None:
                 remaining.remove(hit)
                 pairs[lbl] = hit
-    return Matching(matched=list(pairs.items()), missed=[lbl for lbl in labelled if lbl not in pairs], extras=remaining)
+    return Matching(matched=list(pairs.items()), missed=[lbl for lbl in labeled if lbl not in pairs], extras=remaining)
 
 
 # ---------------------------------------------------------------------------
@@ -178,7 +193,7 @@ class PageScore:
 
     fixture: str = ""
     route: str = "model"
-    labelled: int = 0
+    labeled: int = 0
     returned: int = 0
     dropped_empty: int = 0  # returned with acts: [] — not counted ([A2.1-PR1-4: zero-act shows counting undefined])
     missed: int = 0
@@ -259,7 +274,7 @@ def _is_leak(show: ReturnedShow, non_shows: tuple[NonShow, ...]) -> bool:
     )
 
 
-def _unsplit(label: LabelledShow, acts: tuple[str, ...]) -> bool:
+def _unsplit(label: LabeledShow, acts: tuple[str, ...]) -> bool:
     """Diagnostic for [A2-F9: acts not split]: one returned act that contains two or more of the labeled acts."""
     wanted = [fold_text(a) for a in label.acts]
     return any(sum(w in fold_text(a) for w in wanted) >= 2 for a in acts)
@@ -290,7 +305,7 @@ def score_page(label: PageLabel, extraction: dict[str, Any], page_html: str = ""
     dropped = [s for s in shows if not s.acts]
     score = PageScore(
         fixture=fixture,
-        labelled=len(label.shows),
+        labeled=len(label.shows),
         returned=len(with_acts),
         dropped_empty=len(dropped),
     )
@@ -358,7 +373,7 @@ class Rates:
     returned show that has acts against it, `precision_lenient` leaves out the tolerated leaks ([A2.1-D1: accuracy standard and how it is scored])."""
 
     found: int
-    labelled: int
+    labeled: int
     returned: int
     recall: float
     precision: float
@@ -371,7 +386,7 @@ def summed(scores: list[PageScore]) -> PageScore:
     count added to `PageScore` must be added here too."""
     total = PageScore()
     for name in (
-        "labelled",
+        "labeled",
         "returned",
         "dropped_empty",
         "missed",
@@ -400,12 +415,12 @@ def headline_rates(score: PageScore) -> Rates:
     # non-music leak per page, but a leak is still a row in the calendar that is not a show, so the strict precision counts it
     # against the pipeline; `precision_lenient` leaves the leaks out. Both are reported so the tolerated case stays visible.
     # (docs/dev/alpha-deployment-plan.md, C5.)
-    found = score.labelled - score.missed - score.acts_wrong
+    found = score.labeled - score.missed - score.acts_wrong
     return Rates(
         found=found,
-        labelled=score.labelled,
+        labeled=score.labeled,
         returned=score.returned,
-        recall=found / score.labelled if score.labelled else 1.0,
+        recall=found / score.labeled if score.labeled else 1.0,
         precision=found / score.returned if score.returned else 1.0,
         precision_lenient=found / (score.returned - score.leaks) if score.returned - score.leaks else 1.0,
     )
