@@ -1002,3 +1002,25 @@ does not uninstall), so it helps a fresh deploy, not a laptop that has already r
 affected: it installs with `--no-dev` and runs the interpreter directly. The proposed fix, one `UV_NO_DEV=1` variable per API
 service, is in `environments.md` ("Railway service settings"). **Applied and confirmed on staging, December 21, 2026**: the
 pre-deploy and app containers both started without the downloads. **Applied on production, December 22, 2026** (Ari set `UV_NO_DEV=1` on the production API service): it takes effect at production's next deploy, and the log check there (no "Downloading ruff") has not been made yet.
+
+## A custom domain tied to a branch is still behind Vercel's login (first staging-proof run)
+
+**Symptom.** The first `staging-proof` run on `main` (December 22, 2026) passed the five API checks and failed the three site ones with
+"expected 303, got 302" (the gate) and "expected 200, got 302" (the two pages). Changing `STAGING_SITE_URL` from the zone's address
+to the metro's did not change it.
+
+**Cause.** `curl -sI https://msp.staging.pebblebeats.com/health` answered `302` with `location: https://vercel.com/sso-api?url=...&nonce=...`
+and a body "Protected by Vercel Authentication". The Vercel project has `ssoProtection` on with the scope `all_except_custom_domains`, and
+the staging domains (`staging.pebblebeats.com`, `msp.staging.pebblebeats.com`, `*.staging.pebblebeats.com`) are tied to the `main` branch,
+so they belong to the Preview environment. The scope's name reads as "custom domains are exempt", but the observed answer is that only
+**production** custom domains are (`msp.pebblebeats.com` and the zone have no branch and no login). Inferred from that behavior and the
+project's domain list; not taken from Vercel's documentation. The app never emits a 302 (its gate answers 303 and its own redirects 307),
+which is how this was told apart from an app bug. A browser signed in to Vercel (Ari's) is let through, so staging looked fine by eye.
+
+**Consequence.** An anonymous visitor to staging meets Vercel's login before the app's password gate, so the app's gate has never been
+seen from outside by a signed-out client there. Any script (`make verify-env` from GitHub, a link checker) is redirected too.
+
+**Fix.** The proof sends the project's "Protection Bypass for Automation" secret as the header `x-vercel-protection-bypass` on requests
+to the site (not the API), kept as the GitHub secret `VERCEL_AUTOMATION_BYPASS_SECRET` (`environments.md`, "The Vercel bypass secret").
+`verify_env.py` also now names the host an unexpected redirect went to (`redirected to vercel.com`), which would have shown the cause
+on the first run; it prints only the host, never the address, since the address carries a one-time nonce.
