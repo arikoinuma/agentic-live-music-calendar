@@ -15,7 +15,7 @@ HOW TO READ THIS
   Artist matching is global, not metro-scoped (requirements-initial.md, "Agent Artist Creation & Matching").
 
 WHY IT'S SHAPED THIS WAY
-  The thresholds are starting values in a named `ArtistMatchPolicy`, to be calibrated against labelled data in A8,
+  The thresholds are starting values in a named `ArtistMatchPolicy`, to be calibrated against labeled data in A8,
   the way A3's confidence threshold was. Similarity is Python's `difflib` over every artist loaded for the run
   ([A5-D12: how similar artist names are measured]): no new dependency and no migration at alpha size. Import order: this module sits below `state.py`
   (reconcile.py and the state import it), so it takes `EXTRACTION_ERRORS` from llm.py, not nodes.py.
@@ -52,7 +52,7 @@ class KnownArtist:
 class ArtistMatchPolicy:
     """The named, injectable settings for artist matching ([A5-D12: how similar artist names are measured]), as `RetryPolicy` is for retries.
 
-    Starting values, not measurements: A8 calibrates them against labelled data. `ratio` is the
+    Starting values, not measurements: A8 calibrates them against labeled data. `ratio` is the
     `difflib` similarity at or above which two different names are "close"; `max_candidates` is how many
     close artists the model is shown; `min_confidence` is the model confidence below which its "same act"
     is not trusted ([A5-D9: unsure artist becomes a new artist]).

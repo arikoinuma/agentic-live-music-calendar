@@ -228,7 +228,7 @@ def extract(
     if not (venue_name and metro_timezone and fetch_date):
         raise ValueError("extract() needs venue_name, metro_timezone and fetch_date (labels.py)")
     if is_image:
-        # NOTE: every image is labelled image/png, including the .webp fixture — the pipeline
+        # NOTE: every image is labeled image/png, including the .webp fixture — the pipeline
         # does the same. Pre-existing, equal across labels (a2-extraction-schema.md, Step 1).
         return extraction.extract_image(
             load_image_fixture(fixture_path),
@@ -549,7 +549,7 @@ def run_once(
     """One extraction of one fixture, recorded as a plain dict (no extraction exception escapes).
 
     Two scores are kept: A2's per-run metrics (`score`, against reference.py) and, for a
-    labelled fixture, A2.1's `label_score` against Ari's standard (scoring.py).
+    labeled fixture, A2.1's `label_score` against Ari's standard (scoring.py).
     """
     key = fixture_key(item)
     ref = REFERENCE.get(key, FixtureReference())
@@ -617,12 +617,12 @@ def run_once(
 
 def gate_summary(runs: list[dict[str, Any]], route_when_failed: str = "any") -> dict[str, Any]:
     """Ari's standard applied to a label's gated pages (scoring.gate), overall and per route,
-    plus each labelled page's per-run counts for reading where it fell short."""
+    plus each labeled page's per-run counts for reading where it fell short."""
     by_run: dict[int, list[scoring.PageScore | scoring.PageFailure]] = {}
     pages: dict[str, list[dict[str, Any]]] = {}
     for r in runs:
         label = PAGE_LABELS.get(r.get("fixture", ""))
-        if label is None:  # an unlabelled fixture has no gate to apply
+        if label is None:  # an unlabeled fixture has no gate to apply
             continue
         if r["outcome"] != "ok":
             outcome: scoring.PageScore | scoring.PageFailure = scoring.PageFailure(
@@ -900,7 +900,7 @@ def compare(labels: list[str]) -> None:
 
 
 def select_fixtures(which: str, only: str | None) -> list[Path]:
-    """The fixtures a label runs: drawn only from `labels.PAGE_LABELS` (so an unlabelled file,
+    """The fixtures a label runs: drawn only from `labels.PAGE_LABELS` (so an unlabeled file,
     such as the Uptown Art House .ics feed with no reader yet, is never run as a page — [A2.1-PR2-10: Uptown ics fixture run as page]), filtered by set and by `--only`, and present on disk (fixtures are git-ignored)."""
     # `held_out` ([C5-D3: held-out pages shared with C6]) is its own set: "all" does not include it, so a run that scores everything else never sees those pages.
     names = {
@@ -922,7 +922,7 @@ def select_fixtures(which: str, only: str | None) -> list[Path]:
 
 
 def main() -> None:
-    """The command line: parse the flags, then run the labelled pages `--runs` times under a `--label`, or print
+    """The command line: parse the flags, then run the labeled pages `--runs` times under a `--label`, or print
     `--compare` / `--rescore` / `--act-check` results from saved files. Refuses an unusable model endpoint before
     the first call (`main.model_endpoint_problem`)."""
     parser = argparse.ArgumentParser(description=__doc__)

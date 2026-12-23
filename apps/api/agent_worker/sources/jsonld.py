@@ -299,7 +299,7 @@ def to_structured_show(
         end_time = None
     price = _offer_price(event)
     # No priced offer: a price the description labels as the ticket price. Its wording names no advance
-    # or door, so it applies to both (Ari's rule on the Ginkgo label, [A2.1-D5: labelling conventions for acts]). `free_admission` stays None,
+    # or door, so it applies to both (Ari's rule on the Ginkgo label, [A2.1-D5: labeling conventions for acts]). `free_admission` stays None,
     # as everywhere: false is never stored, "not free" is just a price ([A2-F1: false written where no admission is stated]). [A2.1-D7: single-price rule]'s "an Offer is the advance price" is unchanged for the structured field.
     described = _described_price(event) if price is None else None
     if described:

@@ -100,7 +100,7 @@ def test_the_header_names_what_produced_the_numbers() -> None:
 
 def test_the_headline_table_has_one_row_per_column() -> None:
     # Proves: raw, validated and committed each get a row of recall, precision and gate, so which layer helped or hurt is one glance.
-    # Expected: the gated page (4 labelled, 1 wrong-acts) puts the gate at FAIL in every column.
+    # Expected: the gated page (4 labeled, 1 wrong-acts) puts the gate at FAIL in every column.
     text = markdown_report.render(make_results(clean_and_bad()), LABELS)
     for column in ("raw", "validated", "committed"):
         assert f"| {column} |" in text

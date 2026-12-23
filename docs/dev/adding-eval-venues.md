@@ -1,6 +1,6 @@
 # Adding a venue (or a new capture) to the evaluation pool
 
-How to put a venue's calendar page into the hand-labelled pool that the evaluation harness scores (`make eval-graph`, `agent_worker/model_eval/run_eval.py`). This is the procedure behind the [C5-K1: which lines are shows and acts] gap in `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`, and the labelling half of C6's held-out set (`docs/dev/alpha-deployment-plan.md`, C5 and C6). Everything below runs on a machine that can reach the venue's website (a laptop; the cloud sandbox cannot), from `apps/api`.
+How to put a venue's calendar page into the hand-labeled pool that the evaluation harness scores (`make eval-graph`, `agent_worker/model_eval/run_eval.py`). This is the procedure behind the [C5-K1: which lines are shows and acts] gap in `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md`, and the labeling half of C6's held-out set (`docs/dev/alpha-deployment-plan.md`, C5 and C6). Everything below runs on a machine that can reach the venue's website (a laptop; the cloud sandbox cannot), from `apps/api`.
 
 **Two cases, one procedure.** A *new venue* needs steps 1 to 7. A *new capture of a venue we already have* (say, Mortimer's again, a month later) skips steps 1 and 2: it is a new page and gets its own label entry. Re-capturing a venue is useful twice over: it is a fresh page to score, and two captures of one venue are what the `sequence` and `overlap` scenarios need.
 
@@ -46,7 +46,7 @@ uv run python -m agent_worker.model_eval.capture                # every venue th
 
 - It uses the pipeline's own fetch, so the file is exactly what production would see.
 - The file is named with *today's date in the metro*: `new_venue-2026-10-30.html`. That date matters (step 5).
-- **It never replaces an existing file** for the same venue and date unless you pass `--force`. A label describes that exact page, so re-capturing means re-labelling ([A2.1-CR1-10: capture with no arguments refetches all]).
+- **It never replaces an existing file** for the same venue and date unless you pass `--force`. A label describes that exact page, so re-capturing means re-labeling ([A2.1-CR1-10: capture with no arguments refetches all]).
 - A page changes daily. A capture is a frozen fixture: label it once, and treat it as a snapshot, not as the venue's whole season.
 
 ### 4. Read the page
@@ -75,15 +75,15 @@ Add one entry to `PAGE_LABELS`, keyed by the **exact fixture file name**, at the
 
 How to decide each row:
 
-- **From the page text, never from JSON-LD or a model's output.** Labelling from what the model returned makes the score measure agreement with the model, not correctness. `source_line` is the line you read it from, so a reviewer can check a row without opening the fixture.
+- **From the page text, never from JSON-LD or a model's output.** Labeling from what the model returned makes the score measure agreement with the model, not correctness. `source_line` is the line you read it from, so a reviewer can check a row without opening the fixture.
 - **A field you leave as `None` means the page does not state it**, so any value the model returns there is scored wrong. Label a start time only where the page's text states one.
-- **Acts follow [A2.1-D5: labelling conventions for acts]'s conventions** (`prompts._act_conventions()`): for example, a tour name is not an act, a night's name is not an act, a named DJ is. Where a call was a judgement, say which in `convention=`; where a title is genuinely ambiguous, list the other acceptable readings in `alternatives=`.
+- **Acts follow [A2.1-D5: labeling conventions for acts]'s conventions** (`prompts._act_conventions()`): for example, a tour name is not an act, a night's name is not an act, a named DJ is. Where a call was a judgement, say which in `convention=`; where a title is genuinely ambiguous, list the other acceptable readings in `alternatives=`.
 - **Not shows** (karaoke, comedy, a recurring "OPEN MIC Every Monday" header) go in `non_shows`, so the scorer can tell a tolerated leak from an invented show.
-- **Cancelled and postponed listings are labelled with their status** (`status="cancelled"`, [A2.1-D12: cancelled and postponed listings]).
+- **Cancelled and postponed listings are labeled with their status** (`status="cancelled"`, [A2.1-D12: cancelled and postponed listings]).
 
 **`gated`.** `True` when production can fetch the page and you want it to count toward Ari's accuracy standard (every run must meet every tier on every gated page, [A2.1-D1: accuracy standard and how it is scored]). `False` means the page is scored and reported but never fails the gate. A new gated page makes the gate stricter, so it is a decision, not a default.
 
-**`held_out`.** `True` sets the page aside for C6's held-out test ([C5-D3: held-out pages shared with C6]). A held-out page is labelled now but is in no default set: `make eval-graph` and `run_eval` skip it unless you pass `SET=held_out`, so its results cannot be seen, and tuned against, before C6 scores it.
+**`held_out`.** `True` sets the page aside for C6's held-out test ([C5-D3: held-out pages shared with C6]). A held-out page is labeled now but is in no default set: `make eval-graph` and `run_eval` skip it unless you pass `SET=held_out`, so its results cannot be seen, and tuned against, before C6 scores it.
 
 - The unit is a whole page.
 - Decide *when you capture*, before any model has run on the page. Choosing the easy pages afterwards defeats the purpose.
@@ -95,7 +95,7 @@ How to decide each row:
 uv run pytest agent_worker/tests/model_eval/test_labels.py
 ```
 
-It checks the shape: every page has shows, every show names a source line and an act, no show appears twice on a page, every labelled venue has its facts, and every non-show can match something. It checks the *form* of a label, not whether it is true; that is why `source_line` exists.
+It checks the shape: every page has shows, every show names a source line and an act, no show appears twice on a page, every labeled venue has its facts, and every non-show can match something. It checks the *form* of a label, not whether it is true; that is why `source_line` exists.
 
 For a **gated** venue, add its key to `GATED_VENUES` at the top of that test file. `test_gated_pages_are_the_reachable_venues` asserts the gated set equals that list exactly, so a new gated page fails it until you do. (`gated=False` pages need no change.)
 
@@ -105,7 +105,7 @@ The local guard `test_every_captured_fixture_is_labelled` fails if a file in `mo
 
 `app/db/seed.py` holds the venues the worker fetches and the API lists (one list for every environment, [Dep-D16: One venue list for every environment, production's]). Adding a venue there is its own decision, with its own re-seed step (`make db-reset`), and the evaluation does not need it. The harness creates the venue rows it needs in its own scratch database.
 
-## After labelling
+## After labeling
 
 Run the harness over the new pages (`make eval-graph LABEL=<name> ONLY=<key>`). Held-out pages are excluded unless `SET=held_out`. `docs/dev/implementations/alpha/c5-pipeline-eval-harness.md` (Step 8) says how the baseline is recorded.
 

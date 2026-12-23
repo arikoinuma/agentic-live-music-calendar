@@ -47,7 +47,7 @@ approach — most "what should we do about X" questions have an answer with reas
 | What did a code quality review find, and which findings are resolved? | `docs/dev/review/` (each doc ends with a Resolution tracker) |
 | What does a designation like `A2.1-D5` or `v0.1-G6` mean, and how do I write one? | `docs/dev/conventions.md` |
 | How do I survey what each new Beta7 venue's site needs, and where do the results go? | `docs/dev/implementations/beta/beta7-add-venues.md` |
-| How do I add a venue, or a new capture, to the hand-labelled evaluation pool (and mark pages held out)? | `docs/dev/adding-eval-venues.md` |
+| How do I add a venue, or a new capture, to the hand-labeled evaluation pool (and mark pages held out)? | `docs/dev/adding-eval-venues.md` |
 | How do I measure the model and the pipeline, read the results, and compare runs (local now, hosted in C6)? | `docs/dev/evaluating-model-performance.md` |
 | Which code runs on every fetch, and which only measures a model? What is in `agent_worker/model_eval/`? | `apps/api/agent_worker/model_eval/README.md` |
 
@@ -108,7 +108,7 @@ mypy, pytest) and is not in the pipeline.
   the purpose of a block, not the syntax of its lines.
 - **Tests state what they prove.** Every test opens with a comment beginning `Proves:`
   that says what behavior it pins down and why that matters, plus the failure it would
-  catch where that isn't obvious. Group tests under labelled section comments, and explain
+  catch where that isn't obvious. Group tests under labeled section comments, and explain
   each helper and fixture in plain terms. Tests that read their expectations from the code
   under test can't catch that code being wrong, so say where the expected values come from.
 - **Comment-only passes must not change code.** When adding or revising comments across

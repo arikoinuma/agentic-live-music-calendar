@@ -139,7 +139,7 @@ def test_the_cancelled_rule_keeps_cancelled_listings_with_their_status() -> None
 
 
 def test_the_act_conventions_are_one_text_for_both_routes() -> None:
-    # Proves: [A2.1-D5: labelling conventions for acts]'s conventions (tour names, parentheticals, named DJs, splitting markers) are
+    # Proves: [A2.1-D5: labeling conventions for acts]'s conventions (tour names, parentheticals, named DJs, splitting markers) are
     # one text, sent to the model route when the rung asks for it — the same text the
     # JSON-LD splitter gets ([A2.1-PR2-2: act conventions reach only JSON-LD splitter]; test_act_split.py checks the other side).
     text = prompts._act_conventions().lower()
@@ -178,7 +178,7 @@ def test_hosts_and_album_releases_follow_aris_conventions() -> None:
 
 def test_no_prompt_quotes_a_labelled_answer() -> None:
     # Proves: [A2.1-CR2-2: prompt examples are gated labels' cases] — the model-facing texts give examples, but none of them is
-    # an act name from the eval's labels, so a score on the labelled pages is out of sample. (The
+    # an act name from the eval's labels, so a score on the labeled pages is out of sample. (The
     # first conventions quoted the gated pages' own hard titles with their answers; three were
     # added right after their row failed.) Expected act names come from labels.py, not prompts.py.
     from agent_worker import act_split, extraction, policy

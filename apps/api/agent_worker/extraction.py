@@ -78,7 +78,7 @@ class ExtractionConfig:
     status_field: bool = False
     # A2.1-D13: each model-route date's year set from the fetch date, in code. Rung `a21-year`.
     year_rule: bool = False
-    # [A2.1-D5: labelling conventions for acts]'s conventions sent on the model route too ([A2.1-PR2-2: act conventions reach only JSON-LD splitter]). Rung `a21-act-conventions`.
+    # [A2.1-D5: labeling conventions for acts]'s conventions sent on the model route too ([A2.1-PR2-2: act conventions reach only JSON-LD splitter]). Rung `a21-act-conventions`.
     act_conventions: bool = False
     # A2-F9: the `acts` description that says to split listings into separate acts. Rung
     # `a21-acts-desc`.
@@ -385,7 +385,7 @@ def _shows_from_listings(
     """The title-split route's second step: split every listing's verbatim title into acts with
     the act splitter (the JSON-LD route's narrow task), keeping every other field as the page
     model read it. A title the splitter gives no acts is kept with `acts: []` for A3, as on both
-    other routes. The titles go into `notes` (the verbatim display text, [A2.1-D5: labelling conventions for acts])."""
+    other routes. The titles go into `notes` (the verbatim display text, [A2.1-D5: labeling conventions for acts])."""
     titles = [item.title for item in listings.listings]
     split = act_split.split_titles(titles, client=client, options=options, seed=seed, hint=hint)
     shows = [

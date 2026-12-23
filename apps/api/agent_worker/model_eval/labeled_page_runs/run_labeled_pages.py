@@ -1,7 +1,7 @@
-"""The graph-level evaluation harness's runner and command line: run labelled pages through the real pipeline and store the result.
+"""The graph-level evaluation harness's runner and command line: run labeled pages through the real pipeline and store the result.
 
 What this is: C5's counterpart to `run_eval.py`. `run_eval` asks whether the MODEL can read a page (it calls `extract_page`
-only). This asks whether the PIPELINE puts correct data in the calendar: it runs each labelled page through the compiled graph
+only). This asks whether the PIPELINE puts correct data in the calendar: it runs each labeled page through the compiled graph
 (`run_one_page.run_page`: fetch, extract, validate, retry, reconcile, commit) against a scratch Postgres database, and scores the
 model's raw answer, the validated extraction and the rows left behind with the same scorer and the same labels (`scoring.py`).
 With `--scenario` it runs the two-run database scenarios (`two_run_scenarios.py`). It needs the local model and the gitignored fixtures, so
@@ -125,7 +125,7 @@ def build_policy(
 def scenario_pairs(names: list[str]) -> list[tuple[str, str]]:
     """Consecutive captures of one venue, oldest first: the pairs the sequence and overlap scenarios run.
 
-    Only labelled text pages count (a poster image is not a capture of the calendar page), and only a strictly later capture
+    Only labeled text pages count (a poster image is not a capture of the calendar page), and only a strictly later capture
     pairs with an earlier one, so two files saved the same day are never a sequence."""
     by_venue: dict[str, list[tuple[datetime.date, str]]] = {}
     for name in names:

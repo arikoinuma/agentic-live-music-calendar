@@ -4,7 +4,7 @@ On the JSON-LD route (sources/jsonld.py), dates, times and prices come from the 
 structured data. What JSON-LD doesn't say is which performing acts a title like "Lent w.
 Gills, Boomdagger" names, or whether "Open Jam" is a music show at all. That one judgement
 goes to the model here, as a deliberately narrow task: one call per page, all titles at once,
-answer "which acts, or none" per title ([A2.1-D4: structured data first, model as fallback], [A2.1-D5: labelling conventions for acts] of
+answer "which acts, or none" per title ([A2.1-D4: structured data first, model as fallback], [A2.1-D5: labeling conventions for acts] of
 docs/dev/implementations/alpha/a2.1-extraction-reliability.md).
 
 How to read it: the response models (`ActSplitItem`, `ActSplitAnswer`) are what the model
@@ -58,7 +58,7 @@ def _act_split_instruction() -> str:
     # Narrow the task. arch-initial.md §7's escalation order starts with "narrow the task": a model
     # asked only "which acts does this title name, and is it a music show at all?" has one judgement
     # to make per title, not a whole page's worth (dates, times, prices are already exact from
-    # JSON-LD). The conventions it must follow are [A2.1-D5: labelling conventions for acts]'s, in ONE shared text (`prompts._act_conventions()`)
+    # JSON-LD). The conventions it must follow are [A2.1-D5: labeling conventions for acts]'s, in ONE shared text (`prompts._act_conventions()`)
     # that the full-page model route also gets, so the two routes can't disagree ([A2.1-PR2-2: act conventions reach only JSON-LD splitter]). Keep the rules there rather than writing them here, or the splitter and the model route
     # drift apart. The exclusion rule is the same one the model route uses, because JSON-LD lists
     # every event on the calendar, karaoke included. Ask for every id back, with an empty list for a

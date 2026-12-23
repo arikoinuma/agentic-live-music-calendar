@@ -1,5 +1,7 @@
 # B3 — the calendar
 
+> Spelling updated to `labeled` in Beta2; no other words changed.
+
 **Status:** Done (Ari sign off) - Oct 14, 2026
 **Date:** October 12, 2026
 **Author model:** Claude Opus 5.5 (plan, plan-review resolution); Claude Sonnet 5.5 (implementation, from October 12, 2026)
@@ -160,7 +162,7 @@ before approving** — D1 and D4 change the most code.
   | Venue | Start–end | Lineup (existing artists) | Advance / day / free | Exercises |
   |---|---|---|---|---|
   | The White Squirrel Bar | 18:00 | Lanue | — / — / — | two shows at one venue (early); all-null admission renders nothing, not "Free" |
-  | The White Squirrel Bar | 22:00–00:30 | Nooky Jones (22:00), Pert Near Sandstone (23:15) | — / 10.00 / — | two shows (late); end after midnight; per-act times; unlabelled price |
+  | The White Squirrel Bar | 22:00–00:30 | Nooky Jones (22:00), Pert Near Sandstone (23:15) | — / 10.00 / — | two shows (late); end after midnight; per-act times; unlabeled price |
   | Zhora Darling | 20:00 | Charlie Parr | 20.00 / 25.00 / — | Charlie Parr appears at another venue on another date (artist filter check) |
   | The Midway Saloon | 01:00 | Dead Man Winter | — / — / true | after midnight → "1:00 AM Thu"; sorts last; free |
 
@@ -245,7 +247,7 @@ with calendar gregory") — checked.
 ### 3. `lib/show-format.test.ts` (new)
 `formatPrice`: `"18.00"` → "$18", `"8.50"` → "$8.50". String handling only — no `parseFloat` (`api-contract.md` §4).
 `formatAdmission(show)`:
-- `free_admission: true` → "Free". Advance and day → "$18 adv / $22 door". Day only → "$10" (an unlabelled price is
+- `free_admission: true` → "Free". Advance and day → "$18 adv / $22 door". Day only → "$10" (an unlabeled price is
   stored as the day price, `requirements-initial.md` "Agent Extraction: Fields", so the block doesn't claim "door").
   Advance only → "$15 adv". **All three null → `null`, not "Free"** (`api-contract.md` §4: the case the contract
   calls out). `free_admission: false` with no prices → `null`.

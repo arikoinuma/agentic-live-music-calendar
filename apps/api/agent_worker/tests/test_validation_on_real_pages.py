@@ -12,7 +12,7 @@ correct value) until `local_test` or production did. The stored extractions in
 CI layer.
 
 Where the expected values come from: they are literals read from the stored results during the
-A3 build (run 0 of each page in `a21-confirm`, replayed with the page's labelled capture date and the
+A3 build (run 0 of each page in `a21-confirm`, replayed with the page's labeled capture date and the
 source the run recorded), not recomputed by the code under test. One rule is NOT exercised on real
 data here, so a green run isn't evidence for it ([A3-PR2-9: real-page layer description off]): the title-scoped end-time repair
 (no model-route show in run 0 has an `end_time`); it is covered by the synthetic tests only.
@@ -82,7 +82,7 @@ def run_zero_per_fixture() -> dict[str, dict[str, Any]]:
 
 
 def replay(run: dict[str, Any]) -> tuple[validation.ValidationResult, list[Any]]:
-    """Validate a stored run's extraction as the pipeline would have: its labelled capture date, its recorded source, its page's HTML and cleaned text; returns the combined result and the kept shows."""
+    """Validate a stored run's extraction as the pipeline would have: its labeled capture date, its recorded source, its page's HTML and cleaned text; returns the combined result and the kept shows."""
     fixture = run["fixture"]
     label = PAGE_LABELS[fixture]
     is_image = run["source"] == "image"
@@ -183,7 +183,7 @@ def test_the_pinned_request_hashes_are_the_ones_that_scored_56_of_60() -> None:
 
 
 def test_the_expected_table_covers_the_labelled_capture_dates() -> None:
-    # Proves: the replay uses each page's labelled capture date (what the year rule and the plausibility
+    # Proves: the replay uses each page's labeled capture date (what the year rule and the plausibility
     # window are relative to), and every page it names has one. Runs in CI too: labels.py is committed.
     for fixture in EXPECTED:
         assert isinstance(PAGE_LABELS[fixture].captured_on, datetime.date), fixture

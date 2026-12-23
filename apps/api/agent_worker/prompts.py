@@ -51,7 +51,7 @@ def _non_music_rule() -> str:
     # performing artist, so a DJ night with a named DJ is a show; comedy is not music and is excluded
     # like karaoke and open mic; a party or "night" naming no artist is excluded. "Hosted by" alone
     # doesn't make a non-music night a show, but since October 11, 2026 a named host of a *music* show
-    # is one of its acts (Ari, [A2.1-D5: labelling conventions for acts]; [A2.1-CR2-12: stale text contradicts October decisions]).
+    # is one of its acts (Ari, [A2.1-D5: labeling conventions for acts]; [A2.1-CR2-12: stale text contradicts October decisions]).
     # It belongs in the prompt, not the schema: it is about what counts as a show at all (a
     # cross-cutting rule), not about one field's meaning.
     # Reworded October 11, 2026 (A2.1) to Ari's "when in doubt, include it": a missed show
@@ -114,7 +114,7 @@ def _cancelled_rule() -> str:
 
 
 def _act_conventions() -> str:
-    """[A2.1-D5: labelling conventions for acts]'s conventions for which performing acts a listing names — one text for both routes.
+    """[A2.1-D5: labeling conventions for acts]'s conventions for which performing acts a listing names — one text for both routes.
 
     The labels the eval scores against apply these conventions (A2.1-D5, approved by
     Ari October 10). Both routes must be told them, or the labels and the model disagree by
@@ -126,7 +126,7 @@ def _act_conventions() -> str:
     """
     return (
         # Every example below is INVENTED ([A2.1-CR2-2: prompt examples are gated labels' cases]): the first version quoted
-        # the eval's own labelled titles with their answers, which made the score partly
+        # the eval's own labeled titles with their answers, which made the score partly
         # in-sample. A test (test_no_prompt_quotes_a_labelled_answer) keeps it that way.
         "How to name the performing acts in a listing:\n"
         "- Split a list of acts at 'w.', 'w/', 'with', 'featuring', 'ft.', '/', ',', '+', "

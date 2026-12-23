@@ -121,8 +121,8 @@ GATED = PageLabel(
 
 
 def test_rates_are_computed_from_summed_counts_not_averaged_per_page() -> None:
-    # Proves: [C5-M2: aggregate averages per-page rates], and [C5-K2: what counts as found] through the aggregate. Page 1 has 5 labelled shows and
-    # finds 4; page 2 has 10 and finds 10. Summed: 14 found of 15 labelled, recall 14/15 = 0.9333. Averaging the two pages'
+    # Proves: [C5-M2: aggregate averages per-page rates], and [C5-K2: what counts as found] through the aggregate. Page 1 has 5 labeled shows and
+    # finds 4; page 2 has 10 and finds 10. Summed: 14 found of 15 labeled, recall 14/15 = 0.9333. Averaging the two pages'
     # recalls (0.8 and 1.0) would give 0.9, which weights a 5-show page like a 10-show one. Worked by hand from the case.
     runs = [
         record("p1.html", raw_score=score_dict(labelled=5, returned=4, missed=1)),

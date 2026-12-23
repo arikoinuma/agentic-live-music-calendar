@@ -1,4 +1,4 @@
-"""Tests for the labelling helper (`model_eval/label_draft.py`): candidate source lines, and nothing that answers the question.
+"""Tests for the labeling helper (`model_eval/label_draft.py`): candidate source lines, and nothing that answers the question.
 
 Milestone C5 (docs/dev/implementations/alpha/c5-pipeline-eval-harness.md, Step 7, [C5-K1: which lines are shows and acts]). A label is what a PERFECT run would produce,
 read from the page text; it must not be read from JSON-LD or a model's output (`labels.py` docstring). The helper exists to save
@@ -42,7 +42,7 @@ def test_it_prints_each_repeated_line_once() -> None:
 
 
 def test_it_never_prints_a_name_from_structured_data() -> None:
-    # Proves: the labelling rule. The JSON-LD block names an act that appears nowhere in the visible text; the helper must not
+    # Proves: the labeling rule. The JSON-LD block names an act that appears nowhere in the visible text; the helper must not
     # show it, or the label would be drafted from structured data (and agree with the JSON-LD route by construction).
     printed = "\n".join(text for _, text, _ in label_draft.candidate_lines(PAGE))
     assert "Hidden Act From JSON-LD" not in printed

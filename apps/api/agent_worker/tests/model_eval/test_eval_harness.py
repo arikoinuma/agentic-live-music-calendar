@@ -389,7 +389,7 @@ def test_the_labels_sha_is_the_sha_of_the_labels_file() -> None:
 def test_run_once_sends_the_splitter_its_roles_model(tmp_path: Path) -> None:
     # Proves ([C6-CR1-1: roles never tested to reach calls]): the harness passes the roles it was configured with into the extraction, so a
     # `--splitter-model` rung really changes the model that splits the acts. Without this wiring every rung
-    # would silently measure the page model. The fixture is named after a labelled page so `run_once` finds its
+    # would silently measure the page model. The fixture is named after a labeled page so `run_once` finds its
     # venue facts; its content is only a listing the scripted answers match.
     from agent_worker.tests.fakes import (
         PAGE,

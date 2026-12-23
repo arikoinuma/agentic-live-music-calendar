@@ -358,7 +358,7 @@ def test_a_labeled_price_in_the_description_is_read() -> None:
     # Proves ([C6.1-D12: ticket price in JSON-LD description read]): Ginkgo's JSON-LD has no `offers`, but its description reads "... Tickets: $20 ...", and
     # the structured route lost that price on every run. The invented text copies the shape (escaped markup, an
     # order link, the price after a "Tickets:" label). A price the page states with no advance/door wording
-    # applies to both (Ari's rule on the Ginkgo label, [A2.1-D5: labelling conventions for acts]); free_admission stays None, because false is never
+    # applies to both (Ari's rule on the Ginkgo label, [A2.1-D5: labeling conventions for acts]); free_admission stays None, because false is never
     # stored ([A2-F1: false written where no admission is stated]).
     show = _described(
         "ORDER TICKETS: https://tickets.example/x Saturday, May 2, 2026 at 7:30 pm Tickets: $20 Corner Cafe, 1 Main St."

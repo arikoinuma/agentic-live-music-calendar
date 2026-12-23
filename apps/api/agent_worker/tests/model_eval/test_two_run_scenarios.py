@@ -96,7 +96,7 @@ def page(
     extra: list[dict[str, Any]] | None = None,
 ) -> ScenarioPage:
     """A JSON-LD fixture file with one 9 PM event per (date, act) and its label. `extra` events are added to the page only
-    (not labelled as shows), for a case like a cancelled listing, which the caller labels itself."""
+    (not labeled as shows), for a case like a cancelled listing, which the caller labels itself."""
     events = [event(act, f"{day}T21:00:00-05:00") for day, act in days] + (extra or [])
     path = tmp_path / f"{name}.html"
     path.write_text(jsonld_page(*events))
@@ -284,7 +284,7 @@ async def test_a_cancelled_listing_is_not_in_the_rows_and_is_not_counted_missed(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: [C5-PR1-5: single-page columns scored against full label] and [C5-M6: cancelled show counted as missed]. A page lists one live show and one cancelled one (labelled with its status, [A2.1-D12: cancelled and postponed listings]).
+    # Proves: [C5-PR1-5: single-page columns scored against full label] and [C5-M6: cancelled show counted as missed]. A page lists one live show and one cancelled one (labeled with its status, [A2.1-D12: cancelled and postponed listings]).
     # Reconcile skips the cancelled listing with nothing stored, and `ShowStatus` has no cancelled value, so the database holds
     # one row. Scored against the full label that would be a missed show on every run; the committed column is scored against
     # `scheduled_only(label)`, so it is 0 missed.
@@ -365,7 +365,7 @@ def dates(shows: list[LabelledShow]) -> list[str]:
 
 def test_expected_rows_for_a_repeat_or_perturbed_run_are_the_one_pages_scheduled_shows() -> None:
     # Proves: [C5-K3: what database holds after scenarios], the simple half. A repeat and a perturbed run both converge on the single page's live shows, and a
-    # labelled cancelled or postponed show is ABSENT (ShowStatus has no such value; reconcile skips it, [A2.1-D12: cancelled and postponed listings] +
+    # labeled cancelled or postponed show is ABSENT (ShowStatus has no such value; reconcile skips it, [A2.1-D12: cancelled and postponed listings] +
     # Action.SKIP). Expected: the page's three scheduled dates.
     first = replace(
         labelled_page(D(2026, 10, 12), "2026-10-20", "2026-10-21"),
@@ -471,7 +471,7 @@ def test_the_database_score_does_not_judge_image_links() -> None:
     # ("is not on the page"): 19 phantom errors on White Squirrel's sequence, and a wrong-value tally that would fail any gate
     # on the database score. The database holds rows from several pages, so there is no one page to check a link against; the
     # check happens per run, on the page each link came from (`PageRun.committed_score`). Database scoring is about which shows
-    # and acts are left. Expected values: one labelled show, returned with an image link, scores no error.
+    # and acts are left. Expected values: one labeled show, returned with an image link, scores no error.
     label = labelled_page(D(2026, 10, 12), "2026-10-20")
     rows = {
         "page_readable": True,
@@ -501,9 +501,9 @@ async def test_the_runner_prints_each_scenarios_database_score(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # Proves: the console shows what a scenario is for. After a scenario the runner prints the database score against what a
-    # perfect pipeline would leave (labelled, returned, missed, wrong acts, invented), because the aggregate lines at the end of
+    # perfect pipeline would leave (labeled, returned, missed, wrong acts, invented), because the aggregate lines at the end of
     # a scenario run mix first and second runs and say nothing about the rows left. Expected: a repeat of a two-show page that
-    # the scripted model reads correctly prints 2 labelled, 2 returned and no errors.
+    # the scripted model reads correctly prints 2 labeled, 2 returned and no errors.
     from agent_worker.model_eval.labeled_page_runs import run_labeled_pages
 
     page_a = page(tmp_path, "a", [("2026-10-20", "Nona"), ("2026-10-21", "Lent")], D(2026, 10, 12))

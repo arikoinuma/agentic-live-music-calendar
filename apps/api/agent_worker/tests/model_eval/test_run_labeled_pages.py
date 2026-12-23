@@ -100,7 +100,7 @@ def test_rescore_rebuilds_scores_from_the_stored_extractions_and_leaves_the_orig
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    # Proves: the [A2.1-PR1-13: rescore overwrites results in place] rule, for the graph file. A label corrected after a run (here: one more labelled show) changes
+    # Proves: the [A2.1-PR1-13: rescore overwrites results in place] rule, for the graph file. A label corrected after a run (here: one more labeled show) changes
     # the scores on --rescore with no model call; the rescored data goes to a NEW file and the original is byte-identical.
     page = tmp_path / "page.html"
     page.write_text("<html></html>")

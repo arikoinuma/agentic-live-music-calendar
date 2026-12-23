@@ -27,13 +27,13 @@ T = datetime.time
 
 
 def label(day: int, *acts: str, **fields: Any) -> LabelledShow:
-    """A labelled show on October `day`, 2026. Fields the page states are passed by keyword;
+    """A labeled show on October `day`, 2026. Fields the page states are passed by keyword;
     anything not passed is "the page doesn't state it" (None)."""
     return LabelledShow(date=D(2026, 10, day), acts=tuple(acts), source_line=" / ".join(acts), **fields)
 
 
 def page_label(*shows: LabelledShow, non_shows: tuple[NonShow, ...] = ()) -> PageLabel:
-    """A gated page holding the given labelled shows and non-show entries."""
+    """A gated page holding the given labeled shows and non-show entries."""
     return PageLabel(
         venue="test_venue",
         gated=True,
@@ -170,7 +170,7 @@ def test_act_order_is_not_gated() -> None:
 
 
 def test_an_alternative_reading_is_accepted() -> None:
-    # Proves: a genuinely ambiguous title ([A2.1-D5: labelling conventions for acts]: "Slashfire w. Dread Spell & Couch Potato
+    # Proves: a genuinely ambiguous title ([A2.1-D5: labeling conventions for acts]: "Slashfire w. Dread Spell & Couch Potato
     # Massacre") is correct under any reading the label lists, and wrong under any other.
     slashfire = label(
         9,
@@ -482,7 +482,7 @@ def test_page_scores_with_items_round_trip_through_json_and_old_files_still_load
 
 
 def test_scheduled_only_drops_cancelled_and_postponed_shows_from_a_label() -> None:
-    # Proves: [C5-PR1-5: single-page columns scored against full label]. A cancelled or postponed listing is labelled with its status ([A2.1-D12: cancelled and postponed listings]) but reconcile skips it and
+    # Proves: [C5-PR1-5: single-page columns scored against full label]. A cancelled or postponed listing is labeled with its status ([A2.1-D12: cancelled and postponed listings]) but reconcile skips it and
     # `ShowStatus` has no such value, so the rows left cannot hold it. Scored against the full label, every run of a page
     # like 7th St Entry's would report those shows missed for correct behaviour.
     lbl = page_label(
@@ -498,7 +498,7 @@ def test_scheduled_only_drops_cancelled_and_postponed_shows_from_a_label() -> No
 
 
 def k2_page_score() -> scoring.PageScore:
-    """A constructed page, not hand-set fields, so an impossible combination can't arise: 10 labelled shows; the extraction
+    """A constructed page, not hand-set fields, so an impossible combination can't arise: 10 labeled shows; the extraction
     misses one, gives one the wrong acts, adds one invented show and one listed non-show (a leak)."""
     shows = tuple(label(day, f"Band {day}") for day in range(1, 11))
     lbl = page_label(
@@ -515,7 +515,7 @@ def k2_page_score() -> scoring.PageScore:
 
 def test_headline_rates_count_found_as_labelled_minus_missed_minus_wrong_acts() -> None:
     # Proves: [C5-K2: what counts as found]. Ari's standard makes a show's identity its date and acts ([A2.1-D1: accuracy standard and how it is scored]), so a show is FOUND only when it
-    # was matched AND its acts are right. Expected numbers worked by hand from the page above: 10 labelled; show 1 missed;
+    # was matched AND its acts are right. Expected numbers worked by hand from the page above: 10 labeled; show 1 missed;
     # show 3 has wrong acts; shows 2 and 4 to 10 are right, so 8 found. Returned with acts: 8 right + 1 wrong + 1 invented
     # + 1 leak = 11. Recall 8/10. Strict precision 8/11 counts the leak against; lenient 8/10 does not. The likeliest mistake
     # is `found = labelled - missed` (counting the wrong-acts show as found).
@@ -536,7 +536,7 @@ def test_headline_rates_count_found_as_labelled_minus_missed_minus_wrong_acts() 
 
 
 def test_headline_rates_on_an_empty_page_are_perfect_not_a_division_error() -> None:
-    # Proves: [C5-M8: headline rates divide by zero]. An empty labelled page returned empty is a perfect score, not a ZeroDivisionError. A page of only
+    # Proves: [C5-M8: headline rates divide by zero]. An empty labeled page returned empty is a perfect score, not a ZeroDivisionError. A page of only
     # leaks has no returned show that is a real one, so the lenient figure must not divide by zero either.
     empty = scoring.headline_rates(score(page_label()))
     assert (empty.recall, empty.precision, empty.precision_lenient) == (1.0, 1.0, 1.0)
@@ -550,7 +550,7 @@ def test_headline_rates_on_an_empty_page_are_perfect_not_a_division_error() -> N
 def test_summed_adds_every_count_and_field_tally_across_pages() -> None:
     # Proves: [C5-M2: aggregate averages per-page rates] (`scoring.summed`, the sum the aggregate divides once). Two pages' counts and their per-field tallies are
     # added, so a rate taken from the sum weighs every show equally. Expected numbers are worked by hand from the two scores
-    # below: 5 + 10 labelled, 1 + 0 missed, 2 + 3 time values stated, 1 + 3 of them correct.
+    # below: 5 + 10 labeled, 1 + 0 missed, 2 + 3 time values stated, 1 + 3 of them correct.
     first, second = (
         scoring.PageScore(labelled=5, returned=4, missed=1),
         scoring.PageScore(labelled=10, returned=10, leaks=2),

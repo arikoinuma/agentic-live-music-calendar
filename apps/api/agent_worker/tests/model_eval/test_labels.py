@@ -1,7 +1,7 @@
 """Tests that the hand-written labels (`agent_worker/model_eval/labels.py`) are well-formed.
 
 The labels are the ground truth Ari's accuracy standard is scored against ([A2.1-D1: accuracy standard and how it is scored],
-[A2.1-D5: labelling conventions for acts], [A2.1-D11: hand-labelling the gated pages]). A malformed label would make the scorer pass or fail runs for reasons that have
+[A2.1-D5: labeling conventions for acts], [A2.1-D11: hand-labeling the gated pages]). A malformed label would make the scorer pass or fail runs for reasons that have
 nothing to do with the model, so these checks run before anything is scored. They test the
 labels' *shape*, not their truth — whether a label is right is what `source_line` lets a
 human check, and what Ari confirms for the flagged rows.
@@ -32,7 +32,7 @@ GATED_VENUES = {
 
 def test_every_page_label_has_shows() -> None:
     # Proves: no page is scored against an empty label (which would turn every returned
-    # show into a fabrication). The page left for Ari to label ([A2.1-D11: hand-labelling the gated pages]) is red here until he
+    # show into a fabrication). The page left for Ari to label ([A2.1-D11: hand-labeling the gated pages]) is red here until he
     # fills it.
     empty = [name for name, page in labels.PAGE_LABELS.items() if not page.shows]
     assert empty == []
@@ -68,7 +68,7 @@ def test_gated_pages_are_the_reachable_venues() -> None:
 
 def test_every_labelled_venue_has_its_facts() -> None:
     # Proves: the harness can hand `extract_page` a venue name and metro zone for every
-    # labelled page ([A2.1-PR1-16: extract_page required arguments missing]), and capture can find each gated venue's URL.
+    # labeled page ([A2.1-PR1-16: extract_page required arguments missing]), and capture can find each gated venue's URL.
     for page in labels.PAGE_LABELS.values():
         facts = labels.VENUE_FACTS[page.venue]
         assert facts.name and facts.metro_timezone == "America/Chicago"
@@ -121,7 +121,7 @@ def test_every_real_held_out_page_is_in_no_other_set() -> None:
 
 def test_every_captured_fixture_has_a_label() -> None:
     # Proves: [C5-K1: which lines are shows and acts] (a local guard; it skips where `model_eval/captured_pages/` holds no captures, as in a cloud checkout and CI). A capture
-    # nobody labelled is a page the harness silently ignores, because `select_fixtures` runs only labelled files. Add a file to
+    # nobody labeled is a page the harness silently ignores, because `select_fixtures` runs only labeled files. Add a file to
     # UNLABELLED_ON_PURPOSE (with the reason) if a capture is deliberately not scored, e.g. a venue behind a bot challenge.
     fixtures = [
         p.name

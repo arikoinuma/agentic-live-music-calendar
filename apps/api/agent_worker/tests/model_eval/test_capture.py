@@ -1,7 +1,7 @@
 """Tests for `agent_worker/model_eval/capture.py`, which saves venue pages as eval fixtures.
 
 A captured page is what a label describes ([A2.1-D2: which pages are gated]: labels describe the captured page,
-and "re-capturing means re-labelling"). So capture must never silently replace a fixture that
+and "re-capturing means re-labeling"). So capture must never silently replace a fixture that
 already exists, and must not keep asking a venue that has told us no (Midway's bot challenge,
 [A2.1-D3: unreachable venues stay out of A2.1]). No network is used: the fetch is replaced by a stand-in.
 
@@ -27,7 +27,7 @@ def fixtures_dir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
 
 
 def test_an_existing_fixture_is_not_overwritten(fixtures_dir: Path) -> None:
-    # Proves: [A2.1-CR1-10: capture with no arguments refetches all]. A second capture on the same date leaves the labelled fixture
+    # Proves: [A2.1-CR1-10: capture with no arguments refetches all]. A second capture on the same date leaves the labeled fixture
     # alone unless forced — otherwise the page under a label changes without anyone noticing.
     existing = fixtures_dir / f"terminal-{TODAY.isoformat()}.html"
     existing.write_text("the labelled page")
