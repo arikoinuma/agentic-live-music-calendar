@@ -1,4 +1,4 @@
-"""The names the worker's graph uses for its nodes and for what a node decided (PQR1-6: every module says what it is).
+"""The names the worker's graph uses for its nodes and for what a node decided.
 
 Enums rather than plain strings, so that a misspelled node or outcome is an error and not an edge that silently never runs.
 `graph.py` wires the edges with them.

@@ -1,4 +1,4 @@
-"""The repository spells it "labeled", one L, and this test keeps it that way (Beta2-D9).
+"""The repository spells it "labeled", one L, and this test keeps it that way ([Beta2-D9: a guard for the spelling]).
 
 The old two-L spelling is what a model trained on older text writes by default, so a one-off search would not hold. The test
 reads every tracked file and reports each line that uses the old spelling and is not on the allow list below.
@@ -16,16 +16,28 @@ REPO = Path(__file__).resolve().parents[4]
 # Any letter case, so capitalized identifiers are caught. `labelledby` is a real web attribute (`aria-labelledby`).
 OLD_SPELLING = re.compile(r"labell(?!edby)", re.IGNORECASE)
 
-# Whole files: saved measurement data, the two documents that are about the rename, and this test.
+# Whole files: saved measurement data, the plan of the rename itself, and this test.
 ALLOWED_PATHS = (
     "docs/dev/eval-baselines/",
-    "docs/dev/beta-build-plan.md",
     "docs/dev/implementations/beta/beta2-code-quality.md",
     "apps/api/scripts/tests/test_spelling.py",
 )
 
 # Single lines elsewhere that are about the old spelling, or that must name the old stored key: file -> text on the line.
 ALLOWED_LINES: dict[str, tuple[str, ...]] = {
+    "docs/dev/beta-build-plan.md": (
+        "**Where it stands.**",
+        "**Step C, everything:**",
+        "**Baselines and their readers",
+        "**Not everything named",
+        "**Reopens when** a re-baseline",
+        "| 1 | DEF-54 step B",
+        "| 2 | DEF-54 step C",
+        "1. No `labelled` remains",
+        "**How it was checked.**",
+        "**Claims about the code that are wrong:**",
+        "| Beta-PR1-15 |",
+    ),
     "apps/api/agent_worker/model_eval/scoring.py": ("LEGACY_KEYS = ",),
     "apps/api/agent_worker/tests/model_eval/test_eval_harness.py": ("OLD_KEY = ",),
     "apps/api/agent_worker/tests/model_eval/test_run_labeled_pages.py": ("OLD_KEY = ",),
@@ -33,6 +45,8 @@ ALLOWED_LINES: dict[str, tuple[str, ...]] = {
         "after first agreeing to",
         "The spelling `labelled` appears",
         "the spelling was first `labelled`",
+        "Ari reversed the spelling",
+        "On the wider spelling question",
     ),
     "docs/dev/implementations/alpha/c7-pipeline-eval.md": ('New prose uses "labelled"',),
 }
@@ -57,7 +71,7 @@ def _tracked_files() -> list[str]:
 
 
 def test_no_tracked_file_uses_the_old_spelling() -> None:
-    # Proves (Beta2-T3): no code, comment or document brings the two-L spelling back.
+    # Proves ([Beta2-T3: old spelling stays out]): no code, comment or document brings the two-L spelling back.
     found: list[str] = []
     for name in _tracked_files():
         file = REPO / name
@@ -67,7 +81,7 @@ def test_no_tracked_file_uses_the_old_spelling() -> None:
 
 
 def test_the_scan_reports_a_planted_use_and_lets_the_web_attribute_through() -> None:
-    # Proves (Beta2-T3): the scan can fail. Without this, a broken pattern would pass the test above on any repository.
+    # Proves ([Beta2-T3: old spelling stays out]): the scan can fail. Without this, a broken pattern would pass the test above on any repository.
     assert offending_lines("a.py", "x = 1\n# a labelled page\n") == ["a.py:2"]
     assert offending_lines("a.py", "class LabelledShow: ...") == ["a.py:1"]
     assert offending_lines("a.tsx", '<div aria-labelledby="title">') == []

@@ -211,7 +211,7 @@ def test_a_snapshot_keeps_the_c7_numbers_and_still_no_page_text() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Old results files: the key renamed in Beta2 (Beta2-D3)
+# Old results files: the key renamed in Beta2 ([Beta2-D3: one reader for old results keys])
 # ---------------------------------------------------------------------------
 
 
@@ -219,9 +219,9 @@ def test_a_snapshot_keeps_the_c7_numbers_and_still_no_page_text() -> None:
 def test_every_committed_baseline_still_loads_and_renders(
     path: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Proves (Beta2-T1): the committed baselines, written under the old key, load with the new one and render and compare.
+    # Proves ([Beta2-T1: old baselines still load]): the committed baselines, written under the old key, load with the new one and render and compare.
     # The raw results folder is pointed somewhere empty so that a laptop's own raw files can't stand in for the committed ones.
-    # It would fail if a reader skipped `upgrade_legacy_keys`: `PageScore.from_dict` raises on the old key.
+    # It would fail if a reader skipped `upgrade_legacy_keys`: the report raises `KeyError` on the old key.
     monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
     loaded = results_file.load_results(path.stem)
     assert markdown_report.render(loaded, {})
@@ -229,7 +229,7 @@ def test_every_committed_baseline_still_loads_and_renders(
 
 
 def test_a_baselines_counts_are_the_ones_written_in_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (Beta2-T1): upgrading the key keeps the numbers. The expected counts are copied by hand from
+    # Proves ([Beta2-T1: old baselines still load]): upgrading the key keeps the numbers. The expected counts are copied by hand from
     # docs/dev/eval-baselines/c5-baseline.json, not read through the code under test.
     monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
     columns = results_file.load_results("c5-baseline")["aggregate"]["columns"]

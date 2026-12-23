@@ -34,7 +34,6 @@ API_DIR = Path(__file__).resolve().parents[3]
 
 # The ONLY database name this module will ever create, migrate, truncate or drop. A constant, not configurable.
 EVAL_DB_NAME = "calendar_eval"
-# Hosts that are this machine. (Hostnames are matched exactly; "::1" is IPv6 loopback.)
 
 
 class UnsafeEvalDatabaseError(RuntimeError):

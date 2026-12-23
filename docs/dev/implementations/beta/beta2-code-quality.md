@@ -1,12 +1,12 @@
 # Beta2 — Code quality and conventions
 
-**Status:** Approved (by Ari, December 23, 2026, including the comment rules' wording; U1 and U2 decided the same day)
+**Status:** Awaiting sign-off
 
 **Date:** December 22, 2026
 
 **Author model:** Claude Sonnet 5.6
 
-**Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026)
+**Reviewer model:** Claude Opus 5.6 (plan review round 1, December 22, 2026; code review round 1, December 23, 2026)
 
 **Spec:** `docs/dev/beta-build-plan.md` §3 "Beta2" ([DEF-51: Review findings that belong before anonymous users], [DEF-54: American spelling: labeled], "How Beta2 is built"), §4 dependencies 3 and 4, §6 (decided December 14, 2026); `docs/dev/review/2026-11-06-python-code-quality-review.md` §8 (the tracker); `docs/dev/conventions.md` (designations, glosses); `AGENTS.md` ("Conventions", "Cloud sessions"); `docs/references/fastapi-style-guide.md`; `apps/api/AGENTS.md`.
 
@@ -64,16 +64,16 @@ Checked against `main` at `d92d862` on December 22, 2026.
 
 Each test opens with `Proves:`. Expected values come from outside the code under test: a committed baseline file, the SDK's own constants, or a literal.
 
-| # | Test | File | Red before because | Commit |
-|---|---|---|---|---|
-| T1 | A committed baseline with the old key loads: `load_results("c5-baseline")` gives `labeled` counts equal to the numbers written in the file, and `render` and `compare_table` run on it. Every file in `docs/dev/eval-baselines/*.json` loads and renders. `results_file.RESULTS_DIR` points at an empty temporary folder and `SNAPSHOT_DIR` stays real, so the laptop's raw results cannot stand in for the committed files. | `test_results_file.py` | the key is `labeled` after the rename and the file says `labelled` | 2 |
-| T2 | The other three readers (`run_eval`'s compare and act check, `run_labeled_pages.rescore`) accept a fabricated old-key file in a temporary results folder. Without the upgrade call, `from_dict` raises. | `test_eval_harness.py`, `test_run_labeled_pages.py` | no upgrade function | 2 |
-| T3 | No tracked file says `labell`, in any letter case, outside the allow list; `labelledby` is allowed. Negative controls show the scan reports a planted lowercase line and a planted capitalized identifier. | `scripts/tests/test_spelling.py` | the word is everywhere | 2 |
-| T4 | `is_local_host` is true for `localhost`, `127.0.0.1`, `::1` and false for a hosted name, `""` and `None`; and no other non-test module holds a literal collection containing `"127.0.0.1"`. | `app/tests/test_local_hosts.py` | no module; five literals | 3 |
-| T5 | `effective_fetch_date()` returns `fetched_on` when set, and the metro's date (not UTC's) when unset, with the clock frozen late on a Chicago evening. | `agent_worker/tests/test_state.py` | no method | 3 |
-| T6 | Entering and leaving the lifespan awaits `dispose` once, after the body, not before it; a start-up refusal does not call it. | `app/tests/test_api_guard.py` | nothing disposes | 3 |
-| T7 | With no new variable, the client's `timeout` equals `openai.DEFAULT_TIMEOUT` and `max_retries` equals `openai.DEFAULT_MAX_RETRIES`; with `MODEL_TIMEOUT_SECONDS=12`, `MODEL_MAX_RETRIES=0`, both reach the client and connect stays 5; a timeout of 0 and retries of -1 are refused. The second half is the red one. | `test_llm_config.py` | `Settings` has no such fields | 3 |
-| T8 | `ruff check` passes with `D100` on and without the two `E741` ignores for `reconcile.py` and `test_reconcile_removal.py`. Run first with only `pyproject.toml` changed, and it fails on three modules and the `l` variables. | ruff | that is the finding | 3 |
+| # | Gloss | Test | File | Red before because | Commit |
+|---|---|---|---|---|---|
+| T1 | old baselines still load | A committed baseline with the old key loads: `load_results("c5-baseline")` gives `labeled` counts equal to the numbers written in the file, and `render` and `compare_table` run on it. Every file in `docs/dev/eval-baselines/*.json` loads and renders. `results_file.RESULTS_DIR` points at an empty temporary folder and `SNAPSHOT_DIR` stays real, so the laptop's raw results cannot stand in for the committed files. | `test_results_file.py` | the key is `labeled` after the rename and the file says `labelled` | 2 |
+| T2 | other readers take old files | The other three readers (`run_eval`'s compare and act check, `run_labeled_pages.rescore`) accept a fabricated old-key file in a temporary results folder. Without the upgrade call, `from_dict` raises. | `test_eval_harness.py`, `test_run_labeled_pages.py` | no upgrade function | 2 |
+| T3 | old spelling stays out | No tracked file says `labell`, in any letter case, outside the allow list; `labelledby` is allowed. Negative controls show the scan reports a planted lowercase line and a planted capitalized identifier. | `scripts/tests/test_spelling.py` | the word is everywhere | 2 |
+| T4 | one local-host list | `is_local_host` is true for `localhost`, `127.0.0.1`, `::1` and false for a hosted name, `""` and `None`; and no other non-test module holds a literal collection containing `"127.0.0.1"`. | `app/tests/test_local_hosts.py` | no module; five literals | 3 |
+| T5 | fetch date fallback | `effective_fetch_date()` returns `fetched_on` when set, and the metro's date (not UTC's) when unset, with the clock frozen late on a Chicago evening. | `agent_worker/tests/test_state.py` | no method | 3 |
+| T6 | engine disposed on shutdown | Entering and leaving the lifespan awaits `dispose` once, after the body, not before it; a start-up refusal does not call it. | `app/tests/test_api_guard.py` | nothing disposes | 3 |
+| T7 | model timeout and retries | With no new variable, the client's `timeout` equals `openai.DEFAULT_TIMEOUT` and `max_retries` equals `openai.DEFAULT_MAX_RETRIES`; with `MODEL_TIMEOUT_SECONDS=12`, `MODEL_MAX_RETRIES=0`, both reach the client and connect stays 5; a timeout of 0 and retries of -1 are refused. The second half is the red one. | `test_llm_config.py` | `Settings` has no such fields | 3 |
+| T8 | lint rules pass | `ruff check` passes with `D100` on and without the two `E741` ignores for `reconcile.py` and `test_reconcile_removal.py`. Run first with only `pyproject.toml` changed, and it fails on three modules and the `l` variables. | ruff | that is the finding | 3 |
 
 Existing tests that must keep passing unchanged in meaning: the reconcile suites (the `l` rename), `test_environments_doc.py` (the two new settings), `test_api_guard.py`.
 
@@ -202,4 +202,67 @@ Rejected: none. Round 2 is not proposed: the fixes are local and change no decis
 
 ## Implementation log
 
+### Round 1 (December 23, 2026, Claude Sonnet 5.6)
+
+Approved by Ari on December 23, 2026, including the comment rules' wording.
+
+**Scope.** `git diff bcac6f9` (branch `beta2-code-quality`), where `bcac6f9` is the merge of `origin/main` into the branch before any code. Four commits: `e4cc2ec` (spelling in comments, docstrings and Markdown), `a74baa3` (identifiers and strings), `3f2d4e1` (the review findings), `a50c0ea` (the comment rules), plus this log and one note in the build plan, uncommitted. The commits are local and not pushed.
+
+**Departures from the plan.**
+- The "before" evidence was taken on the branch at `bcac6f9` rather than on `main`; the code was the same.
+- Committed as the plan's four commits, though `/build-milestone` says not to commit unless asked: the approved plan lays the commits out.
+- T2's compare and act check test watches the data where those two readers pass it on, because what they print does not include the count.
+- The rescore comparison spells the old word the new way inside strings as well as keys (label notes are stored in the output), and ignores `labels_sha`.
+- `labels.py`'s comment word "labellable" became "labelable", which the plan's pattern does not cover.
+- Frozen files carry the one-line "no other words changed" note; in the C7 plan the reworded gloss is the exception.
+- `docs/dev/review/` and `docs/dev/issues/` held no use of the old word, so only the tracker rows changed there.
+- Tracker rows' PR column is empty until the PR is opened.
+
+**TODO(Ari) gaps.** None.
+
+**Verification.**
+- `make check`: passes after each commit's work (2151 Python tests, 662 frontend tests, 113 Playwright tests).
+- Commit 1: syntax trees of all 37 changed `.py` files (docstrings removed) and 6 `.ts`/`.tsx` files (comments removed) match their parents. The `Makefile` diff is one `##` help comment.
+- `check_glosses --strict`: the three known problems in `beta1-release-tooling.md` only.
+- Fingerprints: 99 instruction strings and schemas, before and after, none differ (run again on the final code).
+- Rescore: 30 saved graph runs, rescored before and after, none differ (run again on the final code).
+- Live run on DeepInfra (`google/gemma-4-26B-A4B-it`, `SET=gated`): before, all pages 100%. After, four pages score the same; `turf_club-2026-11-04` had two wrong-act errors ("The Suburbs" dropped on November 13 and 14). Rerun five times on each side as U2 says: the old code gave the same two errors in 1 of 5 runs, the new code in 0 of 5, with identical instruction and schema hashes. So it is the model's run-to-run variation, not the rename.
+- `make eval-report LABEL=c5-baseline` and `make eval-compare LABELS="c5-baseline beta2-after"`: both print.
+- Shutdown: `uvicorn` on a spare port answered `/health/db`, then stopped on an interrupt with "Application shutdown complete" and no traceback.
+
+**Where to look hardest.**
+- `scoring.upgrade_legacy_keys` and whether any path still parses a results file without it.
+- The frozen-plan edits: whether any sentence about the old spelling was renamed into nonsense, or any recorded fact changed meaning.
+- `test_spelling.py`'s allow list: whether a whole-file exemption is broader than it needs to be.
+
 ## Code review
+
+### Round 1
+
+**Scope:** `git diff bcac6f9` on `beta2-code-quality`: commits `e4cc2ec`, `a74baa3`, `3f2d4e1`, `a50c0ea`, plus the uncommitted note in `beta-build-plan.md` and this file's log (December 23, 2026). Reviewer: Claude Opus 5.6.
+
+**What was checked, and how.** Read: the code and test changes of commits 2 and 3; every Markdown edit that is not a plain swap; and, in context, the swapped words in the alpha plans. Two throwaway worktrees (`bcac6f9` and `a50c0ea`) were used for the comparisons and removed afterwards; output went to a temporary folder.
+
+- `make check`: exit 0 (2151 Python, 662 frontend, 113 Playwright tests). `make designation-check BASE=bcac6f9`: clean. `check_glosses --strict`: the three known problems only.
+- Commit 1: the syntax trees of all 37 changed `.py` files match, docstrings removed. The `.ts`/`.tsx` and `Makefile` diffs, read by eye, are comments only.
+- Rescore: 33 saved graph runs through the real `run_labeled_pages.rescore`, old code against new: none differ apart from the spelling and `labels_sha`. The older harness, which the log does not cover: 32 saved runs through `run_eval.rescore`, none differ.
+- Prompts and schemas: the module-level strings, tables and response-model schemas in `prompts`, `schemas`, `policy`, `status_check`, `act_split` and `artist_match` are the same on both sides (the one difference is a memory address in a `repr`).
+- Readers: all five results-file loads call `upgrade_legacy_keys`, and no other non-test code parses a results file. Removing the call at each load in turn makes a test fail at three of the four edited places (finding 4 is the other).
+- `make eval-report LABEL=c5-baseline` prints. The live DeepInfra runs and the `uvicorn` shutdown were not repeated; Playwright's own API server did shut down cleanly in `make check`.
+
+**Counts:** 0 blockers, 2 should-fix, 4 nits.
+
+**Verdict:** *proceed after fixes*. Behavior is unchanged as claimed, and the review findings are properly closed. What is left is text.
+
+| # | Gloss | Sev | Finding | Evidence | What goes wrong | Resolution |
+|---|---|---|---|---|---|---|
+| 1 | C5.1 sentences about the spelling were renamed | should-fix | **Two sentences about the old spelling were renamed, and one is now nonsense.** Round 3 of the C5.1 plan reads "`labeled` is standard American English and `labeled` reads as foreign to him". Round 4 describes the deferred option C as covering "the stored `"labeled"` keys, `PageScore.labeled`", which were the old names it proposed to change. D2 keeps the old spelling in exactly these sentences. **Fix:** restore the old word in both, and add the two lines to `ALLOWED_LINES`. | CONFIRMED. `c5.1-model-eval-layout.md:156` and `:164`, against `git show bcac6f9:` of the same file. No other such case was found in the frozen files. | The record of why the repository changed its spelling no longer says what changed, under a note that says "no other words changed". | **Fixed.** The old word is back in both sentences of the C5.1 plan, and both lines are in `ALLOWED_LINES`. |
+| 2 | new Beta2 citations have no gloss | should-fix | **The branch breaks the comment rule it adds.** Commit 4 says to cite "one scoped ID, with its gloss", and `conventions.md` ("Where and how often a citation carries a gloss") already required it. Nearly every new `Beta2-D…` and `Beta2-T…` citation in code and tests is bare, for example `(Beta2-D8)` in `llm.py` and `config.py`, `(Beta2-D7)` in `main.py`, `(Beta2-D6)` in `state.py`, `(Beta2-D3)` in `scoring.py`. So are the ones in `environments.md`, `arch-initial.md` §11 and the `model_eval` README. **Fix:** write `[Beta2-D8: explicit model timeout and retries]` and so on. The test table has no Gloss column, so either add one or cite the decision instead of the test. | CONFIRMED. `git diff bcac6f9 -- apps` filtered for `Beta2-[DT]`. `check_glosses` does not report it: a scoped ID in round brackets is not one of the forms it reads. | A reader meets IDs that say nothing about themselves, in the first code written under the new rule, which later authors will copy. | **Fixed.** Every `Beta2-D` and `Beta2-T` citation in code, tests and documents now carries its gloss; the test table got a Gloss column so the tests have one. |
+| 3 | comments left behind by the removed host lists | nit | Deleting the two `LOCAL_HOSTS` constants left their comments in place, now describing nothing. Delete them. | CONFIRMED. `scratch_database.py` ("Hosts that are this machine…", under `EVAL_DB_NAME`) and `app/testing/db.py` ("Hosts considered safe when the test URL is derived…", under `TEST_DB_NAME`). | Each reads as a comment on the database name above it, in the two modules that decide what may be dropped. | **Fixed.** Both comments deleted. |
+| 4 | one upgrade call has no test | nit | `run_eval.rescore`'s upgrade call can be removed with every test still green. T2 covers the other three readers, although D3 lists this one. Add a case like `test_rescore_reads_a_file_written_with_the_old_key`, with a page that has no label. | CONFIRMED by removing the call: 67 passed in the three test files. The 32 saved runs on this laptop also rescore without it, because every page in them is labeled; `aggregate` calls `PageScore.from_dict` on a stored score only when the page has no label. | A later edit could drop the call unnoticed, and an old file with an unlabeled page would then raise. | **Fixed.** Added `test_the_older_harness_rescore_upgrades_an_old_results_file`, using a failed run, which keeps its stored score. Seen failing with the upgrade call removed. |
+| 5 | small wording faults in new comments | nit | (a) `config.py`: "so nothing changed by naming them" is history, which the new rules leave to git. (b) The `constants.py` docstring's "(PQR1-6: every module says what it is)" cites a finding with a made-up gloss, and explains why the docstring exists, not the module. Drop it. (c) `test_every_committed_baseline_still_loads_and_renders` says a skipped upgrade fails because "`PageScore.from_dict` raises on the old key"; what fails is a `KeyError: 'labeled'` in the report. | CONFIRMED. (a), (b) by reading, against `AGENTS.md` "Writing new comments". (c) by removing the call in `load_results`: 17 failures, all `KeyError`. | Minor; (c) sends whoever debugs that test to the wrong function. | **Fixed.** All three: the history clause, the invented gloss and the wrong failure description. |
+| 6 | guard skips the whole live build plan | nit | `test_spelling.py` exempts all of `beta-build-plan.md`. The approved D9 lists it, so this is not a departure, but unlike this plan it is a live document that Beta3 to Beta10 will keep editing, and new uses there go unseen. Consider listing its [DEF-54: American spelling: labeled] lines in `ALLOWED_LINES`, or accept it and say so in the comment. | CONFIRMED. `ALLOWED_PATHS` in `test_spelling.py`. The other whole-file exemptions (the baselines, this plan, the test itself) are the right size. | The old spelling can return in the one planning document edited most. | **Fixed.** The build plan is off the whole-file list; its lines about the rename are listed one by one. |
+
+Rejected: none.
+
+**After the fixes** (December 23, 2026): `make check` passes (2152 Python, 662 frontend, 113 Playwright tests); `make designation-check BASE=bcac6f9` is clean; `check_glosses --strict` shows the three known problems only. A second round does not look warranted: the fixes are text and one test.

@@ -391,12 +391,12 @@ def test_the_policy_report_refuses_runs_scored_against_different_labels(
     assert "- a: labels_sha 1111111111" in text and "- c: labels_sha 1111111111" in text
 
 
-# The count's key in results files written before Beta2 renamed it (Beta2-D3).
+# The count's key in results files written before Beta2 renamed it ([Beta2-D3: one reader for old results keys]).
 OLD_KEY = "labelled"
 
 
 def test_rescore_reads_a_file_written_with_the_old_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (Beta2-T2): a raw results file from before the rename can still be rescored. The page has no label here, so its
+    # Proves ([Beta2-T2: other readers take old files]): a raw results file from before the rename can still be rescored. The page has no label here, so its
     # stored scores pass through untouched and the aggregate has to read them; without the upgrade, `from_dict` raises.
     monkeypatch.setattr(results_file, "RESULTS_DIR", tmp_path)
     run = record("unlabeled-page.html")

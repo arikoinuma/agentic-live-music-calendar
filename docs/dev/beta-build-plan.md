@@ -179,6 +179,8 @@ A branch cut from `production`, fast-forwarded into `production`, then merged ba
 4. `AGENTS.md` and both style guides state the comment rules, and no existing comment was edited for that.
 5. `make check` and `make designation-check` pass.
 
+**What the build did differently** (Beta2, December 2026; the plan file has the reasons): test names were renamed with the identifiers and not in the comment-only commit; sixteen baseline files hold the old key, not twelve; more code reads results files than the two modules named above; quotations, code names and recorded output were renamed in frozen plans too (Ari, December 23, 2026), and one gloss was reworded; a test now keeps the old spelling out.
+
 ### Beta3 — Usage analytics and Core Web Vitals (Operations)
 
 A new feature, not from the deferred register (Ari, December 8, 2026, the first of the "new features the app does not have yet" in §1). **Moved early on December 12, 2026:** it is built before the risky milestones, so it measures the alpha app first and gives a baseline (posters, 31 venues and the edit mode can then be judged against it). The original reason for going last, to measure the finished Beta app, is superseded. The scope below was settled with Ari on December 14, 2026, in the read-through.

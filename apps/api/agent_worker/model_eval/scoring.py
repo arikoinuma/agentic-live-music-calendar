@@ -39,7 +39,7 @@ LEAKS_PER_PAGE = 1  # "1 per month per venue"; a captured page is about a month
 
 
 # Keys that saved results used before they were renamed: old name -> new. This is the one place the old names are written
-# (Beta2-D3). The committed baselines and the raw results files on a laptop still hold them, and are not rewritten.
+# ([Beta2-D3: one reader for old results keys]). The committed baselines and the raw results files on a laptop still hold them, and are not rewritten.
 LEGACY_KEYS = {"labelled": "labeled"}
 
 

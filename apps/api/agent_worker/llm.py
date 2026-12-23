@@ -60,7 +60,7 @@ def build_clients(config: Settings) -> tuple[OpenAI, Any]:
     raw = OpenAI(
         base_url=config.model_base_url or _NO_ENDPOINT,
         api_key=config.model_api_key.get_secret_value(),
-        # Written out so the limits are visible and tunable (Beta2-D8). The connect limit is given separately: a bare number
+        # Written out so the limits are visible and tunable ([Beta2-D8: explicit model timeout and retries]). The connect limit is given separately: a bare number
         # would apply the whole timeout to connecting too.
         timeout=openai.Timeout(config.model_timeout_seconds, connect=5.0),
         max_retries=config.model_max_retries,

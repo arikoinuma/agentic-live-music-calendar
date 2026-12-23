@@ -147,8 +147,8 @@ class Settings(BaseSettings):
     splitter_model_name: str | None = None
     status_model_name: str | None = None
     matcher_model_name: str | None = None
-    # One model request's time limit and the OpenAI SDK's retries (Beta2-D8). The defaults are the SDK's own, so nothing
-    # changed by naming them; the connect limit stays 5 seconds (`agent_worker.llm.build_clients`).
+    # One model request's time limit and the OpenAI SDK's retries ([Beta2-D8: explicit model timeout and retries]). The defaults are the SDK's own; the connect
+    # limit is 5 seconds (`agent_worker.llm.build_clients`).
     model_timeout_seconds: float = Field(default=600, gt=0)
     model_max_retries: int = Field(default=2, ge=0)
 

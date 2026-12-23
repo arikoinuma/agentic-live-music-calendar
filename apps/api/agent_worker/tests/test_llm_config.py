@@ -441,19 +441,19 @@ def test_reconcile_node_uses_the_matcher_role_even_on_a_tier_three_attempt(monke
 
 
 # ---------------------------------------------------------------------------
-# The call's time limit and retries (Beta2-D8)
+# The call's time limit and retries ([Beta2-D8: explicit model timeout and retries])
 # ---------------------------------------------------------------------------
 
 
 def test_by_default_the_client_keeps_the_sdks_own_timeout_and_retries() -> None:
-    # Proves (Beta2-T7): making the two values explicit changed nothing. The expected values are the SDK's constants.
+    # Proves ([Beta2-T7: model timeout and retries]): making the two values explicit changed nothing. The expected values are the SDK's constants.
     raw, _ = build_clients(make_settings())
     assert raw.timeout == openai.DEFAULT_TIMEOUT
     assert raw.max_retries == openai.DEFAULT_MAX_RETRIES
 
 
 def test_the_two_variables_reach_the_client(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (Beta2-T7): both are read from the environment, and the connect limit stays at the SDK's 5 seconds: a bare
+    # Proves ([Beta2-T7: model timeout and retries]): both are read from the environment, and the connect limit stays at the SDK's 5 seconds: a bare
     # number would have raised it to the whole timeout.
     monkeypatch.setenv("MODEL_TIMEOUT_SECONDS", "12")
     monkeypatch.setenv("MODEL_MAX_RETRIES", "0")
@@ -464,6 +464,6 @@ def test_the_two_variables_reach_the_client(monkeypatch: pytest.MonkeyPatch) -> 
 
 @pytest.mark.parametrize(("name", "value"), [("model_timeout_seconds", 0), ("model_max_retries", -1)])
 def test_a_zero_timeout_or_negative_retries_is_refused(name: str, value: int) -> None:
-    # Proves (Beta2-T7): a setting that would make every call fail, or means nothing, stops the process at start-up.
+    # Proves ([Beta2-T7: model timeout and retries]): a setting that would make every call fail, or means nothing, stops the process at start-up.
     with pytest.raises(ValidationError, match="greater than"):
         make_settings(**{name: value})

@@ -97,7 +97,7 @@ class VenueGraphState(BaseModel):
     attempt_count: int = 0
 
     def effective_fetch_date(self) -> datetime.date:
-        """The date this run reads the page as of: the recorded `fetched_on`, else today on the metro's clock (Beta2-D6).
+        """The date this run reads the page as of: the recorded `fetched_on`, else today on the metro's clock ([Beta2-D6: one helper for the fetch date]).
 
         The metro's clock and not the machine's, because a worker running in UTC late on a Chicago evening is already on
         tomorrow's date, which would shift the year rule's window ([A2.1-D13: supplying the year in code])."""

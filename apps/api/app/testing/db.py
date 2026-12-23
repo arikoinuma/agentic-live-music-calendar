@@ -75,8 +75,6 @@ API_DIR = Path(__file__).resolve().parents[2]
 # not configurable, so a typo in an environment variable can't redirect a
 # DROP DATABASE at something real.
 TEST_DB_NAME = "calendar_test"
-# Hosts considered safe when the test URL is derived from DATABASE_URL.
-# (Hostnames are matched exactly; "::1" is IPv6 loopback.)
 
 
 class UnsafeTestDatabaseError(RuntimeError):

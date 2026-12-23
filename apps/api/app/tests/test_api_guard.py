@@ -40,7 +40,7 @@ OPEN = {("GET", "/health")}
 @pytest.fixture(autouse=True)
 def disposed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     """Stand in for the database engine, so that running the lifespan here never closes the pool other tests share
-    (Beta2-D7). The list records each disposal."""
+    ([Beta2-D7: dispose the engine on shutdown]). The list records each disposal."""
     calls: list[str] = []
 
     class _Engine:
@@ -218,19 +218,19 @@ async def test_health_is_open_and_never_echoes_the_secret(guarded: None, client:
 
 
 # ---------------------------------------------------------------------------
-# Shutting down (Beta2-D7)
+# Shutting down ([Beta2-D7: dispose the engine on shutdown])
 # ---------------------------------------------------------------------------
 
 
 async def test_the_engine_is_disposed_once_and_only_on_the_way_out(disposed: list[str]) -> None:
-    # Proves (Beta2-T6): the lifespan closes the connection pool when the API stops, after the body and not before it.
+    # Proves ([Beta2-T6: engine disposed on shutdown]): the lifespan closes the connection pool when the API stops, after the body and not before it.
     async with app.router.lifespan_context(app):
         assert disposed == []
     assert disposed == ["dispose"]
 
 
 async def test_a_start_up_refusal_disposes_nothing(monkeypatch: pytest.MonkeyPatch, disposed: list[str]) -> None:
-    # Proves (Beta2-T6): a hosted API that refuses to start never reached the point of having work to clean up.
+    # Proves ([Beta2-T6: engine disposed on shutdown]): a hosted API that refuses to start never reached the point of having work to clean up.
     monkeypatch.setattr(settings, "app_env", "staging")
     monkeypatch.setattr(settings, "api_shared_secret", None)
     with pytest.raises(RuntimeError):

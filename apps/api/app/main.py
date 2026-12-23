@@ -43,7 +43,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     try:
         yield
     finally:
-        # Close the pool's connections when the API stops (Beta2-D7), so a redeploy does not leave them to time out.
+        # Close the pool's connections when the API stops ([Beta2-D7: dispose the engine on shutdown]), so a redeploy does not leave them to time out.
         await engine.dispose()
 
 

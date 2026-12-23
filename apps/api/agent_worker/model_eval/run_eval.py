@@ -838,7 +838,7 @@ def _gate_line(results: dict[str, Any], scope: str) -> str:
 
 
 def _load_saved(label: str) -> dict[str, Any]:
-    """A saved label's results file, with any old key names upgraded (Beta2-D3)."""
+    """A saved label's results file, with any old key names upgraded ([Beta2-D3: one reader for old results keys])."""
     loaded: dict[str, Any] = scoring.upgrade_legacy_keys(json.loads((RESULTS_DIR / f"{label}.json").read_text()))
     return loaded
 

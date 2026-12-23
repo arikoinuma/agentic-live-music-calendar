@@ -455,7 +455,7 @@ def test_the_extraction_harness_never_selects_a_held_out_page_unless_asked(
 
 
 # ---------------------------------------------------------------------------
-# Saved runs written before Beta2 renamed a key (Beta2-D3)
+# Saved runs written before Beta2 renamed a key ([Beta2-D3: one reader for old results keys])
 # ---------------------------------------------------------------------------
 
 # The count's key in results files written before the rename.
@@ -473,7 +473,7 @@ def _old_key_file(folder: Path, label: str) -> None:
 
 
 def test_compare_and_the_act_check_upgrade_an_old_results_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    # Proves (Beta2-T2): both readers that take a saved label by name hand on the new key only. They are watched at the point
+    # Proves ([Beta2-T2: other readers take old files]): both readers that take a saved label by name hand on the new key only. They are watched at the point
     # where they pass the data on, because what they print does not include this count.
     monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
     _old_key_file(tmp_path, "old")
@@ -496,3 +496,27 @@ def test_compare_and_the_act_check_upgrade_an_old_results_file(tmp_path: Path, m
     for data in seen:
         assert data["runs"][0]["label_score"]["labeled"] == 3
         assert OLD_KEY not in json.dumps(data)
+
+
+def test_the_older_harness_rescore_upgrades_an_old_results_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Proves ([Beta2-T2: other readers take old files]): `run_eval.rescore` writes the new key even for a run it does not
+    # score again (a failed one keeps its stored score). Without the upgrade the old key is carried into the new file.
+    monkeypatch.setattr(run_eval, "RESULTS_DIR", tmp_path)
+    run = {
+        "outcome": "error",
+        "fixture": "p.html",
+        "run": 0,
+        "key": "p",
+        "seconds": 1.0,
+        "attempts_used": 1,
+        "parse_failures": 0,
+        "parse_failure_fields": [],
+    }
+    run["label_score"] = {OLD_KEY: 3}
+    (tmp_path / "old.json").write_text(json.dumps({"runs": [run]}))
+    run_eval.rescore("old")
+    out = (tmp_path / "a21-rescore-old.json").read_text()
+    assert json.loads(out)["runs"][0]["label_score"] == {"labeled": 3}
+    assert OLD_KEY not in out
