@@ -1,6 +1,6 @@
 # Beta2 — Code quality and conventions
 
-**Status:** Awaiting approval (plan review round 1 resolved December 22, 2026; U1, U2 and the comment rules' wording are Ari's to decide)
+**Status:** Approved (by Ari, December 23, 2026, including the comment rules' wording; U1 and U2 decided the same day)
 
 **Date:** December 22, 2026
 
@@ -45,7 +45,7 @@ Checked against `main` at `d92d862` on December 22, 2026.
 | # | Gloss | Decision | Why |
 |---|---|---|---|
 | D1 | what commit 1 may touch | Commit 1 changes comments, docstrings, Markdown and `Makefile` comments only. Test names, identifiers and every string literal (help text, report headings, label notes) move in commit 2. | The build plan's commit table says commit 1 is proven by a syntax-tree comparison, and a test name or a string is code. Its DEF-54 bullet lists "test names" under step B; the table is later and governs. |
-| D2 | what counts as a use of the old word | A **use** of the word is renamed. A **mention** (a quotation, a code span naming a historical identifier, text that is about the old spelling) stays. `labelledby` stays. See U1. | A blind replacement turns "New prose uses 'labelled'" into a false sentence. |
+| D2 | which old spellings are renamed | Every one, in any tracked text file, frozen plans included: prose, quotations, code names, recorded output and commands. Only a sentence that is about the old spelling itself keeps it, since renaming that sentence makes it false. `labelledby` stays (a web attribute), and so does saved result data (`docs/dev/eval-baselines/`, D3). Ari, December 23, 2026 (U1). | One spelling is less confusing than a frozen file that disagrees with the code it names. |
 | D3 | one reader for old results keys | `scoring.py` gets one function, `upgrade_legacy_keys(obj)`, that renames the key `labelled` to `labeled` at any depth, driven by a one-entry map that is the single documented place the old key is named. Every `json.loads` of a results file calls it: `results_file.load_results`, `run_labeled_pages.rescore`, and `run_eval`'s rescore, compare and act check. `policy.LEGACY_ROUTE_NAMES` ([C6.1-D1: route renamed structured]) is the precedent. | Upgrading at load means `from_dict`, the reports and the policy tables only ever see the new key. `scoring.py` is the module all the readers can import without a cycle (`results_file` imports `run_eval`). |
 | D4 | how the docstring rule is kept | Add `D100` to ruff's `select`, not a new test. `D104` (package `__init__`) is not added. | One line, runs in `make check`, and the finding is about modules. Empty `__init__.py` files are not modules anyone reads. |
 | D5 | one home for local hosts | New `app/local_hosts.py`: `LOCAL_HOSTS` (frozenset) and `is_local_host(host)`. The five sites use it. | `app/` may not import `app/testing/`, and `config.py` must be able to import it without building anything, so it needs a module with no imports of its own. |
@@ -56,8 +56,8 @@ Checked against `main` at `d92d862` on December 22, 2026.
 
 ### Questions for Ari
 
-- **U1 — which mentions of the old spelling stay, and one gloss.** The build plan says step B renames `labelled` and `labelling` in the frozen plans as spelling-only edits. **Recommendation:** rename uses in their prose; leave quotations and code spans that record what a thing was then called; add the one-line note to each plan touched. One gloss cannot survive a spelling-only edit: [C7-CR1-5: labelled spelling in new prose] would become "labeled spelling in new prose", which says the opposite. **Recommendation:** reword that one gloss, at its definition and its citations, to "two-L spelling in new prose". It changes words, so it is yours to approve.
-- **U2 — what "the same page scores" means for the rename check.** The model is not repeatable at temperature 0 (the eval report says so), so two live runs can differ with no code change. **Recommendation:** the deterministic checks in "Verification" (rescoring saved runs, and hashing every prompt and response schema) are the proof; the live before-and-after run you asked for is still made, and a page that differs is rerun on both sides and read, not treated as a failure by itself.
+- **U1 — which old spellings stay, and one gloss. Decided by Ari, December 23, 2026** (in the session, from examples): rename everything except sentences about the spelling itself, frozen files included (D2); reword [C7-CR1-5: labelled spelling in new prose] to "two-L spelling in new prose", at its definition and its citations.
+- **U2 — what "the same page scores" means for the rename check. Decided by Ari, December 23, 2026:** the deterministic checks in "Verification" (rescoring saved runs, and hashing every prompt and response schema) are the proof and must match exactly. The live before-and-after run is still made; a page that differs is rerun on both sides and read, and is not a failure by itself, because the model can answer differently from one run to the next.
 - **The comment rules' wording** (step 4) is drafted below for you to read with this plan.
 
 ## Test approach (written first, watched fail, then made green)
@@ -85,16 +85,16 @@ One branch, `beta2-code-quality`, four commits, each green on `make check`.
 
 Capture the "before" evidence, since it cannot be made after the rename without checking `main` out again. All outputs go outside the repository.
 
-1. **The live run:** `make eval-graph LABEL=beta2-before SET=gated`, on the laptop's usual local model.
+1. **The live run**, against the hosted model on DeepInfra, not the local one (Ari, December 23, 2026: the local model is no longer used, and the cost is negligible): `MODEL_BASE_URL=https://api.deepinfra.com/v1/openai MODEL_PROVIDER=openai_compatible MODEL_NAME=google/gemma-4-26B-A4B-it make eval-graph LABEL=beta2-before SET=gated`. The three overrides apply to that one command (`apps/api/.env.example`); `MODEL_API_KEY` is read from `apps/api/.env` and never typed.
 2. **Rescore, without a model:** copy the raw `results/graph-*.json` files (not the `graph-rescore-*` ones) to a temporary folder. A scratch script points `results_file.RESULTS_DIR` at it and calls the real `run_labeled_pages.rescore(label)` for each, which covers the runs, the scenarios' copies of them, the database scores and the aggregate. Nothing in `results/` is written. A file that fails on the old code is noted and left out of both sides.
 3. **Prompts and schemas:** a scratch script writes the SHA-256 of every instruction string and every response model's `model_json_schema()`.
 
 ### 1. Spelling in prose (commit 1) [written]
 
 - Comments and docstrings in `apps/api` and `apps/calendar`, the `Makefile`'s comments, and the live documents (`AGENTS.md`, `apps/api/AGENTS.md`, the READMEs, `docs/arch/arch-initial.md`, `data-model-initial.md`, `docs/dev/*.md`, the Beta7 plan and this one). Add the `Beta2` row to the "Scopes" table in `conventions.md`. Words only: identifiers inside comments wait for commit 2 (D1).
-- The frozen plans (`docs/dev/implementations/alpha/`, `alpha-build-plan.md`, `alpha-deployment-plan.md`): prose uses only (D2, U1), with a one-line note at the top of each one touched: "Spelling updated to `labeled` in Beta2; no other words changed."
-- **Glosses in the same commit:** rename [A2.1-D11: hand-labelling the gated pages] and [A2.1-D5: labelling conventions for acts] at their definitions and every citation, and settle [C7-CR1-5: labelled spelling in new prose] as U1 decides. A bracketed citation changes wherever it is, including in the build plan's [DEF-54: American spelling: labeled] text, its review table and this file; only the words around it are subject to D2. Then `check_glosses --strict` shows the same three problems as before.
-- Left alone: `docs/dev/eval-baselines/`, `docs/dev/review/`, `docs/dev/issues/`, and the build plan's [DEF-54: American spelling: labeled] text about the rename.
+- The frozen plans (`docs/dev/implementations/alpha/`, `alpha-build-plan.md`, `alpha-deployment-plan.md`): prose and quotations of prose (D2), with a one-line note at the top of each file touched (`docs/dev/review/` and `docs/dev/issues/` hold none, checked December 23, 2026): "Spelling updated to `labeled` in Beta2; no other words changed." Code names, recorded output and commands move in commit 2, with the code (D1).
+- **Glosses in the same commit:** rename [A2.1-D11: hand-labelling the gated pages] and [A2.1-D5: labelling conventions for acts] at their definitions and every citation, and reword [C7-CR1-5: labelled spelling in new prose] to "two-L spelling in new prose" (U1). A bracketed citation changes wherever it is, including in the build plan's [DEF-54: American spelling: labeled] text, its review table and this file; only the words around it are subject to D2. Then `check_glosses --strict` shows the same three problems as before.
+- Left alone: `docs/dev/eval-baselines/`, and sentences about the old spelling itself (D2), such as the build plan's [DEF-54: American spelling: labeled] text about the rename.
 - `make designation-check` reads every line this commit edits outside `implementations/`. The plan review found no unscoped ID on those lines; if one turns up, scope it (`designation-ok` is only for tokens that are not designations).
 - **Proof:** a scratch script compares the syntax trees of every changed `.py` file, docstrings removed, and of every changed `.ts`/`.tsx` file transpiled with comments removed, against `main`. The `Makefile` diff is read by eye. `ruff format --check` may want a shortened line rejoined; that is layout, and the comparison ignores it.
 
@@ -103,11 +103,12 @@ Capture the "before" evidence, since it cannot be made after the rename without 
 - Write T1, T2 and T3 first and watch them fail.
 - Add `scoring.upgrade_legacy_keys` and call it at the five loads (D3).
 - Rename: `LabelledShow`, `PageScore.labelled` and `Rates.labelled`, the `"labelled"` keys in `aggregate_scores.py`, `scoring.py` and `markdown_report.py`, the report headings (`found/labeled`), parameter and variable names (`match_shows(labeled, …)`, `labelled_page`, `UNLABELLED_ON_PURPOSE`), test names, `argparse` help text, the string notes in `labels.py`, and the frontend's test titles.
+- In the Markdown files, frozen ones included, rename the same names where they are quoted, and the old spelling inside recorded output and commands (D2).
 - Run `make format`.
 - **Two texts are rewritten, not word-swapped:** `model_eval/README.md` ("Two stored names are older than this layout": new results files write `labeled`, and old files and baselines are upgraded on load) and `arch-initial.md` §11 (the spelling item is done in Beta2, no longer unscheduled).
 - `labels_sha` changes (already from commit 1's comment edits). Accepted by the build plan: old baselines stop being comparable at Beta6 anyway. `make eval-policy` will refuse to pool old and new runs until the old ones are rescored; add that sentence to the existing `labels_sha` note in `notes.md`.
 - Update `AGENTS.md`'s spelling convention: drop "Existing code keeps its identifiers (`LabelledShow`) until a rename pass touches them".
-- The D9 allow list: `docs/dev/eval-baselines/`, `docs/dev/review/`, `docs/dev/issues/`, `docs/dev/implementations/alpha/`, the two alpha plans, `beta-build-plan.md`, this plan file, the test's own file, the one line in `scoring.py`, T1's and T2's old-key fixtures, `labelledby`, and any single line that only mentions the old spelling (listed by file and text). Prefer rewording a mention in `deferred.md`, `arch-initial.md` or `AGENTS.md` so that it needs no entry.
+- The D9 allow list: `docs/dev/eval-baselines/`, `beta-build-plan.md`, this plan file, the test's own file, the one line in `scoring.py`, T1's and T2's old-key fixtures, `labelledby`, and any single line that is about the old spelling (listed by file and text). No folder of plans or records is exempt. Prefer rewording such a sentence in `deferred.md`, `arch-initial.md` or `AGENTS.md` so that it needs no entry.
 - **After:** repeat the three pieces of evidence and compare (Verification).
 
 ### 3. The review findings (commit 3) [written]
@@ -155,20 +156,20 @@ No schema, migration, API route or response model changes, so `make types` produ
 
 ## Verification
 
-**Cloud or local:** commits 1, 3 and 4 and most of 2 can run anywhere with Postgres. The before-and-after evidence needs Ari's laptop (the model, `captured_pages/`, `results/`). Because the "before" capture must come first, building the whole milestone on the laptop is simplest.
+**Cloud or local:** commits 1, 3 and 4 and most of 2 can run anywhere with Postgres. The before-and-after evidence needs Ari's laptop (the DeepInfra key, `captured_pages/`, `results/`). Because the "before" capture must come first, building the whole milestone on the laptop is simplest.
 
 1. `make check` and `make designation-check` after each commit.
 2. Commit 1: the syntax-tree comparison shows no difference.
 3. `python3 scripts/check_glosses.py --strict`: the three known problems only.
 4. Rescore comparison: after renaming the key in the "before" output, everything except `labels_sha` is identical, scenario and database scores included.
 5. Prompt and schema hashes: identical.
-6. Live run: `make eval-graph LABEL=beta2-after SET=gated`, same model; compare per-page scores (U2). The labels hashes will differ, as expected.
+6. Live run: `make eval-graph LABEL=beta2-after SET=gated` with the same three DeepInfra overrides; compare per-page scores (U2). The labels hashes will differ, as expected.
 7. `make eval-report LABEL=c5-baseline` and `make eval-compare LABELS="c5-baseline beta2-after"` print (old keys read).
 8. `make dev`, then stop it: the API shuts down without a traceback (D7 on a real process).
 
-**Done means** (build plan, with this plan's corrections): no `labelled` outside `labelledby`, the frozen records, mentions (D2) and the one documented place in the readers; commit 1 shows no code change and the rename check holds; [PQR1-6: Four modules break the every-module-has-a-docstring rule], 9, 13, [PQR1-14: Model-call timeout and retries are implicit] and 18 are closed in the tracker with PQR1-14's defaults unchanged; `AGENTS.md` and both style guides state the comment rules; `make check` and `make designation-check` pass.
+**Done means** (build plan, with this plan's corrections): no `labelled` outside `labelledby`, saved result data, sentences about the spelling (D2) and the one documented place in the readers; commit 1 shows no code change and the rename check holds; [PQR1-6: Four modules break the every-module-has-a-docstring rule], 9, 13, [PQR1-14: Model-call timeout and retries are implicit] and 18 are closed in the tracker with PQR1-14's defaults unchanged; `AGENTS.md` and both style guides state the comment rules; `make check` and `make designation-check` pass.
 
-**Departures from the build plan**, to note there when implementing: test names move from step B to commit 2 (D1); sixteen baseline files, not twelve; more readers than two (D3); a spelling guard test (D9); mentions stay, and one gloss is reworded (U1, if approved).
+**Departures from the build plan**, to note there when implementing: test names move from step B to commit 2 (D1); sixteen baseline files, not twelve; more readers than two (D3); a spelling guard test (D9); quotations, code names and recorded output are renamed too, in frozen files, and one gloss is reworded (D2, U1).
 
 ## Plan review
 
