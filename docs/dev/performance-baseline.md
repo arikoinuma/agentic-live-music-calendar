@@ -43,3 +43,15 @@ Commit served: `6e75f8bc3dafdda05ade7f2ae1dafa7af70685eb`. Lighthouse 13.9.1, mo
 | venue | https://msp.pebblebeats.com/venue/1 | 10 | 826 | 0.000 | 28 |
 | artist | https://msp.pebblebeats.com/artist/283 | — | 825 | 0.000 | 11 |
 | show | https://msp.pebblebeats.com/show/156 | 1 | 2184 | 0.000 | 84 |
+
+## 2026-12-29: https://msp.staging.pebblebeats.com
+
+Commit served: `cf15f5ac7ae5a26853f58fbd12ca6ef34e4c9c3e`. Lighthouse 13.9.1, mobile settings, HeadlessChrome/156.0.8078.4, median of 5 runs. Machine: Apple M1 Pro.
+
+| Page | Address | Shows | LCP (ms) | CLS | TBT (ms) |
+|---|---|---|---|---|---|
+| home | https://msp.staging.pebblebeats.com/ | 17 | 2585 | 0.000 | 14 |
+| day | https://msp.staging.pebblebeats.com/day/2026-12-31 | 4 | 814 | 0.000 | 17 |
+| venue | https://msp.staging.pebblebeats.com/venue/1 | 12 | 812 | 0.000 | 59 |
+| artist | https://msp.staging.pebblebeats.com/artist/158 | — | 818 | 0.000 | 81 |
+| show | https://msp.staging.pebblebeats.com/show/69 | 1 | 2544 | 0.004 | 53 |
