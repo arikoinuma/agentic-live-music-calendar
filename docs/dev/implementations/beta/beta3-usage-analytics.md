@@ -401,6 +401,12 @@ Rejected: none. Round 2 not run: the fixes tighten the design and do not rework 
 
 **Scope.** The Lighthouse script could not have measured staging, which is behind Vercel's own login: `passVercelLogin`, a check that a run ends on the site's own host, and the runbook lines. Tests first. **Not reviewed by a second model, and not run against staging** (unreachable from the sandbox).
 
+### Ari's checks — recorded December 29, 2026
+
+- **Step 6 (preview):** events and the Performance section seen in Umami. Visitor salt not daily or weekly (U11). Not yet reported: no cookie or storage entry, the hostname filter, the collect host (U3), and the named `venue` and `artist` values.
+- **Step 7 (baseline):** done for production and staging, `docs/dev/performance-baseline.md`.
+- **Not yet reported:** Search Console (step 0 (iii)), and removing the preview variables.
+
 ## Code review
 
 ### Round 1 — Claude Opus 5.6, December 23, 2026
