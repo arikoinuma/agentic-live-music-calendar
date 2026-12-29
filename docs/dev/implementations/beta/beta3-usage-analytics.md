@@ -167,7 +167,7 @@ Beta2 merged into `main` and was merged into this branch on December 23, 2026, s
 | U8 | field data for the metro host | `msp.pebblebeats.com` may have too little traffic for Search Console to show anything. | Step 0. The fallback is the service's vitals (D3). |
 | U9 | where the data is stored | Region of Umami Cloud's storage, for Beta10's privacy policy. | Step 0. |
 | U10 | dropped with D2(b) | (Was: client salt on Cloud.) | Not needed. |
-| U11 | Cloud's salt rotation | Umami Cloud's **server** salt rotates monthly, as the public code does by default. Not stated for Cloud. The tracker's `data-salt-rotation` option (v3.5.0, works on Cloud) is mixed into the server salt, so it can only shorten the period, never lengthen it; the app does not set it. | Ari, step 0: click the test page again 24 hours or more later, before the month ends; one visitor over both days means it is not daily. Support can confirm monthly. If daily, reopen D2. **December 29: the dashboard showed two visitors for the month** (the local test page and the preview). The public code does not put the hostname in the visitor hash, so two hostnames alone do not explain it. Ari then found the two sessions differ only in location, so the visits came from different networks, which explains two. **That says nothing about the salt: still open.** To settle it, click the test page twice, at least 24 hours apart, within one month, from the same network and browser. **Later that day Ari saw one session spanning several days, so the salt is not daily.** Weekly or monthly is not yet told apart. |
+| U11 | Cloud's salt rotation | Umami Cloud's **server** salt rotates monthly, as the public code does by default. Not stated for Cloud. The tracker's `data-salt-rotation` option (v3.5.0, works on Cloud) is mixed into the server salt, so it can only shorten the period, never lengthen it; the app does not set it. | Ari, step 0: click the test page again 24 hours or more later, before the month ends; one visitor over both days means it is not daily. Support can confirm monthly. If daily, reopen D2. **December 29: the dashboard showed two visitors for the month** (the local test page and the preview). The public code does not put the hostname in the visitor hash, so two hostnames alone do not explain it. Ari then found the two sessions differ only in location, so the visits came from different networks, which explains two. **That says nothing about the salt: still open.** To settle it, click the test page twice, at least 24 hours apart, within one month, from the same network and browser. **Later that day Ari saw one session spanning several days, so the salt is not daily.** Its visits were December 23, 26 and 27: the 27th is a Sunday, when a weekly salt in the public code would have changed, so it is not weekly either. **Treated as resolved: monthly, the public default.** |
 
 ## Test approach (written first, watched fail, then made green)
 
@@ -396,6 +396,10 @@ Rejected: none. Round 2 not run: the fixes tighten the design and do not rework 
 **Scope.** Ari's change after the preview test (D8): `venue` and `artist` are sent as `Name (ID:n)`. Name attributes beside every id in `app/**`, `toEvent` (which changes the K1 code Ari filled), the coverage, component and end-to-end tests, `apps/calendar/AGENTS.md` and the Next.js guide. Tests changed first and failed. **Not reviewed by a second model.**
 
 **Verification.** `make check` passes: API 2132 passed, 20 skipped; calendar 733 passed; browser 138 passed. `make designation-check BASE=50c8ec6` exit 0.
+
+### Round 4 — Claude Sonnet 5.6, December 29, 2026 (baseline on staging)
+
+**Scope.** The Lighthouse script could not have measured staging, which is behind Vercel's own login: `passVercelLogin`, a check that a run ends on the site's own host, and the runbook lines. Tests first. **Not reviewed by a second model, and not run against staging** (unreachable from the sandbox).
 
 ## Code review
 

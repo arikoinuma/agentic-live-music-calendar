@@ -4,7 +4,8 @@
  *   LIGHTHOUSE_COMMIT=<sha served> node scripts/lighthouse-baseline.mjs https://msp.pebblebeats.com
  *
  * Measures five pages (home, the busiest day, the busiest venue, and one artist and one show from that venue),
- * five runs each, and appends the medians to docs/dev/performance-baseline.md. For a gated host, set
+ * five runs each, and appends the medians to docs/dev/performance-baseline.md. Staging is also behind Vercel's own
+ * login, passed with VERCEL_AUTOMATION_BYPASS_SECRET. For a gated host, set
  * LIGHTHOUSE_GATE_PASSWORD: the script signs in through `/gate` in a fresh browser and points Lighthouse at that
  * browser, so the cookie stays on the site's own host. (Lighthouse's extra-headers option would send it to every
  * poster host too.) There is no interaction in a lab run, so Total Blocking Time stands where INP would.
@@ -59,6 +60,15 @@ export function pickDay(counts) {
     .reduce((best, key) => (counts[key] > (counts[best] ?? -1) ? key : best), undefined);
 }
 
+/** Trades the Vercel bypass secret for a cookie on this host only. Without a secret there is nothing to do. */
+export async function passVercelLogin(request, origin, secret) {
+  if (!secret) return;
+  await request.get(`${origin}/`, {
+    headers: { "x-vercel-protection-bypass": secret, "x-vercel-set-bypass-cookie": "true" },
+    maxRedirects: 0,
+  });
+}
+
 // How many shows each date and each venue has on the home page, read from what a visitor sees.
 async function choosePages(page, origin) {
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
@@ -100,7 +110,10 @@ async function run(url) {
   );
   const report = JSON.parse(stdout);
   // A redirect to the gate would measure the password form and call it the page.
-  if (new URL(report.finalDisplayedUrl).pathname === "/gate") throw new Error(`${url} was answered by the gate`);
+  const final = new URL(report.finalDisplayedUrl);
+  if (final.pathname === "/gate") throw new Error(`${url} was answered by the gate`);
+  // The same for Vercel's login, which is on Vercel's own host.
+  if (final.origin !== new URL(url).origin) throw new Error(`${url} ended up on ${final.origin}`);
   return report;
 }
 
@@ -118,6 +131,7 @@ async function main(address) {
     args: [`--remote-debugging-port=${PORT}`],
   });
   try {
+    await passVercelLogin(browser.request, origin, process.env.VERCEL_AUTOMATION_BYPASS_SECRET);
     const page = await browser.newPage();
     const password = process.env.LIGHTHOUSE_GATE_PASSWORD;
     if (password) {

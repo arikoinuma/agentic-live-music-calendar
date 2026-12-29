@@ -4,8 +4,8 @@
  * The running of Lighthouse is not tested here (it needs a browser and a live site). These pin the numbers the
  * record is made of, with reports written by hand in the shape Lighthouse's JSON has.
  */
-import { describe, expect, it } from "vitest";
-import { browserOf, median, metrics, pickDay, summarise } from "./lighthouse-baseline.mjs";
+import { describe, expect, it, vi } from "vitest";
+import { browserOf, median, metrics, passVercelLogin, pickDay, summarise } from "./lighthouse-baseline.mjs";
 
 // A report with only the three audits the script reads.
 const report = (lcp: number, cls: number, tbt: number) => ({
@@ -49,5 +49,27 @@ describe("the baseline's numbers", () => {
   it("picks the earliest of the days with the most shows", () => {
     // Proves: the same site gives the same choice of page.
     expect(pickDay({ "2026-10-09": 3, "2026-10-07": 5, "2026-10-08": 5 })).toBe("2026-10-07");
+  });
+});
+
+// --- getting past Vercel's own login (staging) -------------------------------------
+
+describe("passVercelLogin", () => {
+  it("asks the site once for the bypass cookie, and does not follow a redirect with the secret", async () => {
+    // Proves: the secret goes to the measured site only. A followed redirect could carry it to another host. The two
+    // header names are Vercel's Protection Bypass for Automation (docs/dev/environments.md, "Releasing").
+    const get = vi.fn();
+    await passVercelLogin({ get }, "https://msp.staging.example", "s3cret");
+    expect(get).toHaveBeenCalledExactlyOnceWith("https://msp.staging.example/", {
+      headers: { "x-vercel-protection-bypass": "s3cret", "x-vercel-set-bypass-cookie": "true" },
+      maxRedirects: 0,
+    });
+  });
+
+  it("sends nothing when there is no secret", async () => {
+    // Proves: production, which has no such login, is measured without an extra request.
+    const get = vi.fn();
+    await passVercelLogin({ get }, "https://msp.example", undefined);
+    expect(get).not.toHaveBeenCalled();
   });
 });

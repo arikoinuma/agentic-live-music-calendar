@@ -10,6 +10,12 @@ From the repo root, once for production and once for staging, on the same machin
 make lighthouse-baseline SITE=https://msp.pebblebeats.com COMMIT=$(git rev-parse origin/production)
 ```
 
+Staging is also behind Vercel's own login. First load its bypass secret for this terminal only (`docs/dev/environments.md`, "Releasing", says where it lives):
+
+```bash
+read -rs VERCEL_AUTOMATION_BYPASS_SECRET; export VERCEL_AUTOMATION_BYPASS_SECRET
+```
+
 ```bash
 LIGHTHOUSE_GATE_PASSWORD=<staging gate password> make lighthouse-baseline SITE=https://msp.staging.pebblebeats.com COMMIT=$(git rev-parse origin/main)
 ```
