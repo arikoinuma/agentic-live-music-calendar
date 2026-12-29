@@ -521,7 +521,9 @@ views arrive for `msp.pebblebeats.com` and that the browser holds no cookie.
 **Search Console** (Core Web Vitals from real Chrome visitors; needs no code):
 
 1. In Search Console, add a **Domain** property for `pebblebeats.com` (it covers every subdomain).
-2. Add the TXT record it shows at the DNS host (see "Hosts, the gate and `noindex`" for who holds DNS), then verify.
+2. Add the TXT record it shows **in Vercel**, not Namecheap: the domain uses Vercel's nameservers (checked December 29,
+   2026). The team's Domains page, `pebblebeats.com`, DNS Records: type TXT, name empty, the value pasted. Then verify.
+   Namecheap's Advanced DNS tab offers "Change DNS Type"; **do not use it**, it would take DNS away from Vercel.
 3. Under Sitemaps, submit `https://msp.pebblebeats.com/sitemap.xml`.
 4. Open the Core Web Vitals report. With too little traffic it shows nothing; the analytics service's vitals are the
    fallback.
