@@ -33,3 +33,15 @@ Neither secret lands in your shell history. Close the terminal afterwards to for
 Compare by page type, and read the show count beside each: a day with twice the shows is a heavier page, not a slower site.
 
 ## Records
+
+## 2026-12-29: https://msp.pebblebeats.com
+
+Commit served: `6e75f8bc3dafdda05ade7f2ae1dafa7af70685eb`. Lighthouse 13.9.1, mobile settings, HeadlessChrome/156.0.8078.4, median of 5 runs. Machine: Apple M1 Pro.
+
+| Page | Address | Shows | LCP (ms) | CLS | TBT (ms) |
+|---|---|---|---|---|---|
+| home | https://msp.pebblebeats.com/ | 15 | 2161 | 0.000 | 18 |
+| day | https://msp.pebblebeats.com/day/2026-12-31 | 4 | 822 | 0.000 | 30 |
+| venue | https://msp.pebblebeats.com/venue/1 | 10 | 826 | 0.000 | 28 |
+| artist | https://msp.pebblebeats.com/artist/283 | — | 825 | 0.000 | 11 |
+| show | https://msp.pebblebeats.com/show/156 | 1 | 2184 | 0.000 | 84 |
