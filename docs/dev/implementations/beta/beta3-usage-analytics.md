@@ -406,6 +406,7 @@ Rejected: none. Round 2 not run: the fixes tighten the design and do not rework 
 - **Step 6 (preview):** events and the Performance section seen in Umami. Visitor salt not daily or weekly (U11). Not yet reported: no cookie or storage entry, the hostname filter, the collect host (U3), and the named `venue` and `artist` values.
 - **Step 7 (baseline):** done for production and staging, `docs/dev/performance-baseline.md`.
 - **Not yet reported:** Search Console (step 0 (iii)), and removing the preview variables.
+- **Second review:** Ari chose to skip it for the changes made after code review (rounds 3 and 4 above).
 
 ## Code review
 
