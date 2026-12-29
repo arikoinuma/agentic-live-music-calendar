@@ -10,6 +10,8 @@ From the repo root, once for production and once for staging, on the same machin
 make lighthouse-baseline SITE=https://msp.pebblebeats.com COMMIT=$(git rev-parse origin/production)
 ```
 
+**Staging needs upcoming shows first.** Its scheduled runs are off, so its pages empty out as dates pass, and the script stops with "No shows on the home page". Fill it with a manual worker run (`docs/dev/environments.md`, "Starting a run").
+
 Staging needs two secrets, because it has two locks: the site's own password, and Vercel's login in front of it, which a script gets past with the project's "Protection Bypass for Automation" secret (`docs/dev/environments.md`, "Releasing"). Run these one at a time, in the same terminal. Each `read` line waits silently: paste the secret and press Enter. `export` then keeps it for the commands after it.
 
 ```bash
