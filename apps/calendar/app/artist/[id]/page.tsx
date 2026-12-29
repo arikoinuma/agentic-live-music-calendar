@@ -66,7 +66,7 @@ export default async function ArtistPage(props: PageProps<"/artist/[id]">) {
           )}
           {website && (
             <DetailRow label="Website">
-              <a className="underline" href={website} data-track="website-link" data-track-artist={artist.id}>
+              <a className="underline" href={website} data-track="website-link" data-track-artist={artist.id} data-track-artist-name={artist.name}>
                 {website}
               </a>
             </DetailRow>

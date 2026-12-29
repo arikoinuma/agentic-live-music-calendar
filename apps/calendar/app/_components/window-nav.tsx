@@ -25,6 +25,7 @@ export function WindowNav({
   end,
   isDefault,
   venueId,
+  venueName,
 }: {
   path: string;
   start: string;
@@ -32,6 +33,7 @@ export function WindowNav({
   isDefault: boolean;
   // Carried on the links so their clicks are counted for this venue (Beta3-D8).
   venueId: number;
+  venueName: string;
 }) {
   const { earlier, later } = windowNavLinks(path, start, end);
   return (
@@ -40,7 +42,7 @@ export function WindowNav({
       className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
     >
       {earlier && (
-        <Link className="underline" href={earlier} rel="nofollow" data-track="window-earlier" data-track-venue={venueId}>
+        <Link className="underline" href={earlier} rel="nofollow" data-track="window-earlier" data-track-venue={venueId} data-track-venue-name={venueName}>
           ← Earlier
         </Link>
       )}
@@ -48,12 +50,12 @@ export function WindowNav({
         {formatDayHeadingWithYear(start)} – {formatDayHeadingWithYear(end)}
       </span>
       {later && (
-        <Link className="underline" href={later} rel="nofollow" data-track="window-later" data-track-venue={venueId}>
+        <Link className="underline" href={later} rel="nofollow" data-track="window-later" data-track-venue={venueId} data-track-venue-name={venueName}>
           Later →
         </Link>
       )}
       {!isDefault && (
-        <Link className="underline" href={windowHref(path, null)} data-track="window-reset" data-track-venue={venueId}>
+        <Link className="underline" href={windowHref(path, null)} data-track="window-reset" data-track-venue={venueId} data-track-venue-name={venueName}>
           Back to upcoming dates
         </Link>
       )}

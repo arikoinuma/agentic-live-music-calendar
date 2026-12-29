@@ -63,14 +63,16 @@ const PICKER_TRACKING = {
     option: "venue-filter-option",
     remove: "venue-filter-remove",
     idAttribute: "data-track-venue",
+    nameAttribute: "data-track-venue-name",
   },
   artist: {
     input: "artist-filter-input",
     option: "artist-filter-option",
     remove: "artist-filter-remove",
     idAttribute: "data-track-artist",
+    nameAttribute: "data-track-artist-name",
   },
-} satisfies Record<string, Record<"input" | "option" | "remove", TrackName> & { idAttribute: string }>;
+} satisfies Record<string, Record<"input" | "option" | "remove", TrackName> & { idAttribute: string; nameAttribute: string }>;
 
 // The select needs a real value for "no month filter" (the server's
 // default four-week window); `null` isn't a selectable item.
@@ -227,7 +229,11 @@ function OptionPicker({
                 <ComboboxChip
                   key={o.id}
                   removeLabel={`Remove ${o.name}`}
-                  removeProps={{ "data-track": tracking.remove, [tracking.idAttribute]: o.id }}
+                  removeProps={{
+                    "data-track": tracking.remove,
+                    [tracking.idAttribute]: o.id,
+                    [tracking.nameAttribute]: o.name,
+                  }}
                 >
                   {o.name}
                 </ComboboxChip>
@@ -249,7 +255,7 @@ function OptionPicker({
               key={o.id}
               value={o}
               data-track={tracking.option}
-              {...{ [tracking.idAttribute]: o.id }}
+              {...{ [tracking.idAttribute]: o.id, [tracking.nameAttribute]: o.name }}
             >
               {o.name}
             </ComboboxItem>

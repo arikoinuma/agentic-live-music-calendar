@@ -203,5 +203,6 @@ describe("CalendarGrid analytics attributes", () => {
     const venue = screen.getByRole("link", { name: "Zhora Darling" });
     expect(venue).toHaveAttribute("data-track", "venue-link");
     expect(venue).toHaveAttribute("data-track-venue", "3");
+    expect(venue).toHaveAttribute("data-track-venue-name", "Zhora Darling");
   });
 });

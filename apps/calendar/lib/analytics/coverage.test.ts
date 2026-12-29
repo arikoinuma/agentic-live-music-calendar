@@ -127,6 +127,10 @@ function scan(source: string, name = "sample.tsx"): string[] {
     if (needs && !(needs === "either" ? carries("venue") || carries("artist") : carries(needs))) {
       problems.push(`${line} needs its ${needs === "either" ? "venue or artist" : needs} id`);
     }
+    // An id goes with the name the dashboard will show for it.
+    for (const kind of ["venue", "artist"]) {
+      if (carries(kind) && !carries(`${kind}-name`)) problems.push(`${line} needs its ${kind} name`);
+    }
   };
 
   visit(file);
@@ -165,8 +169,10 @@ describe("the source scan", () => {
     ["a renamed Link", `import NextLink from "next/link"; <NextLink href="/x">x</NextLink>`],
     ["a Next form", `import Form from "next/form"; <Form action="/x" />`],
     ["a venue's link with no venue id", `<a data-track="source-link">x</a>`],
-    ["an artist's link with no artist id", `<a data-track="artist-link" data-track-venue={id}>x</a>`],
+    ["an artist's link with no artist id", `<a data-track="artist-link" data-track-venue={id} data-track-venue-name={n}>x</a>`],
     ["a website link that says whose it is not", `<a data-track="website-link">x</a>`],
+    ["a venue id with no name", `<a data-track="venue-link" data-track-venue={id}>x</a>`],
+    ["an artist id with no name", `<a data-track="artist-link" data-track-artist={id}>x</a>`],
   ])("catches %s", (_what, sample) => {
     // Proves: the scanner is not passing by matching nothing.
     expect(scan(sample)).toHaveLength(1);

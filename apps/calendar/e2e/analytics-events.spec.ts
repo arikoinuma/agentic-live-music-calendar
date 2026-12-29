@@ -37,7 +37,7 @@ test("a venue link records its venue", async ({ page }) => {
   const sent = await record(page);
   await openReady(page, "/");
   await page.getByRole("link", { name: "The White Squirrel Bar" }).first().click();
-  await expect.poll(() => sent).toContainEqual({ name: "venue-link", data: { page: "home", venue: "1" } });
+  await expect.poll(() => sent).toContainEqual({ name: "venue-link", data: { page: "home", venue: "The White Squirrel Bar (ID:1)" } });
 });
 
 // Proves (Beta3-U5): choosing an option with the keyboard emits a click, so it is counted.
@@ -48,7 +48,7 @@ test("an artist chosen with the keyboard records the artist", async ({ page }) =
   await expect(page.getByRole("option", { name: "Charlie Parr" })).toBeVisible();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect.poll(() => sent).toContainEqual({ name: "artist-filter-option", data: { page: "home", artist: "1" } });
+  await expect.poll(() => sent).toContainEqual({ name: "artist-filter-option", data: { page: "home", artist: "Charlie Parr (ID:1)" } });
 });
 
 // Proves: the month select, a different library component, is counted too.
@@ -65,7 +65,7 @@ test("an outside link records its kind and venue", async ({ page }) => {
   const sent = await record(page);
   await openReady(page, "/venue/3");
   await page.locator('a[data-track="map-link"]').click();
-  await expect.poll(() => sent).toContainEqual({ name: "map-link", data: { page: "venue", venue: "3" } });
+  await expect.poll(() => sent).toContainEqual({ name: "map-link", data: { page: "venue", venue: "Zhora Darling (ID:3)" } });
 });
 
 // Proves: a click on plain text is not an event.

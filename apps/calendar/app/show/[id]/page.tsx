@@ -80,13 +80,13 @@ export default async function ShowPage(props: PageProps<"/show/[id]">) {
         {end && ` – ${end}`}
       </p>
       <p className="mt-1">
-        <Link className="font-medium underline" href={`/venue/${show.venue.id}`} data-track="venue-link" data-track-venue={show.venue.id}>
+        <Link className="font-medium underline" href={`/venue/${show.venue.id}`} data-track="venue-link" data-track-venue={show.venue.id} data-track-venue-name={show.venue.name}>
           {show.venue.name}
         </Link>
         {venue?.address && (
           <>
             {" · "}
-            <a className="underline" href={mapsUrl(venue.address)} data-track="map-link" data-track-venue={show.venue.id}>
+            <a className="underline" href={mapsUrl(venue.address)} data-track="map-link" data-track-venue={show.venue.id} data-track-venue-name={show.venue.name}>
               {venue.address}
             </a>
           </>
@@ -105,7 +105,7 @@ export default async function ShowPage(props: PageProps<"/show/[id]">) {
           <ol className="mt-2 space-y-1">
             {lineup.map((entry) => (
               <li key={entry.artist.id}>
-                <Link className="font-medium underline" href={`/artist/${entry.artist.id}`} data-track="artist-link" data-track-artist={entry.artist.id}>
+                <Link className="font-medium underline" href={`/artist/${entry.artist.id}`} data-track="artist-link" data-track-artist={entry.artist.id} data-track-artist-name={entry.artist.name}>
                   {entry.artist.name}
                 </Link>
                 {/* A per-act time only means something on a multi-act bill. */}
@@ -138,7 +138,7 @@ export default async function ShowPage(props: PageProps<"/show/[id]">) {
             visible to the reader, not only to the audit trail. */}
         {source && (
           <DetailRow label="Source">
-            <a className="underline" href={source} data-track="source-link" data-track-venue={show.venue.id}>
+            <a className="underline" href={source} data-track="source-link" data-track-venue={show.venue.id} data-track-venue-name={show.venue.name}>
               {new URL(source).hostname}
             </a>
           </DetailRow>

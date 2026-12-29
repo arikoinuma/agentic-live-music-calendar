@@ -79,16 +79,16 @@ export default async function DayPage(props: PageProps<"/day/[date]">) {
             const time = formatShowTime(row.date, row.time);
             return (
               <li key={`${row.showId}-${row.artist.id}`}>
-                <Link className="font-medium underline" href={`/artist/${row.artist.id}`} data-track="artist-link" data-track-artist={row.artist.id}>
+                <Link className="font-medium underline" href={`/artist/${row.artist.id}`} data-track="artist-link" data-track-artist={row.artist.id} data-track-artist-name={row.artist.name}>
                   {row.artist.name}
                 </Link>
                 {" · "}
-                <Link className="underline" href={`/venue/${row.venue.id}`} data-track="venue-link" data-track-venue={row.venue.id}>
+                <Link className="underline" href={`/venue/${row.venue.id}`} data-track="venue-link" data-track-venue={row.venue.id} data-track-venue-name={row.venue.name}>
                   {row.venue.name}
                 </Link>
                 {" · "}
                 {time !== null ? (
-                  <Link className="inline-block py-1 underline" href={`/show/${row.showId}`} data-track="show-link" data-track-venue={row.venue.id}>
+                  <Link className="inline-block py-1 underline" href={`/show/${row.showId}`} data-track="show-link" data-track-venue={row.venue.id} data-track-venue-name={row.venue.name}>
                     {time}
                     <span className="sr-only">, show details</span>
                   </Link>
@@ -96,7 +96,7 @@ export default async function DayPage(props: PageProps<"/day/[date]">) {
                   <>
                     <span className="text-muted-foreground">Time not listed</span>
                     {" · "}
-                    <Link className="inline-block py-1 underline" href={`/show/${row.showId}`} data-track="show-link" data-track-venue={row.venue.id}>
+                    <Link className="inline-block py-1 underline" href={`/show/${row.showId}`} data-track="show-link" data-track-venue={row.venue.id} data-track-venue-name={row.venue.name}>
                       Details
                     </Link>
                   </>

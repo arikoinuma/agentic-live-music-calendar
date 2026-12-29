@@ -171,7 +171,8 @@ table `lib/flag-cases.json`. Details: `docs/dev/environments.md` "Feature flags"
   to keep crawlers off a page.
 - **Every link, button and form control carries `data-track` (Beta3-D8, event is kind, page type, id).** Use a name
   from `TRACK_NAMES` (`lib/analytics/events.ts`; add one there first), plus `data-track-venue` / `data-track-artist`
-  with the id when the element is about one. Never put text, an address or typed input in an event. No handler is
+  with the id, and `data-track-venue-name` / `data-track-artist-name` with the name, when the element is about one.
+  Never put any other text, an address or typed input in an event. No handler is
   needed, so a Server Component stays one. A new `@repo/ui` component must be classified in
   `lib/analytics/coverage.test.ts`, which fails on anything left out. Only `lib/analytics/service.ts` names the
   analytics service.

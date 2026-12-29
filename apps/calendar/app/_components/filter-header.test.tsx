@@ -283,11 +283,13 @@ describe("FilterHeader analytics attributes", () => {
     const remove = screen.getByRole("button", { name: "Remove Zhora Darling" });
     expect(remove).toHaveAttribute("data-track", "venue-filter-remove");
     expect(remove).toHaveAttribute("data-track-venue", "3");
+    expect(remove).toHaveAttribute("data-track-venue-name", "Zhora Darling");
 
     await userEvent.click(input);
     const option = await screen.findByRole("option", { name: "The White Squirrel Bar" });
     expect(option).toHaveAttribute("data-track", "venue-filter-option");
     expect(option).toHaveAttribute("data-track-venue", "1");
+    expect(option).toHaveAttribute("data-track-venue-name", "The White Squirrel Bar");
   });
 
   it("marks an artist option with the artist, not a venue", async () => {
@@ -297,6 +299,7 @@ describe("FilterHeader analytics attributes", () => {
     const option = await screen.findByRole("option", { name: "Charlie Parr" });
     expect(option).toHaveAttribute("data-track", "artist-filter-option");
     expect(option).toHaveAttribute("data-track-artist", "1");
+    expect(option).toHaveAttribute("data-track-artist-name", "Charlie Parr");
     expect(option).not.toHaveAttribute("data-track-venue");
   });
 });

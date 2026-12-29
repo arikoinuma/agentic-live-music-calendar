@@ -34,18 +34,35 @@ describe("pageType", () => {
 // --- T3: the event (Beta3-K1) ---------------------------------------------------
 
 describe("toEvent", () => {
-  it("takes the name and ids from the data-track attributes", () => {
-    // Proves: the event says which kind of thing was used and which venue and artist it was about.
-    const clicked = element({ "data-track": "venue-link", "data-track-venue": "3", "data-track-artist": "7" });
+  it("names the venue and artist, with their ids", () => {
+    // Proves: the dashboard shows a readable name, and the id travels with it (Beta3-D8, "Name (ID:1)").
+    const clicked = element({
+      "data-track": "venue-link",
+      "data-track-venue": "3",
+      "data-track-venue-name": "Zhora Darling",
+      "data-track-artist": "7",
+      "data-track-artist-name": "Charlie Parr",
+    });
     expect(toEvent(clicked, "/day/2026-10-07")).toEqual({
       name: "venue-link",
-      data: { page: "day", venue: "3", artist: "7" },
+      data: { page: "day", venue: "Zhora Darling (ID:3)", artist: "Charlie Parr (ID:7)" },
     });
   });
 
-  it("leaves out ids that are missing or not positive whole numbers", () => {
-    // Proves: a missing id is absent, never 0, "NaN" or free text.
-    const clicked = element({ "data-track": "nav-home", "data-track-venue": "abc", "data-track-artist": "0" });
+  it("falls back to the id alone when there is no name", () => {
+    // Proves: a forgotten or empty name still counts for the right venue.
+    const clicked = element({ "data-track": "venue-link", "data-track-venue": "3", "data-track-venue-name": "" });
+    expect(toEvent(clicked, "/")).toEqual({ name: "venue-link", data: { page: "home", venue: "ID:3" } });
+  });
+
+  it("leaves out a venue or artist whose id is missing or not a positive whole number", () => {
+    // Proves: a name never stands without an id, and nothing else can ride along as one.
+    const clicked = element({
+      "data-track": "nav-home",
+      "data-track-venue": "abc",
+      "data-track-venue-name": "x",
+      "data-track-artist-name": "y",
+    });
     expect(toEvent(clicked, "/")).toEqual({ name: "nav-home", data: { page: "home" } });
   });
 

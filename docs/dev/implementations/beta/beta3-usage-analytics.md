@@ -115,6 +115,8 @@ The layout renders the script and listener only when `ANALYTICS_SITE_ID` is set 
 **D8. What an event carries.**
 **Gloss:** event is kind, page type, id
 
+**Changed by Ari, December 29, 2026, after the preview test:** `venue` and `artist` are now one label each, the public name with the id, as `Zhora Darling (ID:3)`, because the dashboard cannot turn an id into a name. The name comes from its own attribute (`data-track-venue-name`, `data-track-artist-name`), never from the element's text. Still 3 events a click. A renamed venue or artist splits into two labels that share an id.
+
 The event **name** is the kind of element (the `data-track` value). The data is `page` (the page type) and, where the element is about one, `venue` or `artist` (the id, as a string). Never text content, an address (`href`), an input's value, or anything about the visitor **in our data** (what the service records beside it is listed above). Page views already carry the path, so a venue's or artist's **views** are read from `/venue/<id>` and `/artist/<id>`, and **clicks** from the id on the event.
 
 Cost: a click with an id is 1 event plus 2 properties, so 3 of the 100K (U2). Far above the alpha's traffic.
@@ -165,7 +167,7 @@ Beta2 merged into `main` and was merged into this branch on December 23, 2026, s
 | U8 | field data for the metro host | `msp.pebblebeats.com` may have too little traffic for Search Console to show anything. | Step 0. The fallback is the service's vitals (D3). |
 | U9 | where the data is stored | Region of Umami Cloud's storage, for Beta10's privacy policy. | Step 0. |
 | U10 | dropped with D2(b) | (Was: client salt on Cloud.) | Not needed. |
-| U11 | Cloud's salt rotation | Umami Cloud's **server** salt rotates monthly, as the public code does by default. Not stated for Cloud. The tracker's `data-salt-rotation` option (v3.5.0, works on Cloud) is mixed into the server salt, so it can only shorten the period, never lengthen it; the app does not set it. | Ari, step 0: click the test page again 24 hours or more later, before the month ends; one visitor over both days means it is not daily. Support can confirm monthly. If daily, reopen D2. |
+| U11 | Cloud's salt rotation | Umami Cloud's **server** salt rotates monthly, as the public code does by default. Not stated for Cloud. The tracker's `data-salt-rotation` option (v3.5.0, works on Cloud) is mixed into the server salt, so it can only shorten the period, never lengthen it; the app does not set it. | Ari, step 0: click the test page again 24 hours or more later, before the month ends; one visitor over both days means it is not daily. Support can confirm monthly. If daily, reopen D2. **December 29: the dashboard showed two visitors for the month** (the local test page and the preview). The public code does not put the hostname in the visitor hash, so two hostnames alone do not explain it. Still open. |
 
 ## Test approach (written first, watched fail, then made green)
 
@@ -388,6 +390,12 @@ Rejected: none. Round 2 not run: the fixes tighten the design and do not rework 
 **TODO(Ari) gaps.** None open.
 
 **Verification.** `make check` passes: API 2132 passed, 20 skipped; calendar 730 passed; browser 138 passed.
+
+### Round 3 — Claude Sonnet 5.6, December 29, 2026 (names on events)
+
+**Scope.** Ari's change after the preview test (D8): `venue` and `artist` are sent as `Name (ID:n)`. Name attributes beside every id in `app/**`, `toEvent` (which changes the K1 code Ari filled), the coverage, component and end-to-end tests, `apps/calendar/AGENTS.md` and the Next.js guide. Tests changed first and failed. **Not reviewed by a second model.**
+
+**Verification.** `make check` passes: API 2132 passed, 20 skipped; calendar 733 passed; browser 138 passed. `make designation-check BASE=50c8ec6` exit 0.
 
 ## Code review
 

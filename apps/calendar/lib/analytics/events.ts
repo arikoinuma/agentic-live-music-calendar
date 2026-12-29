@@ -55,7 +55,8 @@ export type PageType =
   | "gate"
   | "other";
 
-// Strings, because the service stores properties as text and an id is a label here, never a quantity.
+// A venue or artist is one label, "Zhora Darling (ID:3)": readable on the dashboard, with the id still in it, and one
+// billed property rather than two (Beta3-D8, event is kind, page type, label).
 export type EventData = { page: PageType; venue?: string; artist?: string };
 
 // The only part of a DOM element an event is built from.
@@ -83,6 +84,14 @@ export function idOrNull(value: string | null): string | null {
   return value !== null && /^[1-9]\d*$/.test(value) ? value : null;
 }
 
+// The label for a venue or artist: nothing without a valid id, and the id alone if the name is missing.
+function label(element: Tracked, kind: "venue" | "artist"): string | null {
+  const id = idOrNull(element.getAttribute(`data-track-${kind}`));
+  if (id === null) return null;
+  const name = element.getAttribute(`data-track-${kind}-name`);
+  return name ? `${name} (ID:${id})` : `ID:${id}`;
+}
+
 /**
  * The event for a clicked element, or null if it is not tracked (Beta3-K1, event built only from track attributes).
  *
@@ -97,9 +106,9 @@ export function toEvent(
   const name = element.getAttribute("data-track");
   if (!name) return null;
   const data: EventData = { page: pageType(pathname) };
-  const venue = idOrNull(element.getAttribute("data-track-venue"));
+  const venue = label(element, "venue");
   if (venue !== null) data.venue = venue;
-  const artist = idOrNull(element.getAttribute("data-track-artist"));
+  const artist = label(element, "artist");
   if (artist !== null) data.artist = artist;
   return { name, data };
 }

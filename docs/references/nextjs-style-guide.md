@@ -656,7 +656,7 @@ depends on. It applies to new and rewritten comments; old ones are not rewritten
 | `serverRuntimeConfig`/`publicRuntimeConfig`, or `export const runtime = 'edge'` in new code | Removed / deprecated in 16 | Env vars (+ `await connection()` for runtime reads); Node runtime |
 | Hand-rolling a shadcn-style component instead of `pnpm dlx shadcn add` | Drifts from the CVA/variant setup `components.json` expects | Generate via the shadcn CLI, then customize |
 | Adding a parallel route slot (`@modal`) without `default.js` | Next.js 16 fails the build on missing `default.js` | Add `default.js` that calls `notFound()` or returns `null` |
-| A new link, button or control with no `data-track`, or a `track()` call added to a click handler | The first is invisible in the usage numbers; the second makes a Client Component and counts twice | Add `data-track` (and the venue or artist id); the one listener does the rest |
+| A new link, button or control with no `data-track`, or a `track()` call added to a click handler | The first is invisible in the usage numbers; the second makes a Client Component and counts twice | Add `data-track` (and the venue or artist id and name); the one listener does the rest |
 | `next lint` in scripts/CI | Removed in Next.js 16 | `eslint` directly (already wired in this repo's `package.json`) |
 
 ## Quick reference

@@ -88,7 +88,7 @@ export function CalendarGrid({ rows }: { rows: CalendarRow[] }) {
                     className="w-[min(80vw,16rem)] shrink-0 snap-start"
                   >
                     <h3 className="mb-2 font-medium">
-                      <Link className="underline" href={`/venue/${column.venue.id}`} data-track="venue-link" data-track-venue={column.venue.id}>
+                      <Link className="underline" href={`/venue/${column.venue.id}`} data-track="venue-link" data-track-venue={column.venue.id} data-track-venue-name={column.venue.name}>
                         {column.venue.name}
                       </Link>
                     </h3>

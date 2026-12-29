@@ -27,8 +27,15 @@ async function problems(page: Page) {
       const [, kind, id] = element.getAttribute("href")?.match(/^\/(venue|artist)\/(\d+)/) ?? [];
       return kind !== undefined && element.getAttribute(`data-track-${kind}`) !== id;
     });
+    // An id with no name would reach the dashboard as a bare number.
+    const unnamed = controls.filter((element) =>
+      ["venue", "artist"].some(
+        (kind) => element.hasAttribute(`data-track-${kind}`) && !element.getAttribute(`data-track-${kind}-name`),
+      ),
+    );
     return {
       found: controls.length,
+      unnamed: unnamed.map((element) => element.outerHTML.slice(0, 120)),
       untracked: untracked.map((element) => element.outerHTML.slice(0, 120)),
       wrongId: wrongId.map((element) => element.outerHTML.slice(0, 120)),
     };
@@ -41,6 +48,7 @@ async function expectAllTracked(page: Page) {
   expect(result.found).toBeGreaterThan(0);
   expect(result.untracked).toEqual([]);
   expect(result.wrongId).toEqual([]);
+  expect(result.unnamed).toEqual([]);
 }
 
 // Proves (Req-ANL-2): on each route and state, nothing clickable is missing its mark.

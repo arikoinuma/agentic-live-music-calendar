@@ -166,11 +166,13 @@ describe("ShowBlock analytics attributes", () => {
       el.getAttribute("data-track"),
       el.getAttribute("data-track-venue"),
       el.getAttribute("data-track-artist"),
+      el.getAttribute("data-track-venue-name"),
+      el.getAttribute("data-track-artist-name"),
     ]);
     expect(tracked).toEqual([
-      ["show-link", String(timed.venue.id), null],
-      ["venue-link", String(timed.venue.id), null],
-      ...timed.lineup.map((entry) => ["artist-link", null, String(entry.artist.id)]),
+      ["show-link", String(timed.venue.id), null, timed.venue.name, null],
+      ["venue-link", String(timed.venue.id), null, timed.venue.name, null],
+      ...timed.lineup.map((entry) => ["artist-link", null, String(entry.artist.id), null, entry.artist.name]),
     ]);
   });
 });
