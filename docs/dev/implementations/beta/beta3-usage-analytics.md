@@ -300,7 +300,9 @@ Cloud sessions can do steps 1–5 and 8. Steps 0, 6 and 7 are Ari's (accounts, d
 
 ## Deferred by this plan
 
-Nothing new. Cookies and returning visitors stay [DEF-80: Richer analytics with cookies].
+Cookies and returning visitors stay [DEF-80: Richer analytics with cookies].
+
+**New, after the preview test (Ari, December 29, 2026):** [DEF-88: Readable venue and artist URLs]. Addresses such as `/venue/white-squirrel-bar` in addition to `/venue/1`, because the service's reports list pages by address and an ID says nothing to a reader. Not designed yet: which address is canonical, what happens when a name changes, and how two artists with one name are told apart.
 
 ## Plan review
 
